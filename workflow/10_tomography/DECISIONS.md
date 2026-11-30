@@ -1154,3 +1154,17 @@ Mendocino transform 8.6 km north of PB2002 (two segments), Blanco 6.0 km south w
 Depression) and 3.1 km (near Surveyor Depression), southern Gorda Ridge on the axial valley (four segments), PB2002 north of
 48.4 N, post-hoc changes A1-A5 labelled. The segment rule is unchanged. Rerun on v2: plate-boundary analysis and null-truth
 scoring (D-B112, 20 members), Q1, Q2 and paper figures v2; reports republished. Supersedes the D-B113 axes for the paper.
+
+### D-B118 Run two gate tests for a Nature Geoscience paper, in parallel: Gorda depths and Blanco bends (adopted, 2026-11-30 05:53, PI)
+PI: "run both tests in parallel: gorda depths, blanco bends", after the assessment that Nature Geoscience needs one
+mechanism-level claim that survives every control. (1) Gorda depths: is the Q2 claim (Gorda plate interior and Mendocino
+fault zone seismicity 9-12 km below the 800 °C conductive isotherm) an artefact of our depths? Paired comparison of v6.1
+depths with independent depths: Niksejel & Zhang 2026 OBS catalog (5,257 events in the Gorda/Mendocino area, 2012-2015,
+already on disk), Gong 2025 MTJ GrowClust, regional moment-tensor centroid depths, and distributional comparisons; kill if
+independent depths put the base within the 350-800 °C range. (2) Blanco bends: does swarm versus mainshock-aftershock
+behaviour along the Blanco transform follow fault geometry (releasing pull-apart basins such as the Cascadia and Surveyor
+depressions swarmier than straight or restraining stretches)? Geometry classes fixed from bathymetry, mechanisms and the
+literature before any swarm metric is looked at. Each test: rules pre-registered and committed before computing,
+independent review, adversarial verification, one HTML report. Branches science/ngeo-gorda-depths (from Q2 4c3c6d98) and
+science/ngeo-blanco-bends (from Q1 7fe62ca1). Outcome decides the target journal: Nature Geoscience if one passes,
+Science Advances if both fail.

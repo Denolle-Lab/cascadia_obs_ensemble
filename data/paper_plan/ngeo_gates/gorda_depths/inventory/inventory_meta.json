@@ -1,0 +1,9 @@
+{
+ "v61_segments": {
+  "catalog": "v6.1",
+  "segments": "/wd1/mdenolle_data/paper_plan/v6.1/events_segments_v61.parquet",
+  "segments_md5": "cc5e6918962fe73be3e91ae72da92f9d",
+  "segments_mtime": "2026-11-27 19:22 PST",
+  "axes": "D-B117 plate boundaries v2 (PB_AXES=v2); q2_common label 'D-B113 (plate_axes_v1)' is stale"
+ }
+}

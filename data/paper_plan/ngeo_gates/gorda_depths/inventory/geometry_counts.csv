@@ -1,0 +1,25 @@
+set,seg,n,n_units_ge20,n_events_in_units
+"Niksejel own epicentre, all",GP,988,4,923
+"Niksejel own epicentre, all",MFZ,443,3,420
+"Niksejel own epicentre, d_sta<=15km",GP,99,1,69
+"Niksejel own epicentre, d_sta<=15km",MFZ,65,1,45
+"Niksejel own epicentre, d_sta<=10km",GP,23,0,0
+"Niksejel own epicentre, d_sta<=10km",MFZ,4,0,0
+"pairs, ours all located",GP,800,2,731
+"pairs, ours all located",MFZ,400,3,383
+"pairs, ours all located, Niksejel d_sta<=15km",GP,80,1,60
+"pairs, ours all located, Niksejel d_sta<=15km",MFZ,57,1,38
+"pairs, ours all located, both <=15km (our dist_min, Niksejel d_sta)",GP,13,0,0
+"pairs, ours all located, both <=15km (our dist_min, Niksejel d_sta)",MFZ,24,0,0
+"pairs, ours tiers A-C (abc)",GP,22,0,0
+"pairs, ours tiers A-C (abc)",MFZ,380,3,373
+"pairs, ours tiers A-C (abc), Niksejel d_sta<=15km",GP,13,0,0
+"pairs, ours tiers A-C (abc), Niksejel d_sta<=15km",MFZ,55,1,38
+"pairs, ours tiers A-C (abc), both <=15km (our dist_min, Niksejel d_sta)",GP,13,0,0
+"pairs, ours tiers A-C (abc), both <=15km (our dist_min, Niksejel d_sta)",MFZ,24,0,0
+"pairs, ours set E",GP,5,0,0
+"pairs, ours set E",MFZ,217,3,213
+"pairs, ours set E, Niksejel d_sta<=15km",GP,3,0,0
+"pairs, ours set E, Niksejel d_sta<=15km",MFZ,32,1,21
+"pairs, ours set E, both <=15km (our dist_min, Niksejel d_sta)",GP,3,0,0
+"pairs, ours set E, both <=15km (our dist_min, Niksejel d_sta)",MFZ,18,0,0

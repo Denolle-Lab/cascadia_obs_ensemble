@@ -1,0 +1,86 @@
+ref,dt_s,dx_km,ours_set,seg_ours,n_pairs,n_pairs_same_seg
+Niksejel2026,3.0,20.0,all_located,GP,792,790.0
+Niksejel2026,3.0,20.0,all_located,MFZ,397,393.0
+Niksejel2026,3.0,20.0,all_located,BL,11517,11516.0
+Niksejel2026,3.0,20.0,all_located,GR,5,4.0
+Niksejel2026,3.0,20.0,all_located,MTJ,1455,1418.0
+Niksejel2026,3.0,20.0,abc,GP,21,20.0
+Niksejel2026,3.0,20.0,abc,MFZ,378,378.0
+Niksejel2026,3.0,20.0,abc,BL,10602,10602.0
+Niksejel2026,3.0,20.0,abc,GR,0,0.0
+Niksejel2026,3.0,20.0,abc,MTJ,1396,1362.0
+Niksejel2026,3.0,20.0,E_q2,GP,5,5.0
+Niksejel2026,3.0,20.0,E_q2,MFZ,217,217.0
+Niksejel2026,3.0,20.0,E_q2,BL,1587,1587.0
+Niksejel2026,3.0,20.0,E_q2,GR,0,0.0
+Niksejel2026,3.0,20.0,E_q2,MTJ,1256,1228.0
+Niksejel2026,5.0,25.0,all_located,GP,800,797.0
+Niksejel2026,5.0,25.0,all_located,MFZ,400,393.0
+Niksejel2026,5.0,25.0,all_located,BL,11642,11641.0
+Niksejel2026,5.0,25.0,all_located,GR,5,4.0
+Niksejel2026,5.0,25.0,all_located,MTJ,1475,1434.0
+Niksejel2026,5.0,25.0,abc,GP,22,21.0
+Niksejel2026,5.0,25.0,abc,MFZ,380,378.0
+Niksejel2026,5.0,25.0,abc,BL,10643,10643.0
+Niksejel2026,5.0,25.0,abc,GR,0,0.0
+Niksejel2026,5.0,25.0,abc,MTJ,1408,1371.0
+Niksejel2026,5.0,25.0,E_q2,GP,5,5.0
+Niksejel2026,5.0,25.0,E_q2,MFZ,217,217.0
+Niksejel2026,5.0,25.0,E_q2,BL,1587,1587.0
+Niksejel2026,5.0,25.0,E_q2,GR,0,0.0
+Niksejel2026,5.0,25.0,E_q2,MTJ,1261,1232.0
+Niksejel2026,8.0,40.0,all_located,GP,818,813.0
+Niksejel2026,8.0,40.0,all_located,MFZ,411,394.0
+Niksejel2026,8.0,40.0,all_located,BL,11740,11739.0
+Niksejel2026,8.0,40.0,all_located,GR,5,4.0
+Niksejel2026,8.0,40.0,all_located,MTJ,1478,1436.0
+Niksejel2026,8.0,40.0,abc,GP,23,22.0
+Niksejel2026,8.0,40.0,abc,MFZ,387,379.0
+Niksejel2026,8.0,40.0,abc,BL,10672,10672.0
+Niksejel2026,8.0,40.0,abc,GR,0,0.0
+Niksejel2026,8.0,40.0,abc,MTJ,1409,1372.0
+Niksejel2026,8.0,40.0,E_q2,GP,5,5.0
+Niksejel2026,8.0,40.0,E_q2,MFZ,217,217.0
+Niksejel2026,8.0,40.0,E_q2,BL,1588,1588.0
+Niksejel2026,8.0,40.0,E_q2,GR,0,0.0
+Niksejel2026,8.0,40.0,E_q2,MTJ,1261,1232.0
+Niksejel2026<->Lange2026_abs,3.0,20.0,,,8650,
+ours<->Lange & ours<->Niksejel (3-way),3.0,20.0,abc,BL,7284,
+ours<->Lange & ours<->Niksejel (3-way),3.0,20.0,E_q2,BL,1265,
+Niksejel2026<->Lange2026_abs,5.0,25.0,,,8655,
+ours<->Lange & ours<->Niksejel (3-way),5.0,25.0,abc,BL,7301,
+ours<->Lange & ours<->Niksejel (3-way),5.0,25.0,E_q2,BL,1266,
+Niksejel2026<->Lange2026_abs,8.0,40.0,,,8656,
+ours<->Lange & ours<->Niksejel (3-way),8.0,40.0,abc,BL,7313,
+ours<->Lange & ours<->Niksejel (3-way),8.0,40.0,E_q2,BL,1266,
+Niksejel2026<->Zhou2024,5.0,25.0,,,8138,
+Gong2025,3.0,20.0,abc,GP,3,
+Gong2025,3.0,20.0,abc,MFZ,0,
+Gong2025,3.0,20.0,E_q2,GP,2,
+Gong2025,3.0,20.0,E_q2,MFZ,0,
+Gong2025,5.0,25.0,abc,GP,3,
+Gong2025,5.0,25.0,abc,MFZ,0,
+Gong2025,5.0,25.0,E_q2,GP,2,
+Gong2025,5.0,25.0,E_q2,MFZ,0,
+Gong2025,8.0,40.0,abc,GP,3,
+Gong2025,8.0,40.0,abc,MFZ,0,
+Gong2025,8.0,40.0,E_q2,GP,2,
+Gong2025,8.0,40.0,E_q2,MFZ,0,
+Liu2026_Dataset_S1,5.0,25.0,abc,GP,0,
+Liu2026_Dataset_S1,5.0,25.0,abc,MFZ,0,
+Liu2026_Dataset_S1,5.0,25.0,E_q2,GP,0,
+Liu2026_Dataset_S1,5.0,25.0,E_q2,MFZ,0,
+Liu2026_Dataset_S2,5.0,25.0,abc,GP,0,
+Liu2026_Dataset_S2,5.0,25.0,abc,MFZ,0,
+Liu2026_Dataset_S2,5.0,25.0,E_q2,GP,0,
+Liu2026_Dataset_S2,5.0,25.0,E_q2,MFZ,0,
+Liu2026_Dataset_S3,5.0,25.0,abc,GP,0,
+Liu2026_Dataset_S3,5.0,25.0,abc,MFZ,2,
+Liu2026_Dataset_S3,5.0,25.0,E_q2,GP,0,
+Liu2026_Dataset_S3,5.0,25.0,E_q2,MFZ,1,
+ComCat_MT_preferred (phase18 tol),5.0,50.0,all_located,GP,16,
+ComCat_MT_preferred (phase18 tol),5.0,50.0,all_located,MFZ,17,
+ComCat_MT_preferred (phase18 tol),5.0,50.0,abc,GP,0,
+ComCat_MT_preferred (phase18 tol),5.0,50.0,abc,MFZ,13,
+ComCat_MT_preferred (phase18 tol),5.0,50.0,E_q2,GP,0,
+ComCat_MT_preferred (phase18 tol),5.0,50.0,E_q2,MFZ,5,

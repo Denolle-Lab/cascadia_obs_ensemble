@@ -1,0 +1,71 @@
+# Inputs of the Nature Geoscience figure set, storyline Blanco ("Clamping sets how an oceanic transform slips").
+# ${name} expands to another key; a relative path is relative to the repository root of the checkout that runs it.
+# Gate test D-B118 test 2 (Blanco bends): rules committed on science/ngeo-blanco-bends ddb13e26 (RULES.md); the test
+# panels only READ its outputs (gate_small, gate_big). Missing outputs draw an "awaiting gate result" placeholder.
+label: v6.1
+wd1: /wd1/mdenolle_data
+main: /home/mdenolle/cascadia_obs_ensemble
+
+# --- gate test (read only; worktree of the running analysis)
+gate_worktree: /home/mdenolle/wt_blanco
+gate_small: ${gate_worktree}/data/paper_plan/ngeo_gates/blanco_bends          # RULES.md, prereg_geometry/, result tables
+gate_geom: ${gate_small}/prereg_geometry
+gate_big: ${wd1}/paper_plan/ngeo_gates/blanco_bends                           # prereg/, power/, tables/, report.html
+gate_rules_commit: ddb13e26
+# planned output names (ngeo_blanco_test.py --real, committed 13496b09); every test panel reads these
+gate_outputs:
+  result: ${gate_small}/result.json
+  bins: ${gate_small}/bins_primary.csv
+  shift_null: ${gate_small}/shift_null_primary.csv
+  shift_null_residual: ${gate_big}/tables/shift_null_residual.csv
+  draws: ${gate_big}/tables/draws.npz
+  controls_a: ${gate_small}/controls_option_a.csv
+  controls_b: ${gate_small}/controls_option_b.csv
+  variants: ${gate_small}/variants.csv
+  s8_mfz: ${gate_small}/S8_mfz_bins10km.csv
+  e1_strands: ${gate_small}/E1_strands.csv
+  power: ${gate_small}/power.csv
+  power_info: ${gate_small}/power_info.json
+  report: ${gate_big}/report.html
+
+# --- label-free gate inputs (prereg, committed with the rules)
+class_maps: ${gate_geom}/class_maps.csv
+basin_extents: ${gate_geom}/basin_extents.csv
+published_extents: ${gate_geom}/published_extents.csv
+gmrt_profile: ${gate_geom}/gmrt_profile_band.csv
+strands: ${gate_geom}/mapridges_blanco_strands_su.csv
+comcat_blanco: ${gate_geom}/comcat_mt_blanco.csv
+counts_controls: ${gate_geom}/counts_bins5km_controls.csv
+eligibility_controls: ${gate_geom}/eligibility_controls.csv
+station_cov_bins: ${gate_geom}/station_coverage_bins10km_periods.csv
+station_cov_quarterly: ${gate_geom}/station_coverage_quarterly.csv
+mc_along: ${gate_geom}/mc_along_trace_bins10km.csv
+loccheck: ${gate_geom}/loccheck_zhou2024.csv
+loccheck_pairs: ${gate_big}/prereg/loccheck_zhou2024_pairs.csv
+events_geom: ${gate_big}/prereg/inventory_event_set_geom.parquet     # E0 events: s, u, M, t, obs_window (no labels)
+stations_near: ${gate_big}/prereg/stations_within75km.csv
+stepovers_mapridges: ${gate_big}/prereg/mapridges_blanco_stepovers_su.csv
+
+# --- catalog products
+clusters: ${wd1}/catalog_v6/v6.1_analysis/clusters        # events_zbz_v61.csv.gz, families_zbz_v61.csv
+cluster_tag: v61
+events_segments: ${wd1}/paper_plan/v6.1/events_segments_v61.parquet
+seismicity_metrics: ${wd1}/paper_plan/v6.1/tables/seismicity_metrics.csv
+
+# --- Q1 slip style (D-B115)
+q1_tables: ${wd1}/paper_plan/q1_slip_style/tables
+q1_segments: ${q1_tables}/segments_main_external.csv
+q1_nulls: ${q1_tables}/nulls_units.csv
+q1_decision: ${q1_tables}/decision.json
+
+# --- geometry and context
+plate_axes: data/paper_plan/plate_boundaries_v2/plate_axes_v2_adopted.csv
+breaks: data/paper_plan/plate_boundaries_v2/breaks_adopted.csv
+pb2002: data/tectonics/PB2002_steps.json
+focal: data/focal/comcat_mt.csv
+gmrt_tiles: ${wd1}/reloc_v5/topo/gmrt                   # GMRT 'med' tiles (Blanco: gmrt_-130.6_-126.6_42.6_45.3_med.nc)
+relief_cache: ${wd1}/paper_plan/figures_v2/cache         # GMRT mosaic and coastlines of the paper figures v2 (read)
+
+# --- output
+out: ${wd1}/paper_plan/ngeo_figures/blanco
+cache: ${out}/cache

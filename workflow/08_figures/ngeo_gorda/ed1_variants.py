@@ -68,13 +68,20 @@ def make(cfg):
         ax.set_xlabel("D90 − level (km)")
         S.letter(ax, "abcd"[i], dx=-0.25 if i else -3.1, dy=0.32)
     size = S.save(fig, cfg["out"], NAME)
-    cap = ("**Base of seismicity against every thermal and velocity variant (Q2).** For **a**, GP, **b**, MFZ, **c**, "
-           "the Gorda Ridge and **d**, the Blanco transform: median over the segment's 0.5° units of D90 minus the "
-           "predicted depth of each level, with the 95% interval of 1,000 draws (bootstrap, location Monte Carlo, "
-           "thermal parameters κ × U(0.8, 1.2), mantle temperature and plate age varied). Circles: half-space cooling; "
-           "squares: GDH1; diamonds: velocity levels of the tomography model. Grey band: ±3 km, the tolerance within "
-           "which a base 'sits at' a level. Transform variants use the young-side or the old-side geotherm instead "
-           "of their mean. Same rules and draws as the Q2 analysis (groups_main.csv).")
+    g = facts.get("seg:GP", {})
+    v75 = g.get("V7.5")
+    cap = ("**With our depths, the base of seismicity in the Gorda plate interior and the Mendocino fault zone lies "
+           "below every conductive isotherm variant; at the Blanco transform it lies near the 800 °C isotherm.** For "
+           "**a**, the "
+           "Gorda plate interior, **b**, the Mendocino fault zone, **c**, the Gorda Ridge and **d**, the Blanco "
+           "transform: median over the 0.5° bins of D90 minus the predicted depth of each level, with the 95% "
+           "interval of 1,000 draws (bootstrap, location Monte Carlo, thermal parameters κ × U(0.8, 1.2), mantle "
+           "temperature and plate age varied). Circles: half-space cooling; squares: GDH1; diamonds: the depths "
+           "where the P-wave speed of our tomography model reaches 7.5 and 8.0 km s⁻¹"
+           + (f" (in the Gorda plate interior the base lies {v75[0]:+.1f} km from the 7.5 km s⁻¹ level)" if v75 else "")
+           + ". Grey band: ±3 km. Transform variants use the young-side or the old-side geotherm instead of their "
+           "mean; basement: isotherm measured below the sediment; Tm 1,300 °C: the half-space model with a cooler "
+           "mantle. The Gorda Ridge bins are discussed in Extended Data Fig. 7.")
     return [dict(name=NAME, title="Extended Data Fig. 1 · Isotherm and velocity variants", files=[f"{NAME}.pdf",
                  f"{NAME}.png"], size_cm=size, caption=cap, status="complete", gate_inputs=[],
                  inputs=["groups_main (Q2)"], facts=facts)]

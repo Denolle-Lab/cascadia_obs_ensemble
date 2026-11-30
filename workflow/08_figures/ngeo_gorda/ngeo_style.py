@@ -36,12 +36,30 @@ _P.FS.update({"small": 5.5, "base": 6.5, "title": 6.5, "letter": 7.0})
 FS = _P.FS
 DPI = _P.DPI
 
-# Okabe-Ito (Wong 2011): one colour per depth source, always with a marker of its own
+# Okabe-Ito (Wong 2011). ONE meaning per colour across the whole figure set (critique 2026-11-30):
+#   near-black / greys   this study (our catalog)
+#   blue  #0072B2        the independent ocean-bottom catalog (Niksejel & Zhang 2026), same events
+#   sky blue #56B4E9     the same independent catalog, all its events (lighter member of the same family)
+#   reddish purple       moment-tensor centroid depths (ComCat)
+#   bluish green         published depth constraints (literature)
+#   lajolla yellow-red   isotherms only (350, 600, 800 C)
+# Faulting styles (Fig. 5 only) are drawn in greys with their own line style / marker, never in a source colour.
 OKABE = {"black": "#000000", "orange": "#E69F00", "skyblue": "#56B4E9", "green": "#009E73", "yellow": "#F0E442",
          "blue": "#0072B2", "vermillion": "#D55E00", "purple": "#CC79A7"}
-SRC_COL = {"ours": "#1b1b1b", "niksejel": OKABE["vermillion"], "niksejel_cal": OKABE["orange"],
-           "pop": OKABE["blue"], "geom": OKABE["skyblue"], "mt": OKABE["green"], "gong": OKABE["purple"]}
-SRC_MK = {"ours": "o", "niksejel": "D", "niksejel_cal": "d", "pop": "s", "geom": "^", "mt": "*", "gong": "v"}
+SRC_COL = {"ours": "#1b1b1b", "ours_pairs": "#8a8a8a", "ind": OKABE["blue"], "ind_all": OKABE["skyblue"],
+           "mt": OKABE["purple"], "lit": OKABE["green"],
+           # legacy keys (coded build): every independent-catalog source in the blue family
+           "niksejel": OKABE["blue"], "niksejel_cal": OKABE["blue"], "pop": OKABE["skyblue"],
+           "geom": OKABE["skyblue"], "gong": "#6b6b6b"}
+SRC_MK = {"ours": "o", "ours_pairs": "o", "ind": "D", "ind_all": "s", "geom": "^", "mt": "*", "lit": "P",
+          "niksejel": "D", "niksejel_cal": "d", "pop": "s", "gong": "v"}
+STYLE_GREY = {"strike-slip": "#1b1b1b", "oblique": "#9a9a9a", "normal": "#ffffff", "thrust": "#5c5c5c"}
+
+# Publication build by default: no gate codes, no verdict banner, no provisional stamps. NGEO_CODED=1 gives the coded
+# build for the coordinator (run labels, verdict banner, provisional tags), written to <out>/coded/.
+import os as _os  # noqa: E402
+CODED = _os.environ.get("NGEO_CODED", "") == "1"
+
 # isotherm lines: 600 and 800 C in two lightness steps of one hue family (lajolla), half-space solid, GDH1 dashed
 ISO_COL = {350.0: "#E3B33C", 600.0: "#D9763A", 800.0: "#8E2F23"}
 ISO_LS = {"HSC": "-", "GDH1": (0, (3.2, 1.6))}

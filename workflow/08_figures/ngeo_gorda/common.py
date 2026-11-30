@@ -202,8 +202,8 @@ def mainshocks(cfg):
 class Gate:
     """Gorda depth gate (D-B118) outputs. table(name) -> DataFrame or None; status() -> dict for the review page."""
 
-    TABLES = ["checks", "false_match", "spikes", "pairs_summary", "offsets", "calibration_blanco", "decisive_runs",
-              "controls", "mt_offsets", "verdict"]
+    TABLES = ["checks", "false_match", "spikes", "pairs_summary", "offsets", "offsets_K10000", "calibration_blanco",
+              "decisive_runs", "decisive_runs_K10000", "controls", "mt_offsets", "mt_steps", "secondary", "verdict"]
 
     def __init__(self, cfg):
         self.tab = Path(cfg["gate_tables"])
@@ -249,6 +249,41 @@ class Gate:
         """The verdict is final when verdict.csv exists AND is committed on the gate branch with this content (a
         written but uncommitted verdict can still change, e.g. after the 10,000-draw precision reruns)."""
         return self.committed("verdict")
+
+    def flagged_10000(self):
+        """Runs whose 10,000-draw precision rerun decides (verdict.csv 'flagged_10000', RULES 14)."""
+        v = self.verdict_rows()
+        if v is None or "flagged_10000" not in v.columns:
+            return []
+        out = []
+        for x in v.flagged_10000.dropna().astype(str):
+            out += [t.strip() for t in x.split(",") if t.strip()]
+        return out
+
+    def decisive(self):
+        """decisive_runs.csv with the rows of the flagged runs replaced by decisive_runs_K10000.csv (the rerun decides,
+        RULES 14); attribute .attrs['k10000'] lists the replaced runs."""
+        d = self.table("decisive_runs")
+        k = self.table("decisive_runs_K10000")
+        fl = self.flagged_10000()
+        if d is None or k is None or not fl:
+            if d is not None:
+                d.attrs["k10000"] = []
+            return d
+        d = pd.concat([d[~d.run.isin(fl)], k[k.run.isin(fl)]], ignore_index=True)
+        d.attrs["k10000"] = fl
+        return d
+
+    def offsets(self):
+        """offsets_K10000.csv (10,000 offset draws; decides for the flagged runs) when written, else offsets.csv."""
+        k = self.table("offsets_K10000")
+        if k is not None and self.flagged_10000():
+            k.attrs["k10000"] = True
+            return k
+        t = self.table("offsets")
+        if t is not None:
+            t.attrs["k10000"] = False
+        return t
 
     def verdict_rows(self):
         v = self.table("verdict")
@@ -394,3 +429,62 @@ def segments_epicentre(lon, lat):
     reg = np.array([A2.region(a, b) for a, b in zip(lat, lon)], dtype=object)
     df = pd.DataFrame({"lon": lon, "lat": lat, "depth": np.nan, "region": reg})
     return P.assign_segments(df).seg.values
+
+
+# ------------------------------------------------------------------ isotherm per event and isotherm uncertainty bands
+def z_iso_events(cfg, lon, lat, srf_km, kind, model="HSC", T=800.0):
+    """Isotherm depth below sea level (km) at each epicentre, Q2's iso_event rule for the oceanic and transform thermal
+    types: oceanic = one-sided geotherm at the local age; transform = mean of the two geotherms 20 km either side of
+    the trace (q2_common.transform_side_ages). srf_km: solid-surface elevation at the epicentre (km, positive up)."""
+    Q, A = q2(cfg)
+    lon, lat, srf = (np.asarray(v, float) for v in (lon, lat, srf_km))
+    out = np.full(len(lon), np.nan)
+    if kind == "oceanic":
+        age = AgeGrid(cfg)(lon, lat)
+        ok = np.isfinite(age)
+        out[ok] = A.z_below_top(model, T, age[ok]) - srf[ok]
+    else:
+        import pb_common as P
+        pts, _, _ = P.pb2002()
+        y, o, _, _, _ = Q.transform_side_ages(Q.Grid(Q.AGE_GRID), pts["OTF"], lon, lat)
+        ok = np.isfinite(y) & np.isfinite(o)
+        out[ok] = A.z_below_top(model, T, y[ok], o[ok]) - srf[ok]
+    return out
+
+
+def iso_band(cfg, model, T, age1, age2=None, K=500, seed=20261130, q=(2.5, 97.5)):
+    """2.5-97.5 % of the isotherm depth below the thermal top over the Q2 thermal draws (kappa x U(0.8, 1.2), mantle
+    temperature U(Tm_lo, Tm_hi), age x exp(0.15 N(0, 1)); q2_analysis.run_config): arrays (lo, hi) like age1."""
+    Q, A = q2(cfg)
+    p = Q.THERMAL[model]
+    rng = np.random.default_rng(seed)
+    kf = rng.uniform(0.8, 1.2, K)
+    Tm = rng.uniform(p["Tm_lo"], p["Tm_hi"], K)
+    af = np.exp(0.15 * rng.standard_normal(K))
+    a1 = np.atleast_1d(np.asarray(age1, float))
+    a2 = None if age2 is None else np.atleast_1d(np.asarray(age2, float))
+    Z = np.full((K, len(a1)), np.nan)
+    ok = np.isfinite(a1) & (np.ones_like(a1, bool) if a2 is None else np.isfinite(a2))
+    for k in range(K):
+        Z[k, ok] = A.z_below_top(model, T, a1[ok], None if a2 is None else a2[ok], kf[k], Tm[k], af[k])
+    return np.nanpercentile(Z, q[0], axis=0), np.nanpercentile(Z, q[1], axis=0)
+
+
+# ------------------------------------------------------------------ the gate verdict in plain words
+OUTCOME_WORDS = {"BELOW": "below", "WITHIN": "within", "MARGINAL": "marginal", "INCONCLUSIVE": "inconclusive",
+                 "NOT COMPUTABLE": "not computable", "ABOVE": "above"}
+
+
+def verdict_words(gate):
+    """{'GP': 'below', 'MFZ': 'marginal', 'overall': ..., 'final': bool} from verdict.csv (None values if absent)."""
+    out = {"GP": None, "MFZ": None, "overall": None, "final": bool(gate.final)}
+    v = gate.verdict_rows()
+    if v is None or not {"level", "seg", "outcome"} <= set(v.columns):
+        return out
+    for _, r in v.iterrows():
+        w = OUTCOME_WORDS.get(str(r.outcome).upper(), str(r.outcome).lower())
+        if r.level == "segment" and r.seg in ("GP", "MFZ"):
+            out[r.seg] = w
+        elif r.level == "overall":
+            out["overall"] = w
+    return out

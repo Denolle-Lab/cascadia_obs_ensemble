@@ -73,6 +73,31 @@ def gate_path(cfg, key):
     return Path(cfg["gate_outputs"][key])
 
 
+def coding_table(cfg):
+    """Rows (basin, source, code, kind, val) of the class coding table (RULES.md section 4.2) at the rules commit,
+    read from the gate worktree. kind: yes / no (counted source), listed (Journeau et al. 2026, listed, not counted).
+    Every depression must have exactly three counted sources (Embley & Wilson 1992, Braunmiller & Nabelek 2008,
+    Ren et al. 2023)."""
+    rel = "data/paper_plan/ngeo_gates/blanco_bends/RULES.md"
+    txt = subprocess.run(["git", "-C", str(cfg["gate_worktree"]), "show", f"{cfg['gate_rules_commit']}:{rel}"],
+                         capture_output=True, text=True).stdout
+    if not txt:
+        txt = (Path(cfg["gate_small"]) / "RULES.md").read_text()
+    sources = {"E&W 1992", "B&N 2008", "Ren 2023", "Journeau 2026"}
+    rows = []
+    for ln in txt.splitlines():
+        p = [x.strip() for x in ln.split("|")]
+        if len(p) >= 8 and p[1] in ("GD", "CAS", "SUR", "EBD", "WBD") and p[2] in sources:
+            code = p[6]
+            val = "yes" if code.upper().startswith("YES") else "no"
+            kind = "listed" if "not counted" in code else val
+            rows.append(dict(basin=p[1], source=p[2], code=code, kind=kind, val=val))
+    ct = pd.DataFrame(rows)
+    counted = ct[ct.kind != "listed"].groupby("basin").size()
+    assert len(counted) == 5 and (counted == 3).all(), f"coding table: counted sources per basin {counted.to_dict()}"
+    return ct
+
+
 # ------------------------------------------------------------------ geometry (label free)
 def extents(cfg):
     return pd.read_csv(cfg.path("basin_extents")).set_index("basin")
@@ -147,6 +172,31 @@ def _clusters(root, tag):
 
 def clusters(cfg):
     return _clusters(str(cfg.path("clusters")), cfg.get("cluster_tag", "v61"))
+
+
+EDGES = np.r_[np.arange(0, 350, 5.0), L_BL]
+
+
+def events_labelled(cfg):
+    """Primary events with their family (v6.1 clustering) and 5 km bin. The swarm count per bin must equal n_swarm of
+    the gate table bins_primary.csv in every bin (asserted), so these labels are the ones the test used."""
+    ev = events_e0(cfg, primary=True)
+    ez, fam = clusters(cfg)
+    m = ev.merge(ez[["event_id", "family_id", "family_type"]], left_on="ID", right_on="event_id", how="left")
+    m["bin"] = np.clip(np.searchsorted(EDGES, m.s.values, side="right") - 1, 0, len(EDGES) - 2)
+    m["swarm"] = m.family_type.eq("swarm")
+    b = gate(cfg, "bins")
+    if b is not None:
+        n_sw = m[m.swarm].groupby("bin").size().reindex(b.bin, fill_value=0).to_numpy()
+        n = m.groupby("bin").size().reindex(b.bin, fill_value=0).to_numpy()
+        assert (n_sw == b.n_swarm.to_numpy()).all() and (n == b.n.to_numpy()).all(), "labels differ from the gate"
+    return m
+
+
+def swarm_families_per_bin(cfg):
+    """Number of distinct swarm families with at least one primary event in each 5 km bin."""
+    m = events_labelled(cfg)
+    return m[m.swarm].groupby("bin").family_id.nunique().reindex(range(len(EDGES) - 1), fill_value=0)
 
 
 def family_events(cfg, fid, sec=BL):

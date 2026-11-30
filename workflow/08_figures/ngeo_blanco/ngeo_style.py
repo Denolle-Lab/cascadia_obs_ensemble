@@ -1,12 +1,14 @@
 """Nature Geoscience layer on the paper style (paper_style.py): sizes, panel letters, the class palette of the Blanco
-gate, a strip map in a transform frame, rotated beachballs, placeholders and output.
+test, a strip map in a transform frame, rotated beachballs, placeholders and output.
 
   sizes      89 mm (one column) and 183 mm (two columns), at most 247 mm tall (Nature Geoscience final sizes)
   type       paper_style fonts (Helvetica metrics), 6 pt ticks and notes, 7 pt labels, 8 pt bold lowercase letters
   classes    the pre-registered geometry classes of the Blanco gate (RULES.md 4.2): R releasing, N non-releasing,
              X excluded (EBD); Okabe-Ito vermillion, blue and grey, each with its own marker
-  mechanisms Frohlich (1992) classes of ComCat moment tensors: normal, strike-slip, thrust, oblique (Okabe-Ito
-             bluish green, dark grey, reddish purple, orange)
+  mechanisms Frohlich (1992) classes of ComCat moment tensors: normal, strike-slip, thrust, oblique (sky blue, near
+             black, Tol purple, yellow; worst protan/deutan Delta E 21.8) with their own glyphs (v, P, ^, X), so no
+             glyph or colour is shared with the geometry classes (o, s, D)
+  ink        secondary text #4a4a4a (darker than paper_style INK2, legible at 6 pt in print)
   strip map  StripMap: map axes in the (s, u) frame of a transform (pbv2_common.Section, azimuthal equidistant):
              1 km = 1 km on both axes, west on the left, a north arrow from the local meridian and a km scale bar
   output     save(): vector PDF (TrueType fonts embedded, dense layers rasterised at 300 dpi), 300 dpi PNG and a web
@@ -30,19 +32,26 @@ from matplotlib.lines import Line2D  # noqa: E402
 # ------------------------------------------------------------------ Nature Geoscience sizes
 S.COL1, S.COL2, S.MAX_H = 8.9, 18.3, 24.7
 COL1, COL2, MAX_H = S.COL1, S.COL2, S.MAX_H
+S.INK2 = "#4a4a4a"                       # secondary text: darker than the paper default (#5c5c5c) for 6 pt in print
 FS, LW, INK, INK2, GRID = S.FS, S.LW, S.INK, S.INK2, S.GRID
 
 # ------------------------------------------------------------------ categories
 CLS_ORDER = ["R", "N", "X"]
 CLS_COL = {"R": "#D55E00", "N": "#0072B2", "X": "#8F8F8F"}
 CLS_MK = {"R": "o", "N": "s", "X": "D"}
-CLS_LABEL = {"R": "releasing (R)", "N": "non-releasing (N)", "X": "excluded (X, EBD)"}
+CLS_LABEL = {"R": "releasing step-over", "N": "non-releasing", "X": "excluded (disputed)"}
+CLS_SHORT = {"R": "releasing", "N": "non-releasing", "X": "excluded"}
 FRO_ORDER = ["normal", "strike-slip", "thrust", "oblique"]
-FRO_COL = {"normal": "#009E73", "strike-slip": "#4D4D4D", "thrust": "#CC79A7", "oblique": "#E69F00"}
-FRO_MK = {"normal": "v", "strike-slip": "o", "thrust": "^", "oblique": "D"}
-NET_STYLE = {"X9": dict(marker="^", mfc=INK, mec="white", label="X9 OBS, Sep 2012-Oct 2013"),
-             "Z5": dict(marker="^", mfc="white", mec=INK, label="Z5 OBS, Oct 2013-Sep 2015"),
-             "7D": dict(marker="v", mfc="#bdbdbd", mec="#6a6a6a", label="7D (Cascadia Initiative)")}
+FRO_COL = {"normal": "#56B4E9", "strike-slip": "#1b1b1b", "thrust": "#AA3377", "oblique": "#F0E442"}
+FRO_MK = {"normal": "v", "strike-slip": "P", "thrust": "^", "oblique": "X"}
+FRO_EC = {"normal": "#1b1b1b", "strike-slip": "white", "thrust": "white", "oblique": "#1b1b1b"}
+SWARM_COL, OTHER_COL = "#F0E442", "#2a2a2a"     # events in swarm families / all other events (strip map)
+NET_STYLE = {"X9": dict(marker="^", mfc=INK, mec="white", label="OBS, 2012-2013 deployment"),
+             "Z5": dict(marker="^", mfc="white", mec=INK, label="OBS, 2013-2015 deployment"),
+             "7D": dict(marker="v", mfc="#bdbdbd", mec="#6a6a6a", label="Cascadia Initiative OBS")}
+DEPLOY = {"X9": "2012-2013 deployment", "Z5": "2013-2015 deployment"}
+ZONE_NAME = {"GD": "Gorda Depression", "CAS": "Cascadia Depression", "SUR": "Surveyor Depression",
+             "EBD": "East Blanco Depression", "WBD": "West Blanco Depression"}
 PLACEHOLDER = "awaiting gate result"
 
 
@@ -69,15 +78,33 @@ def cls_handles(classes=("R", "N", "X"), ms=4.2, labels=None):
 
 
 def fro_handles(ms=4.0):
-    return [Line2D([], [], ls="", marker=FRO_MK[c], ms=ms, mfc=FRO_COL[c], mec="white", mew=0.4, label=c)
+    return [Line2D([], [], ls="", marker=FRO_MK[c], ms=ms, mfc=FRO_COL[c], mec=FRO_EC[c], mew=0.4, label=c)
             for c in FRO_ORDER]
+
+
+def size_key(ax, x, y, ns=(30, 100, 300, 1000), area=lambda n: 4 + 0.11 * n, title="events per bin", dx=0.05,
+             marker="o", color="#9a9a9a"):
+    """Key for scatter symbols whose area grows with a count: title at (x, y) (axes fraction), the symbols in a row
+    below it, each count under its symbol."""
+    ax.text(x, y, title, transform=ax.transAxes, fontsize=FS["small"], ha="left", va="bottom", color=INK,
+            path_effects=S.halo(1.4), zorder=30)
+    hcm = ax.get_position().height * ax.figure.get_size_inches()[1] * 2.54
+    dmax = np.sqrt(area(max(ns))) / 72 * 2.54 / hcm                 # largest diameter, axes fraction (vertical)
+    yc = y - 0.02 - 0.5 * dmax
+    for i, n in enumerate(ns):
+        xx = x + 0.015 + i * dx
+        ax.scatter([xx], [yc], s=area(n), marker=marker, c=color, edgecolors="white", linewidths=0.3,
+                   transform=ax.transAxes, clip_on=False, zorder=30)
+        ax.text(xx, yc - 0.5 * dmax - 0.015, f"{n:g}", transform=ax.transAxes, fontsize=FS["small"], ha="center",
+                va="top", color=INK, path_effects=S.halo(1.4), zorder=31)
 
 
 def check_palettes():
     """Dataviz checks (paper_style.delta_e: OKLab Delta E x 100, Machado 2009 dichromacy) on the class and mechanism
     palettes: worst pair under protanopia/deuteranopia, under tritanopia and in normal vision."""
     out = {}
-    for name, pal in (("geometry classes", CLS_COL), ("mechanism classes", FRO_COL)):
+    for name, pal in (("geometry classes", CLS_COL), ("mechanism classes", FRO_COL),
+                      ("swarm / other events", {"swarm": SWARM_COL, "other": OTHER_COL})):
         keys = list(pal)
         pairs = [(a, b) for i, a in enumerate(keys) for b in keys[i + 1:]]
         cvd = min((min(S.delta_e(pal[a], pal[b], v) for v in ("protan", "deutan")), a, b) for a, b in pairs)

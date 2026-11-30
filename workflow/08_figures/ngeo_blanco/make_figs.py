@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Nature Geoscience figure set, storyline Blanco ("Clamping sets how an oceanic transform slips"), draft.
+"""Blanco figure set in Nature Geoscience format, revised after the Blanco bends test (D-B118 test 2) returned
+INCONCLUSIVE, low power: a Methods and Extended Data package plus one main-text candidate.
 
     python workflow/08_figures/ngeo_blanco/make_figs.py [--config ngeo_blanco.yaml] all
-    python workflow/08_figures/ngeo_blanco/make_figs.py fig2 review       # some figures, then the page
+    python workflow/08_figures/ngeo_blanco/make_figs.py ed4 review       # some figures, then the page
 
-Main figures (183 mm wide): fig1 geometry and classes; fig2 the gate test (D-B118 test 2, read from its outputs);
-fig3 contrasting sequences; fig4 Blanco against the Mendocino transform (mechanisms, magnitude ordering).
-Extended Data: ed1 class maps and basin extents; ed2 coverage, completeness and location check; ed3 power; ed4
-controls and variants; ed5 secondary analyses. review: the self-contained review page (images embedded).
+main  main-text candidate: swarm share by plate-boundary segment (segment tables, outcome-independent of the test)
+ed1   Blanco geometry and the pre-registered classes            ed2   class maps of every check and variant
+ed3   coverage, completeness, location                          ed4   the pre-registered test (read from its outputs)
+ed5   checks, controls and class variants (labelled)            ed6   power, pre-registered and post hoc
+ed7   post hoc: east-west structure and the two deployments     ed8   example sequences
+ed9   moment tensors of the Blanco and Mendocino transforms     ed10  secondary analyses
+review: the self-contained review page (images embedded).
 Outputs: <out>/<name>.pdf, .png (300 dpi), web/<name>.jpg, manifest.json, review.html.
 """
 from __future__ import annotations
@@ -29,8 +33,8 @@ sys.path.insert(0, str(HERE))
 import ngeo_style as N  # noqa: E402
 import data as D  # noqa: E402
 
-FIGURES = {"fig1": "f1_geometry", "fig2": "f2_test", "fig3": "f3_sequences", "fig4": "f4_transforms",
-           "ed": "ed_figs"}
+FIGURES = {"main": "main_segments", "ed1": "ed_geometry", "ed4": "ed_test", "ed7": "ed_posthoc",
+           "ed8": "ed_sequences", "ed9": "ed_mechanisms", "ed": "ed_figs"}
 ORDER = ["palette", *FIGURES, "review"]
 
 

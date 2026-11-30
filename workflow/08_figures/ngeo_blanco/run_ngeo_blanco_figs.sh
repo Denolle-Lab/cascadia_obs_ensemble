@@ -1,5 +1,6 @@
 #!/bin/bash
-# Nature Geoscience figure set, storyline Blanco (draft): every figure, the manifest and the review page.
+# Blanco figure set in Nature Geoscience format (Methods and Extended Data package plus one main-text candidate):
+# every figure, the manifest and the review page.
 # Usage (from any checkout): bash workflow/08_figures/ngeo_blanco/run_ngeo_blanco_figs.sh [config.yaml] [names, default all]
 # The test panels read the outputs of the Blanco bends gate (D-B118 test 2; ngeo_blanco_test.py --real) from the paths in
 # the config (gate_outputs); rerun this script after the gate verdict is committed. nice 10, 2 threads, waits while

@@ -1,4 +1,6 @@
-# Inputs of the Nature Geoscience figure set, storyline Blanco ("Clamping sets how an oceanic transform slips").
+# Inputs of the Blanco figure set (Nature Geoscience format): after the Blanco bends test (D-B118 test 2) returned
+# INCONCLUSIVE, low power, the set is a Methods and Extended Data package plus one main-text candidate (segment-scale
+# swarm share).
 # ${name} expands to another key; a relative path is relative to the repository root of the checkout that runs it.
 # Gate test D-B118 test 2 (Blanco bends): rules committed on science/ngeo-blanco-bends ddb13e26 (RULES.md); the test
 # panels only READ its outputs (gate_small, gate_big). Missing outputs draw an "awaiting gate result" placeholder.
@@ -12,6 +14,8 @@ gate_small: ${gate_worktree}/data/paper_plan/ngeo_gates/blanco_bends          # 
 gate_geom: ${gate_small}/prereg_geometry
 gate_big: ${wd1}/paper_plan/ngeo_gates/blanco_bends                           # prereg/, power/, tables/, report.html
 gate_rules_commit: ddb13e26
+gate_rules_time: "2026-11-30 06:50:53 PST"
+gate_result_commit: 9ea7fc2f      # verification and revised report (07:29:14 PST); verdict tables byte-identical to 7a070cf3
 # planned output names (ngeo_blanco_test.py --real, committed 13496b09); every test panel reads these
 gate_outputs:
   result: ${gate_small}/result.json
@@ -27,6 +31,15 @@ gate_outputs:
   power: ${gate_small}/power.csv
   power_info: ${gate_small}/power_info.json
   report: ${gate_big}/report.html
+  # verification stage (post-hoc, RULES section 17 items 6-9; commit 9ea7fc2f)
+  verification: ${gate_small}/verification.json
+  verification_power: ${gate_small}/verification_power.csv
+  verification_trend: ${gate_small}/verification_trend.csv
+  posthoc_zone_windows: ${gate_small}/posthoc_zone_windows.csv
+  posthoc_ebd_families: ${gate_small}/posthoc_ebd_x9_swarm_families.csv
+  # requested from the gate (not written yet): per-bin family-bootstrap 2.5/97.5 % of the swarm share, and per-bin
+  # 5/95 % of the time-shuffled catalogs; the along-strike panel draws a stamped note until they exist
+  bins_boot: ${gate_small}/bins_primary_boot.csv
 
 # --- label-free gate inputs (prereg, committed with the rules)
 class_maps: ${gate_geom}/class_maps.csv

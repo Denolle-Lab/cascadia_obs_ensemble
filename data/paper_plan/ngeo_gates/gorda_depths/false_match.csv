@@ -1,0 +1,5 @@
+tol_s,tol_km,seg,n_real,n_shift60,n_shift3600,n_shift86400,rate,used
+5,25,GP,800,2,6,2,0.004167,True
+5,25,MFZ,400,1,1,0,0.001667,True
+3,20,GP,792,1,2,2,0.002104,False
+3,20,MFZ,397,0,1,0,0.0008396,False

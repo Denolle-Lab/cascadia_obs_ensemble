@@ -1,0 +1,20 @@
+source,item,value,n_units,n_events,HSC_800_med,GDH1_800_med,HSC_800_P_far_plus
+Gong & Lee 2025,P_all pairs GP,65,,,,,
+Gong & Lee 2025,P_all pairs MFZ,0,,,,,
+Gong & Lee 2025,(b)-type run GP R1,BELOW,1,54,9.205,9.174,1
+Gong & Lee 2025,(b)-type run MFZ R1,NOT COMPUTABLE,0,0,-inf,-inf,0
+Gong & Lee 2025,(b)-type run GP R2,BELOW,1,54,12,11.92,1
+Gong & Lee 2025,(b)-type run MFZ R2,NOT COMPUTABLE,0,0,-inf,-inf,0
+Gong & Lee 2025,median(ours - Gong) GP R1 (km),20.875388,,65,,,
+Liu et al. 2026 Dataset_S1,GP R1,NOT COMPUTABLE,0,0,-inf,-inf,0
+Liu et al. 2026 Dataset_S1,MFZ R1,BELOW,1,112,31.9,35.14,1
+Liu et al. 2026 Dataset_S1,GP R2,NOT COMPUTABLE,0,0,-inf,-inf,0
+Liu et al. 2026 Dataset_S1,MFZ R2,BELOW,1,112,34.38,37.67,1
+Liu et al. 2026 Dataset_S2,GP R1,NOT COMPUTABLE,0,0,-inf,-inf,0
+Liu et al. 2026 Dataset_S2,MFZ R1,WITHIN,3,134,-1.74,1.433,0.001
+Liu et al. 2026 Dataset_S2,GP R2,NOT COMPUTABLE,0,0,-inf,-inf,0
+Liu et al. 2026 Dataset_S2,MFZ R2,WITHIN,3,134,0.8229,3.949,0.101
+Liu et al. 2026 Dataset_S3,GP R1,NOT COMPUTABLE,0,0,-inf,-inf,0
+Liu et al. 2026 Dataset_S3,MFZ R1,NOT COMPUTABLE,0,0,-inf,-inf,0
+Liu et al. 2026 Dataset_S3,GP R2,NOT COMPUTABLE,0,0,-inf,-inf,0
+Liu et al. 2026 Dataset_S3,MFZ R2,NOT COMPUTABLE,0,0,-inf,-inf,0

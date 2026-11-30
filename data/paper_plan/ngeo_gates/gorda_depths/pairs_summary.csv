@@ -1,0 +1,9 @@
+seg,set,tol,n_before_spikes,n_spike,n,n_days,n_cells,n_ambiguous,n_seq_gk,n_d_obs_le15,dt_signed_median_s
+GP,P_all,"(5.0, 25.0)",800,0,800,332,67,0,726,80,1.123
+GP,P_abc,"(5.0, 25.0)",22,0,22,21,19,0,14,13,0.1012
+GP,P_E,"(5.0, 25.0)",5,0,5,5,5,0,3,3,0.5863
+GP,Niksejel population (c-pop),,988,0,988,383,,,881,99,
+MFZ,P_all,"(5.0, 25.0)",400,0,400,303,29,0,249,57,1.014
+MFZ,P_abc,"(5.0, 25.0)",380,0,380,291,25,0,236,55,1.03
+MFZ,P_E,"(5.0, 25.0)",217,0,217,188,19,0,137,32,1.051
+MFZ,Niksejel population (c-pop),,443,0,443,334,,,272,65,

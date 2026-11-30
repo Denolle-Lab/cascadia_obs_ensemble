@@ -1,0 +1,5 @@
+check,item,n_compared,n_bad,passed,detail,time
+h,"hashes, PB_AXES, segments md5",5,0,True,"{""hashes"": {""workflow/11_paper_plan/q2_analysis.py"": ""2ae3527aabfa76c5056dada468a98ba213bd45f1"", ""workflow/11_paper_plan/q2_common.py"": ""f77391b1b07cbc0592d0e738578d7498817960ef"", ""workflow/11_paper_plan/pb_common.py"": ""be932ea28bb91d86ba53cbfb0a56b9cdbb1f012d""}, ""PB_AXES"": ""v2"", ""segments_md5"": ""cc5e6918962fe73be3e91ae72da92f9d""}",2026-11-30 07:34:24 PST
+iii,"Q2 main rerun (seed 20261127, extended ISO keys) vs draws_main.npz, groups_main.csv seg:GP/MFZ, gate b percentiles",318,0,True,,2026-11-30 07:34:24 PST
+ii,"(a) transform: Q2 main at seed 20261137 minus lit_med offsets {'GP': 3.166, 'MFZ': 3.166} vs groups_lit_med.csv seg:GP/MFZ",252,0,True,,2026-11-30 07:34:24 PST
+i,"Q2 config lange via the (b) path (ngeo_ref, seed 20261140) vs groups_lange.csv",504,0,True,,2026-11-30 07:34:24 PST

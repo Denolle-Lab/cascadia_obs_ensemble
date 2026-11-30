@@ -1,0 +1,4 @@
+level,seg,outcome,labels,decisive_not_below,sequence_free,sequence_free_all_below,false_match_rate,gate,flagged_10000,extra_labels
+segment,GP,BELOW,,,b_decl R1: NOT COMPUTABLE (21 events);b_decl R2: NOT COMPUTABLE (21 events);c_pop_decl R1: NOT COMPUTABLE (35 events);c_pop_decl R2: NOT COMPUTABLE (35 events),False,0.004167,,,
+segment,MFZ,MARGINAL,,a R1: WITHIN;a R2: MARGINAL;a_cal R1: WITHIN;a_cal R2: MARGINAL,b_decl R1: BELOW (142 events);b_decl R2: BELOW (142 events);c_pop_decl R1: BELOW (159 events);c_pop_decl R2: BELOW (159 events),True,0.001667,,,
+overall,GP+MFZ,INCONCLUSIVE,MARGINAL,,,,,FAIL,"a,a_cal",

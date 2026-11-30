@@ -534,7 +534,13 @@ section 10 except where section 10 says so). Listed in seed order j = 1, 2, ...
 - Seeds not in the table (secondary sources only, no power over the verdict): Liu runs 2026113200, Gong run 2026113201.
 - Post-hoc clarification of section 11: the three-way closure as written, median of (ours - N) + (N - L) - (ours - L),
   is zero by construction for any triplet; the report gives median(ours - L) - median(ours - N) - median(N - L).
-- Final end-to-end run of the driver from the committed code: see the report header (code commit and time).
+- Effect of the 07:14 MT magnitude fix: matched ours - MT pairs with Mw < 5.5 went from 22 to 24 (GP) and 22 to 23
+  (MFZ); the Niksejel - MT set (n 11) and the weakening rule (no downgrade) did not change.
+- 2026-11-30 07:21 PST: first end-to-end driver run (code commit a358676e) stopped after the decisive runs: an
+  uncommitted wording edit of ngeo_gorda_report.py had a syntax error, so the flagged-computation step failed (set -e).
+  Fixed and committed (a316e773); the driver was rerun end to end 07:32:43-07:50:53 PST from a316e773: known-answer
+  checks passed again, precision rerun of (a), (a-cal), verdict INCONCLUSIVE (MARGINAL), gate FAIL; the report
+  /wd1/mdenolle_data/paper_plan/ngeo_gates/gorda_depths/report.html was written at 07:50 PST.
 
 ## 15. Outputs
 - Tables (git): data/paper_plan/ngeo_gates/gorda_depths/{checks, false_match, spikes, pairs_summary, offsets,

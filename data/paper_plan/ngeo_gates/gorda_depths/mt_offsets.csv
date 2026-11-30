@@ -1,0 +1,38 @@
+comparison,subset,group,mw_max,mt_reading,n,median,lo95,hi95,n_reading,share_below_3km
+ours - MT,any located,GP,5.5,bsl,24,22.99,20.15,28.69,,
+ours - MT,any located,GP,5.5,bsf,24,20,17.25,25.87,,
+ours - MT,any located,MFZ,5.5,bsl,23,19.59,12.33,27.46,,
+ours - MT,any located,MFZ,5.5,bsf,23,16.88,9.371,24.71,,
+ours - MT,any located,GP+MFZ,5.5,bsl,47,22.54,19.19,26.59,,
+ours - MT,any located,GP+MFZ,5.5,bsf,47,19.53,16.28,23.77,,
+ours - MT,abc,GP,5.5,bsl,0,,,,,
+ours - MT,abc,GP,5.5,bsf,0,,,,,
+ours - MT,abc,MFZ,5.5,bsl,17,18.72,12.31,23.26,,
+ours - MT,abc,MFZ,5.5,bsf,17,15.96,9.356,20.5,,
+ours - MT,abc,GP+MFZ,5.5,bsl,17,18.72,12.31,23.26,,
+ours - MT,abc,GP+MFZ,5.5,bsf,17,15.96,9.356,20.5,,
+ours - MT,any located,GP,5,bsl,23,22.55,19.89,27.56,,
+ours - MT,any located,GP,5,bsf,23,19.68,16.89,24.71,,
+ours - MT,any located,MFZ,5,bsl,19,18.72,6.197,28.17,,
+ours - MT,any located,MFZ,5,bsf,19,15.96,3.562,25.44,,
+ours - MT,any located,GP+MFZ,5,bsl,42,21.79,18.79,26.09,,
+ours - MT,any located,GP+MFZ,5,bsf,42,18.85,15.91,23.2,,
+ours - MT,abc,GP,5,bsl,0,,,,,
+ours - MT,abc,GP,5,bsf,0,,,,,
+ours - MT,abc,MFZ,5,bsl,14,18.32,7.358,26.57,,
+ours - MT,abc,MFZ,5,bsf,14,15.42,4.723,23.85,,
+ours - MT,abc,GP+MFZ,5,bsl,14,18.32,7.358,26.57,,
+ours - MT,abc,GP+MFZ,5,bsf,14,15.42,4.723,23.85,,
+Niksejel - MT,"box, all segments",pooled,5.5,bsl,11,5.4,-5.137,12.04,R1,
+Niksejel - MT,"box, all segments",pooled,5.5,bsl,11,7.947,-3.341,13.81,R2,
+Niksejel - MT,"box, all segments",pooled,5,bsl,11,5.4,-5.137,12.04,R1,
+Niksejel - MT,"box, all segments",pooled,5,bsl,11,7.947,-3.341,13.81,R2,
+MT weakening rule (RULES 12),"{""n"": 11, ""median"": 5.399999999999999, ""q2_5"": -5.1367211940542505, ""downgrade"": false}",,,,,,,,,
+MT centroid - HSC_800 (own epicentre),,GP,,bsl,28,2.716,,,,0.5
+MT centroid - HSC_800 (own epicentre),,GP,,bsf,28,5.558,,,,0.6786
+MT centroid - GDH1_800 (own epicentre),,GP,,bsl,28,3.982,,,,0.5357
+MT centroid - GDH1_800 (own epicentre),,GP,,bsf,28,6.83,,,,0.6786
+MT centroid - HSC_800 (own epicentre),,MFZ,,bsl,29,-1.278,,,,0.2414
+MT centroid - HSC_800 (own epicentre),,MFZ,,bsf,29,1.075,,,,0.4483
+MT centroid - GDH1_800 (own epicentre),,MFZ,,bsl,29,2.42,,,,0.4828
+MT centroid - GDH1_800 (own epicentre),,MFZ,,bsf,29,4.773,,,,0.5172

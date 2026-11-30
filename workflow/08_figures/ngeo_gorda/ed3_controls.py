@@ -44,7 +44,7 @@ def make(cfg):
             rows.append((r, rd))
     rh = 0.205
     h = rh * (len(rows) + 1)
-    top, bottom = 0.6, 0.95
+    top, bottom = 0.9, 0.95
     H = min(top + h + bottom, S.MAX_H)
     h = H - top - bottom
     fig = S.fig_cm(W, H)
@@ -100,7 +100,7 @@ def make(cfg):
     S.letter(axes["GP"], "a", dx=-4.4, dy=0.15)
     S.letter(axes["MFZ"], "b", dx=-0.3, dy=0.15)
     if not gate.final:
-        S.provisional_tag(axes["MFZ"], "verdict not committed: provisional", x=1.0, y=1.0 + 0.25 / h, va="bottom")
+        S.provisional_tag(axes["MFZ"], "verdict not committed: provisional", x=1.0, y=1.0 + 0.4 / h, va="bottom")
     size = S.save(fig, cfg["out"], NAME)
     cap = ("**Robustness controls of the depth test.** For each pre-registered control (numbered as in the rules, "
            "section 13.2) and datum reading: D90 minus the 800 °C isotherm depth, median over the segment's units, "

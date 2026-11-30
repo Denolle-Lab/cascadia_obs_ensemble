@@ -588,9 +588,28 @@ Recommendation not taken: the catalog-independence run on Zhou or Journeau catal
 Changed from the draft beyond the reviewer list: the reversed-configuration validity threshold went from >= 8 R
 (16 R bins) to >= 7 R (10 R bins); the old controls 4 and 6 became N1 and the primary; the old control 5 became C3.
 
-## 17. Post-hoc changes
+## 17. Post-hoc changes and implementation notes
 
-(none yet)
+Entries added Mon Nov 30 07:04:28 PST 2026 (clock read with `date`), after the real run. Commits: RULES ddb13e26 (Mon Nov 30 06:50:53 PST
+2026), power b1f18883 (06:53:11), analysis code tested on synthetic labels 13496b09 (06:57:51); real run started
+06:58:01.
+
+Implementation notes made BEFORE any real label was read (not post-hoc):
+1. ngeo_blanco_power.py: the first run (06:51) clipped p_R and p_N independently when the target delta was not
+   attainable. Corrected to section 7 (p_R at its bound, p_N from s0, attained delta reported) before power.csv was
+   committed. Result: largest attainable delta 2.9 pp under s0 = 23.9 %; power at 10 pp 0.000-0.001; FAIL unreachable.
+2. ngeo_blanco_common.py (code commit 13496b09): option (b) base map and label modes added; class maps checked
+   identical to class_maps.csv.
+3. Not fixed in sections 4.4 and 8.3, fixed in the code commit 13496b09: validity of the reported class variants
+   (at least 70 % of their R bins eligible; ebdR 11 as in 8.3; surebd 5 as in 10.3) and, for option (b) controls on
+   the 16-bin map, at least 8 eligible R bins where the option (a) control needs 5.
+
+Post-hoc (after the real results were seen; do not change the verdict):
+4. ngeo_blanco_posthoc.py: swarm share per zone split by OBS window (posthoc_zone_windows.csv) and the EBD swarm
+   families of the X9 year (posthoc_ebd_x9_swarm_families.csv), to read N1 (X9 only, Delta > 0) against C3 (Z5 only,
+   Delta < 0).
+5. Report wording and figures (ngeo_blanco_report.py) were written after the results; every number is read from the
+   tables. No threshold, class, bin, control or decision rule was changed.
 
 ## 18. References (checked against Crossref or the publisher record, Mon Nov 30 2026)
 

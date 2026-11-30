@@ -1,0 +1,38 @@
+control,label,map,events,labels,bin_km,nmin,R_eligible,N_eligible,runnable,delta,necessary,sign_ok,family_id,family_events
+N1,X9 window only (2012-09-01 to 2013-10-31),primary,x9,main,5.0000,15,10,38,True,2.2476,True,True,,
+N2,uniform-Mc reclustering (Mc 2.15 everywhere),primary,mcu,mcu,5.0000,15,8,34,True,-12.2094,True,False,,
+N3,leave out zone GD,lozo_GD,primary,main,5.0000,30,4,45,True,2.2158,True,True,,
+N4,leave out zone CAS,lozo_CAS,primary,main,5.0000,30,7,45,True,-13.1561,True,False,,
+N5,leave out zone SUR,lozo_SUR,primary,main,5.0000,30,7,45,True,-8.5441,True,False,,
+N11,step-limited zones,steplim,primary,main,5.0000,30,9,47,True,-9.7385,True,False,,
+N12,edge-bin exclusion (centres within 5 km of a zone edge dropped),edgex,primary,main,5.0000,30,4,38,True,-10.6563,True,False,,
+C1,uniform Mc count (M >= 2.15),primary,mu,main,5.0000,15,8,34,True,-15.2183,False,False,,
+C2,local Mc (M >= mc_best of the 0.1 degree node),primary,mcl,main,5.0000,15,10,51,True,-3.7367,False,False,,
+C3,Z5 window only (2013-11-01 to 2015-09-30),primary,z5,main,5.0000,15,9,47,True,-8.8077,False,False,,
+C4,all years 2010-2016,primary,all,main,5.0000,30,10,49,True,-6.7129,False,False,,
+C5,clustering variant d3,primary,primary,var_d3,5.0000,15,10,52,True,-2.2928,False,False,,
+C6,clustering variant d3q,primary,primary,var_d3q,5.0000,15,10,52,True,-2.7589,False,False,,
+C7,clustering variant df1.3,primary,primary,var_df1.3,5.0000,15,10,52,True,-5.0119,False,False,,
+C8,clustering variant df2.0,primary,primary,var_df2.0,5.0000,15,10,52,True,-1.9320,False,False,,
+C9,clustering variant df_est,primary,primary,var_df_est,5.0000,15,10,52,True,-5.1856,False,False,,
+C10,clustering variant eta0_shuf5,primary,primary,var_eta0_shuf5,5.0000,15,10,52,True,-2.7309,False,False,,
+C11,clustering variant mc+0.3,primary,primary,var_mc+0.3,5.0000,15,9,43,True,-8.6267,False,False,,
+C12,clustering variant mc_best,primary,primary,var_mc_best,5.0000,15,10,52,True,-3.3645,False,False,,
+C13,clustering variant mc_year,primary,primary,var_mc_year,5.0000,15,10,52,True,-4.6846,False,False,,
+C14,clustering variant noM_floor,primary,primary,var_noM_floor,5.0000,15,10,53,True,-5.3214,False,False,,
+C15,clustering variant storedM,primary,primary,var_storedM,5.0000,15,10,48,True,-0.8059,False,False,,
+C16,clustering variant tierABC,primary,primary,var_tierABC,5.0000,15,10,52,True,-3.3202,False,False,,
+C17,10 km bins,primary,primary,main,10.0000,30,4,27,True,-5.8568,False,False,,
+C18,zone buffer 0 km,buffer0,primary,main,5.0000,30,6,49,True,-9.1835,False,False,,
+C19,zone buffer 5 km,buffer5,primary,main,5.0000,30,11,42,True,-9.7166,False,False,,
+C20,eligibility N >= 50,primary,primary,main,5.0000,50,9,38,True,-11.0849,False,False,,
+C21,event-pooled Delta (all R events vs all N events of eligible bins),primary,primary,main,5.0000,30,9,45,True,-2.1657,False,False,,
+C22,across-strike window 7.5 km,primary,d75,main,5.0000,15,10,52,True,-2.9161,False,False,,
+C23,ridge-transform intersections removed (bins within 10 km of either end),nortis,primary,main,5.0000,30,9,43,True,-6.7825,False,False,,
+C24,catalog v6.0 with its own clustering,primary,primary,v60,5.0000,30,9,45,True,-7.8845,False,False,,
+C25,h_max <= 2 km (location tier control),primary,hmax2,main,5.0000,15,10,45,True,-2.2822,False,False,,
+N6,leave out family 435 (631 primary events),primary,primary minus family,main,5.0000,30,9,45,True,-7.7394,True,False,435.0000,631.0000
+N7,leave out family 1106 (288 primary events),primary,primary minus family,main,5.0000,30,9,45,True,-7.9590,True,False,1106.0000,288.0000
+N8,leave out family 1940 (271 primary events),primary,primary minus family,main,5.0000,30,9,45,True,-3.4564,True,False,1940.0000,271.0000
+N9,leave out family 1423 (175 primary events),primary,primary minus family,main,5.0000,30,9,45,True,-6.2169,True,False,1423.0000,175.0000
+N10,leave out family 1959 (108 primary events),primary,primary minus family,main,5.0000,30,9,45,True,-9.8106,True,False,1959.0000,108.0000

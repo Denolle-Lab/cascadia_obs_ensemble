@@ -101,9 +101,11 @@ def bin_of(s, w: float = BIN) -> np.ndarray:
 
 
 # ------------------------------------------------------------------ class maps (RULES 4.4)
-def zones(name: str = "primary") -> dict:
-    """zone -> (lo, hi, label) with lo/hi already buffered; label R (releasing) or X (excluded). Unlisted = N."""
+def zones(name: str = "primary", base: str = "primary") -> dict:
+    """zone -> (lo, hi, label) with lo/hi already buffered; label R (releasing) or X (excluded). Unlisted = N.
+    base = "primary" (option (a): EBD = X) or "ebdR" (option (b) base map: EBD = R in every derived map)."""
     buf = {"buffer0": 0.0, "buffer5": 5.0}.get(name, BUF)
+    ebd = "R" if base == "ebdR" else "X"
     ext = dict(EXTENT)
     if name == "steplim":
         for k in ("CAS", "SUR", "EBD"):
@@ -111,7 +113,7 @@ def zones(name: str = "primary") -> dict:
             ext[k] = (max(ext[k][0], g0 - 5), min(ext[k][1], g1 + 5))
     z = lambda k, lab: (ext[k][0] - buf, ext[k][1] + buf, lab)  # noqa: E731
     if name in ("primary", "buffer0", "buffer5", "steplim", "edgex"):
-        return {"GD": z("GD", "R"), "CAS": z("CAS", "R"), "SUR": z("SUR", "R"), "EBD": z("EBD", "X")}
+        return {"GD": z("GD", "R"), "CAS": z("CAS", "R"), "SUR": z("SUR", "R"), "EBD": z("EBD", ebd)}
     if name == "ebdR":                                   # draft primary (option b's base map)
         return {"GD": z("GD", "R"), "CAS": z("CAS", "R"), "SUR": z("SUR", "R"), "EBD": z("EBD", "R")}
     if name == "ebdN":                                   # V1
@@ -125,7 +127,7 @@ def zones(name: str = "primary") -> dict:
         cs = sorted(lon_to_s(x) for x in PUB_LON["CASSUR"])
         return {"GD": (gd[0], gd[1], "R"), "CASSUR": (cs[0], cs[1], "R"), "EBD": z("EBD", "X")}
     if name.startswith("lozo_"):                         # leave one zone out: that zone -> X
-        d = zones("primary")
+        d = zones("primary", base)
         k = name[5:]
         d[k] = (d[k][0], d[k][1], "X")
         return d
@@ -134,11 +136,11 @@ def zones(name: str = "primary") -> dict:
     raise KeyError(name)
 
 
-def class_vector(name: str = "primary", w: float = BIN) -> np.ndarray:
+def class_vector(name: str = "primary", w: float = BIN, base: str = "primary") -> np.ndarray:
     """Per-bin label R / N / X (X = excluded from both classes; '-' = bin dropped, edge exclusion)."""
     c = centres(w)
     lab = np.array(["N"] * len(c), dtype=object)
-    zs = zones(name)
+    zs = zones(name, base)
     for k, (lo, hi, l_) in zs.items():
         m = (c >= lo) & (c <= hi) & (lab == "N")
         lab[m] = l_
@@ -148,15 +150,15 @@ def class_vector(name: str = "primary", w: float = BIN) -> np.ndarray:
     return lab
 
 
-def class_vector_ctl(name: str, w: float = BIN) -> np.ndarray:
+def class_vector_ctl(name: str, w: float = BIN, base: str = "primary") -> np.ndarray:
     """Class vector of a control map: the maps of zones() plus 'nortis' (primary without the bins whose centre lies
     within 10 km of either ridge-transform intersection)."""
     if name == "nortis":
-        lab = class_vector("primary", w)
+        lab = class_vector("primary", w, base)
         c = centres(w)
         lab[(c < 10.0) | (c > L - 10.0)] = "-"
         return lab
-    return class_vector(name, w)
+    return class_vector(name, w, base)
 
 
 def zone_of_bin(name: str = "primary", w: float = BIN) -> np.ndarray:
@@ -239,7 +241,8 @@ def mc_map_values(lon, lat, tag="v61"):
 
 
 def zbz_table(tag="v61", variant=None, labels=False) -> pd.DataFrame:
-    """Clustering events: ID, in_analysis (+ family_id, cls, M_zbz, parent_id, linked when labels=True)."""
+    """Clustering events. labels=False: ID, in_analysis. labels="struct": also family_id, linked, M_zbz, parent_id,
+    zbz_region (no cls, no family_type). labels=True: also cls and family_type (real labels; analysis stage only)."""
     if variant == "mcu":
         f = Q1NUL / "recluster_mcu/events.csv.gz"
     elif variant:
@@ -248,12 +251,15 @@ def zbz_table(tag="v61", variant=None, labels=False) -> pd.DataFrame:
         f = CATS[tag]["clu"] / f"events_zbz_{tag}.csv.gz"
     keep = ["event_id", "in_analysis"]
     if labels:
-        keep += ["family_id", "family_type", "linked", "cls", "M", "parent_id", "region"]
+        keep += ["family_id", "linked", "M", "parent_id", "region"]
+    if labels is True:
+        keep += ["family_type", "cls"]
     z = pd.read_csv(f, usecols=lambda x: x in keep, low_memory=False)
     z = z.rename(columns={"event_id": "ID", "M": "M_zbz", "region": "zbz_region"})
     z["in_analysis"] = tobool(z.in_analysis)
     if labels:
         z["linked"] = tobool(z.linked)
+    if labels is True:
         z["family_type"] = z.family_type.fillna("")
         if "cls" not in z.columns:
             z["cls"] = np.where(z.family_id > 0, z.family_type, np.where(z.linked, "linked_to_single", "background"))
@@ -275,6 +281,8 @@ def event_window(tag="v61", variant=None, labels=False, cat=None) -> pd.DataFram
     e["primary"] = e.E0 & e.obs
     if labels:
         e["family_id"] = e.family_id.fillna(-1).astype(int)
+        e["linked"] = e.linked.fillna(False).astype(bool)
+    if labels is True:
         e["cls"] = e.cls.fillna("background")
     return e
 

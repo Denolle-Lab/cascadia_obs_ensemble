@@ -1,0 +1,7 @@
+{
+ "time": "2026-11-30 10:18:37 PST",
+ "git": "aab4f8f4a32cd5d029c082080bcb8c5df7298159",
+ "segments_md5": "cc5e6918962fe73be3e91ae72da92f9d",
+ "catalog": "/wd1/mdenolle_data/catalog_v6/v6.1/cascadia_catalog_v6.1.csv",
+ "note": "counts only; no depth percentile of any unit computed"
+}

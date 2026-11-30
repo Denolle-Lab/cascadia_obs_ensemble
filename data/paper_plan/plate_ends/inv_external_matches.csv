@@ -1,0 +1,144 @@
+catalog,unit,matched,matched_AB,matched_setE,matched_setE_free_ext_depth,ours_in_unit
+"Krauss v2 (NV, 2016-07 to 2023-12)",N-JP,1,0,0,0,232
+"Krauss v2 (NV, 2016-07 to 2023-12)",N-EXP,0,0,0,0,1140
+"Krauss v2 (NV, 2016-07 to 2023-12)",N-EN,0,0,0,0,178
+"Krauss v2 (NV, 2016-07 to 2023-12)",N-JR,0,0,0,0,1476
+"Krauss v2 (NV, 2016-07 to 2023-12)",N-EXR,0,0,0,0,249
+"Krauss v2 (NV, 2016-07 to 2023-12)",N-SOV,1,0,0,0,116
+"Krauss v2 (NV, 2016-07 to 2023-12)",S-GP,0,0,0,0,5497
+"Krauss v2 (NV, 2016-07 to 2023-12)",S-MFZ,0,0,0,0,3935
+"Krauss v2 (NV, 2016-07 to 2023-12)",S-GR,0,0,0,0,4738
+"Krauss v2 (NV, 2016-07 to 2023-12)",S-MTJ,0,0,0,0,14947
+"Krauss v2 (NV, 2016-07 to 2023-12)",C-JP,0,0,0,0,718
+"Krauss v1 (1995, 2003-06, 2016-21)",N-JP,1,0,0,0,232
+"Krauss v1 (1995, 2003-06, 2016-21)",N-EXP,0,0,0,0,1140
+"Krauss v1 (1995, 2003-06, 2016-21)",N-EN,0,0,0,0,178
+"Krauss v1 (1995, 2003-06, 2016-21)",N-JR,0,0,0,0,1476
+"Krauss v1 (1995, 2003-06, 2016-21)",N-EXR,0,0,0,0,249
+"Krauss v1 (1995, 2003-06, 2016-21)",N-SOV,1,0,0,0,116
+"Krauss v1 (1995, 2003-06, 2016-21)",S-GP,0,0,0,0,5497
+"Krauss v1 (1995, 2003-06, 2016-21)",S-MFZ,0,0,0,0,3935
+"Krauss v1 (1995, 2003-06, 2016-21)",S-GR,0,0,0,0,4738
+"Krauss v1 (1995, 2003-06, 2016-21)",S-MTJ,0,0,0,0,14947
+"Krauss v1 (1995, 2003-06, 2016-21)",C-JP,0,0,0,0,718
+NRCan (GSC bulletin),N-JP,33,5,0,0,232
+NRCan (GSC bulletin),N-EXP,524,12,0,0,1140
+NRCan (GSC bulletin),N-EN,12,2,0,0,178
+NRCan (GSC bulletin),N-JR,11,3,0,0,1476
+NRCan (GSC bulletin),N-EXR,85,2,0,0,249
+NRCan (GSC bulletin),N-SOV,56,0,0,0,116
+NRCan (GSC bulletin),S-GP,0,0,0,0,5497
+NRCan (GSC bulletin),S-MFZ,0,0,0,0,3935
+NRCan (GSC bulletin),S-GR,0,0,0,0,4738
+NRCan (GSC bulletin),S-MTJ,0,0,0,0,14947
+NRCan (GSC bulletin),C-JP,0,0,0,0,718
+ISC Bulletin (north),N-JP,34,5,0,0,232
+ISC Bulletin (north),N-EXP,498,12,0,0,1140
+ISC Bulletin (north),N-EN,8,1,0,0,178
+ISC Bulletin (north),N-JR,10,3,0,0,1476
+ISC Bulletin (north),N-EXR,77,2,0,0,249
+ISC Bulletin (north),N-SOV,49,0,0,0,116
+ISC Bulletin (north),S-GP,0,0,0,0,5497
+ISC Bulletin (north),S-MFZ,0,0,0,0,3935
+ISC Bulletin (north),S-GR,0,0,0,0,4738
+ISC Bulletin (north),S-MTJ,0,0,0,0,14947
+ISC Bulletin (north),C-JP,0,0,0,0,718
+ComCat (north),N-JP,7,0,0,0,232
+ComCat (north),N-EXP,15,0,0,0,1140
+ComCat (north),N-EN,3,0,0,0,178
+ComCat (north),N-JR,0,0,0,0,1476
+ComCat (north),N-EXR,2,0,0,0,249
+ComCat (north),N-SOV,0,0,0,0,116
+ComCat (north),S-GP,0,0,0,0,5497
+ComCat (north),S-MFZ,0,0,0,0,3935
+ComCat (north),S-GR,0,0,0,0,4738
+ComCat (north),S-MTJ,0,0,0,0,14947
+ComCat (north),C-JP,0,0,0,0,718
+GCMT (north),N-JP,1,0,0,0,232
+GCMT (north),N-EXP,0,0,0,0,1140
+GCMT (north),N-EN,0,0,0,0,178
+GCMT (north),N-JR,0,0,0,0,1476
+GCMT (north),N-EXR,0,0,0,0,249
+GCMT (north),N-SOV,0,0,0,0,116
+GCMT (north),S-GP,0,0,0,0,5497
+GCMT (north),S-MFZ,0,0,0,0,3935
+GCMT (north),S-GR,0,0,0,0,4738
+GCMT (north),S-MTJ,0,0,0,0,14947
+GCMT (north),C-JP,0,0,0,0,718
+ISC Bulletin (south),N-JP,0,0,0,0,232
+ISC Bulletin (south),N-EXP,0,0,0,0,1140
+ISC Bulletin (south),N-EN,0,0,0,0,178
+ISC Bulletin (south),N-JR,0,0,0,0,1476
+ISC Bulletin (south),N-EXR,0,0,0,0,249
+ISC Bulletin (south),N-SOV,0,0,0,0,116
+ISC Bulletin (south),S-GP,178,67,2,2,5497
+ISC Bulletin (south),S-MFZ,100,38,30,27,3935
+ISC Bulletin (south),S-GR,41,19,3,0,4738
+ISC Bulletin (south),S-MTJ,381,257,247,241,14947
+ISC Bulletin (south),C-JP,0,0,0,0,718
+ComCat (south),N-JP,0,0,0,0,232
+ComCat (south),N-EXP,0,0,0,0,1140
+ComCat (south),N-EN,0,0,0,0,178
+ComCat (south),N-JR,0,0,0,0,1476
+ComCat (south),N-EXR,0,0,0,0,249
+ComCat (south),N-SOV,0,0,0,0,116
+ComCat (south),S-GP,239,90,2,2,5497
+ComCat (south),S-MFZ,146,44,37,36,3935
+ComCat (south),S-GR,40,16,1,1,4738
+ComCat (south),S-MTJ,1066,642,626,626,14947
+ComCat (south),C-JP,0,0,0,0,718
+GCMT (south),N-JP,0,0,0,0,232
+GCMT (south),N-EXP,0,0,0,0,1140
+GCMT (south),N-EN,0,0,0,0,178
+GCMT (south),N-JR,0,0,0,0,1476
+GCMT (south),N-EXR,0,0,0,0,249
+GCMT (south),N-SOV,0,0,0,0,116
+GCMT (south),S-GP,0,0,0,0,5497
+GCMT (south),S-MFZ,0,0,0,0,3935
+GCMT (south),S-GR,0,0,0,0,4738
+GCMT (south),S-MTJ,0,0,0,0,14947
+GCMT (south),C-JP,0,0,0,0,718
+ISC-EHB (north),N-JP,1,0,0,0,232
+ISC-EHB (north),N-EXP,4,0,0,0,1140
+ISC-EHB (north),N-EN,0,0,0,0,178
+ISC-EHB (north),N-JR,0,0,0,0,1476
+ISC-EHB (north),N-EXR,0,0,0,0,249
+ISC-EHB (north),N-SOV,0,0,0,0,116
+ISC-EHB (north),S-GP,0,0,0,0,5497
+ISC-EHB (north),S-MFZ,0,0,0,0,3935
+ISC-EHB (north),S-GR,0,0,0,0,4738
+ISC-EHB (north),S-MTJ,0,0,0,0,14947
+ISC-EHB (north),C-JP,0,0,0,0,718
+ISC-EHB (south),N-JP,0,0,0,0,232
+ISC-EHB (south),N-EXP,0,0,0,0,1140
+ISC-EHB (south),N-EN,0,0,0,0,178
+ISC-EHB (south),N-JR,0,0,0,0,1476
+ISC-EHB (south),N-EXR,0,0,0,0,249
+ISC-EHB (south),N-SOV,0,0,0,0,116
+ISC-EHB (south),S-GP,3,0,0,0,5497
+ISC-EHB (south),S-MFZ,6,2,2,1,3935
+ISC-EHB (south),S-GR,4,1,0,0,4738
+ISC-EHB (south),S-MTJ,2,2,2,0,14947
+ISC-EHB (south),C-JP,0,0,0,0,718
+Niksejel & Zhang 2026,N-JP,11,2,0,0,232
+Niksejel & Zhang 2026,N-EXP,13,2,0,0,1140
+Niksejel & Zhang 2026,N-EN,1,0,0,0,178
+Niksejel & Zhang 2026,N-JR,23,0,0,0,1476
+Niksejel & Zhang 2026,N-EXR,0,0,0,0,249
+Niksejel & Zhang 2026,N-SOV,0,0,0,0,116
+Niksejel & Zhang 2026,S-GP,800,495,5,5,5497
+Niksejel & Zhang 2026,S-MFZ,400,290,217,217,3935
+Niksejel & Zhang 2026,S-GR,5,3,0,0,4738
+Niksejel & Zhang 2026,S-MTJ,1475,1330,1261,1261,14947
+Niksejel & Zhang 2026,C-JP,88,12,3,3,718
+Gong & Lee 2025 GrowClust,N-JP,0,0,0,0,232
+Gong & Lee 2025 GrowClust,N-EXP,0,0,0,0,1140
+Gong & Lee 2025 GrowClust,N-EN,0,0,0,0,178
+Gong & Lee 2025 GrowClust,N-JR,0,0,0,0,1476
+Gong & Lee 2025 GrowClust,N-EXR,0,0,0,0,249
+Gong & Lee 2025 GrowClust,N-SOV,0,0,0,0,116
+Gong & Lee 2025 GrowClust,S-GP,104,45,2,2,5497
+Gong & Lee 2025 GrowClust,S-MFZ,1,0,0,0,3935
+Gong & Lee 2025 GrowClust,S-GR,0,0,0,0,4738
+Gong & Lee 2025 GrowClust,S-MTJ,9074,4159,3907,3907,14947
+Gong & Lee 2025 GrowClust,C-JP,0,0,0,0,718

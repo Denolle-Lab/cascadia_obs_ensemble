@@ -1,0 +1,9 @@
+unit,mt_agency,mt_events,with_gcmt,with_ehb_free_depth,with_both
+S-GP,us,52,17,9,1
+S-GP,nc,40,2,3,0
+S-MFZ,us,23,5,5,1
+S-MFZ,nc,48,3,2,0
+N-EXP,us,209,39,15,5
+N-EXR,us,96,14,2,0
+N-SOV,us,10,1,0,0
+N-JP,us,5,0,0,0

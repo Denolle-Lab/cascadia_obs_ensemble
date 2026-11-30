@@ -1,0 +1,5 @@
+reference,mt_agency,mt_events_in_segment,mt_events_in_reference_window,matched
+Lange 2026 absolute (Blanco OBS),us,150,3,0
+Lange 2026 absolute (Blanco OBS),nc,0,0,0
+"Niksejel & Zhang 2026, events <= 15 km from an operating OBS",us,77,7,0
+"Niksejel & Zhang 2026, events <= 15 km from an operating OBS",nc,223,34,4

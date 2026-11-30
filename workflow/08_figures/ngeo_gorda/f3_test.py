@@ -362,7 +362,8 @@ def make(cfg):
                 parts.append(f"{SEG_TITLE[seg]} {a1['off']:+.1f} km ({a1['lo95']:+.1f} to {a1['hi95']:+.1f}; "
                              f"n = {a1['n']}) with the independent depths below sea level, {a2['off']:+.1f} km below "
                              f"the seafloor")
-        off_txt = " Median offsets (95% intervals): " + "; ".join(parts) + "."
+        off_txt = (" Median offsets (95% intervals): " + "; ".join(parts) + ".").replace("(-", "(−").replace(
+            " -", " −")
     cap = (f"**{title_sentence(words)}** "
            "**a**, **b**, Cumulative distributions of event depth minus the local 800 °C isotherm depth (half-space "
            "cooling) for our well-constrained depths, our depths of the events matched in the independent "

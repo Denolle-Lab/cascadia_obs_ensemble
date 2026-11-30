@@ -345,7 +345,8 @@ def make(cfg):
            "with P and S picks at such a station; lines: 1:1 and ±5 km"
            + (f" (S − P depth minus our depth: Gorda plate interior median {fgp['median']:+.1f} km, 10–90% "
               f"{fgp['p10']:+.1f} to {fgp['p90']:+.1f}, n = {fgp['n']}; Mendocino fault zone {fmf['median']:+.1f} "
-              f"km, {fmf['p10']:+.1f} to {fmf['p90']:+.1f}, n = {fmf['n']})" if fgp and fmf else "") + ". "
+              f"km, {fmf['p10']:+.1f} to {fmf['p90']:+.1f}, n = {fmf['n']})".replace("-", "−")
+              if fgp and fmf else "") + ". "
            "**d**, Observed minus predicted S − P at our depth. **e**, Synthetic recovery with the real station "
            f"geometry ({nsyn.get('GP', 0)} Gorda-plate and {nsyn.get('MFZ', 0)} Mendocino events, the picked "
            "station-phases within 120 km): arrival times for a source at the event's epicentre at 10, 20 and 30 km "

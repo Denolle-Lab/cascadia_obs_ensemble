@@ -96,8 +96,9 @@ def main():
     wo = [dict(sense=r.SLIP_SENSE, lines=[ln.round(5).tolist() for ln in lines_of(r.geometry)])
           for _, r in w[w.FAULT_ZONE != "Frontal thrust"].iterrows()]
     d = json.loads(A.PB2002.read_text())
-    sub = [np.asarray(f["geometry"]["coordinates"], float) for f in d["features"]
-           if f["properties"]["STEPCLASS"] == "SUB" and 40 < f["properties"]["STARTLAT"] < 50]
+    sub = [np.asarray(f["geometry"]["coordinates"], float) for f in d["features"]      # JF\NA only (not Kuril)
+           if f["properties"]["STEPCLASS"] == "SUB" and f["properties"]["PLATEBOUND"] == "JF\\NA"
+           and 40 < f["properties"]["STARTLAT"] < 50]
     sub = np.vstack(sub)
     sub = sub[np.argsort(sub[:, 1])]
     sub = sub[(sub[:, 1] > lat0 - 0.5) & (sub[:, 1] < lat1 + 0.5)]

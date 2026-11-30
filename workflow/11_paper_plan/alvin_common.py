@@ -113,7 +113,7 @@ def zone_of(lat, lon):
 def stations():
     st = pd.read_csv(STA)
     st["s0"] = pd.to_datetime(st.start, utc=True)
-    st["s1"] = pd.to_datetime(st.end, utc=True) + pd.Timedelta(days=1)
+    st["s1"] = pd.to_datetime(st.end.fillna("2030-01-01"), utc=True) + pd.Timedelta(days=1)   # open-ended = still on
     st["code"] = st.station + "." + st.network
     st["obs"] = st.elev < 0
     return st

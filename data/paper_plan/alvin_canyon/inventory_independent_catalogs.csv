@@ -1,0 +1,10 @@
+catalog,zone,n_all_years,n_pre2010,n_2010_2016,n_post2016,n_2010_2016_matched_v61,mag_max,nets,n_in_our_zone_S,n_in_our_zone_N,first,last
+ComCat (ANSS; PNSN = net uw),S,79,28.0,23,28.0,22,4.9,"us,uw",,,,
+ComCat (ANSS; PNSN = net uw),N,40,14.0,7,19.0,7,4.7,uw,,,,
+ComCat (ANSS; PNSN = net uw),W,0,0.0,0,0.0,0,,,,,,
+Morton et al. 2018 Table S1 (CI subspace detection 2011-2015),their N,73,,73,,39,,,0.0,67.0,,
+Morton et al. 2018 Table S1 (CI subspace detection 2011-2015),their S,149,,149,,94,,,126.0,0.0,,
+Morton et al. 2018 Table S1 (CI subspace detection 2011-2015),their other,81,,81,,14,,,0.0,2.0,,
+Niksejel & Zhang 2026 (Zenodo 19003903),S,84,,84,,51,,,,,2011-11-28,2015-08-29
+Niksejel & Zhang 2026 (Zenodo 19003903),N,41,,41,,25,,,,,2011-11-23,2015-08-21
+Niksejel & Zhang 2026 (Zenodo 19003903),W,0,,0,,0,,,,,,

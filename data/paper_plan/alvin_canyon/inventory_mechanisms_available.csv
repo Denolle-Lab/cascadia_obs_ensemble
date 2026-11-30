@@ -1,0 +1,7 @@
+source,id,time,lon,lat,mag,magType,types,zone,d_tip_km,in_2010_2016
+ComCat moment-tensor,uw10609208,2004-07-12 16:45:00.780000+00:00,-124.4888333,44.3338333,4.9,md,",associate,dyfi,focal-mechanism,impact-text,losspager,moment-tensor,origin,phase-data,shakemap,",S,11.068366717041874,False
+ComCat focal-mechanism,uw10609208,2004-07-12 16:45:00.780000+00:00,-124.4888333,44.3338333,4.9,md,",associate,dyfi,focal-mechanism,impact-text,losspager,moment-tensor,origin,phase-data,shakemap,",S,11.068366717041874,False
+ComCat moment-tensor,uw10613523,2004-08-19 06:06:03.630000+00:00,-124.3003333,44.6645,4.7,md,",associate,dyfi,impact-text,moment-tensor,origin,phase-data,",N,36.256344900392925,False
+ComCat moment-tensor,usp000hh0t,2010-07-28 16:12:05.610000+00:00,-125.815,43.756,5.2,mwc,",associate,dyfi,focal-mechanism,impact-text,moment-tensor,origin,phase-data,shakemap,",,122.25951244549859,True
+ComCat focal-mechanism,usp000hh0t,2010-07-28 16:12:05.610000+00:00,-125.815,43.756,5.2,mwc,",associate,dyfi,focal-mechanism,impact-text,moment-tensor,origin,phase-data,shakemap,",,122.25951244549859,True
+ComCat moment-tensor,us6000nzg2,2024-10-18 00:58:27.983000+00:00,-125.7602,43.6645,5.0,mww,",dyfi,moment-tensor,origin,phase-data,",,125.28447050129962,False

@@ -1,0 +1,33 @@
+control,label,map,events,labels,bin_km,nmin,min_R,min_N,n_events,n_events_R,n_events_N,R_bins,N_bins,R_eligible,N_eligible,runnable
+N1,X9 window only (2012-09-01 to 2013-10-31),primary,x9,main,5.0,15,5,15,3199,720,1673,10,54,10,38,True
+N2,uniform-Mc reclustering (Mc 2.15 everywhere),primary,mcu,mcu,5.0,15,5,15,2310,529,1348,10,54,8,34,True
+N3,leave out zone GD,lozo_GD,primary,main,5.0,30,2,20,7902,1373,4608,5,54,4,45,True
+N4,leave out zone CAS,lozo_CAS,primary,main,5.0,30,2,20,7902,708,4608,7,54,7,45,True
+N5,leave out zone SUR,lozo_SUR,primary,main,5.0,30,2,20,7902,1585,4608,8,54,7,45,True
+N11,step-limited zones,steplim,primary,main,5.0,30,5,20,7902,1833,5642,10,56,9,47,True
+N12,edge-bin exclusion (centres within 5 km of a zone edge dropped),edgex,primary,main,5.0,30,2,15,7902,695,3510,4,46,4,38,True
+C1,uniform Mc count (M >= 2.15),primary,mu,main,5.0,15,5,15,2310,529,1348,10,54,8,34,True
+C2,local Mc (M >= mc_best of the 0.1 degree node),primary,mcl,main,5.0,15,5,15,7455,1829,4198,10,54,10,51,True
+C3,Z5 window only (2013-11-01 to 2015-09-30),primary,z5,main,5.0,15,5,15,4703,1113,2935,10,54,9,47,True
+C4,all years 2010-2016,primary,all,main,5.0,30,5,15,8395,1935,4965,10,54,10,49,True
+C5,clustering variant d3,primary,primary,var_d3,5.0,15,5,15,7902,1833,4608,10,54,10,52,True
+C6,clustering variant d3q,primary,primary,var_d3q,5.0,15,5,15,7902,1833,4608,10,54,10,52,True
+C7,clustering variant df1.3,primary,primary,var_df1.3,5.0,15,5,15,7902,1833,4608,10,54,10,52,True
+C8,clustering variant df2.0,primary,primary,var_df2.0,5.0,15,5,15,7902,1833,4608,10,54,10,52,True
+C9,clustering variant df_est,primary,primary,var_df_est,5.0,15,5,15,7902,1833,4608,10,54,10,52,True
+C10,clustering variant eta0_shuf5,primary,primary,var_eta0_shuf5,5.0,15,5,15,7902,1833,4608,10,54,10,52,True
+C11,clustering variant mc+0.3,primary,primary,var_mc+0.3,5.0,15,5,15,3224,735,1904,10,54,9,43,True
+C12,clustering variant mc_best,primary,primary,var_mc_best,5.0,15,5,15,11651,2770,6662,10,54,10,52,True
+C13,clustering variant mc_year,primary,primary,var_mc_year,5.0,15,5,15,9533,2247,5538,10,54,10,52,True
+C14,clustering variant noM_floor,primary,primary,var_noM_floor,5.0,15,5,15,14740,3679,8330,10,54,10,53,True
+C15,clustering variant storedM,primary,primary,var_storedM,5.0,15,5,15,5283,1222,2858,10,54,10,48,True
+C16,clustering variant tierABC,primary,primary,var_tierABC,5.0,15,5,15,7902,1833,4608,10,54,10,52,True
+C17,10 km bins,primary,primary,main,10.0,30,3,10,7902,985,5456,4,28,4,27,True
+C18,zone buffer 0 km,buffer0,primary,main,5.0,30,5,15,7902,881,5658,7,58,6,49,True
+C19,zone buffer 5 km,buffer5,primary,main,5.0,30,5,15,7902,1993,4322,13,50,11,42,True
+C20,eligibility N >= 50,primary,primary,main,5.0,50,5,15,7902,1833,4608,10,54,9,38,True
+C21,event-pooled Delta (all R events vs all N events of eligible bins),primary,primary,main,5.0,30,5,15,7902,1833,4608,10,54,9,45,True
+C22,across-strike window 7.5 km,primary,d75,main,5.0,15,5,15,7686,1821,4433,10,54,10,52,True
+C23,ridge-transform intersections removed (bins within 10 km of either end),nortis,primary,main,5.0,30,5,15,7902,1833,4391,10,50,9,43,True
+C24,catalog v6.0 with its own clustering,primary,primary,v60,5.0,30,5,15,8202,1871,4783,10,54,9,45,True
+C25,h_max <= 2 km (location tier control),primary,hmax2,main,5.0,15,5,15,5005,1158,2799,10,54,10,45,True

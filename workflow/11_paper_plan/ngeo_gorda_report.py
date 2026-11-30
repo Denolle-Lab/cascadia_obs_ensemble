@@ -466,6 +466,9 @@ def main():
         v = D[(D.seg == s) & (D.reading == R) & D.run.isin(["b", "c_pop", "geom"])]["HSC_800:med"]
         return f"{v.min():+.1f} to {v.max():+.1f}"
     q2g = Q2G[Q2G.group.isin(["seg:GP", "seg:MFZ"])].set_index(["group", "level"])
+    th = Q.THERMAL["HSC"]
+    z5 = float(Q.isotherm_depth(800.0 / th["Tm"], Q.a_of(5.0, th["kappa"])))
+    z10 = float(Q.isotherm_depth(800.0 / th["Tm"], Q.a_of(10.0, th["kappa"])))
     css = """
 :root{--bg:#ffffff;--fg:#1b1d20;--mut:#5d6168;--line:#d6d8dc;--acc:#0b6aa2;--box:#f3f5f7;--warn:#a34a00;--ok:#0b6a3a}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15171a;--fg:#e8e8ea;--mut:#a5a8ad;
@@ -518,10 +521,10 @@ figcaption{font-size:12.5px;color:var(--mut)}code{font-size:.92em;word-break:bre
     # ---------------- question
     H.append("<h2>1. Question</h2>")
     H.append(f"<p>Q2 found that with our depths (catalog v6.1, depth-reliable set E) the base of seismicity (D90) in "
-             f"the Gorda plate interior lies {q2g.loc[('seg:GP', 'HSC_800'), 'bias']:.1f} km below the conductive "
-             f"800 C half-space (HSC) isotherm and {q2g.loc[('seg:GP', 'GDH1_800'), 'bias']:.1f} km below the GDH1 "
-             f"one; in the Mendocino fault zone {q2g.loc[('seg:MFZ', 'HSC_800'), 'bias']:.1f} and "
-             f"{q2g.loc[('seg:MFZ', 'GDH1_800'), 'bias']:.1f} km. A 350-800 C conductive limit would need our depths "
+             f"the Gorda plate interior lies {q2g.loc[('seg:GP', 'HSC_800'), 'bias']:.2f} km below the conductive "
+             f"800 C half-space (HSC) isotherm and {q2g.loc[('seg:GP', 'GDH1_800'), 'bias']:.2f} km below the GDH1 "
+             f"one; in the Mendocino fault zone {q2g.loc[('seg:MFZ', 'HSC_800'), 'bias']:.2f} and "
+             f"{q2g.loc[('seg:MFZ', 'GDH1_800'), 'bias']:.2f} km (groups_main.csv). A 350-800 C conductive limit would need our depths "
              f"to be 6-9 km too deep, and no independent catalog had been used there. The gate asks: with "
              f"independent depths, does the base still lie below the 800 C isotherm in both GP and MFZ (claim "
              f"survives), or within the 350-800 C range (claim dies)?</p>")
@@ -693,7 +696,9 @@ figcaption{font-size:12.5px;color:var(--mut)}code{font-size:.92em;word-break:bre
              f"<li>Sequence windows: Uhrhammer (1986) windows (shorter than Gardner-Knopoff) leave the GP paired and "
              f"population runs computable and BELOW (control 9); the registered Gardner-Knopoff windows do not.</li>"
              f"<li>Block (UTC-day) D90 resampling, D95, magnitude cuts, matching tolerances, sig_z = 2 km and the "
-             f"Lange relative calibration leave every (b) and (c-pop) category unchanged.</li></ul>")
+             f"Lange relative calibration leave every (b) and (c-pop) category unchanged. Not computable: the "
+             f"paired near-OBS run (b-geom) in MFZ (fewer than 40 events in units), and every GP run on P_E or "
+             f"P_abc pairs (no unit of 20).</li></ul>")
     # ---------------- secondary
     H.append("<h2>10. Moment tensors, Gong &amp; Lee, Liu et al.</h2>")
     H.append(img("mt.png", "Figure 6. Our depths and Niksejel's against ComCat moment-tensor centroid depths "
@@ -746,12 +751,14 @@ figcaption{font-size:12.5px;color:var(--mut)}code{font-size:.92em;word-break:bre
              "checked.</li>"
              "<li>Deep Gorda/Mendocino seismicity is not new: Choy &amp; McGarr (2002, GJI 150, 506-523) place Gorda "
              "upper-mantle strike-slip events at 7-29 km below the seafloor, two at 26 and 29 km, already below a "
-             "conductive 800 C isotherm in a plate younger than 10 Myr; Wei &amp; McGuire (2014, GRL 41, 6367-6373) "
+             f"conductive 800 C isotherm in a plate younger than 10 Myr (Q2's half-space model: 800 C at {z5:.1f} km "
+             f"below the seafloor for 5 Myr, {z10:.1f} km for 10 Myr); Wei &amp; McGuire (2014, GRL 41, 6367-6373) "
              "for the 2010 Mw 6.5; Ren, Lange &amp; Grevemeyer (EGU25-17345; same CI OBS data, deep clusters to about "
              "40 km along the Mendocino transform; paper not found on 2026-11-30); Pollitz (2025, GRL) for the 2024 "
              "Mw 7.0.</li>"
-             "<li>Microseismicity in 700-900 C mantle at transforms: Yu et al. (2021, Sci. Adv. 7, eabf3388) at "
-             "Romanche; Kuna et al. (2019, Nat. Geosci. 12, 138-142) at Blanco.</li>"
+             "<li>Mantle earthquakes at oceanic transforms: Yu et al. (2021, Sci. Adv. 7, eabf3388), microseismicity "
+             "in 700-900 C mantle at Romanche; Kuna et al. (2019, Nat. Geosci. 12, 138-142), mantle events at "
+             "Blanco.</li>"
              "<li>What would have been new: the microseismic base of the young Gorda plate below the 800 C isotherm "
              "with cooling-model variants and independent-depth checks. The gate leaves it untested outside one "
              "aftershock sequence for GP and contradicted by our own corrected depths for MFZ.</li></ul>")
@@ -769,8 +776,9 @@ figcaption{font-size:12.5px;color:var(--mut)}code{font-size:.92em;word-break:bre
              f"({f1(a1m['HSC_800:med'])} km).</li>"
              "<li>Most independent Gorda plate events belong to the 2014 Mw 6.8 sequence; outside its aftershock "
              "window the base cannot be tested with the independent catalog.</li>"
-             f"<li>Our depths of M &ge; 4 events exceed moment-tensor centroid depths by about "
-             f"{omt_g['median']:.0f} km; absolute depths of large offshore events in our catalog are not used.</li>"
+             f"<li>Our depths of M &ge; 4 events exceed moment-tensor centroid depths by "
+             f"{min(omt_g['median'], omt_m['median']):.0f}-{max(omt_g['median'], omt_m['median']):.0f} km (median "
+             f"per segment); absolute depths of large offshore events in our catalog are not used.</li>"
              "<li>Pre-registered gate (D-B118): inconclusive; the thermal-limit claim stays a hypothesis.</li></ul>")
     # ---------------- limitations
     H.append("<h2>14. Limitations</h2><ul>"

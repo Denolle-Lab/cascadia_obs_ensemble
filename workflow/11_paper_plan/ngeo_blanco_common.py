@@ -81,9 +81,21 @@ def trace_su():
 
 
 def lon_to_s(lon: float) -> float:
-    """s of the point of the v2 trace (non-step sections) at a given longitude (trace is monotonic in lon)."""
+    """s of the point where the v2 trace (non-step sections, ordered by s) crosses a given longitude.
+
+    Explicit crossing search (verification stage, Mon Nov 30 2026, post-hoc implementation fix; RULES 17 item 7): the
+    trace is not strictly monotonic in longitude (longitude increases with s at 3 section junctions, by up to
+    0.07 deg), so np.interp on it was fragile. Raises if the longitude is crossed more than once or not at all. Returns
+    the same s as the former np.interp at every longitude used in this gate (checked to 1e-9 km)."""
     t = trace_su()
-    return float(np.interp(-lon, -t.lon.values, t.s.values))
+    x, s = t.lon.values.astype(float), t.s.values.astype(float)
+    a, b = x[:-1] - lon, x[1:] - lon
+    hits = [s[i] + (s[i + 1] - s[i]) * a[i] / (a[i] - b[i]) for i in np.where(a * b < 0)[0]]
+    hits += list(s[x == lon])
+    hits = np.unique(np.round(hits, 9))
+    if len(hits) != 1:
+        raise ValueError(f"lon_to_s: longitude {lon} crosses the v2 Blanco trace {len(hits)} times: {hits}")
+    return float(hits[0])
 
 
 def edges(w: float = BIN) -> np.ndarray:

@@ -1,0 +1,9 @@
+lon increases with s at 3 of 351 steps; max increase 0.06976000000000226
+    section        lon       lat           s
+287     BL0 -127.24298  43.26445   59.999922
+417     BL1 -128.72466  43.73192  189.999475
+462     BL2 -129.15973  43.99903  234.861577
+-126.6 crossings: [('BL0', -0.65)]  interp: -0.65
+-127.2 crossings: [('BL0', 55.96)]  interp: 55.96
+-128.5 crossings: [('BL1', 170.5)]  interp: 170.5
+-129.2 crossings: [('BL3', 238.8)]  interp: 238.8

@@ -611,6 +611,32 @@ Post-hoc (after the real results were seen; do not change the verdict):
 5. Report wording and figures (ngeo_blanco_report.py) were written after the results; every number is read from the
    tables. No threshold, class, bin, control or decision rule was changed.
 
+Post-hoc, verification stage (entries added Mon Nov 30 07:27:47 PST 2026, clock read with `date`, after three adversarial
+verification lenses ran 07:08-07:15 PST; none refuted the result; the verdict under the registered rule is unchanged:
+INCONCLUSIVE, low power; the gate does not pass):
+6. Procedure (statistics lens): section 14 step 3 asked for ngeo_blanco_report.py to be committed with the analysis code
+   before the real run. It and the driver run_ngeo_blanco.sh were first committed with the results (7a070cf3, 07:04:57).
+   ngeo_blanco_test.py and ngeo_blanco_common.py did not change between 13496b09 and 7a070cf3, and the report reads only
+   committed tables, so no number used by the verdict depends on either file.
+7. Implementation fix (data lens): lon_to_s in ngeo_blanco_common.py used np.interp on a trace that is not monotonic in
+   longitude (3 section junctions, up to 0.07 deg). Replaced by an explicit crossing search that raises on an ambiguous
+   longitude. It returns the same s (difference < 1e-9 km) at all 8 longitudes used (V4 and published_extents.csv);
+   the class maps are identical. The real run was repeated (07:19 PST): every table is byte-identical and the stored
+   draws are identical.
+8. Verification-stage analyses (ngeo_blanco_verify.py; verification.json, verification_power.csv,
+   verification_trend.csv; driver step "verify"): null spread, label-free PASS ceiling, zone-block bootstrap (3 R zones
+   and contiguous N stretches as units), zone-weighted Delta, empirical power on the real M1 field, local contrasts
+   against N bins within 15/20/30 km, Delta after a label-free 30/50/80 km running mean, east-west structure, E1 exact
+   permutation p. Event-level numbers (frame and edge jitter, bootstrap seeds, clustering decomposition, GD location
+   quality, OBS windows, family-level fractions, window slices) are copied from the lens outputs with md5; lens scripts
+   in workflow/11_paper_plan/ngeo_blanco_verify_lenses/, small outputs in verification_lenses/. All are post-hoc and
+   none enters the truth table of section 8.2.
+9. Report revision after verification: verdict box, summary, claims (section 5), novelty (section 6), manuscript
+   bullets (section 7), limitations, deviations, a Verification section and a Nature Geoscience assessment. The verdict
+   is stated under the registered rule first. Citations added after a Crossref or meeting-page check: Lange et al.
+   (2026, JGR, already in section 18), Materna, Taira & Burgmann (2018, GRL 45, 699-707, doi:10.1002/2017GL075899),
+   Journeau et al. (EGU25-14331), Liu, Liu & Tan (EGU26-3364).
+
 ## 18. References (checked against Crossref or the publisher record, Mon Nov 30 2026)
 
 * Braunmiller, J., & Nabelek, J. (2008). Segmentation of the Blanco Transform Fault Zone from earthquake analysis:

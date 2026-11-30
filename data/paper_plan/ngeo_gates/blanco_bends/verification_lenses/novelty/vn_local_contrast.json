@@ -1,0 +1,89 @@
+{
+ "delta": {
+  "obs": -7.947,
+  "p_upper": 0.701,
+  "p_lower": 0.307,
+  "n_valid": 127
+ },
+ "zone_weighted": {
+  "obs": -3.882,
+  "p_upper": 0.614,
+  "p_lower": 0.394,
+  "n_valid": 127
+ },
+ "local_W15": {
+  "obs": 7.853,
+  "p_upper": 0.236,
+  "p_lower": 0.772,
+  "n_valid": 127
+ },
+ "local_W20": {
+  "obs": 8.77,
+  "p_upper": 0.189,
+  "p_lower": 0.819,
+  "n_valid": 127
+ },
+ "local_W30": {
+  "obs": 7.03,
+  "p_upper": 0.236,
+  "p_lower": 0.772,
+  "n_valid": 127
+ },
+ "detrend_W30": {
+  "obs": 4.042,
+  "p_upper": 0.236,
+  "p_lower": 0.772,
+  "n_valid": 127
+ },
+ "detrend_W50": {
+  "obs": 5.178,
+  "p_upper": 0.26,
+  "p_lower": 0.748,
+  "n_valid": 127
+ },
+ "detrend_W80": {
+  "obs": 2.576,
+  "p_upper": 0.37,
+  "p_lower": 0.638,
+  "n_valid": 127
+ },
+ "local_W20_per_zone": [
+  -0.26,
+  18.21,
+  8.36
+ ],
+ "local_W30_per_zone": [
+  -0.09,
+  18.79,
+  2.39
+ ],
+ "mean_M1_eligible_s0-90": {
+  "mean": 1.1,
+  "bins": 13,
+  "events": 934,
+  "swarm": 13
+ },
+ "mean_M1_eligible_s90-180": {
+  "mean": 17.05,
+  "bins": 16,
+  "events": 1263,
+  "swarm": 247
+ },
+ "mean_M1_eligible_s180-255": {
+  "mean": 11.1,
+  "bins": 12,
+  "events": 2600,
+  "swarm": 484
+ },
+ "mean_M1_eligible_s255-352": {
+  "mean": 31.79,
+  "bins": 19,
+  "events": 2901,
+  "swarm": 1197
+ },
+ "spearman_s_vs_M1_eligible_RN": {
+  "rho": 0.596,
+  "p_iid": 1.9634153472290445e-06,
+  "bins": 54
+ }
+}

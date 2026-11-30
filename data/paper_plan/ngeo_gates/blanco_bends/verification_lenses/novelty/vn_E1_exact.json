@@ -1,0 +1,13 @@
+{
+ "E1_rho": 0.7,
+ "exact_p_two": 0.233,
+ "exact_p_one": 0.117,
+ "strand_order_east_to_west_M1": {
+  "Blanco E": 1.2,
+  "Blanco D": 19.19,
+  "Blanco C": 22.45,
+  "Blanco B": 34.54,
+  "Blanco A": 34.83
+ },
+ "rho_opening_vs_westward_position": -0.7
+}

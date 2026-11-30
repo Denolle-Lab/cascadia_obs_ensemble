@@ -1,0 +1,157 @@
+{
+ "trace_sections": [
+  "BL0",
+  "BL1",
+  "BL2",
+  "BL3",
+  "BL_step1",
+  "BL_step2"
+ ],
+ "catalog_rows": 172342,
+ "catalog_dup_IDs": 0,
+ "catalog_located": 171997,
+ "time_strings_with_offset": 1,
+ "zbz_dup_event_ids": 0,
+ "rows_after_merge_eq_rows_before": true,
+ "E0": 8395,
+ "primary": 7902,
+ "primary_time_range": [
+  "2012-09-05 23:44:42.594352+00:00",
+  "2015-09-29 11:49:27.624641+00:00"
+ ],
+ "E0_events_with_d_in_14.95_15.05": 2,
+ "zbz_region_counts_primary": {
+  "BL": 7900,
+  "GO": 2
+ },
+ "n_bins": 70,
+ "class_counts": {
+  "R": 10,
+  "N": 54,
+  "X": 6
+ },
+ "R_bins_centres": [
+  32.5,
+  37.5,
+  42.5,
+  47.5,
+  52.5,
+  182.5,
+  187.5,
+  192.5,
+  227.5,
+  232.5
+ ],
+ "X_bins_centres": [
+  262.5,
+  267.5,
+  272.5,
+  277.5,
+  282.5,
+  287.5
+ ],
+ "class_map_matches_committed": true,
+ "primary_by_class": {
+  "R": 1833,
+  "N": 4608,
+  "X": 1461
+ },
+ "eligible_R_N": [
+  9,
+  45
+ ],
+ "mean_M1_R": 9.089906014807779,
+ "mean_M1_N": 17.036461349731375,
+ "Delta": -7.9465553349235964,
+ "event_weighted_swarm_share_primary": 24.702606934953174,
+ "shift_primary": {
+  "delta": -7.9465553349235964,
+  "n_valid": 127,
+  "p_one": 0.7007874015748031,
+  "p_two": 0.6141732283464567
+ },
+ "shift_table_max_abs_diff": 4.983560000404452e-05,
+ "p_sens_overlap50": 0.7107438016528925,
+ "per_zone": {
+  "GD": {
+   "events": 460,
+   "swarm": 6,
+   "eligible": 5,
+   "mean_M1": 0.96
+  },
+  "CAS": {
+   "events": 1125,
+   "swarm": 313,
+   "eligible": 2,
+   "mean_M1": 27.323338692996956
+  },
+  "SUR": {
+   "events": 248,
+   "swarm": 27,
+   "eligible": 2,
+   "mean_M1": 11.181238373638054
+  },
+  "EBD": {
+   "events": 1461,
+   "swarm": 684,
+   "eligible": 6,
+   "mean_M1": 29.305786085252766
+  }
+ },
+ "events_changing_bin_gc_vs_aeqd": 583,
+ "s_gc_minus_s_aeqd_range_km": [
+  -0.7032560368397753,
+  0.0151636336490375
+ ],
+ "shift_primary_greatcircle_s": {
+  "delta": -5.549876933611316,
+  "n_valid": 128,
+  "p_one": 0.6640625,
+  "p_two": 0.6875
+ },
+ "boot2_95": [
+  -15.775701166062344,
+  3.466354592973918
+ ],
+ "resid_shift": {
+  "delta": -13.677485926504426,
+  "n_valid": 127,
+  "p_one": 0.8976377952755905,
+  "p_two": 0.2204724409448819
+ },
+ "glm_class_coef_se": [
+  -0.8944718566709914,
+  0.3711067957827638
+ ],
+ "tshuf_ID_dtype_vs_catalog": [
+  "int64",
+  "int64"
+ ],
+ "tshuf": {
+  "n": 100,
+  "mean": -1.5638729107163645,
+  "p95": 0.9350816550720029,
+  "mean_primary_swarm_events": 272.63
+ },
+ "mshuf_R_p05_p95": [
+  11.341066420819496,
+  17.05087579446316
+ ],
+ "mshuf_N_p05_p95": [
+  17.235387308118217,
+  24.160611012843457
+ ],
+ "primary_in_Q1_table": 7902,
+ "primary_Q1_event_set_true": 7902,
+ "cls_agree_with_Q1": 1.0,
+ "Q1_seg_of_primary": {
+  "BL": 7902
+ },
+ "Q1_seg_of_primary_by_zone": "{('', 'BL'): 4608, ('CAS', 'BL'): 1125, ('EBD', 'BL'): 1461, ('GD', 'BL'): 460, ('SUR', 'BL'): 248}",
+ "capable_events_primary": 2925,
+ "swarm_events_primary": 1952,
+ "swarm_events_not_capable": 0,
+ "share_capable_events_that_are_swarm": 0.6673504273504274,
+ "bins_n_mismatch": 0,
+ "bins_k_mismatch": 0
+}

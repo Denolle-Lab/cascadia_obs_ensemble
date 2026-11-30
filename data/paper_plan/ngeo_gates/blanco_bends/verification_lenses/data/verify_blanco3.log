@@ -1,0 +1,23 @@
+      events  h_max_med  tierC  M_med  M_ge215  clustered  in_family  capable  swarm  u_abs_med
+zone                                                                                           
+CAS     1125      1.668  0.950  1.965    0.290      0.670      0.670    0.508  0.278      6.003
+EBD     1461      1.459  0.989  1.979    0.296      0.760      0.760    0.680  0.468      1.526
+GD       460      1.905  0.965  1.992    0.285      0.230      0.230    0.041  0.013      2.321
+N       4608      1.656  0.774  1.990    0.293      0.471      0.471    0.284  0.200      3.090
+SUR      248      1.493  0.698  1.998    0.290      0.355      0.355    0.141  0.109      3.225
+cls   background  mainshock-aftershock  multiplet  swarm
+zone                                                    
+CAS        0.330                 0.284      0.108  0.278
+EBD        0.240                 0.240      0.053  0.468
+GD         0.770                 0.117      0.100  0.013
+N          0.529                 0.159      0.112  0.200
+SUR        0.645                 0.129      0.117  0.109
+bound holds in every bin: True
+R mean capable frac (eligible): 0.17952384733859114  N: 0.26369433406159204
+R mean M1: 9.08990601480778  N mean M1: 17.036461349731375
+N mean M1 needed for Delta>=10 even with every R capable family a swarm: 7.9523847338591125
+circular-shift null Delta percentiles 5/50/95/max: [-15.9    0.84  18.4 ] 25.63
+X9 depth_good events: 2944  bsf<0: 0  bsf quantiles: {0.0: 0.22, 0.05: 1.73, 0.5: 5.19, 0.95: 24.28}
+surface_km range (X9 depth_good): -4.8390382 -1.9704339
+X9 {'CAS': {'n': 414, 'hmax': 1.199, 'clustered': 0.599, 'swarm': 0.314}, 'EBD': {'n': 806, 'hmax': 1.532, 'clustered': 0.828, 'swarm': 0.79}, 'GD': {'n': 204, 'hmax': 1.541, 'clustered': 0.27, 'swarm': 0.0}, 'N': {'n': 1673, 'hmax': 1.033, 'clustered': 0.438, 'swarm': 0.125}, 'SUR': {'n': 102, 'hmax': 0.718, 'clustered': 0.294, 'swarm': 0.049}}
+Z5 {'CAS': {'n': 711, 'hmax': 1.89, 'clustered': 0.712, 'swarm': 0.257}, 'EBD': {'n': 655, 'hmax': 1.409, 'clustered': 0.678, 'swarm': 0.072}, 'GD': {'n': 256, 'hmax': 2.233, 'clustered': 0.199, 'swarm': 0.023}, 'N': {'n': 2935, 'hmax': 2.048, 'clustered': 0.49, 'swarm': 0.243}, 'SUR': {'n': 146, 'hmax': 1.911, 'clustered': 0.397, 'swarm': 0.151}}

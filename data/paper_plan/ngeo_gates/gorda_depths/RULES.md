@@ -512,8 +512,29 @@ section 10 except where section 10 says so). Listed in seed order j = 1, 2, ...
 21. (a-decl): (a) on Q2 set E without sequence events and the offset from sequence-free pairs (reported only).
 
 ## 14. Post-hoc changes and code fixes
-(none yet; every change after the commit is listed here with time, reason and effect, and labelled post-hoc in the
-report; code fixes after a failed known-answer check are listed as code fixes)
+(every change after the commit, with time (clock), reason and effect; labelled post-hoc in the report)
+- 2026-11-30 06:49-06:51 PST: known-answer checks (h), (i), (ii), (iii) all passed at the first run (checks.csv); no
+  code fix was needed before any gate number was read.
+- Code fix, 06:53 PST (pairs stage crashed before writing any number): cell-block identifiers were built with an
+  invalid numpy string addition; and the block bootstrap could not hold the two-reading tail statistic. No rule change.
+- Implementation details not fixed by the rules (no effect on any category): the matching ran on all located v6.1
+  events against all Niksejel events and the P_all cuts were applied to the pairs afterwards (as in the inventory
+  counts); every bootstrap call restarts its registered seed; the (a-cal) draws use the same block type (UTC day or
+  cell x deployment year) that (a) used for that reading.
+- 06:59-07:10 PST: Monte Carlo precision rule triggered for (a) and (a-cal) (GP R1 P_far+ 0.950 at 1,000 draws); both
+  rerun with 10,000 draws (Q.NDRAW = 10,000, Q2 seed for the main draws, 10,000 offset draws); the rerun decides.
+- Code fix, 07:11-07:12 PST: the system curl fails under the pixi LD_LIBRARY_PATH; the moment-tensor downloads use
+  Python urllib. Runs with no unit (Liu S3) crashed the gate code; they are now NOT COMPUTABLE. No rule change.
+- Rule-conforming addition, 07:13 PST: the Gong & Lee (b)-type run. The inventory counted 2-3 pairs for our abc/E
+  events, but P_all has 65 GP pairs, so the registered run was computed (the rule asks for it whenever the minimum is
+  met; MFZ has none). The first MT run (07:12) only counted the pairs.
+- Code fix, 07:14 PST, after the first MT numbers were seen: tensors whose preferred product carries no derived
+  magnitude were dropped by the Mw < 5.5 cut; the ComCat event magnitude is now used for them. Control 11 (pooled
+  P90) used seeds other than its registered 2026113111; corrected. Both before the final end-to-end run.
+- Seeds not in the table (secondary sources only, no power over the verdict): Liu runs 2026113200, Gong run 2026113201.
+- Post-hoc clarification of section 11: the three-way closure as written, median of (ours - N) + (N - L) - (ours - L),
+  is zero by construction for any triplet; the report gives median(ours - L) - median(ours - N) - median(N - L).
+- Final end-to-end run of the driver from the committed code: see the report header (code commit and time).
 
 ## 15. Outputs
 - Tables (git): data/paper_plan/ngeo_gates/gorda_depths/{checks, false_match, spikes, pairs_summary, offsets,

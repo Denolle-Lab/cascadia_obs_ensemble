@@ -222,7 +222,7 @@ def main():
 <style>{CSS}</style></head><body>
 <h1>Plate ends: can we compare Gorda with the Endeavour side of the Juan de Fuca plate?</h1>
 <p class='meta'>Scoping study (1) of D-B119. Written {stamp} (clock). Branch science/plate-ends, code at
-{head[:10]} (the report commit follows it). Scoping only: counts, coverage, location quality, station geometry, time
+{head[:10]} (this page is written by that code; the page itself is not in git). Scoping only: counts, coverage, location quality, station geometry, time
 windows, catalog overlap, literature and thermal-model inputs. No test statistic was computed for the north or for the
 comparison. Draft rules: <code>RULES_draft.md</code> (not registered).</p>
 

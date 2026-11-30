@@ -1,0 +1,12 @@
+id,time,mag,magType,seg,lat,lon,gk_radius_km,gk_days,uh_radius_km,uh_days,comcat_centroids,v61_depth_bsl,v61_tier,niksejel_depth
+nc71338066,2010-01-10T00:27:39.320Z,6.5,mw,MTJ,40.65,-124.7,61.33,884.9,66.82,173.7,NC Mw 24 km; US Mww 16 km; US Mww 30.5 km; US Mwc 19 km; US Mwc 11 km; US Mwb 13 km; US Mwr 13 km,,,
+nc71348851,2010-02-04T20:20:21.970Z,5.88,mw,MTJ,40.41,-125,51.4,430,40.59,80.79,NC Mw 24 km; US Mww 15 km; US Mwc 18.5 km; US Mwc 10 km; US Mwb 3 km; US Mwr 3 km,53.87,B,
+usp000hcpr,2010-05-13T05:35:12.200Z,5.3,mwc,GP,42.26,-126.5,43.57,208.8,25.46,39.47,US Mwc 14.7 km,45.23,C,
+nc71819391,2012-07-21T01:52:01.690Z,5.1,mw,MFZ,40.39,-125.5,41.15,162.8,21.68,30.83,NC Mw 18 km; US Mwr 18 km,39.81,C,
+nc71819471,2012-07-21T06:04:21.250Z,5.19,mw,MFZ,40.41,-125.3,42.22,182.1,23.31,34.45,NC Mw 5 km; US Mwr 5 km,,,
+usb000l8n7,2013-12-01T03:19:38.090Z,5.5,mww,GP,41.68,-126.9,46.12,267.9,29.9,50.53,US Mww 11.5 km; US Mwc 14.4 km; US Mwr 12 km; NC Mw 11 km,17.55,C,
+nc72182046,2014-03-10T05:18:13.430Z,6.8,mw,GP,40.83,-125.1,66.81,904.7,85.05,251.6,NC Mw 18 km; US Mww 21.5 km; US Mwc 13.9 km; US Mwb 17 km; US Mwr 18 km,44.24,C,
+usc000nah5,2014-03-13T19:11:34.640Z,5.5,mww,GP,41.9,-126.9,46.12,267.9,29.9,50.53,US Mww 11.5 km; US Mwc 12.3 km,34.86,B,
+nc72373456,2015-01-01T12:16:14.570Z,5.36,mw,MFZ,40.44,-125.8,44.32,225,26.72,42.5,NC Mw 24 km; US Mww 11.5 km; US Mwc 21.5 km; US Mwr 12 km; US Mwr 24 km,47.32,B,
+nc72387946,2015-01-28T21:08:53.710Z,5.72,mw,MTJ,40.32,-124.6,49.11,352.3,35.69,66.3,NC Mw 33 km; US Mww 19.5 km; US Mwc 27.3 km; US Mwb 23 km; US Mwr 33 km,30.51,A,16.5
+us200028pe,2015-04-24T01:34:55.550Z,5.4,mww,MFZ,40.46,-127.2,44.82,236.5,27.59,44.66,US Mww 19.5 km; US Mwc 17.4 km; US Mwb 18 km; US Mwr 21 km; NC Mw 21 km,36.03,B,

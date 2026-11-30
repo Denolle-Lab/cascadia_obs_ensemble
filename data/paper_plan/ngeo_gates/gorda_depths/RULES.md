@@ -541,6 +541,29 @@ section 10 except where section 10 says so). Listed in seed order j = 1, 2, ...
   Fixed and committed (a316e773); the driver was rerun end to end 07:32:43-07:50:53 PST from a316e773: known-answer
   checks passed again, precision rerun of (a), (a-cal), verdict INCONCLUSIVE (MARGINAL), gate FAIL; the report
   /wd1/mdenolle_data/paper_plan/ngeo_gates/gorda_depths/report.html was written at 07:50 PST.
+- 2026-11-30 07:55-08:04 PST: adversarial verification by three lenses (data, statistics, novelty) on the results
+  commit a641486f. No computational error in the gate result; none refuted the verdict. Outputs in
+  /wd1/mdenolle_data/paper_plan/ngeo_gates/gorda_depths/verify_{data,stats,novelty}/.
+- Omissions fixed after the verification (08:09-08:18 PST; no rule change, no registered number or category changed):
+  (1) registered controls 19 and 20 had not been computed; ngeo_gorda_post.py computes them (controls_19_20.csv;
+  control 19: 0 pairs in the two 2016 timing epochs, identical to the primary). (2) RULES 13.2 item 16 asks for a label
+  when control 16 changes a category; verdict() did not write it. verdict.csv now has per-segment extra_labels
+  (registered labels; GP R1: "GP (a) BELOW only with sig_z draws") and descriptive_labels (controls 8, 9, 18 and the
+  old-side 800 C reading; post-hoc, they restate reported controls).
+- Post-hoc additions (08:09-08:18 PST, ngeo_gorda_post.py; reported only, decide nothing): per-unit D90, base
+  temperature and apparent half-space age for Q2 main, (b), (b-E), (c-pop), (geom) (post_units.csv); offsets of the
+  primary pair sets and P_all by tier, sequence window, d_OBS class, year and longitude band with the registered offset
+  statistic (post_offset_subsets.csv); (a-strat): Q2 main shifted by the P_all offset of each event's dist_min class
+  (classes <= 15, 15-30, > 30 km; point offsets; Q2 seed) (post_a_strat*.csv); Niksejel depth shares in the bands
+  26.0-28.5 km (GP) and 12.5-17.5 km (MFZ), which the verifiers chose after seeing the depths
+  (post_niksejel_depths.csv); MFZ by year (post_mfz_years.csv); M >= 5 mainshocks with windows and ComCat centroid
+  depths (post_mainshocks.csv); v6.1 region-label check (post_region_check.csv). No new seed: the offset bootstraps
+  reuse the registered off_day/off_cell seeds, (a-strat) Q2's main seed, the unit runs the registered (b), (c-pop),
+  (geom) and control-1 seeds.
+- Report changes after the verification: verdict box, claims, novelty (Kohli & Warren 2020; Kohli et al. 2021; Hill
+  et al. 2015; Pollitz, Guns & Yoon 2025; Behn et al. 2007; Roland et al. 2010; Journeau et al. 2026; Ren 2025 thesis
+  unverified), a Nature Geoscience assessment, manuscript bullets, limitations and a Verification section. The
+  registered verdict is stated first and is unchanged: INCONCLUSIVE (MARGINAL), gate FAIL.
 
 ## 15. Outputs
 - Tables (git): data/paper_plan/ngeo_gates/gorda_depths/{checks, false_match, spikes, pairs_summary, offsets,

@@ -1,0 +1,13 @@
+reading,seg,dist_min_class,n_pairs,off,n_set_E,note
+R1,GP,<=15,17,0.1357,134,fewer than 20 pairs: P_all offset of the segment
+R1,GP,15-30,395,-0.2817,0,
+R1,GP,>30,388,0.304,0,
+R1,MFZ,<=15,25,0.1539,89,
+R1,MFZ,15-30,150,6.163,312,
+R1,MFZ,>30,225,10.96,193,
+R2,GP,<=15,17,-2.721,134,fewer than 20 pairs: P_all offset of the segment
+R2,GP,15-30,395,-3.157,0,
+R2,GP,>30,388,-2.566,0,
+R2,MFZ,<=15,25,-2.887,89,
+R2,MFZ,15-30,150,3.354,312,
+R2,MFZ,>30,225,8.49,193,

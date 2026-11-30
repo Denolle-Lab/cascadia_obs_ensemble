@@ -1,0 +1,5 @@
+run,reading,seg,category,sublabel,n_units,n_events,HSC_800:P_far_plus,HSC_800:q2_5,HSC_800:med,HSC_800:q97_5,GDH1_800:P_far_plus,GDH1_800:q2_5,GDH1_800:med,GDH1_800:q97_5,HSC_800_old:P_far_plus,HSC_800_old:q2_5,HSC_800_old:med,HSC_800_old:q97_5
+(a-strat) dist_min-class offsets,R1,GP,BELOW,,2,58,1,7.317,9.86,12.15,1,10.02,12.1,14.17,1,7.317,9.86,12.15
+(a-strat) dist_min-class offsets,R1,MFZ,BELOW,,5,534,0.997,5.135,8.349,11.39,1,8.308,11.44,14.03,0,-7.923,-3.268,0.847
+(a-strat) dist_min-class offsets,R2,GP,BELOW,,2,58,1,10.17,12.72,15,1,12.87,14.96,17.03,1,10.17,12.72,15
+(a-strat) dist_min-class offsets,R2,MFZ,BELOW,,5,534,1,8.075,11.31,14.3,1,11.26,14.39,16.96,0.055,-5.174,-0.4993,3.622

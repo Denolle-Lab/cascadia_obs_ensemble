@@ -123,9 +123,13 @@ def _events_geom(path):
 
 def events_e0(cfg, primary=True):
     """E0 events (Q1 event set within 15 km of the v2 trace, 0 <= s <= L; RULES 5) with s, u, M, t; primary = the
-    OBS window 2012-09-01 to 2015-10-01. Label-free table of the pre-registration."""
+    two OBS deployments, origin time in [2012-09-01, 2015-10-01) (RULES 5: 7,902 events). Label-free table of the
+    pre-registration. Its obs_window column marks the X9 window only, so the window is applied here from T_OBS."""
     e = _events_geom(str(cfg.path("events_geom")))
-    return e[e.obs_window] if primary else e
+    if not primary:
+        return e
+    t0, t1 = (pd.Timestamp(x, tz="UTC") for x in T_OBS)
+    return e[(e.t >= t0) & (e.t < t1)]
 
 
 @lru_cache(maxsize=1)

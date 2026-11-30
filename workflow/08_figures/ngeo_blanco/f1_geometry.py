@@ -316,10 +316,10 @@ def make(cfg):
     # ---------------- g: counts per 5 km bin (label-free)
     yG = yF - gap - hcnt
     axG = N.axes_cm(fig, xl, yG, wS, hcnt, sharex=axC)
-    cnt = pd.read_csv(D.Path(cfg["gate_geom"]) / "bins5km_classes_primary_counts.csv")
-    prim = cm_.set_index("bin").primary
+    cnt = pd.read_csv(cfg.path("counts_controls"))[["bin", "n_primary"]].rename(columns={"n_primary": "n"})
+    cnt = cnt.merge(cm_[["bin", "bin_lo", "bin_hi", "centre", "primary"]], on="bin")
     for r in cnt.itertuples():
-        c = prim.loc[r.bin]
+        c = r.primary
         axG.bar(r.centre, max(r.n, 0.8), width=(r.bin_hi - r.bin_lo) * 0.86, bottom=0.8,
                 color=N.CLS_COL.get(c, "#cccccc"), lw=0, zorder=3)
     axG.set_yscale("log")

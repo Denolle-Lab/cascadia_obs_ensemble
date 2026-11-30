@@ -1,0 +1,125 @@
+set,reading,n,n_days,n_cells,meets_min,stat,off,p10,p90,mean,day_lo95,day_hi95,cell_lo95,cell_hi95,boot_used,lo95,hi95,seg,primary
+P_E,R1,5,5,5,False,median,-4.356,-7.744,4.443,-2.03,-9.886,4.974,-9.886,4.974,UTC day,-9.886,4.974,GP,False
+P_E,R2,5,5,5,False,median,-7.44,-10.76,1.349,-5.098,-12.86,1.889,-12.86,1.889,UTC day,-12.86,1.889,GP,False
+P_abc,R1,22,21,19,True,median,-1.372,-10.85,18.95,2.183,-5.43,6.099,-4.98,7.034,cell x deployment year,-4.98,7.034,GP,True
+P_abc,R2,22,21,19,True,median,-4.23,-13.93,15.85,-0.8775,-8.492,3.012,-8.055,3.822,cell x deployment year,-8.055,3.822,GP,True
+P_all,R1,800,332,67,True,median,0.1357,-4.405,13.18,1.634,-0.1918,0.3449,-0.294,0.4577,cell x deployment year,-0.294,0.4577,GP,False
+P_all,R2,800,332,67,True,median,-2.721,-7.367,10.31,-1.255,-3.076,-2.517,-3.172,-2.412,cell x deployment year,-3.172,-2.412,GP,False
+P_abc|tail_q90,R1,22,21,19,True,tail,4.721,,,,-9.216,10.98,-9.028,11.5,cell x deployment year,-9.028,11.5,GP,False
+P_abc|tail_q90,R2,22,21,19,True,tail,1.832,,,,-12.2,7.793,-12,8.442,cell x deployment year,-12,8.442,GP,False
+P_abc|tierA,R1,4,4,4,False,median,-4.443,-8.279,1.246,-3.781,-9.886,3.647,-9.886,3.647,UTC day,-9.886,3.647,GP,False
+P_abc|tierA,R2,4,4,4,False,median,-7.53,-11.29,-1.854,-6.845,-12.86,0.5398,-12.86,0.5398,UTC day,-12.86,0.5398,GP,False
+P_abc|seq_free_gk,R1,8,8,7,False,median,5.536,-5.227,23.16,8.917,-4.356,19.18,-4.356,19.18,UTC day,-4.356,19.18,GP,False
+P_abc|seq_free_gk,R2,8,8,7,False,median,2.45,-8.353,20.09,5.749,-7.44,16.11,-7.44,16.11,UTC day,-7.44,16.11,GP,False
+P_abc|unambiguous,R1,22,21,19,True,median,-1.372,-10.85,18.95,2.183,-5.43,6.099,-4.98,7.034,cell x deployment year,-4.98,7.034,GP,False
+P_abc|unambiguous,R2,22,21,19,True,median,-4.23,-13.93,15.85,-0.8775,-8.492,3.012,-8.055,3.822,cell x deployment year,-8.055,3.822,GP,False
+P_abc|spikes_kept,R1,22,21,19,True,median,-1.372,-10.85,18.95,2.183,-5.43,6.099,-4.98,7.034,cell x deployment year,-4.98,7.034,GP,False
+P_abc|spikes_kept,R2,22,21,19,True,median,-4.23,-13.93,15.85,-0.8775,-8.492,3.012,-8.055,3.822,cell x deployment year,-8.055,3.822,GP,False
+P_abc|tol3_20,R1,21,20,18,True,median,-1.278,-9.886,19.18,3.04,-4.531,6.099,-4.531,9.094,cell x deployment year,-4.531,9.094,GP,False
+P_abc|tol3_20,R2,21,20,18,True,median,-4.138,-12.86,16.11,-0.01958,-7.619,3.012,-7.619,5.755,cell x deployment year,-7.619,5.755,GP,False
+P_abc|tol8_40,R1,23,22,20,True,median,-1.278,-10.75,18.72,2.313,-4.531,5.174,-4.531,6.099,cell x deployment year,-4.531,6.099,GP,False
+P_abc|tol8_40,R2,23,22,20,True,median,-4.138,-13.81,15.59,-0.7384,-7.619,2.321,-7.619,3.012,cell x deployment year,-7.619,3.012,GP,False
+P_abc|combined,R1,22,21,19,True,median,-1.372,-10.85,18.95,2.183,-5.43,6.099,-4.98,7.034,cell x deployment year,-4.98,7.034,GP,False
+P_abc|combined,R2,22,21,19,True,median,-4.23,-13.93,15.85,-0.8775,-8.492,3.012,-8.055,3.822,cell x deployment year,-8.055,3.822,GP,False
+P_all|tierA,R1,133,113,18,True,median,0.4051,-2.255,13.59,2.445,-0.09122,1.282,-0.1408,1.882,cell x deployment year,-0.1408,1.882,GP,False
+P_all|tierA,R2,133,113,18,True,median,-2.461,-5.105,10.72,-0.4323,-2.997,-1.553,-2.998,-1.104,cell x deployment year,-2.998,-1.104,GP,False
+P_all|tierB,R1,362,189,41,True,median,-0.1081,-3.545,8.347,0.9895,-0.3653,0.2898,-0.7367,0.4673,cell x deployment year,-0.7367,0.4673,GP,False
+P_all|tierB,R2,362,189,41,True,median,-2.961,-6.435,5.475,-1.895,-3.247,-2.57,-3.612,-2.397,cell x deployment year,-3.612,-2.397,GP,False
+P_all|tierC,R1,277,144,44,True,median,0.1469,-6.864,14.68,2.211,-0.4675,0.6735,-0.7857,2.764,cell x deployment year,-0.7857,2.764,GP,False
+P_all|tierC,R2,277,144,44,True,median,-2.713,-9.719,11.81,-0.6894,-3.334,-2.245,-3.641,-0.2222,cell x deployment year,-3.641,-0.2222,GP,False
+P_all|dist_min 0-10,R1,7,7,6,False,median,4.974,-2.794,24.49,10.14,-1.753,19.18,-1.753,19.18,UTC day,-1.753,19.18,GP,False
+P_all|dist_min 0-10,R2,7,7,6,False,median,1.889,-5.862,21.41,7.026,-4.809,16.11,-4.809,16.11,UTC day,-4.809,16.11,GP,False
+P_all|d_obs_n 0-10,R1,14,14,12,False,median,5.536,-8.549,17.43,4.161,-3.592,10.26,-4.356,10.26,cell x deployment year,-4.356,10.26,GP,False
+P_all|d_obs_n 0-10,R2,14,14,12,False,median,2.45,-11.55,14.39,1.078,-6.651,7.117,-7.44,7.117,cell x deployment year,-7.44,7.117,GP,False
+P_all|dist_min 10-15,R1,10,10,9,False,median,-0.5693,-11.45,16.51,0.913,-9.886,11.04,-10.42,9.094,UTC day,-9.886,11.04,GP,False
+P_all|dist_min 10-15,R2,10,10,9,False,median,-3.806,-14.53,13.2,-2.223,-12.86,7.822,-13.45,5.755,UTC day,-12.86,7.822,GP,False
+P_all|d_obs_n 10-15,R1,66,56,11,True,median,-0.3542,-2.281,5.227,1.181,-0.9472,0.4673,-0.9472,2.53,cell x deployment year,-0.9472,2.53,GP,False
+P_all|d_obs_n 10-15,R2,66,56,11,True,median,-3.219,-5.151,2.329,-1.749,-3.799,-2.383,-3.799,-0.4329,cell x deployment year,-3.799,-0.4329,GP,False
+P_all|dist_min 15-30,R1,395,235,36,True,median,-0.2817,-3.736,13.48,1.83,-0.5287,0.2602,-0.5306,0.4124,cell x deployment year,-0.5306,0.4124,GP,False
+P_all|dist_min 15-30,R2,395,235,36,True,median,-3.157,-6.454,10.61,-1.052,-3.399,-2.613,-3.401,-2.458,cell x deployment year,-3.401,-2.458,GP,False
+P_all|d_obs_n 15-30,R1,396,232,41,True,median,0.1826,-4.456,13.74,2.286,-0.3612,0.4707,-0.4327,0.807,cell x deployment year,-0.4327,0.807,GP,False
+P_all|d_obs_n 15-30,R2,396,232,41,True,median,-2.642,-7.315,10.97,-0.5983,-3.237,-2.399,-3.277,-2.16,cell x deployment year,-3.277,-2.16,GP,False
+P_all|dist_min 30-1e+09,R1,388,155,45,True,median,0.304,-4.93,10.22,1.3,0.02861,0.6233,-0.182,1.973,cell x deployment year,-0.182,1.973,GP,False
+P_all|dist_min 30-1e+09,R2,388,155,45,True,median,-2.566,-7.741,7.334,-1.587,-2.827,-2.26,-3.006,-0.9349,cell x deployment year,-3.006,-0.9349,GP,False
+P_all|d_obs_n 30-1e+09,R1,324,117,33,True,median,0.1357,-4.578,6.84,0.8206,-0.2124,0.4021,-0.6401,1.261,cell x deployment year,-0.6401,1.261,GP,False
+P_all|d_obs_n 30-1e+09,R2,324,117,33,True,median,-2.719,-7.445,3.748,-2.059,-3.071,-2.458,-3.479,-1.602,cell x deployment year,-3.479,-1.602,GP,False
+P_all|M -9-1.5,R1,137,102,20,True,median,-0.5636,-4.446,13.6,1.928,-1.18,0.06516,-1.18,-0.1122,UTC day,-1.18,0.06516,GP,False
+P_all|M -9-1.5,R2,137,102,20,True,median,-3.439,-7.305,10.73,-0.9457,-4.049,-2.814,-4.026,-2.969,UTC day,-4.049,-2.814,GP,False
+P_all|M 1.5-2.5,R1,568,248,55,True,median,0.2317,-4.341,12.36,1.416,-0.09795,0.3898,-0.2836,0.6938,cell x deployment year,-0.2836,0.6938,GP,False
+P_all|M 1.5-2.5,R2,568,248,55,True,median,-2.62,-7.242,9.489,-1.477,-2.98,-2.468,-3.16,-2.231,cell x deployment year,-3.16,-2.231,GP,False
+P_all|M 2.5-9,R1,38,21,16,True,median,1.691,-5.071,16.08,3.544,-0.6371,7.147,-0.6371,6.425,UTC day,-0.6371,7.147,GP,False
+P_all|M 2.5-9,R2,38,21,16,True,median,-1.18,-8.161,13.13,0.6489,-3.67,4.289,-3.497,3.568,UTC day,-3.67,4.289,GP,False
+P_all|year 2012,R1,6,6,5,False,median,-2.469,-6.718,6.357,-0.9436,-6.718,6.357,-8.623,13.63,cell x deployment year,-8.623,13.63,GP,False
+P_all|year 2012,R2,6,6,5,False,median,-5.393,-9.582,3.684,-3.763,-9.582,3.684,-11.56,11.04,cell x deployment year,-11.56,11.04,GP,False
+P_all|year 2013,R1,7,7,7,False,median,0.7793,-2.877,23.89,8.809,-2.175,16.86,-2.175,16.86,UTC day,-2.175,16.86,GP,False
+P_all|year 2013,R2,7,7,7,False,median,-2.394,-5.973,20.73,5.743,-5.268,13.57,-5.268,13.57,UTC day,-5.268,13.57,GP,False
+P_all|year 2014,R1,643,208,53,True,median,0.1613,-4.406,12.22,1.242,-0.1408,0.3704,-0.2817,0.5178,cell x deployment year,-0.2817,0.5178,GP,False
+P_all|year 2014,R2,643,208,53,True,median,-2.708,-7.405,9.376,-1.645,-2.998,-2.501,-3.159,-2.358,cell x deployment year,-3.159,-2.358,GP,False
+P_all|year 2015,R1,144,111,31,True,median,-0.1841,-3.573,13.79,3.144,-0.9972,2.624,-0.7918,3.193,cell x deployment year,-0.7918,3.193,GP,False
+P_all|year 2015,R2,144,111,31,True,median,-3.076,-6.455,10.92,0.249,-3.849,-0.2101,-3.663,0.4027,cell x deployment year,-3.663,0.4027,GP,False
+P_all|top quartile independent depth,R1,205,133,31,True,median,-1.974,-8.358,0.5208,-2.588,-2.237,-1.734,-2.441,-1.604,cell x deployment year,-2.441,-1.604,GP,False
+P_all|top quartile independent depth,R2,205,133,31,True,median,-4.856,-11.41,-2.296,-5.462,-5.095,-4.602,-5.342,-4.475,cell x deployment year,-5.342,-4.475,GP,False
+P_all|top quartile our depth,R1,203,108,33,True,median,2.412,-0.1685,18.32,6.118,2.039,3.046,1.902,6.21,cell x deployment year,1.902,6.21,GP,False
+P_all|top quartile our depth,R2,203,108,33,True,median,-0.4454,-3.014,15.45,3.232,-0.8231,0.2035,-0.9423,3.263,cell x deployment year,-0.9423,3.263,GP,False
+P_E,R1,217,188,19,True,median,10.88,-2.232,19.58,8.97,8.595,12.09,2.351,13.18,cell x deployment year,2.351,13.18,MFZ,True
+P_E,R2,217,188,19,True,median,8.214,-5.05,17.07,6.255,6.232,9.585,-0.5734,10.71,cell x deployment year,-0.5734,10.71,MFZ,True
+P_abc,R1,380,291,25,True,median,8.116,-3.046,20.08,7.613,4.43,10.63,1.514,11.17,cell x deployment year,1.514,11.17,MFZ,False
+P_abc,R2,380,291,25,True,median,5.48,-5.817,17.74,4.904,1.597,7.984,-1.413,8.746,cell x deployment year,-1.413,8.746,MFZ,False
+P_all,R1,400,303,29,True,median,7.919,-3.922,20.85,7.386,4.1,10.57,1.415,11.12,cell x deployment year,1.415,11.12,MFZ,False
+P_all,R2,400,303,29,True,median,5.083,-6.873,18.01,4.673,1.416,7.953,-1.434,8.637,cell x deployment year,-1.434,8.637,MFZ,False
+P_E|tail_q90,R1,217,188,19,True,tail,3.734,,,,0.4984,6.18,-0.3408,8.499,cell x deployment year,-0.3408,8.499,MFZ,False
+P_E|tail_q90,R2,217,188,19,True,tail,0.9377,,,,-2.252,3.437,-3.088,5.605,cell x deployment year,-3.088,5.605,MFZ,False
+P_E|tierA,R1,40,37,10,True,median,-0.5746,-5.7,7.781,0.7286,-1.07,0.639,-2.593,2.901,cell x deployment year,-2.593,2.901,MFZ,False
+P_E|tierA,R2,40,37,10,True,median,-3.554,-8.659,4.842,-2.165,-4.027,-2.296,-5.541,-0.2753,cell x deployment year,-5.541,-0.2753,MFZ,False
+P_E|seq_free_gk,R1,80,75,16,True,median,0.583,-3.496,13.48,2.846,-0.3857,2.12,-0.6495,6.167,cell x deployment year,-0.6495,6.167,MFZ,False
+P_E|seq_free_gk,R2,80,75,16,True,median,-2.343,-6.445,11.12,0.004805,-3.322,-0.8023,-3.587,3.391,cell x deployment year,-3.587,3.391,MFZ,False
+P_E|unambiguous,R1,217,188,19,True,median,10.88,-2.232,19.58,8.97,8.595,12.09,2.351,13.18,cell x deployment year,2.351,13.18,MFZ,False
+P_E|unambiguous,R2,217,188,19,True,median,8.214,-5.05,17.07,6.255,6.232,9.585,-0.5734,10.71,cell x deployment year,-0.5734,10.71,MFZ,False
+P_E|spikes_kept,R1,217,188,19,True,median,10.88,-2.232,19.58,8.97,8.595,12.09,2.351,13.18,cell x deployment year,2.351,13.18,MFZ,False
+P_E|spikes_kept,R2,217,188,19,True,median,8.214,-5.05,17.07,6.255,6.232,9.585,-0.5734,10.71,cell x deployment year,-0.5734,10.71,MFZ,False
+P_E|tol3_20,R1,217,188,19,True,median,10.88,-2.232,19.58,8.97,8.595,12.09,2.351,13.18,cell x deployment year,2.351,13.18,MFZ,False
+P_E|tol3_20,R2,217,188,19,True,median,8.214,-5.05,17.07,6.255,6.232,9.585,-0.5734,10.71,cell x deployment year,-0.5734,10.71,MFZ,False
+P_E|tol8_40,R1,217,188,19,True,median,10.88,-2.232,19.58,8.97,8.595,12.09,2.351,13.18,cell x deployment year,2.351,13.18,MFZ,False
+P_E|tol8_40,R2,217,188,19,True,median,8.214,-5.05,17.07,6.255,6.232,9.585,-0.5734,10.71,cell x deployment year,-0.5734,10.71,MFZ,False
+P_E|combined,R1,217,188,19,True,median,10.88,-2.232,19.58,8.97,8.595,12.09,2.351,13.18,cell x deployment year,2.351,13.18,MFZ,False
+P_E|combined,R2,217,188,19,True,median,8.214,-5.05,17.07,6.255,6.232,9.585,-0.5734,10.71,cell x deployment year,-0.5734,10.71,MFZ,False
+P_all|tierA,R1,40,37,10,True,median,-0.5746,-5.7,7.781,0.7286,-1.07,0.639,-2.593,2.901,cell x deployment year,-2.593,2.901,MFZ,False
+P_all|tierA,R2,40,37,10,True,median,-3.554,-8.659,4.842,-2.165,-4.027,-2.296,-5.541,-0.2753,cell x deployment year,-5.541,-0.2753,MFZ,False
+P_all|tierB,R1,250,201,18,True,median,11.08,-2.23,20.49,9.504,10.16,12.85,5.173,13.36,cell x deployment year,5.173,13.36,MFZ,False
+P_all|tierB,R2,250,201,18,True,median,8.534,-5.126,17.89,6.809,7.335,10.44,2.439,10.75,cell x deployment year,2.439,10.75,MFZ,False
+P_all|tierC,R1,98,92,22,True,median,3.013,-8.773,21.55,5.207,-0.1894,8.046,-0.38,9.094,cell x deployment year,-0.38,9.094,MFZ,False
+P_all|tierC,R2,98,92,22,True,median,0.1038,-11.41,18.82,2.515,-3.06,5.304,-3.306,6.544,cell x deployment year,-3.306,6.544,MFZ,False
+P_all|dist_min 0-10,R1,4,4,2,False,median,-4.984,-11.53,2.102,-4.791,-12.13,2.937,-11.13,2.937,UTC day,-12.13,2.937,MFZ,False
+P_all|dist_min 0-10,R2,4,4,2,False,median,-8.024,-14.57,-0.9659,-7.842,-15.18,-0.1425,-14.17,-0.1425,UTC day,-15.18,-0.1425,MFZ,False
+P_all|d_obs_n 0-10,R1,4,4,2,False,median,-5.521,-11.53,-0.1682,-5.756,-12.13,0.1539,-11.13,-0.3829,UTC day,-12.13,0.1539,MFZ,False
+P_all|d_obs_n 0-10,R2,4,4,2,False,median,-8.534,-14.57,-3.193,-8.783,-15.18,-2.887,-14.17,-3.397,UTC day,-15.18,-2.887,MFZ,False
+P_all|dist_min 10-15,R1,21,19,5,True,median,0.636,-1.379,3.58,0.8545,-0.8226,1.812,-0.3857,2.901,cell x deployment year,-0.3857,2.901,MFZ,False
+P_all|dist_min 10-15,R2,21,19,5,True,median,-2.296,-4.336,0.5991,-2.129,-3.797,-1.109,-3.293,-0.2753,cell x deployment year,-3.293,-0.2753,MFZ,False
+P_all|d_obs_n 10-15,R1,53,45,8,True,median,0.8074,-3.743,11.39,1.842,-0.3924,1.659,-1.011,2.937,cell x deployment year,-1.011,2.937,MFZ,False
+P_all|d_obs_n 10-15,R2,53,45,8,True,median,-2.132,-6.693,8.45,-1.082,-3.335,-1.253,-3.963,-0.1425,cell x deployment year,-3.963,-0.1425,MFZ,False
+P_all|dist_min 15-30,R1,150,128,18,True,median,6.163,-4.519,18.57,5.946,0.53,9.978,-0.378,11.01,cell x deployment year,-0.378,11.01,MFZ,False
+P_all|dist_min 15-30,R2,150,128,18,True,median,3.354,-7.24,15.78,3.235,-2.316,7.335,-3.354,8.353,cell x deployment year,-3.354,8.353,MFZ,False
+P_all|d_obs_n 15-30,R1,169,141,22,True,median,6.88,-4.089,19.35,6.54,0.6164,10.55,-0.38,11.21,cell x deployment year,-0.38,11.21,MFZ,False
+P_all|d_obs_n 15-30,R2,169,141,22,True,median,3.923,-7.005,16.7,3.81,-2.105,8.042,-3.374,8.913,cell x deployment year,-3.374,8.913,MFZ,False
+P_all|dist_min 30-1e+09,R1,225,185,22,True,median,10.96,-3.069,22.25,9.171,8.345,12.94,4.1,13.86,cell x deployment year,4.1,13.86,MFZ,False
+P_all|dist_min 30-1e+09,R2,225,185,22,True,median,8.49,-5.8,19.55,6.489,5.655,10.55,1.416,11.24,cell x deployment year,1.416,11.24,MFZ,False
+P_all|d_obs_n 30-1e+09,R1,174,147,16,True,median,12.51,-2.987,22.26,10.2,10.65,13.57,6.616,14.45,cell x deployment year,6.616,14.45,MFZ,False
+P_all|d_obs_n 30-1e+09,R2,174,147,16,True,median,10.02,-5.771,19.51,7.574,7.962,11.11,3.834,11.71,cell x deployment year,3.834,11.71,MFZ,False
+P_all|M -9-1.5,R1,58,52,15,True,median,7.141,-4.984,18.04,6.475,-0.38,10.82,-0.6343,10.82,cell x deployment year,-0.6343,10.82,MFZ,False
+P_all|M -9-1.5,R2,58,52,15,True,median,4.46,-7.7,15.75,3.807,-3.401,9.186,-3.527,9.186,cell x deployment year,-3.527,9.186,MFZ,False
+P_all|M 1.5-2.5,R1,269,225,27,True,median,7.31,-3.048,19.11,7.257,3.949,10.67,0.936,11.21,cell x deployment year,0.936,11.21,MFZ,False
+P_all|M 1.5-2.5,R2,269,225,27,True,median,4.587,-5.819,16.17,4.537,1.215,8.05,-1.95,8.746,cell x deployment year,-1.95,8.746,MFZ,False
+P_all|M 2.5-9,R1,47,44,14,True,median,14.23,-0.9134,24.71,12.68,9.006,19.06,5.248,19.18,cell x deployment year,5.248,19.18,MFZ,False
+P_all|M 2.5-9,R2,47,44,14,True,median,11.41,-3.74,21.84,9.975,6.266,16.11,2.257,16.55,cell x deployment year,2.257,16.55,MFZ,False
+P_all|year 2012,R1,53,42,9,True,median,11.01,5.34,18.19,10.18,10.2,11.73,10.2,11.73,UTC day,10.2,11.73,MFZ,False
+P_all|year 2012,R2,53,42,9,True,median,8.337,2.596,15.5,7.492,7.461,9.06,7.461,9.06,UTC day,7.461,9.06,MFZ,False
+P_all|year 2013,R1,66,57,16,True,median,8.419,-2.706,17.9,6.638,3.474,10.82,-0.2898,10.97,cell x deployment year,-0.2898,10.97,MFZ,False
+P_all|year 2013,R2,66,57,16,True,median,5.972,-5.422,15.04,3.997,0.6233,8.286,-3.043,8.613,cell x deployment year,-3.043,8.613,MFZ,False
+P_all|year 2014,R1,172,128,24,True,median,0.3219,-5.12,19.06,4.589,-0.4754,1.962,-0.8865,3.391,cell x deployment year,-0.8865,3.391,MFZ,False
+P_all|year 2014,R2,172,128,24,True,median,-2.565,-7.988,16.27,1.82,-3.362,-0.9478,-3.791,0.4268,cell x deployment year,-3.791,0.4268,MFZ,False
+P_all|year 2015,R1,109,76,17,True,median,13.18,-2.608,22.9,10.89,6.88,15.92,4.849,15.76,cell x deployment year,4.849,15.76,MFZ,False
+P_all|year 2015,R2,109,76,17,True,median,10.71,-5.554,19.98,8.213,3.923,13.31,1.747,13.05,cell x deployment year,1.747,13.05,MFZ,False
+P_all|top quartile independent depth,R1,100,87,16,True,median,-1.825,-10.08,2.151,-2.679,-2.512,-1.143,-2.593,-1.135,cell x deployment year,-2.593,-1.135,MFZ,False
+P_all|top quartile independent depth,R2,100,87,16,True,median,-4.633,-13.16,-0.6381,-5.48,-5.273,-3.866,-5.541,-3.866,cell x deployment year,-5.541,-3.866,MFZ,False
+P_all|top quartile our depth,R1,101,82,15,True,median,18.11,0.3321,24.98,15.49,17.18,20.04,16.36,21.05,cell x deployment year,16.36,21.05,MFZ,False
+P_all|top quartile our depth,R2,101,82,15,True,median,15.26,-2.355,22.26,12.8,14.45,17.35,13.6,18.51,cell x deployment year,13.6,18.51,MFZ,False

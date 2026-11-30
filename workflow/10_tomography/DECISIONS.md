@@ -1168,3 +1168,23 @@ literature before any swarm metric is looked at. Each test: rules pre-registered
 independent review, adversarial verification, one HTML report. Branches science/ngeo-gorda-depths (from Q2 4c3c6d98) and
 science/ngeo-blanco-bends (from Q1 7fe62ca1). Outcome decides the target journal: Nature Geoscience if one passes,
 Science Advances if both fail.
+
+### D-B119 After both gate tests came out inconclusive, keep the journal open and scope three new comparisons: Gorda against the Endeavour side of the Juan de Fuca plate, along-ridge seismicity style, and the Alvin Canyon fault cluster (adopted, 2026-11-30 09:32, PI)
+PI, after the D-B118 results (both gates INCONCLUSIVE; reports/ngeo_gate_gorda.html, reports/ngeo_gate_blanco.html): "can
+we compare the gorda plate with the endeavor side of the JdF plate? I am okay with either a science advances of NatGeo
+submission, there should still be interesting new science to come out of analyzing along-ridge seismicity, especially when
+a hotspot hits, when endeavour is mostly dike-style instead of caldera styles, and, in addition, how the alvin canyon faults
+ends on the cluster that has always been assumed as being a subducted seamount". Journal not decided (D-B118 rule not
+applied). Three scoping studies, run in parallel, each ending in draft pre-registration rules for the PI; no test statistic
+is computed before rules are committed:
+(1) Plate ends: the young Gorda plate against the young Juan de Fuca plate near Endeavour (the second young plate the Gorda
+gate verifiers asked for); depth against isotherms, deformation style, rates and mechanisms. v6.1 coverage north is thin
+(Endeavour 179 events, 10 tier A-B; one Endeavour station, KEMF.NV), so external catalogs (Krauss et al. 2023, NEPTUNE,
+2016-2023) are needed.
+(2) Along-ridge style: Axial (Cobb hotspot, caldera, 26,731 v6.1 events, 2015 eruption) against Endeavour (dike-style,
+magma lens, propagating rifts) against the Gorda Ridge (no hotspot). Includes diagnosing the Gorda Ridge axis D90 of
+10-28 km found by the Gorda gate (impossible for an axis; treated as a computation error to trace, never clamped).
+(3) Alvin Canyon fault: does the cluster at the fault's landward end (v6.1: about 110 events near 44.3 N, 124.5 W) behave
+as a subducted-seamount megathrust patch (Trehu et al. 2012) or as the termination of a left-lateral plate-crossing fault?
+Discriminants fixed before looking: depth relative to the slab interface, mechanisms, internal geometry, timing.
+Branches science/plate-ends, science/ridge-styles, science/alvin-canyon; outputs /wd1/mdenolle_data/paper_plan/<name>/.

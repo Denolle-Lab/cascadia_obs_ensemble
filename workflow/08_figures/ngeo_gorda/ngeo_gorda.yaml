@@ -1,0 +1,43 @@
+# Inputs of the Nature Geoscience figure set, storyline Gorda (D-B118). ${name} expands to another key; a relative
+# path is relative to the repository root of the checkout that runs the script. Gate outputs are read only.
+label: v6.1
+wd1: /wd1/mdenolle_data
+main: /home/mdenolle/cascadia_obs_ensemble
+
+# --- catalog, segments (D-B117 v2), stations, context (as figures v2)
+catalog: ${wd1}/catalog_v6/v6.1/cascadia_catalog_v6.1.csv
+events_segments: ${wd1}/paper_plan/v6.1/events_segments_v61.parquet      # md5 cc5e6918 (asserted by the gate)
+segment_axes: ${wd1}/paper_plan/v6.1/tables/segment_axes.csv
+stations: ${wd1}/picks_share/stations/stations_ver5_v6.csv
+slab2: ${main}/data/slab2/cas_slab2_dep.xyz
+pb2002: data/tectonics/PB2002_steps.json
+plate_axes: data/paper_plan/plate_boundaries_v2/plate_axes_v2_adopted.csv   # D-B117
+focal: data/focal/comcat_mt.csv                                            # ComCat preferred moment tensors
+mainshocks: ${wd1}/external_geo/ngeo_comcat_mainshocks_gorda/comcat_M5_2009-09-01_2015-10-16_box.csv
+age_grid: ${wd1}/external_geo/agegrid_seton2020/age.2020.1.GTS2012.1m.nc   # Seton et al. 2020
+cache: ${wd1}/paper_plan/figures_v2/cache                                  # GMRT mosaic and coast (read only)
+
+# --- Q2 (D-B115): code by blob hash (the hashes the gate test asserts), tables from the branch
+q2_ref: science/q2-depth-limit
+q2_common_blob: f77391b1b07cbc0592d0e738578d7498817960ef
+q2_analysis_blob: 2ae3527aabfa76c5056dada468a98ba213bd45f1
+pb_common_blob: be932ea28bb91d86ba53cbfb0a56b9cdbb1f012d
+q2_events: ${wd1}/paper_plan/q2_depth_limit/events_q2_main.parquet          # md5 d0644c63 (gate RULES 3.1)
+
+# --- gate test "Gorda depths" (D-B118): RULES.md section 15 names; read only
+gate_rules_commit: fbdd4c77
+gate_branch: science/ngeo-gorda-depths                                      # verdict final = committed here
+gate_repo_path: data/paper_plan/ngeo_gates/gorda_depths
+gate_tables: /home/mdenolle/wt_gorda/data/paper_plan/ngeo_gates/gorda_depths
+gate_big: ${wd1}/paper_plan/ngeo_gates/gorda_depths
+
+# --- output
+out: ${wd1}/paper_plan/ngeo_figures/gorda
+
+# --- map region (W, E, S, N) and sections
+region: [-128.45, -123.55, 39.75, 43.15]
+sections:
+  GP: {title: Gorda plate, kind: line, a: [-127.30, 41.55], b: [-124.55, 40.95], half_width_km: 45}
+  MFZ: {title: Mendocino fault zone, kind: trace, half_width_km: 20}
+  MFZx: {title: across the Mendocino fault zone, kind: line, a: [-125.85, 40.95], b: [-125.75, 40.05], half_width_km: 25}
+depth_km: [-4, 44]

@@ -44,8 +44,8 @@ CHANGES = [
     "\"no detectable difference\", \"neither PASS nor FAIL was reachable\" and the post-hoc zone-block interval. "
     "result.json, verification.json and report.html were re-read before the build; the new outputs "
     "(verification.json, verification_power.csv, verification_trend.csv, posthoc_zone_windows.csv) are wired in.",
-    "Storyline removed: the page and the figure titles no longer carry \"Clamping sets how an oceanic transform "
-    "slips\". The binding verdict is INCONCLUSIVE, low power, the wording rules forbid clamping / releasing-geometry "
+    "Storyline removed: the page and the figure titles no longer carry the draft's storyline title on clamping. "
+    "The binding verdict is INCONCLUSIVE, low power, the wording rules forbid clamping / releasing-geometry "
     "and random-magnitude-ordering wording, and the gate report places the Blanco material in the Science Advances "
     "paper as Methods and Extended Data. The set is now one main-text candidate (segment-scale swarm share, "
     "outcome-independent) plus ten Extended Data figures. The sequence figure no longer frames the Cascadia swarm as "

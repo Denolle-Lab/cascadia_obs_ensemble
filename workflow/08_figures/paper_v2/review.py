@@ -56,6 +56,14 @@ STYLE = [
     ("Output", "Vector PDF (fonts embedded, dense layers rasterised at 300 dpi) and 300 dpi PNG per figure."),
 ]
 
+DECISIONS = [   # PI decisions that shaped this figure set (newest last)
+    "D-B114 (2026-11-27): paper figures restyled as one set, the fault-zone tomography included.",
+    "D-B117 (2026-11-27 19:09): plate boundaries v2 adopted; segments, metrics and contrasts on v2.",
+    "D-B112: null truth scored (20 members); Figs. 4-5 mark the claimed contrasts.",
+    "2026-11-30: Fig. 6E (Mount St Helens swarm, August 2013) dropped; Fig. 6 is panels A-D "
+    "(config fig6_msh_panel: false).",
+]
+
 CSS = """
 :root { --ink:#1b1b1b; --ink2:#5c5c5c; --rule:#e4e4e4; --bg:#ffffff; --panel:#f7f7f5; --accent:#2B6CB0; }
 * { box-sizing: border-box; }
@@ -190,6 +198,7 @@ plate-boundary scale (40 km); no full-size model maps. Catalog {html.escape(cfg[
 on the adopted plate boundaries v2 (D-B117, PI 2026-11-27 19:09 PST), structure contrasts with the null-truth control
 {'scored (D-B112, ' + str(int(ct.claimed.sum())) + ' contrasts claimed)' if null_scored else 'pending (D-B112)'}. Built {built}; branch {html.escape(branch)} at {html.escape(head)}. Private working page; nothing here is in
 paper_sciadv/figures/ yet (the PI picks first).</div>
+<p class='meta'><b>Decisions.</b> {' '.join(html.escape(d) for d in DECISIONS)}</p>
 <p class='toc'>{''.join(toc)} <a href='#style'>Style</a> <a href='#rerun'>Rerun</a></p>
 {''.join(body)}
 {''.join(pal)}

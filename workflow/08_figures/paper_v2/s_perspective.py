@@ -108,11 +108,31 @@ def view_projector(r3, width, zsize, az, el):
 
 
 def make(cfg):
+    """Draw the view at the map width that makes the cropped figure S.COL2 wide: a proportional first step from
+    VIEW["width"], then secant steps (labels and the legend do not scale with the map)."""
+    w = float(VIEW["width"])
+    hist = []
+    for _ in range(4):
+        ent = _make(cfg, w)
+        got = float(ent[0]["size_cm"][0])
+        hist.append((w, got))
+        if abs(got - S.COL2) <= 0.03:
+            break
+        if len(hist) == 1 or hist[-1][1] == hist[-2][1]:
+            w = w * S.COL2 / got
+        else:
+            (w0, g0), (w1, g1) = hist[-2], hist[-1]
+            w = w1 + (S.COL2 - g1) * (w1 - w0) / (g1 - g0)
+    ent[0]["map_width_cm"] = round(hist[-1][0], 3)
+    return ent
+
+
+def _make(cfg, width):
     import pygmt
     S.use()
     tmp = Path(tempfile.mkdtemp())
     W, E, Sth, N = REGION
-    az, el, zmax, exag, width = (VIEW[k] for k in ("az", "el", "zmax", "exag", "width"))
+    az, el, zmax, exag = (VIEW[k] for k in ("az", "el", "zmax", "exag"))
     lat0 = (Sth + N) / 2
     km_w = (E - W) * D.KM * np.cos(np.radians(lat0))
     z, src = relief_grid(cfg, REGION)

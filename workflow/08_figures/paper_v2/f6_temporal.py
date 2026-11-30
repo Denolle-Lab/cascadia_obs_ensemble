@@ -6,7 +6,8 @@
   C  Gorda plate source near 41.85 N 126.1 W: map, events coloured by time, fault surfaces v1, ComCat moment tensors
   D  western Mendocino transform 2012-2016: longitude against time, ocean-bottom-station coverage shaded,
      ComCat Mw >= 5 as stars
-  E  Mount St Helens swarm of August 2013 (largest swarm family within 25 km of the summit): depth against time
+  E  (off by default; config fig6_msh_panel: true) Mount St Helens swarm of August 2013, the largest swarm family
+     within 25 km of the summit: distance along its long axis against time. Dropped by the PI on 2026-11-30.
 
 Event colours follow the boundary type of the segment (paper_style.TYPE_COL), except in C (time). Every panel carries
 the segment's burstiness (events >= Mc, seismicity_metrics.csv: burst_all).
@@ -86,7 +87,8 @@ def make(cfg):
     rc = [-126.45, -125.6, 41.68, 42.05]
     hC = S.map_height(rc, wl)
     hE = 1.95
-    W, H = S.COL2, round(0.55 + 3.92 + 1.55 + hC + 1.3 + hE + 0.95, 2)
+    with_e = bool(cfg.get("fig6_msh_panel", False))                # panel E dropped (PI 2026-11-30)
+    W, H = S.COL2, round(0.55 + 3.92 + 1.55 + hC + ((1.3 + hE + 0.95) if with_e else 0.62), 2)
     fig = S.fig_cm(W, H)
     facts = {}
 
@@ -259,45 +261,48 @@ def make(cfg):
     S.letter(axD, "D", dx=-1.05, dy=0.53)
     facts["D"] = dict(events=int(len(md)), mw5=int(nbig))
 
-    # ---------------- E, F: largest swarm family of the Mount St Helens segment (within 25 km of the summit)
-    dd = D.hav(fam.lat, fam.lon, MSH[0], MSH[1])
-    f5 = fam[(dd < 25) & (fam.type == "swarm")].sort_values("n_all").iloc[-1]
-    e5 = ez[(ez.family_id == int(f5.family_id)) & ez.tier.isin(["A", "B", "C"])].sort_values("time")
-    d5 = ((e5.time - f5.start).dt.total_seconds() / 86400).to_numpy()
-    ex_, ey_ = D.local_xy(e5.lon.values, e5.lat.values, e5.lon.median(), e5.lat.median())
-    w_, v_ = np.linalg.eigh(np.cov(np.c_[ex_, ey_].T))
-    u = v_[:, -1] if v_[0, -1] >= 0 else -v_[:, -1]               # long axis, pointing east
-    azl = float(np.degrees(np.arctan2(u[0], u[1])) % 360)
-    along = ex_ * u[0] + ey_ * u[1]
-    r_km = float(D.hav(e5.lat.median(), e5.lon.median(), MSH[0], MSH[1]))
-    bx, by = D.local_xy(e5.lon.median(), e5.lat.median(), MSH[1], MSH[0])
-    bearing = D.compass(np.degrees(np.arctan2(bx, by)))
-    yE = yC - hC - 1.3
-    axE = S.axes_cm(fig, xl, yE - hE, W - xl - 0.35, hE)
-    o = np.argsort(e5.M.fillna(0).to_numpy())
-    axE.scatter(np.maximum(d5[o], 1e-3), along[o], s=S.msize(e5.M.to_numpy()[o], 1.0),
-                c=S.TYPE_COL["arc"], edgecolors="white", linewidths=0.2, alpha=0.9, zorder=3)
-    axE.set_xscale("log")
-    axE.set_xlim(0.01, max(400, d5.max() * 1.2))
-    axE.set_ylim(np.percentile(along, 0.5) - 1.0, np.percentile(along, 99.5) + 1.5)
-    axE.set_xlabel(f"days since {f5.start:%d %b %Y %H:%M} UTC (log scale)")
-    axE.set_ylabel(f"along {azl:.0f}° (km)")
-    axE.xaxis.set_major_formatter(lambda v, p: f"{v:g}")
-    S.clean(axE, grid_axis="y")
-    title(axE, f"Mount St Helens segment: swarm {r_km:.0f} km {bearing} of the summit, {f5.start:%B %Y}",
-          types.get("MSH", "arc"), H)
-    S.text_halo(axE, 0.99, 0.04, f"{len(e5)} tier A-C events over {f5.duration_days:.0f} days; Mmax "
-                f"{np.nanmax(e5.M):.1f}; median depth {np.nanmedian(e5.depth):.1f} km", transform=axE.transAxes,
-                ha="right", va="bottom", color=S.INK2, zorder=30)
-    burst_label(axE, metrics, "MSH", x=0.02, ha="left")
-    S.letter(axE, "E", dx=-1.1, dy=0.08)
-    facts["E"] = dict(family=int(f5.family_id), events=int(len(e5)), duration_days=float(f5.duration_days),
-                      distance_km=round(r_km, 1), bearing=bearing, axis_az=round(azl))
+    # ---------------- E (optional): largest swarm family of the Mount St Helens segment (within 25 km of the summit)
+    if with_e:
+        dd = D.hav(fam.lat, fam.lon, MSH[0], MSH[1])
+        f5 = fam[(dd < 25) & (fam.type == "swarm")].sort_values("n_all").iloc[-1]
+        e5 = ez[(ez.family_id == int(f5.family_id)) & ez.tier.isin(["A", "B", "C"])].sort_values("time")
+        d5 = ((e5.time - f5.start).dt.total_seconds() / 86400).to_numpy()
+        ex_, ey_ = D.local_xy(e5.lon.values, e5.lat.values, e5.lon.median(), e5.lat.median())
+        w_, v_ = np.linalg.eigh(np.cov(np.c_[ex_, ey_].T))
+        u = v_[:, -1] if v_[0, -1] >= 0 else -v_[:, -1]               # long axis, pointing east
+        azl = float(np.degrees(np.arctan2(u[0], u[1])) % 360)
+        along = ex_ * u[0] + ey_ * u[1]
+        r_km = float(D.hav(e5.lat.median(), e5.lon.median(), MSH[0], MSH[1]))
+        bx, by = D.local_xy(e5.lon.median(), e5.lat.median(), MSH[1], MSH[0])
+        bearing = D.compass(np.degrees(np.arctan2(bx, by)))
+        yE = yC - hC - 1.3
+        axE = S.axes_cm(fig, xl, yE - hE, W - xl - 0.35, hE)
+        o = np.argsort(e5.M.fillna(0).to_numpy())
+        axE.scatter(np.maximum(d5[o], 1e-3), along[o], s=S.msize(e5.M.to_numpy()[o], 1.0),
+                    c=S.TYPE_COL["arc"], edgecolors="white", linewidths=0.2, alpha=0.9, zorder=3)
+        axE.set_xscale("log")
+        axE.set_xlim(0.01, max(400, d5.max() * 1.2))
+        axE.set_ylim(np.percentile(along, 0.5) - 1.0, np.percentile(along, 99.5) + 1.5)
+        axE.set_xlabel(f"days since {f5.start:%d %b %Y %H:%M} UTC (log scale)")
+        axE.set_ylabel(f"along {azl:.0f}° (km)")
+        axE.xaxis.set_major_formatter(lambda v, p: f"{v:g}")
+        S.clean(axE, grid_axis="y")
+        title(axE, f"Mount St Helens segment: swarm {r_km:.0f} km {bearing} of the summit, {f5.start:%B %Y}",
+              types.get("MSH", "arc"), H)
+        S.text_halo(axE, 0.99, 0.04, f"{len(e5)} tier A-C events over {f5.duration_days:.0f} days; Mmax "
+                    f"{np.nanmax(e5.M):.1f}; median depth {np.nanmedian(e5.depth):.1f} km", transform=axE.transAxes,
+                    ha="right", va="bottom", color=S.INK2, zorder=30)
+        burst_label(axE, metrics, "MSH", x=0.02, ha="left")
+        S.letter(axE, "E", dx=-1.1, dy=0.08)
+        facts["E"] = dict(family=int(f5.family_id), events=int(len(e5)), duration_days=float(f5.duration_days),
+                          distance_km=round(r_km, 1), bearing=bearing, axis_az=round(azl))
+
 
     name = "fig6_temporal"
     size = S.save(fig, cfg["out"], name)
     bl = metrics.burst_all
-    cap = (f"Temporal character of four boundary types, catalog {cfg.get('label', '')} with its nearest-neighbour "
+    types_txt = "four boundary types" if with_e else "three boundary types (ridge, transform, intraplate)"
+    cap = (f"Temporal character of {types_txt}, catalog {cfg.get('label', '')} with its nearest-neighbour "
            "clustering. (A) Axial Seamount, October 2014 to June 2015: events at or above the regional clustering Mc "
            f"({facts['A']['Mc']:g}) per week and swarm families per month ({facts['A']['swarm_families']} families); "
            "red line: 24 April 2015 eruption. (B) West Blanco swarm family of June 2015: distance along 111° against "
@@ -306,12 +311,14 @@ def make(cfg):
            f"fault surfaces v1 (top edges, {facts['C']['surfaces']}), ComCat moment tensors (dark: 2010-2016, grey: "
            "other years; labels: year). (D) Mendocino transform between 40.25 and 40.62°N, 2012-2016: longitude "
            f"against time ({facts['D']['events']:,} events); shading: weeks with ocean-bottom stations within 120 km; "
-           f"stars: ComCat Mw ≥ 5 ({facts['D']['mw5']}). (E) Largest swarm family within 25 km of the Mount St Helens "
-           f"summit, {facts['E']['distance_km']:g} km {facts['E']['bearing']} of it ({facts['E']['events']} tier A-C "
-           f"events): distance along its long axis ({facts['E']['axis_az']}°) against time on a log scale. Symbol size scales "
-           "with magnitude; colours by boundary type as in Fig. 1 (C: time). Burstiness of the segment (events ≥ "
-           "segment Mc, whole period; 0 = Poisson, 1 = most bursty): " + ", ".join(f"{k} {bl[k]:.2f}" for k in ("AX", "BL", "GP", "MFZ", "MSH")
-                                                     if k in bl.index) + ".")
+           f"stars: ComCat Mw ≥ 5 ({facts['D']['mw5']})." +
+           (f" (E) Largest swarm family within 25 km of the Mount St Helens summit, {facts['E']['distance_km']:g} km "
+            f"{facts['E']['bearing']} of it ({facts['E']['events']} tier A-C events): distance along its long axis "
+            f"({facts['E']['axis_az']}°) against time on a log scale." if with_e else "") +
+           " Symbol size scales with magnitude; colours by boundary type as in Fig. 1 (C: time). Burstiness of the "
+           "segment (events ≥ segment Mc, whole period; 0 = Poisson, 1 = most bursty): " +
+           ", ".join(f"{k} {bl[k]:.2f}" for k in (("AX", "BL", "GP", "MFZ", "MSH") if with_e else ("AX", "BL", "GP", "MFZ"))
+                     if k in bl.index) + ".")
     return [dict(name=name, files=[f"{name}.pdf", f"{name}.png"], size_cm=size, caption=cap,
                  before=["fig6_short_lived.png"],
                  inputs=["clusters", "cluster_tag", "events_segments", "stations", "focal", "faults",

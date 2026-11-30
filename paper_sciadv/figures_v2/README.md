@@ -3,7 +3,7 @@
 Catalog v6.1, model v0.4.2, plate boundaries v2 (D-B117), 20-member null truth (D-B112). Built by
 `bash workflow/08_figures/run_figures_v2.sh workflow/08_figures/paper_figures_v2.yaml`; full-resolution PDF and PNG in
 `/wd1/mdenolle_data/paper_plan/figures_v2/`. These are drafts next to the current `paper_sciadv/figures/`; nothing there is replaced
-until the PI picks. Open choices: Fig. 6E (keep or drop), Fig. 3 omissions (CAS, surface v1_ON028).
+until the PI picks. Open choices: Fig. 3 omissions (CAS, surface v1_ON028). Fig. 6E dropped (PI 2026-11-30).
 
 ## Fig. 1 · Plate boundaries and data
 
@@ -39,7 +39,7 @@ Caption draft. Structure against seismicity. (A-D) Seismicity bottom against the
 
 ![Fig. 6 · Temporal character](fig6_temporal.png)
 
-Caption draft. Temporal character of four boundary types, catalog v6.1 with its nearest-neighbour clustering. (A) Axial Seamount, October 2014 to June 2015: events at or above the regional clustering Mc (0.65) per week and swarm families per month (32 families); red line: 24 April 2015 eruption. (B) West Blanco swarm family of June 2015: distance along 111° against time, first 12 days (507 of 854 events); stars: M ≥ 5. (C) Gorda plate source near 41.85°N 126.1°W: tier A-C events (597) coloured by time, fault surfaces v1 (top edges, 3), ComCat moment tensors (dark: 2010-2016, grey: other years; labels: year). (D) Mendocino transform between 40.25 and 40.62°N, 2012-2016: longitude against time (3,911 events); shading: weeks with ocean-bottom stations within 120 km; stars: ComCat Mw ≥ 5 (6). (E) Largest swarm family within 25 km of the Mount St Helens summit, 20.7 km NW of it (379 tier A-C events): distance along its long axis (123°) against time on a log scale. Symbol size scales with magnitude; colours by boundary type as in Fig. 1 (C: time). Burstiness of the segment (events ≥ segment Mc, whole period; 0 = Poisson, 1 = most bursty): AX 0.88, BL 0.67, GP 0.40, MFZ 0.61, MSH 0.14.
+Caption draft. Temporal character of three boundary types (ridge, transform, intraplate), catalog v6.1 with its nearest-neighbour clustering. (A) Axial Seamount, October 2014 to June 2015: events at or above the regional clustering Mc (0.65) per week and swarm families per month (32 families); red line: 24 April 2015 eruption. (B) West Blanco swarm family of June 2015: distance along 111° against time, first 12 days (507 of 854 events); stars: M ≥ 5. (C) Gorda plate source near 41.85°N 126.1°W: tier A-C events (597) coloured by time, fault surfaces v1 (top edges, 3), ComCat moment tensors (dark: 2010-2016, grey: other years; labels: year). (D) Mendocino transform between 40.25 and 40.62°N, 2012-2016: longitude against time (3,911 events); shading: weeks with ocean-bottom stations within 120 km; stars: ComCat Mw ≥ 5 (6). Symbol size scales with magnitude; colours by boundary type as in Fig. 1 (C: time). Burstiness of the segment (events ≥ segment Mc, whole period; 0 = Poisson, 1 = most bursty): AX 0.88, BL 0.67, GP 0.40, MFZ 0.61.
 
 ## Fig. S · Mc, three methods
 

@@ -1,0 +1,54 @@
+{
+ "s0_pct": 23.9,
+ "s0_source": "regions_zbz.csv BL pct_swarm",
+ "n_primary": 7902,
+ "n_capable_events": 2925,
+ "n_capable_families": 139,
+ "A_R": 645,
+ "A_N": 2280,
+ "n_valid_configs": 127,
+ "eligible_R": 9,
+ "eligible_N": 45,
+ "rho_adjacent": 0.7165313105737893,
+ "n_draws": 1000,
+ "jitter_n": 2051,
+ "seed": 20261130,
+ "solution": {
+  "0.0": {
+   "p_R": 0.8756480659703187,
+   "p_N": 0.5806074550215544,
+   "delta_attained": 8.575645836858094e-16,
+   "clipped": false
+  },
+  "5.0": {
+   "p_R": 1.0,
+   "p_N": 0.545428947368421,
+   "delta_attained": 2.938533616270651,
+   "clipped": true
+  },
+  "10.0": {
+   "p_R": 1.0,
+   "p_N": 0.545428947368421,
+   "delta_attained": 2.938533616270651,
+   "clipped": true
+  },
+  "15.0": {
+   "p_R": 1.0,
+   "p_N": 0.545428947368421,
+   "delta_attained": 2.938533616270651,
+   "clipped": true
+  },
+  "20.0": {
+   "p_R": 1.0,
+   "p_N": 0.545428947368421,
+   "delta_attained": 2.938533616270651,
+   "clipped": true
+  }
+ },
+ "POW_min_over_sigma_at_10pp": 0.0,
+ "delta_star_attainable": false,
+ "FAIL_reachable": false,
+ "capable_frac_mean_eligible_R": 0.17952384733859114,
+ "capable_frac_mean_eligible_N": 0.26369433406159204,
+ "max_attainable_delta_pp": 2.938533616270651
+}

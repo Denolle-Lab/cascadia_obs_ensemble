@@ -250,6 +250,13 @@ def cmd_build(a):
                     history=ds.attrs.get("history", "") + f"\n{time.strftime('%FT%T%z')} b4_v62_model.py build {a.version} "
                     f"--variant {a.variant}", base_version=V["base_version"],
                     base_netcdf=str(src), base_netcdf_sha256=OR.sha256(src))
+    # the registry row records provenance_run / provenance_git_commit: this build's, the base's kept under base_*
+    import subprocess
+    git = lambda *c: subprocess.run(["git", "-C", str(HERE), *c], capture_output=True, text=True).stdout.strip()  # noqa: E731
+    ds.attrs.update(base_provenance_run=ds.attrs.get("provenance_run", ""),
+                    base_provenance_git_commit=ds.attrs.get("provenance_git_commit", ""),
+                    provenance_run=f"v{V['base_version']} + oceanic rule (b4_v62_model.py build {a.version} --variant {a.variant})",
+                    provenance_git_commit=git("rev-parse", "HEAD") + ("-dirty" if git("status", "--porcelain", "--", str(HERE)) else ""))
     ds.attrs[OR.RULE_ATTR] = json.dumps(rule_prm)
     nc = store / f"v{a.version}.nc"
     ds.to_netcdf(nc.with_suffix(".tmp.nc"))

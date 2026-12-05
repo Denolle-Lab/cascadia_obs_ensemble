@@ -1188,3 +1188,16 @@ magma lens, propagating rifts) against the Gorda Ridge (no hotspot). Includes di
 as a subducted-seamount megathrust patch (Trehu et al. 2012) or as the termination of a left-lateral plate-crossing fault?
 Discriminants fixed before looking: depth relative to the slab interface, mechanisms, internal geometry, timing.
 Branches science/plate-ends, science/ridge-styles, science/alvin-canyon; outputs /wd1/mdenolle_data/paper_plan/<name>/.
+
+### D-B120 Agentify the workflow so the next iteration is reproducible in other regions (adopted, 2026-12-05 10:00, PI)
+PI: "I need you to start agentifying this work. We've done a lot of back-and-forth in interpretation, testing, and
+exploration, and I want my next iteration of this work to be reproducible in other regions. Develop what you would think
+would be the best agents that would permit interpretation of earthquake catalogs. We'll need also some work on a tomography
+agent, a relocation agent, a verification agent, and an imputation agent. Maybe more. Just be open-minded, but see what
+could be functioning, and then we'll have a way to evaluate it if it's working." Scope: an agent roster with written
+contracts (inputs, outputs, invariants, self-checks, hand-offs), a region configuration so nothing is Cascadia-specific,
+deterministic tools under the agents (the agents judge and orchestrate; tested code computes), the rules this project
+learned the hard way (D-B001-D-B119, memory) encoded as checks, and an evaluation suite (replays of this project's real
+failures, synthetic regions with planted truth, and a transfer test on a second region). Built on a branch in a worktree;
+nothing merges without the PI. The open items of 2026-11-30 (offshore model fix, v6.2 relocation, registered tests from
+D-B119) are not decided by this entry.

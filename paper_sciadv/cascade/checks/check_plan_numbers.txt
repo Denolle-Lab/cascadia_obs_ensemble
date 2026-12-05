@@ -1,0 +1,35 @@
+catalog rows 172342; located (loc_source != none) 171997
+M >= 2.5: 3920
+M >= 3.0: 1198
+M >= 3.5: 407
+M >= 4.0: 170
+events with M_type Mw or Mw_cal: 109 (Mw 86, Mw_cal 23); of them M >= 4.5: 109
+families by type: {'mainshock-aftershock': 1003, 'multiplet': 913, 'swarm': 209}
+families with n_all >= 20: {'mainshock-aftershock': 88, 'swarm': 86, 'multiplet': 13}
+families with n_all >= 50: {'mainshock-aftershock': 40, 'swarm': 27}
+migration resolvable: 151 families ({'mainshock-aftershock': 92, 'swarm': 47, 'multiplet': 12}); resolvable swarms 47, migrating 3
+  migrating swarm 188: region PU, n_all 10, start 2011-06-06, radial speed 0.07 km/day, D90 0.7 m2/s, style 'too few events for the envelope'
+  migrating swarm 714: region GO, n_all 49, start 2013-05-20, radial speed 3.07 km/day, D90 43.0 m2/s, style 'too few events for the envelope'
+  migrating swarm 1959: region BL, n_all 221, start 2015-06-27, radial speed 2.22 km/day, D90 39.7 m2/s, style 'slower than sqrt(t)'
+share with dist_over_depth < 1 (nearest picked station closer than focal depth), tier A-C, unflagged:
+  AX    n  21171  share 1.00
+  MSH   n   7915  share 0.93
+  MTJ   n  10474  share 0.72
+  NAPA  n   4305  share 0.66
+  GS    n  11946  share 0.59
+  SIF   n   1307  share 0.54
+  IS    n   1150  share 0.48
+  PU    n  11348  share 0.41
+  OC    n   7498  share 0.40
+  CAS   n   5045  share 0.29
+  GP    n   4710  share 0.18
+  FA    n   1882  share 0.18
+  GR    n   3860  share 0.15
+  JP    n    316  share 0.12
+  EN    n     81  share 0.10
+  MFZ   n   3253  share 0.09
+  BL    n  36523  share 0.06
+  EXP   n    873  share 0.01
+  EXR   n    198  share 0.01
+  JR    n   1492  share 0.01
+  SOV   n     86  share 0.00

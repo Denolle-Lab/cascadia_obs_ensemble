@@ -19,9 +19,10 @@ Plate file (dims x, y = the 1 km D-B005 lattice column centres, Lambert km, as b
 * sed_km (proposed D-B155 implementation, 2026-12-05): oceanic domain only, one field with no edge at any grid limit:
   GlobSed v3 (Straume et al. 2019; m -> km, bilinear) plus the excess measured at the front, tapered to 0 at
   sed_taper_km west of it: sed = GlobSed + E * max(0, 1 - d / sed_taper_km), d = distance to the nearest forearc
-  column at the front (smoothed beyond the front: front_dist_smooth_km, front_dist_blend_km), E = Gaussian kernel average (width sed_front_smooth_km / 2 + d / 2) of (McCrory slab top -
-  seafloor - GlobSed) over the front columns (the forearc columns next to an oceanic column, slab top
-  0-front_sed_max_km below the seafloor); at least 0. Near the front this is
+  column at the front (smoothed beyond the front: front_dist_smooth_km, front_dist_blend_km), E = Gaussian kernel
+  average (width sed_front_smooth_km / 2 + d / 2) of (McCrory slab top - seafloor - GlobSed) over the front columns
+  (the forearc columns next to an oceanic column, slab top 0 to front_sed_max_km + front_edge_tol_km below the
+  seafloor); at least 0. Near the front this is
   McCrory's surface (so plate top and Moho meet the forearc slab top), 200 km west of it GlobSed, as the reflection
   and refraction lines measure the thickening (Horning+ 2016 R38: thin cover until ~200-250 km west of the front, then
   thickening to 3.1-3.2 km at the trench; Han+ 2016 R39: ~0.3-0.8 km at 180-340 km, 3.49 km at the front);
@@ -152,9 +153,13 @@ def cmd_plate(a):
     nb_oc = np.zeros(off.shape, bool)                                 # forearc columns next to an oceanic column
     for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         nb_oc |= np.roll(dom == 1, sh, axis=(0, 1))
-    # the trench front only: slab top at most front_sed_max_km below the seafloor (forearc columns that touch the
-    # oceanic domain where the slab is already deep, at the lateral ends of the slab grid, are not the front)
-    edge = (dom == 2) & nb_oc & np.isfinite(slab) & (slab - (-surf) >= 0) & (slab - (-surf) <= V["front_sed_max_km"])
+    # the trench front only: slab top at most front_sed_max_km + front_edge_tol_km below the seafloor (forearc columns
+    # that touch the oceanic domain where the slab is already deep, at the lateral ends of the slab grid, 8-25 km, are
+    # not the front). The tolerance keeps the boundary set by the depth test above (slab top just past
+    # front_sed_max_km, 3.50-3.79 km at 44.5-46 N and next to the triple junctions): without it 45.1-46.1 N had no front
+    # column and the oceanic plate top sat 0.7-1.0 km above the forearc slab next to it
+    edge = (dom == 2) & nb_oc & np.isfinite(slab) & (slab - (-surf) >= 0) & \
+        (slab - (-surf) <= V["front_sed_max_km"] + V["front_edge_tol_km"])
     exc_e = (slab - (-surf) - gl)[edge]
     # E at a column: Gaussian kernel average of the front excess over the front columns, width sigma = s0 + d / 2
     # (s0 = sed_front_smooth_km / 2, d = distance to the nearest front column): the local front value at the front (so

@@ -1,0 +1,245 @@
+"""Catalog v6.2 (D-B122): model v0.4.3 = model v0.4.2 with an oceanic crust and uppermost mantle where v0.4.2 is
+unresolved offshore (proposed D-B130-D-B133; rule in oceanic_rule.py, numbers and sources in params.yaml v62_model and
+workflow/12_cascade_driven/notes/v62_model.md).
+
+  python b4_v62_model.py plate  [--out DIR]                    # plate file (1 km lattice columns) -> DIR/plate_<tag>.nc
+  python b4_v62_model.py build VERSION [--variant NAME] [--store DIR] [--nll]
+      product DIR/cascadia_obs_tomo/v<VERSION>.nc (+ provenance json); --nll also writes v<VERSION>_nll/model.<P|S>.mod.buf
+      (the 1 km NonLinLoc fields of b4_time_grids.build_field, the chain's identity reference)
+
+Plate file (dims x, y = the 1 km D-B005 lattice column centres, Lambert km, as b4_time_grids.build_field at dx 1):
+* seafloor: b4_surface.surface_m (D-B068 merged surface) at the column centres; offshore: b4_time_grids.offshore_mask
+  (the D-B073 coast-scan rule with its cuts: Salish Sea and the Columbia River mouth are not offshore);
+* plate_top_slab_km: top of the subducting plate, McCrory et al. (2012, USGS DS 633) modelled slab grid, linear
+  between its nodes; NaN outside its footprint (west of the deformation front);
+* domain: 2 (forearc) offshore inside the slab footprint, 1 (oceanic) offshore outside it, 0 elsewhere;
+* sed_km: GlobSed v3 (Straume et al. 2019) total sediment thickness (m -> km), bilinear, oceanic domain only;
+* crust_km: igneous crust thickness (params; one value per variant);
+* w_dom: 1 offshore, linear to 0 over coast_taper_km towards the nearest non-offshore column; south of the Mendocino
+  transform (the adopted boundaries v2 trace, D-B117, extended at its end latitudes) and east of south_lon_min, times
+  the seafloor-depth ramp south_sf_km (the northern California margin left to the model; the Mendocino Ridge and the
+  Pacific abyssal plain kept).
+"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import xarray as xr
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import oceanic_rule as OR  # noqa: E402
+from manifest import load_params, write_manifest  # noqa: E402
+
+P = load_params()
+V = P["v62_model"]
+X = P["tomodd"]["models"]
+
+
+def lattice_columns():
+    import b4_time_grids as TG
+    nx, ny, _ = TG.field_shape(1.0)
+    xs = TG.G["x0"] + np.arange(nx) + 0.5
+    ys = TG.G["y0"] + np.arange(ny) + 0.5
+    X2, Y2 = np.meshgrid(xs, ys, indexing="ij")
+    lon, lat = TG.proj()(X2 * 1e3, Y2 * 1e3, inverse=True)
+    return TG, xs, ys, X2, Y2, lon, lat
+
+
+def mfz_lat(lon):
+    """latitude of the Mendocino transform (adopted boundaries v2, seismicity traces + connector), constant beyond."""
+    g = json.loads(Path(V["inputs"]["boundaries_v2"]).read_text())
+    pts = []
+    for f in g["features"]:
+        p = f["properties"]
+        if p.get("section_code") == "MFZ" and f["geometry"]["type"] == "LineString" and \
+                p.get("type", "").startswith("transform") and "alternative" not in p.get("type", ""):
+            pts += f["geometry"]["coordinates"]
+    pts = np.array(sorted(pts))
+    return np.interp(lon, pts[:, 0], pts[:, 1])
+
+
+def cmd_plate(a):
+    from scipy.interpolate import griddata
+    from scipy.ndimage import distance_transform_edt
+    TG, xs, ys, X2, Y2, lon, lat = lattice_columns()
+    from b4_surface import surface_m
+    t0 = time.time()
+    surf = surface_m(lon, lat) / 1e3                                  # km, positive up
+    off = TG.offshore_mask(surf, lon, lat, 1.0)
+    # slab top (McCrory et al. 2012): Depth_km negative below sea level -> km bsl positive down
+    import pandas as pd
+    mc = pd.read_csv(V["inputs"]["mccrory_grid"])
+    slab = griddata((mc.Longitude.values, mc.Latitude.values), -mc.Depth_km.values, (lon, lat), method="linear")
+    # sediment (GlobSed v3, m)
+    gs = xr.open_dataset(V["inputs"]["globsed"])
+    sed = gs["z"].interp(lon=xr.DataArray(lon, dims=("x", "y")), lat=xr.DataArray(lat, dims=("x", "y"))).values / 1e3
+    sed = np.where(np.isfinite(sed), sed, 0.0)
+    dom = np.zeros(off.shape, np.int8)
+    dom[off & np.isfinite(slab)] = 2
+    dom[off & ~np.isfinite(slab)] = 1
+    dist = distance_transform_edt(off) * 1.0                          # km to the nearest non-offshore column
+    w = np.clip(dist / V["coast_taper_km"], 0.0, 1.0) * off
+    south = (lat < mfz_lat(lon)) & (lon > V["south_lon_min"])        # the margin only (Mendocino Ridge stays oceanic)
+    s0, s1 = V["south_sf_km"]
+    w_s = np.clip((-surf - s0) / (s1 - s0), 0.0, 1.0)
+    w = np.where(south, w * w_s, w)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    f = out / "plate_v0.4.3.nc"
+    ds = xr.Dataset(
+        {"domain": (("x", "y"), dom), "w_dom": (("x", "y"), w.astype("f4")),
+         "sed_km": (("x", "y"), np.where(dom == 1, sed, 0.0).astype("f4")),
+         "plate_top_slab_km": (("x", "y"), np.where(dom == 2, slab, np.nan).astype("f4")),
+         "crust_km": (("x", "y"), np.full(off.shape, np.nan, "f4")),     # filled per variant by build
+         "seafloor_km": (("x", "y"), (-surf).astype("f4")), "offshore": (("x", "y"), off.astype(np.int8)),
+         "lon": (("x", "y"), lon.astype("f4")), "lat": (("x", "y"), lat.astype("f4"))},
+        coords={"x": xs, "y": ys})
+    ds.attrs.update(about=__doc__.split("Plate file")[1][:2000], utc=time.strftime("%FT%T%z"),
+                    inputs=json.dumps(V["inputs"]), coast_taper_km=V["coast_taper_km"],
+                    south_sf_km=json.dumps(V["south_sf_km"]), south_lon_min=V["south_lon_min"])
+    ds.to_netcdf(f.with_suffix(".tmp.nc"))
+    f.with_suffix(".tmp.nc").rename(f)
+    cnt = {"columns": int(off.size), "offshore": int(off.sum()), "oceanic": int((dom == 1).sum()),
+           "forearc": int((dom == 2).sum()), "w_dom_gt0": int((w > 0).sum()), "south_kept": int((south & (w > 0)).sum()),
+           "seconds": round(time.time() - t0)}
+    print(json.dumps(cnt))
+    write_manifest("b4_v62_plate", out, inputs=[V["inputs"]["mccrory_grid"], V["inputs"]["globsed"],
+                                                V["inputs"]["boundaries_v2"]], outputs=[f], params=V, counts=cnt)
+
+
+def variant_rule(name, plate_path):
+    """rule parameters of a variant: params v62_model.nominal updated by v62_model.variants[name]."""
+    r = json.loads(json.dumps(V["nominal"]))
+    for k, v in (V["variants"].get(name) or {}).items():
+        sect, key = k.split(".")
+        r[sect][key] = v
+    r["variant"] = name
+    r["plate_file"] = Path(plate_path).name
+    r["plate_sha256"] = OR.sha256(plate_path)
+    return r
+
+
+def cmd_build(a):
+    import b4_time_grids as TG
+    store = Path(a.store) / X["name"]
+    store.mkdir(parents=True, exist_ok=True)
+    src = Path(X["store"]) / X["name"] / f"v{V['base_version']}.nc"
+    plate_src = Path(a.plate)
+    rule_prm = variant_rule(a.variant, plate_src)
+    # the plate file of this product: crust_km filled, written next to the product
+    pf = store / f"v{a.version}_plate.nc"
+    p = xr.open_dataset(plate_src).load()
+    p["crust_km"] = (("x", "y"), np.full(p.domain.shape, float(rule_prm["crust"]["crust_km"]), "f4"))
+    p.attrs["variant"] = a.variant
+    p.to_netcdf(pf.with_suffix(".tmp.nc"))
+    pf.with_suffix(".tmp.nc").rename(pf)
+    rule_prm["plate_file"] = pf.name
+    rule_prm["plate_sha256"] = OR.sha256(pf)
+    rule = OR.Rule(rule_prm, pf)
+    ds = xr.open_dataset(src).load()
+    # node values: rock nodes (medium 0) take the blend; water and air unchanged; D-B073 node rule re-applied to Vs
+    lon, lat, dep = ds.longitude.values, ds.latitude.values, ds.depth.values
+    LO, LA = np.meshgrid(lon, lat)                                     # (lat, lon)
+    xk, yk = (v / 1e3 for v in TG.proj()(LO, LA))
+    col = rule.columns(xk, yk)
+    sf = -ds.surface_elevation.values                                  # km bsl
+    vp_t, vs_t = ds.Vp_tomography.values, ds.Vs_tomography.values
+    med = ds.medium.values
+    Vp, Vs = ds.Vp.values.copy(), ds.Vs.values.copy()
+    wP = np.zeros(Vp.shape, "f4")
+    wS = np.zeros(Vp.shape, "f4")
+    for k, z in enumerate(dep):
+        rp = (ds.resolution_p.values[k] > 0).astype("f8")
+        rs = (ds.resolution_s.values[k] > 0).astype("f8")
+        vp, w1 = rule.blend(vp_t[k], "P", z, sf, col, rp)
+        vs, w2 = rule.blend(vs_t[k], "S", z, sf, col, rs)
+        rock = med[k] == 0
+        Vp[k] = np.where(rock, vp, Vp[k])
+        Vs[k] = np.where(rock, vs, Vs[k])
+        wP[k], wS[k] = np.where(rock, w1, 0), np.where(rock, w2, 0)
+    sc = ds.attrs.get("shallow_crust_vpvs")
+    if sc:                                                             # D-B073 at the nodes, as v0.4.2 (b2_model_v041)
+        area = ((med == 0) & (ds.offshore.values[None] == 1) & (dep[:, None, None] >= 0)
+                & (dep[:, None, None] + ds.surface_elevation.values[None] <= float(ds.attrs["shallow_crust_thickness_km"])))
+        new = np.minimum(Vs, Vp / float(sc))
+        ds["shallow_crust_node"].values[:] = (area & (new < Vs)).astype(np.int8)
+        Vs = np.where(area, new, Vs)
+    ds["Vp"].values[:] = Vp.astype("f4")
+    ds["Vs"].values[:] = Vs.astype("f4")
+    ds["VpVs"].values[:] = (Vp / Vs).astype("f4")
+    ds["oceanic_weight_p"] = (("depth", "latitude", "longitude"), wP)
+    ds["oceanic_weight_s"] = (("depth", "latitude", "longitude"), wS)
+    top = np.where(col["domain"] == 2, col["plate_top_slab_km"], sf + np.where(col["domain"] == 1, col["sed_km"], 0))
+    ds["plate_top"] = (("latitude", "longitude"), np.where(col["domain"] > 0, top, np.nan).astype("f4"))
+    ds["moho_depth"] = (("latitude", "longitude"), np.where(col["domain"] > 0, top + col["crust_km"], np.nan).astype("f4"))
+    ds["ocean_domain"] = (("latitude", "longitude"), col["domain"].astype(np.int8))
+    for v, ln, u, s in (("oceanic_weight_p", "weight of the oceanic plate column in Vp", "1", "oceanic_rule.py"),
+                        ("oceanic_weight_s", "weight of the oceanic plate column in Vs", "1", "oceanic_rule.py"),
+                        ("plate_top", "top of the igneous crust (seafloor + sediment; slab top in the forearc)", "km", "plate file"),
+                        ("moho_depth", "Moho depth of the plate column", "km", "plate_top + crust_km"),
+                        ("ocean_domain", "0 none, 1 oceanic (seafloor-referenced), 2 forearc (slab-referenced)", "1", "plate file")):
+        ds[v].attrs.update(long_name=ln, units=u, source=s)
+    for v in ("Vp", "Vs"):
+        ds[v].attrs["source"] = (ds[v].attrs.get("source", "") + f" | v{a.version}: rock nodes blended with the oceanic "
+                                 "plate column, v = (1 - w) v + w v_plate (oceanic_rule.py; D-B130-D-B133 proposed)")
+    title = (f"cascadia_obs_tomo v{a.version}: v{V['base_version']} with an oceanic crust and uppermost mantle where "
+             f"v{V['base_version']} is unresolved offshore (variant {a.variant}; D-B122, proposed D-B130-D-B133)")
+    ds.attrs.update(title=title, id=f"{X['name']}.v{a.version}", version=f"v{a.version}", data_revision=f"r{a.version}",
+                    history=ds.attrs.get("history", "") + f"\n{time.strftime('%FT%T%z')} b4_v62_model.py build {a.version} "
+                    f"--variant {a.variant}", base_version=V["base_version"],
+                    base_netcdf=str(src), base_netcdf_sha256=OR.sha256(src))
+    ds.attrs[OR.RULE_ATTR] = json.dumps(rule_prm)
+    nc = store / f"v{a.version}.nc"
+    ds.to_netcdf(nc.with_suffix(".tmp.nc"))
+    nc.with_suffix(".tmp.nc").rename(nc)
+    prov = {"version": a.version, "variant": a.variant, "rule": rule_prm, "base": str(src), "plate": str(pf),
+            "sources": V["sources"], "utc": time.strftime("%FT%T%z"), "netcdf_sha256": OR.sha256(nc),
+            "attributes": {k: (v if isinstance(v, (str, int, float)) else str(v)) for k, v in ds.attrs.items()}}
+    (store / f"v{a.version}.provenance.json").write_text(json.dumps(prov, indent=1))
+    cnt = {"rock_nodes": int((med == 0).sum()), "w_p_gt0": int((wP > 0).sum()), "w_p_eq1": int((wP >= 0.999).sum()),
+           "w_s_gt0": int((wS > 0).sum())}
+    print(json.dumps({"product": str(nc), **cnt}))
+    if a.nll:
+        import os
+        os.environ["MODEL_STORE"] = str(Path(a.store))
+        nll = store / f"v{a.version}_nll"
+        work = nll / "work"
+        work.mkdir(parents=True, exist_ok=True)
+        dsm, used = TG.open_model(a.version)
+        fields, shape = TG.build_field(dsm, 1.0, work)
+        import hashlib
+        import shutil
+        md5 = {}
+        for ph in ("P", "S"):
+            shutil.copy(fields[ph], nll / f"model.{ph}.mod.buf")
+            md5[ph] = hashlib.md5((nll / f"model.{ph}.mod.buf").read_bytes()).hexdigest()
+        shutil.rmtree(work)
+        (nll / "reference.json").write_text(json.dumps({"version": a.version, "md5": md5, "shape": list(shape),
+                                                        "model_vars": used, "utc": time.strftime("%FT%T%z")}, indent=1))
+        cnt["nll_md5"] = md5
+        print(json.dumps({"nll": str(nll), "md5": md5}))
+    write_manifest(f"b4_v62_model_v{a.version}", store, inputs=[src, pf], outputs=[nc, store / f"v{a.version}.provenance.json"],
+                   params={"rule": rule_prm, "v62_model": V}, counts=cnt)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    p = sp.add_parser("plate")
+    p.add_argument("--out", default=V["staging"])
+    b = sp.add_parser("build")
+    b.add_argument("version")
+    b.add_argument("--variant", default="nominal")
+    b.add_argument("--store", default=V["store"])
+    b.add_argument("--plate", default=str(Path(V["staging"]) / "plate_v0.4.3.nc"))
+    b.add_argument("--nll", action="store_true")
+    a = ap.parse_args()
+    {"plate": cmd_plate, "build": cmd_build}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

@@ -1193,3 +1193,47 @@ b5_wtest:                          # PI 2026-11-24: test S weighting and re-weig
     sigma_z_clip: [0.1, 5.0]
     origin_sigma_s: 0.05
   nproc: 40
+v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.2 + oceanic plate column where unresolved offshore (proposed D-B130-D-B133; oceanic_rule.py, b4_v62_model.py, workflow/12_cascade_driven/notes/v62_model.md)
+  base_version: 0.4.2
+  staging: /wd1/mdenolle_data/catalog_v6/v6.2_staging/model_inputs          # plate file (lattice columns) and inputs
+  store: /wd1/mdenolle_data/catalog_v6/v6.2_staging/models                  # product store until the PI registers v0.4.3 (env MODEL_STORE for the builders)
+  inputs:
+    mccrory_grid: /wd1/mdenolle_data/catalog_v6/v6.2_staging/model_inputs/mccrory2012/DS633_Data/DS633_ASCII_GIS_Data/Modeled_slab_XYZ_Grid_GCS_WGS84.txt   # from DS633_Data.zip md5 87e23dee5a354a71143a062f049cf401 (external_geo/alvin_mccrory2012_ds633)
+    globsed: /wd1/mdenolle_data/external_geo/globsed_v3/extract/GlobSed-v3.nc   # md5 ec60c013166089e1943ab0ebc9dc9a29 (external_geo PROVENANCE.csv)
+    boundaries_v2: /wd1/mdenolle_data/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson   # D-B117 (Mendocino transform trace)
+  coast_taper_km: 20.0             # w_dom ramps 0 -> 1 over this distance seaward of the nearest non-offshore lattice column (onshore unchanged)
+  south_lon_min: -125.3           # the seafloor-depth ramp below applies south of the Mendocino transform and east of this longitude only: the northern California margin (base of slope, 3 km contour, near 125.0-125.3 W at 39-40.2 N); the Mendocino Ridge and the Pacific plate west of it stay oceanic
+  south_sf_km: [2.5, 3.5]          # south of the Mendocino transform: w_dom x ramp of seafloor depth (km bsl), 0 at 2.5 km (margin), 1 at 3.5 km (Pacific abyssal plain)
+  nominal:                         # every number and its source: notes/v62_model.md table T1 (rows R1-R48 of model_inputs/literature/PROVENANCE.csv)
+    sediment: {vp_top: 1.7, vp_grad: 0.6, vp_max: 4.0, vpvs_exp: [6.672, 7.299, 2.728, 0.09], vs_min: 0.1}   # Vp: Horning+ 2016 (R38); Vp/Vs: Zhu+ 2020 eq. 3 (R42); vp_max, vs_min: guards
+    crust: {crust_km: 6.0, h2a_km: 0.5, h2_km: 2.0, vp2a: [3.5, 4.8], vp2b: [4.8, 6.5], vp3: [6.6, 7.1], vpvs2a: 1.95, vpvs2b: 1.87, vpvs3: 1.85, forearc_skip_km: 2.0}   # R1-R4, R12, R27-R30, R36-R37; forearc_skip_km 2.0: subducted crust = layer 3 (proposed D-B133)
+    mantle: {vp: 8.0, grad: 0.0, vpvs: 1.75, lid_km: 10.0, taper_km: 10.0}   # vp: brief (R15-R17, R20 span 7.7-8.1); vpvs: R18; lid, taper: proposed D-B134
+  variants:                        # one factor at a time from nominal (step 3 sensitivity; brief: mantle 7.8 / 8.0 / 8.2, crust from the literature range)
+    nominal: {}
+    m78: {mantle.vp: 7.8}
+    m82: {mantle.vp: 8.2}
+    c5: {crust.crust_km: 5.0}
+    c7: {crust.crust_km: 7.0}
+  sources: {}                      # filled from the literature table (DOI, URL, quote) in notes/v62_model.md
+v62_sens:                          # catalog v6.2 step 3 (proposed D-B137): v0.4.2 vs v0.4.3 variants on sampled events of the test regions (b4_v62_sens.py, b4_v62_sens.sh)
+  root: /wd4/mdenolle_v62/sens     # scratch on /wd4 (D-B126, PI 2026-12-05 11:56: grids and work files on /wd4, products on /wd1 staging)
+  cat: /wd1/mdenolle_data/paper_plan/ridge_styles/work/depth/cat_seg.parquet   # catalog v6.1 rows + ridge-styles segment (seg), bsf
+  v61_root: /wd1/mdenolle_data/reloc_v61/run    # v6.1 obs tiles (obs_tiles_v6) and the v0.4.2 grids (baseline arm)
+  mt_tables:                       # MT-matched events (catalog ID -> reference depth)
+    comcat: /home/mdenolle/cascadia_obs_ensemble/data/focal/comcat_mt_matched.csv          # event_id, depth = ComCat preferred origin depth of the MT event
+    gorda_gate: /wd1/mdenolle_data/paper_plan/ngeo_gates/gorda_depths/mt_pairs.csv          # ID, z_mt = MT centroid depth
+  seed: 6202
+  min_tile_events: 20              # a tile is a candidate when it holds >= this many candidate events of the set
+  min_station_picks: 5             # stations with fewer arrivals in the whole sample are left out of every arm (99.8% of arrivals kept; saves ~14% of the variant grids)
+  sets:                            # set: segments (cat_seg.seg) or region, tiers, events wanted, tiles (spread along the set's long axis)
+    GR:  {seg: [GR],  tiers: [A, B, C], n: 900,  tiles: 10, what: Gorda Ridge axis}
+    GP:  {seg: [GP],  tiers: [A, B, C], n: 700,  tiles: 10, what: Gorda plate interior}
+    MFZ: {seg: [MFZ], tiers: [A, B, C], n: 600,  tiles: 8,  what: Mendocino transform}
+    BL:  {seg: [BL],  tiers: [A, B, C], n: 700,  tiles: 10, what: Blanco transform}
+    AX:  {seg: [AX],  tiers: [A, B],    n: 1000, tiles: 6,  what: Axial Seamount}
+    MTJ: {seg: [MTJ], tiers: [A, B, C], n: 600,  tiles: 6,  what: Mendocino triple junction}
+    OF:  {region: [Offshore forearc], tiers: [A, B, C], n: 400, tiles: 8, what: offshore forearc (the rule's forearc domain)}
+    PU:  {seg: [PU],  tiers: [A, B],    n: 400,  tiles: 8,  what: onshore control (Puget Lowland)}
+  mt_all_tiers: true               # every MT-matched event of a set's segments/region joins the set (any tier)
+  arms: [v042, nominal, m78, m82, c5, c7]   # v042 = the v6.1 grids (model v0.4.2); the others b4_v62_model.py variants
+  schedule: [9999, 16]             # D-B103 (v6.1): it0 -> static (CharDist 9999) -> it1 -> SSST 16 km -> it2; no coherence (needs every CC partner)

@@ -76,6 +76,7 @@ b4.surface.dir, or B4_SURFACE_DIR for tests).
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -95,6 +96,9 @@ P = load_params()
 T = P["tomodd"]
 X = T["models"]
 RELOC = Path("/wd1/mdenolle_data/reloc_v5")
+# model store: params tomodd.models.store, or env MODEL_STORE (catalog v6.2: model v0.4.3 is built in the v6.2 staging
+# store and registered only after the PI accepts it; b4_v62_model.py)
+STORE = Path(os.environ.get("MODEL_STORE", X["store"]))
 HALF = 250.0                                          # km, box half-width (Track A)
 TRANS = ("TRANSFORM  LAMBERT RefEllipsoid WGS-84  LatOrig 45.000000  LongOrig -125.800000  FirstStdParal 41.000000"
          "  SecondStdParal 49.000000  RotCW 0.000000")
@@ -256,7 +260,15 @@ def build_field(ds, dx, work, mask=None):
         ktop = station_rock_top(dx, (nx, ny, nz))
         off = offshore_mask(surf, lon, lat, dx) if SC else None
         sc_cells = {"field": 0, "rock_field": 0, "offshore_columns": int(off.sum()) if SC else 0}
+        rule = _oceanic_rule(ds)                       # catalog v6.2 (oceanic_rule.py); None for every product to v0.4.2
+        if rule is not None:
+            ocol = rule.columns(X2, Y2)
+            osel = ocol["w_dom"] > 0                    # columns the rule can touch
+            from oceanic_rule import resolved_axes
+            rax = resolved_axes(ds)
+            oc_cells = {"columns": int(osel.sum()), "cells_w_gt0": 0, "cells_w_eq1": 0}
     else:
+        rule = None
         bgP = dB005("P")
     for ph, var in (("P", "Vp"), ("S", "Vs")):
         f = out[ph]
@@ -268,6 +280,8 @@ def build_field(ds, dx, work, mask=None):
         if mask == "merged":
             bg = dB005(ph, rock=True)
             cnt = {"rock": 0, "water": 0, "air": 0, "station_rock_above_surface": 0, "model": 0, "d_b005_rock": 0}
+            if rule is not None:
+                oc_cells = {"columns": int(osel.sum()), "cells_w_gt0": 0, "cells_w_eq1": 0}
             rk = out.get(f"rock_{ph}")
             ar = np.memmap(work / f"{rk.name}.partial", mode="w+", dtype="<f4", shape=(nx, ny, nz)) if rk else None
         else:
@@ -282,6 +296,16 @@ def build_field(ds, dx, work, mask=None):
                 use = inside & (zt >= m["z"][0]) & (zt <= m["z"][-1])  # rock rule at every cell (pointwise lookups)
                 if use.any():
                     v[use] = mod_velocity(mm, "P", lon[use], lat[use], np.full(use.sum(), zt), clamp_surface=False)
+                if rule is not None and osel.any():    # oceanic plate column (oceanic_rule.py), before the D-B073 rule
+                    sub = {kk: vv[osel] for kk, vv in ocol.items()}
+                    inb = inside[osel] & (zt >= m["z"][0]) & (zt <= m["z"][-1])
+                    res = np.zeros(int(osel.sum()))
+                    if inb.any():
+                        res[inb] = mod_velocity(dict(m, vp=rax[ph], vs=rax[ph]), "P", lon[osel][inb], lat[osel][inb],
+                                                np.full(int(inb.sum()), zt), clamp_surface=False)
+                    vb, wb = rule.blend(v[osel], ph, zt, -surf[osel], sub, res)
+                    v[osel] = vb
+                    oc_cells["cells_w_gt0"] += int((wb > 0).sum()); oc_cells["cells_w_eq1"] += int((wb >= 0.999).sum())
                 if SC and ph == "S" and zt > 0:       # shallow oceanic crust (SC): Vs = min(Vs, Vp / vpvs)
                     top = off & (zt + surf <= SC["thickness_km"])         # zt - seafloor depth (= -surf) <= thickness
                     if top.any():
@@ -319,6 +343,7 @@ def build_field(ds, dx, work, mask=None):
             (work / f"field_{dx:g}.{ph}.mask.json").write_text(json.dumps(
                 {"surface_mask": mask, "dx_km": dx, "shape": [nx, ny, nz], "cells": cnt,
                  "shallow_crust": SC, "shallow_crust_cells": sc_cells if ph == "S" else None,
+                 "oceanic_rule": (dict(rule.prm, cells=oc_cells) if rule is not None else None),
                  "fluid_velocity_km_s": fv[ph]}, indent=1))
             del bg
         if f.exists():                                 # a direct call must not replace a field of another build
@@ -551,6 +576,15 @@ def pool_map(fn, jobs, nproc, ctrl=None, mem_min_gb=0.0, est_gb=0.0, label="jobs
                 yield pend.pop(f), f.result()
 
 
+def _oceanic_rule(ds):
+    """the product's oceanic plate rule (catalog v6.2, oceanic_rule.py), or None; needs the merged surface mask."""
+    from oceanic_rule import Rule
+    r = Rule.from_dataset(ds, store=STORE / X["name"])
+    if r is not None:
+        assert MASK == "merged", "the oceanic rule needs params b4.surface_mask merged"
+    return r
+
+
 def run_params(version, mask=None):
     """params of a build (guarded, in the manifest and work/params.json), extra inputs and notes of its mask."""
     mask = mask or MASK
@@ -568,6 +602,14 @@ def run_params(version, mask=None):
         surf_inputs = ([b4_surface._dir() / "gmrt" / s.name for s in srcs[:-1]]
                        + [b4_surface._dir() / b4_surface.P["earth_relief"]["cache"]])
         surf_notes["surface_source"] = b4_surface.SOURCE
+    try:
+        with xr.open_dataset(STORE / X["name"] / f"v{version}.nc") as _ds:
+            _rule = _ds.attrs.get("oceanic_rule")
+    except (OSError, FileNotFoundError):
+        _rule = None
+    if _rule:                       # absent = no oceanic rule (every build to v0.4.2): the guard keeps builds apart
+        prm["oceanic_rule"] = json.loads(_rule)
+        surf_notes["oceanic_rule"] = "oceanic plate column where the model is unresolved offshore (oceanic_rule.py)"
     if SC:
         prm["shallow_crust"] = SC
         surf_notes["shallow_crust_rule"] = ("offshore rock cells with centre within thickness_km below the seafloor: "
@@ -598,7 +640,7 @@ def open_model(version):
     and the D-B073 node rule in Vs; the field rule needs the inversion's own rock-continued values, which such a
     product keeps as Vp_tomography, Vs_tomography (b2_model_v041.py: the NLL fields were built from them). So those are
     used when present, Vp and Vs otherwise (every product up to v0.3.1)."""
-    ds = xr.open_dataset(Path(X["store"]) / X["name"] / f"v{version}.nc")
+    ds = xr.open_dataset(STORE / X["name"] / f"v{version}.nc")
     if all(v in ds for v in MODEL_VARS_TOMO):
         ds = ds.drop_vars(["Vp", "Vs"]).rename({MODEL_VARS_TOMO[0]: "Vp", MODEL_VARS_TOMO[1]: "Vs"})
         used = list(MODEL_VARS_TOMO)
@@ -614,7 +656,7 @@ def reference_field(version, out):
     b2_model_v041.py cmd_nll builds the registered NLL fields, build_field on the inversion's merged node values (the
     netcdf named in the provenance, sha256 checked), written as <out>/model.<P|S>.mod.buf. The chain's grids stage
     checks that the build's field_1 (from the product's Vp_tomography / Vs_tomography) is md5-identical to it."""
-    store = Path(X["store"]) / X["name"]
+    store = STORE / X["name"]
     att = json.loads((store / f"v{version}.provenance.json").read_text())["attributes"]
     nc, want = Path(att["provenance_merged_netcdf"]), att["provenance_merged_netcdf_sha256"]
     h = hashlib.sha256(nc.read_bytes()).hexdigest()
@@ -715,7 +757,7 @@ def main():
               "max first-node change", max(v["first_node_change_s"][2] for v in fln.values()), "s", flush=True)
     (write_manifest if root == RELOC else local_manifest)(
                    f"b4_time_grids_{a.time_name}", out,
-                   inputs=[Path(X["store"]) / X["name"] / f"v{a.version}.nc", NLL_MODEL / "cascadia3d.P.mod.buf",
+                   inputs=[STORE / X["name"] / f"v{a.version}.nc", NLL_MODEL / "cascadia3d.P.mod.buf",
                            NLL_MODEL / "cascadia3d.S.mod.buf", NLL_MODEL / "stations_GTSRCE.in"] + surf_inputs,
                    params=prm,
                    counts={"station_phases": len(jobs), "ok": sum(r[2] == "ok" for r in res),

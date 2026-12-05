@@ -66,6 +66,7 @@ Cost (test, 11 processes on a loaded machine): 95-148 s per station-phase (media
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -479,7 +480,7 @@ def main():
     (write_manifest if root == RELOC else local_manifest)(f"b4_wide_grids_{a.time_name}", out,
                    inputs=[fine_dir / f"b4_time_grids_{a.time_name}.manifest.json",
                            *(work_fine / f"field_1.{ph}.buf" for ph in ("P", "S")),
-                           Path(X["store"]) / X["name"] / f"v{version}.nc", NLL_MODEL / "cascadia3d.P.mod.buf",
+                           Path(os.environ.get("MODEL_STORE", X["store"])) / X["name"] / f"v{version}.nc", NLL_MODEL / "cascadia3d.P.mod.buf",
                            NLL_MODEL / "cascadia3d.S.mod.buf", AK135],
                    params=prm,
                    counts={"station_phases": len(jobs), "ok": sum(r[2] == "ok" for r in res),

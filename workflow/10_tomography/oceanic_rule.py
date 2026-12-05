@@ -16,12 +16,20 @@ in every rock cell,
   - oceanic domain (code 1, west of the deformation front): seafloor (the D-B068 merged surface of the cell, or the
     product's surface_elevation at a node) -> sediment of thickness sed_km (Vp = vp_top + grad d, capped; Vs = Vp / gamma(d),
     the Cascadia Basin compaction curve of Zhu et al. 2020, floored) -> igneous crust from plate_top = seafloor + sed_km;
+    with sediment.velocity = model (D-B155, 2026-12-05; v0.4.3 from then on) the sediment keeps the model's own values
+    (w_layer 0 above plate_top, as the forearc wedge) and sed_km only sets the depth of the crust and Moho: v6.1's
+    seafloor S station terms are ~0 whatever the sediment thickness, so v0.4.2 already carries the S delay the picks
+    show and the curve would count ~1.9 s of it twice under thick sediment;
   - forearc domain (code 2, offshore east of the deformation front): plate_top = the slab top of McCrory et al. 2012;
     above it the model is kept (w_layer 0: the overriding wedge), below it the same igneous crust and mantle;
   - igneous crust of thickness crust_km below plate_top: Vp piecewise linear in depth below plate_top (layer 2A,
     layer 2B-C, layer 3; layer 3 takes up the crust_km left below layer 2), Vs = Vp / (Vp/Vs of the layer); in the
     forearc the subducted crust starts crust.forearc_skip_km down the layers (2.0 = layer 3 throughout: no porous
-    layer 2 velocities at 10-40 km depth; the hydrated low-velocity layer at the slab top is not modelled);
+    layer 2 velocities at 10-40 km depth; the hydrated low-velocity layer at the slab top is not modelled), times the
+    plate file's forearc_skip_w (0 at the front, 1 at forearc_skip_ramp_km east of it: no crust step at the front);
+  - crust.top_blend (D-B155): the top h2a km below plate_top blend linearly from the model value above to the plate
+    column (w_layer d / h2a), with full strength under >= h2a km of sediment or wedge and none on a bare seafloor,
+    so a 0.5 km layer 2A (3.5-4.8 km/s) is not left as a slow sliver under v0.4.2's 5-6 km/s sediment-zone values;
   - mantle below plate_top + crust_km: Vp = vp + grad (d - crust_km), Vs = Vp / vpvs.
 * w_layer: 1 down to lid_km below the Moho, then linear to 0 over taper_km (back to the model below the oceanic lid);
   in the forearc 0 above the slab top.
@@ -74,6 +82,8 @@ class Rule:
         self.x = p.x.values.astype("f8")              # Lambert km, cell centres of the 1 km D-B005 lattice columns
         self.y = p.y.values.astype("f8")
         self.f = {k: p[k].values.astype("f8") for k in ("domain", "w_dom", "sed_km", "plate_top_slab_km", "crust_km")}
+        if "forearc_skip_w" in p:                     # front transition of the forearc skip (plate files from D-B155 on)
+            self.f["forearc_skip_w"] = p["forearc_skip_w"].values.astype("f8")
         p.close()
 
     @classmethod
@@ -88,14 +98,25 @@ class Rule:
         return cls(prm, path, check)
 
     # ------------------------------------------------------------------ 2-D fields at columns
+    # fields that belong to one domain: interpolated over the corners of that domain only (D-B155 front fix)
+    DOMAIN_FIELDS = {"sed_km": 1, "plate_top_slab_km": 2}
+
     def columns(self, xk, yk):
-        """bilinear plate fields at Lambert km points (domain: nearest; outside the lattice: no rule)."""
+        """bilinear plate fields at Lambert km points (domain: nearest; outside the lattice: no rule).
+
+        sed_km (oceanic) and plate_top_slab_km (forearc, NaN on oceanic columns) are interpolated over the corners of
+        their own domain only, with the bilinear weights renormalised. Plain bilinear weights mixed the forearc slab
+        with NaN oceanic corners (the plate top then fell back to the seafloor in a strip one lattice column wide along
+        the deformation front) and mixed the oceanic sediment with the forearc's zero. A point's own domain always has
+        its nearest corner, so its own field is always defined."""
         fx = (np.asarray(xk, "f8") - self.x[0]) / (self.x[1] - self.x[0])
         fy = (np.asarray(yk, "f8") - self.y[0]) / (self.y[1] - self.y[0])
         out_ = (fx < 0) | (fy < 0) | (fx > len(self.x) - 1) | (fy > len(self.y) - 1)
         i = np.clip(np.floor(fx).astype(int), 0, len(self.x) - 2)
         j = np.clip(np.floor(fy).astype(int), 0, len(self.y) - 2)
         wx, wy = np.clip(fx - i, 0, 1), np.clip(fy - j, 0, 1)
+        corners = [(di, dj, ax * ay) for di, ax in ((0, 1 - wx), (1, wx)) for dj, ay in ((0, 1 - wy), (1, wy))]
+        dom_lat = self.f["domain"]
         res = {}
         for k, a in self.f.items():
             if k == "domain":
@@ -103,10 +124,19 @@ class Rule:
                 jj = np.where(wy < 0.5, j, j + 1)
                 res[k] = a[ii, jj]
                 continue
+            if k in self.DOMAIN_FIELDS:
+                num, den = 0.0, 0.0
+                for di, dj, w in corners:
+                    c = a[i + di, j + dj]
+                    ok = (dom_lat[i + di, j + dj] == self.DOMAIN_FIELDS[k]) & np.isfinite(c)
+                    num = num + np.where(ok, w * np.where(ok, c, 0.0), 0.0)
+                    den = den + np.where(ok, w, 0.0)
+                with np.errstate(invalid="ignore", divide="ignore"):
+                    res[k] = np.where(den > 0, num / np.where(den > 0, den, 1.0), np.nan)
+                continue
             v = 0.0
-            for di, ax in ((0, 1 - wx), (1, wx)):
-                for dj, ay in ((0, 1 - wy), (1, wy)):
-                    v = v + ax * ay * a[i + di, j + dj]
+            for di, dj, w in corners:
+                v = v + w * a[i + di, j + dj]
             res[k] = v
         res["w_dom"] = np.where(out_, 0.0, res["w_dom"])
         res["domain"] = np.where(out_, 0, res["domain"])
@@ -162,7 +192,7 @@ class Rule:
         c = self.prm["crust"]
         skip = c.get("forearc_skip_km", c["h2a_km"] if c.get("forearc_skip_2a") else 0.0)
         if skip:                                        # subducted crust: the column starts `skip` km down the layers
-            sh = np.where(dom == 2, skip, 0.0)
+            sh = np.where(dom == 2, skip * col.get("forearc_skip_w", 1.0), 0.0)   # 0 at the front -> skip (plate file)
             dc, hcv = dc + sh, hc + sh
         else:
             hcv = hc
@@ -177,6 +207,13 @@ class Rule:
         below = d - hc - m["lid_km"]
         wl = np.clip(1.0 - below / m["taper_km"], 0.0, 1.0)
         wl = np.where(dom == 2, np.where(d >= 0, wl, 0.0), wl)   # forearc: the wedge above the slab top is kept
+        if self.prm["sediment"].get("velocity", "plate") == "model":   # D-B155: the sediment keeps the model's values
+            wl = np.where((dom == 1) & (d < 0), 0.0, wl)
+        if c.get("top_blend"):                          # D-B155: the top h2a km of the crust blends from the overlying
+            h = c["h2a_km"]                             # model value to the plate column (strength 1 under >= h2a km of
+            sed = np.where(dom == 1, np.maximum(col["sed_km"], 0.0), 0.0)   # sediment or wedge, 0 on bare seafloor)
+            st = np.where(dom == 1, np.clip(sed / h, 0.0, 1.0), np.where(dom == 2, 1.0, 0.0))
+            wl = wl * np.where(d >= 0, 1.0 - st * (1.0 - np.clip(d / h, 0.0, 1.0)), 1.0)
         wl = np.where(dom == 0, 0.0, wl)
         return vp, vs, wl
 

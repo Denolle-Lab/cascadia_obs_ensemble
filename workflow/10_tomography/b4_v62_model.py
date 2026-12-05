@@ -16,8 +16,18 @@ Plate file (dims x, y = the 1 km D-B005 lattice column centres, Lambert km, as b
 * domain: 2 (forearc) offshore, inside the slab footprint and landward of the deformation front (cmd_front: Watt et
   al. 2026 frontal thrust, PB2002 beyond its ends) or where the slab top is deeper than front_sed_max_km below the
   seafloor, 1 (oceanic) other offshore columns, 0 elsewhere;
-* sed_km: oceanic domain only: McCrory's surface minus the seafloor where the slab grid covers the incoming plate
-  (west of the front), else GlobSed v3 (Straume et al. 2019) total sediment thickness (m -> km), bilinear;
+* sed_km (proposed D-B155 implementation, 2026-12-05): oceanic domain only, one field with no edge at any grid limit:
+  GlobSed v3 (Straume et al. 2019; m -> km, bilinear) plus the excess measured at the front, tapered to 0 at
+  sed_taper_km west of it: sed = GlobSed + E * max(0, 1 - d / sed_taper_km), d = distance to the nearest forearc
+  column at the front, E = Gaussian kernel average (width sed_front_smooth_km / 2 + d / 2) of (McCrory slab top -
+  seafloor - GlobSed) over the front columns (the forearc columns next to an oceanic column, slab top
+  0-front_sed_max_km below the seafloor); at least 0. Near the front this is
+  McCrory's surface (so plate top and Moho meet the forearc slab top), 200 km west of it GlobSed, as the reflection
+  and refraction lines measure the thickening (Horning+ 2016 R38: thin cover until ~200-250 km west of the front, then
+  thickening to 3.1-3.2 km at the trench; Han+ 2016 R39: ~0.3-0.8 km at 180-340 km, 3.49 km at the front);
+  sed_globsed_km, sed_front_excess_km and front_dist_km are kept for the record;
+* forearc_skip_w: forearc columns, 0 at the front, linear to 1 at forearc_skip_ramp_km east of it (distance to the
+  nearest oceanic column): the share of crust.forearc_skip_km applied (proposed D-B155 front transition);
 * crust_km: igneous crust thickness (params; one value per variant);
 * w_dom: 1 offshore, linear to 0 over coast_taper_km towards the nearest non-offshore column; south of the Mendocino
   transform (the adopted boundaries v2 trace, D-B117, extended at its end latitudes) and east of south_lon_min, times
@@ -116,7 +126,10 @@ def cmd_plate(a):
     # sediment (GlobSed v3, m)
     gs = xr.open_dataset(V["inputs"]["globsed"])
     sed = gs["z"].interp(lon=xr.DataArray(lon, dims=("x", "y")), lat=xr.DataArray(lat, dims=("x", "y"))).values / 1e3
-    sed = np.where(np.isfinite(sed), sed, 0.0)
+    # GlobSed has no value on parts of the shelf (1,492 oceanic columns, off northern Vancouver Island): the nearest
+    # GlobSed value, not 0 (a 0 fill left a 1.1 km step at its coverage limit; D-B155: no edge at any grid limit)
+    _, (fi, fj) = distance_transform_edt(~np.isfinite(sed), return_indices=True)
+    sed = sed[fi, fj]
     # forearc = offshore, inside the slab footprint and landward of the deformation front (cmd_front): McCrory's grid
     # also covers the incoming plate west of the front (its surface there is the top of the oceanic crust, 1.4-2.2 km
     # below the seafloor), which stays oceanic (seafloor + GlobSed sediment)
@@ -131,12 +144,42 @@ def cmd_plate(a):
     dom = np.zeros(off.shape, np.int8)
     dom[fore] = 2
     dom[off & ~fore] = 1
-    # sediment of the oceanic domain: McCrory's surface - seafloor where the slab grid covers the incoming plate (west
-    # of the front, 1.4-2.8 km near the front, as the 1.8-3.5 km measured there: Han+ 2016, 2018), GlobSed elsewhere
-    # (GlobSed gives 0.6-1.3 km just west of the front)
-    sed_mc = slab - (-surf)
-    use_mc = (dom == 1) & np.isfinite(sed_mc) & (sed_mc > 0)
-    sed = np.where(use_mc, sed_mc, sed)
+    # sediment of the oceanic domain (proposed D-B155 implementation): GlobSed + the excess measured at the front,
+    # tapered to 0 at sed_taper_km west of it. The first build took McCrory's surface - seafloor wherever the slab grid
+    # covered the incoming plate and GlobSed elsewhere: a 0.9-2.0 km step (median 1.2) at the grid's western limit,
+    # because McCrory's surface stays 2.0-2.3 km below the seafloor 100-170 km west of the front instead of thinning
+    gl = sed.copy()
+    nb_oc = np.zeros(off.shape, bool)                                 # forearc columns next to an oceanic column
+    for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        nb_oc |= np.roll(dom == 1, sh, axis=(0, 1))
+    # the trench front only: slab top at most front_sed_max_km below the seafloor (forearc columns that touch the
+    # oceanic domain where the slab is already deep, at the lateral ends of the slab grid, are not the front)
+    edge = (dom == 2) & nb_oc & np.isfinite(slab) & (slab - (-surf) >= 0) & (slab - (-surf) <= V["front_sed_max_km"])
+    exc_e = (slab - (-surf) - gl)[edge]
+    # E at a column: Gaussian kernel average of the front excess over the front columns, width sigma = s0 + d / 2
+    # (s0 = sed_front_smooth_km / 2, d = distance to the nearest front column): the local front value at the front (so
+    # plate top and Moho meet the forearc slab top), a broad along-strike average far from it, smooth everywhere (the
+    # value of the nearest front column jumped where the nearest column changed; a latitude profile left 0.3-0.8 km
+    # kinks at the front, e.g. 47 N)
+    dist_f = distance_transform_edt(~edge)
+    xe, ye = X2[edge], Y2[edge]
+    s0 = V["sed_front_smooth_km"] / 2.0
+    need = (dom == 1) & (dist_f < V["sed_taper_km"]) | edge
+    exc_near = np.zeros(off.shape)
+    qi = np.argwhere(need)
+    for k0 in range(0, len(qi), 4000):
+        q = qi[k0:k0 + 4000]
+        xq, yq = X2[q[:, 0], q[:, 1]], Y2[q[:, 0], q[:, 1]]
+        r2 = (xq[:, None] - xe[None, :]) ** 2 + (yq[:, None] - ye[None, :]) ** 2
+        sig = s0 + 0.5 * dist_f[q[:, 0], q[:, 1]]
+        w = np.exp(-0.5 * r2 / sig[:, None] ** 2)
+        exc_near[q[:, 0], q[:, 1]] = (w @ exc_e) / np.maximum(w.sum(1), 1e-300)
+    exc_s = exc_near[edge]
+    taper = np.clip(1.0 - dist_f / V["sed_taper_km"], 0.0, 1.0) if edge.any() else np.zeros(off.shape)
+    sed = np.maximum(gl + exc_near * taper, 0.0)
+    # forearc: share of crust.forearc_skip_km applied, 0 at the front -> 1 at forearc_skip_ramp_km east of it
+    dist_oc = distance_transform_edt(dom != 1) if (dom == 1).any() else np.full(off.shape, np.inf)
+    skip_w = np.where(dom == 2, np.clip(dist_oc / V["forearc_skip_ramp_km"], 0.0, 1.0), 0.0)
     dist = distance_transform_edt(off) * 1.0                          # km to the nearest non-offshore column
     w = np.clip(dist / V["coast_taper_km"], 0.0, 1.0) * off
     south = (lat < mfz_lat(lon)) & (lon > V["south_lon_min"])        # the margin only (Mendocino Ridge stays oceanic)
@@ -149,6 +192,10 @@ def cmd_plate(a):
     ds = xr.Dataset(
         {"domain": (("x", "y"), dom), "w_dom": (("x", "y"), w.astype("f4")),
          "sed_km": (("x", "y"), np.where(dom == 1, sed, 0.0).astype("f4")),
+         "sed_globsed_km": (("x", "y"), gl.astype("f4")),
+         "sed_front_excess_km": (("x", "y"), np.where(dom == 1, exc_near * taper, 0.0).astype("f4")),
+         "front_dist_km": (("x", "y"), dist_f.astype("f4")),
+         "forearc_skip_w": (("x", "y"), skip_w.astype("f4")),
          "plate_top_slab_km": (("x", "y"), np.where(dom == 2, slab, np.nan).astype("f4")),
          "crust_km": (("x", "y"), np.full(off.shape, np.nan, "f4")),     # filled per variant by build
          "seafloor_km": (("x", "y"), (-surf).astype("f4")), "offshore": (("x", "y"), off.astype(np.int8)),
@@ -161,7 +208,8 @@ def cmd_plate(a):
     f.with_suffix(".tmp.nc").rename(f)
     cnt = {"columns": int(off.size), "offshore": int(off.sum()), "oceanic": int((dom == 1).sum()),
            "forearc": int((dom == 2).sum()), "w_dom_gt0": int((w > 0).sum()), "south_kept": int((south & (w > 0)).sum()),
-           "oceanic_sed_from_mccrory": int(use_mc.sum()), "forearc_by_depth_only": int((off & np.isfinite(slab) & deep & ~east).sum()),
+           "front_columns": int(edge.sum()), "front_excess_km_q05_50_95": [round(float(v), 3) for v in np.quantile(exc_s, [.05, .5, .95])],
+           "oceanic_with_front_excess": int(((dom == 1) & (taper > 0)).sum()), "forearc_by_depth_only": int((off & np.isfinite(slab) & deep & ~east).sum()),
            "seconds": round(time.time() - t0)}
     print(json.dumps(cnt))
     write_manifest("b4_v62_plate", out, inputs=[V["inputs"]["mccrory_grid"], V["inputs"]["globsed"],

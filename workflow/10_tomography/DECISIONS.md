@@ -1272,3 +1272,28 @@ The v6.2 session (D-B122, status 11:37) found that a full run does not fit on /w
 Deleting the v6.0 or v6.1 trees would be irreversible. Proposed: reproducible scratch (NonLinLoc grids, SSST grids, NLLoc
 work files) on /wd4/mdenolle_v62 (lab-shared NVMe, 6.9 TB free); products (model, catalog, reports, manifests) on the /wd1
 staging folder. PI: "/wd4 is fine, go ahead". The /wd1 floor of 500 GB stays. Nothing on /wd1 is deleted for v6.2.
+
+### D-B127 S1 controls each run their own calibration check: about 20 h of compute accepted (adopted, 2026-12-05 14:40, PI)
+The rules session (D-B123; status_rules.md 14:01-14:08, commit 7f499082) found that the S1 controls skipped the
+calibration check (RULES 4.6) that the primary run applies, so most controls "differed" from the primary for that reason
+alone; each control now runs its own check with its own options, which costs about 15-20 h for the 34 controls on 24-48
+workers at real sizes (100 calibration catalogs per testable segment, B = 99). PI: "i accept that it will take 20 hours
+of compute time". The real-data run itself still waits for v6.2 acceptance (G0) and PI approval of the RULES (D-B123).
+
+### D-B128 No negative travel-time nodes in any grid: trace the cause and fix it, never clamp (adopted, 2026-12-05 14:40, PI)
+The v6.2 session (status_v62.md 12:09) found negative nodes in the station-corrected travel-time grids written by the SSST
+stage (Loc2ssst): v0.4.2 arm 1,331 nodes at g0 (t_min -1.75 s); v6.1 production 1,529 at g0 and 5,186 at g1. It also hit
+a negative S time at G05D (-0.12 s) from a grid-builder fault (sediment sampled at cell centres), fixed at 14:10 by
+cell-averaged slowness. PI: "no negative travel time nodes, fix that". Rule: every travel-time grid used for v6.2 (raw and
+station-corrected, P and S, every SSST step) has no negative node; the cause is traced (how a static or SSST correction
+can exceed the travel time near the station: term sign, term size against the model, smoothing radius, Loc2ssst
+interpolation) and fixed where it arises, with a test that fails on any negative node. Clamping, dropping nodes or
+dropping stations to hide them is not allowed (fix-root-cause rule). The fix lands before the full v6.2 relocation; v6.1
+keeps its registered grids, and how many v6.1 events used negative nodes is reported.
+
+### D-B129 Start the paper now: bullet manuscript for "Earthquakes cascade at cold boundaries and are driven at hot ones" (adopted, 2026-12-05 14:40, PI)
+PI: "We can still start writing the paper". A bullet-point manuscript (bullets only, D-B057-era rule: no prose) for the
+D-B121 storyline, written in the repo on its own branch (paper/cascade-driven) with a figure plan and every result
+marked as known (with source report and number) or pending (stage and decision that will supply it). It is not pushed to
+the Overleaf repository (Denolle-Lab/Offshore-Cascadia-Ensemble-Catalog) until the PI has read it: colleagues edit there.
+References only through DOIs (extra_dois.txt and build_bib.py).

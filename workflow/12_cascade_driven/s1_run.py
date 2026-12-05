@@ -332,15 +332,26 @@ def load_study(syn):
     return d, am, P
 
 
-def study_calibrate(p, test, size, d, am, P):
-    """12.4: when a test's false-positive rate was too high under a null scenario at a planning size, its p is
-    replaced by its rank among that scenario's replicate p-values at that size (largest over flagged scenarios)."""
+def study_cell(test, n_events, size, P, units):
+    """Synthetic N cell of a segment for one test, as s1_power.plan_cells maps the planning sizes (A2): T1, T3, T4 by
+    events at the run's Mc; T2 by mainshocks, the cell whose median mainshock count is nearest below (the smallest
+    cell when the segment has fewer mainshocks than every cell)."""
+    if test != "T2":
+        return P._cell(n_events)
+    c = [N for N in P.N_CELLS if np.isfinite(units["T2"][N]) and units["T2"][N] <= size]
+    return max(c, key=lambda x: units["T2"][x]) if c else P.N_CELLS[0]
+
+
+def study_calibrate(p, test, n_events, size, d, am, P, units=None):
+    """12.4: when a test's false-positive rate was too high under a null scenario at a planning size, its p at that
+    size is replaced by its rank among that scenario's replicate p-values (largest over flagged scenarios)."""
     if d is None or not am.get("calibrated"):
         return p, ""
-    cell = P._cell(size) if test == "T1" else None
+    units = units or P.unit_medians(d)
+    cell = study_cell(test, n_events, size, P, units)
     best, lab = p, ""
     for T, scen, var, N in am["calibrated"]:
-        if T != test or (cell is not None and int(N) != cell):
+        if T != test or int(N) != cell:
             continue
         ref = d[(d.scen == scen) & (d.variant == var) & (d.N == int(N)) & d[f"{T}_ok"]][f"{T}_p"].values
         if len(ref) >= 30:
@@ -423,15 +434,16 @@ def decide(R, choice, d_syn=None, am=None, P=None):
     prim["undetermined"] = prim.undetermined.fillna(False).astype(bool)
     # study calibration (12.4) and q95_ref (9.1)
     q, lab = [], []
+    units = P.unit_medians(d_syn) if d_syn is not None else None
     for i, r in prim.iterrows():
         if d_syn is not None and np.isfinite(r.p):
-            pc, l = study_calibrate(r.p, r.test, r["size"], d_syn, am, P)
+            pc, l = study_calibrate(r.p, r.test, r.n_target, r["size"], d_syn, am, P, units)
             if l:
                 prim.loc[i, "p_raw_study"] = r.p
                 prim.loc[i, "p"] = pc
                 prim.loc[i, "p_mid"] = max(r.p_mid, pc) if np.isfinite(r.p_mid) else pc
             lab.append(l)
-            q.append(P.q95_ref(d_syn, r.test, r["size"], r.sigma_loc_med))
+            q.append(P.q95_ref(d_syn, r.test, r["size"], r.sigma_loc_med, units))
         else:
             lab.append("")
             q.append(np.nan)

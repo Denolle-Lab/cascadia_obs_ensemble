@@ -210,8 +210,26 @@ class Setting:
 
 
 # ------------------------------------------------------------------ worker: one segment, one run
+def analyse(seg, spec, rng, b1, b2, n_refit2, fam_members=None):
+    """T1 (refitted null, sequential stop), calm fit (or the full fit, K13), T2-T4, with the options of a setting.
+    The one code path for a segment of a run and for a catalog of the calibration check (4.6)."""
+    r1, st, refits = TS.t1(seg, rng, bmax=b1, hseq=TS.H_SEQ, durs=spec.get("durs", TS.DURS))
+    if st is None:
+        return None
+    if spec.get("full_fit"):
+        st2, refits2, wins = st, refits, []
+    else:
+        st2, refits2, wins = TS.calm_fit(seg, st, r1, rng, n_refit=n_refit2, refits1=refits)
+    o2, o3, o4, info = TS.t234(seg, st2, refits2, rng, b=b2, bg_w=TS.bg_weights(seg, st2),
+                               dscale=spec.get("dscale", 1.0), q=spec.get("q", TS.Q_KERNEL),
+                               eta_shift=spec.get("eta_shift", 0.0), df=spec.get("df", TS.CL.DF),
+                               windows=spec.get("t2_windows", TS.T2_WINDOWS),
+                               conv=spec.get("conv", TS.CONV), obs_members=fam_members)
+    return r1, st, st2, wins, o2, o3, o4
+
+
 def task_segment(args):
-    """T1 (refitted null, sequential stop), calm fit, T2-T4 for one segment. Returns rows (one per test) + fit."""
+    """T1-T4 for one segment of one run. Returns rows (one per test) + fit."""
     name, run, run_idx, seg_name, seg, spec, sizes, fam_members = args
     t0 = time.time()
     rng = np.random.default_rng(seed_of(run_idx, seg_name))
@@ -219,18 +237,10 @@ def task_segment(args):
                 sigma_loc_med=float(np.median(seg.herr[seg.is_target])) if seg.n_target else np.nan,
                 n_epochs=len(seg.edges) - 1, seed=seed_of(run_idx, seg_name))
     try:
-        r1, st, refits = TS.t1(seg, rng, bmax=sizes["B1"], hseq=TS.H_SEQ, durs=spec.get("durs", TS.DURS))
-        if st is None:
+        a = analyse(seg, spec, rng, sizes["B1"], sizes["B2"], sizes["N_REFIT2"], fam_members)
+        if a is None:
             return dict(base, error="ETAS fit failed"), None
-        if spec.get("full_fit"):
-            st2, refits2, wins = st, refits, []
-        else:
-            st2, refits2, wins = TS.calm_fit(seg, st, r1, rng, n_refit=sizes["N_REFIT2"], refits1=refits)
-        o2, o3, o4, info = TS.t234(seg, st2, refits2, rng, b=sizes["B2"], bg_w=TS.bg_weights(seg, st2),
-                                   dscale=spec.get("dscale", 1.0), q=spec.get("q", TS.Q_KERNEL),
-                                   eta_shift=spec.get("eta_shift", 0.0), df=spec.get("df", TS.CL.DF),
-                                   windows=spec.get("t2_windows", TS.T2_WINDOWS),
-                                   conv=spec.get("conv", TS.CONV), obs_members=fam_members)
+        r1, st, st2, wins, o2, o3, o4 = a
         wl = r1.pop("windows", [])
         rows = []
         rows.append(dict(base, test="T1", testable=not r1.get("undetermined", False), size=seg.n_target,
@@ -245,7 +255,9 @@ def task_segment(args):
 
 
 def task_calib(args):
-    """RULES 4.6: one catalog simulated from the segment's T1 fit, run through T1-T4 with B1 = B2 = 99."""
+    """RULES 4.6: one catalog simulated from the segment's T1 fit, run through T1-T4 with B1 = B2 = 99 and the
+    options of the setting (a control's calibration uses the control's windows, fit, kernel and clustering; K6's
+    v6.x families do not exist in a simulated catalog, so its own sequences are used)."""
     seg_name, seg, st, k, seed, sizes, spec = args
     rng = np.random.default_rng(seed)
     try:
@@ -253,11 +265,10 @@ def task_calib(args):
         if s.capped or s.n_target < 20:
             return dict(seg=seg_name, k=k, error="capped or too small")
         s.name = seg_name
-        r1, st1, refits = TS.t1(s, rng, bmax=sizes["B_CALIB"], hseq=TS.H_SEQ, durs=spec.get("durs", TS.DURS))
-        if st1 is None:
+        a = analyse(s, spec, rng, sizes["B_CALIB"], sizes["B_CALIB"], sizes["N_REFIT2"], None)
+        if a is None:
             return dict(seg=seg_name, k=k, error="fit failed")
-        st2, refits2, _ = TS.calm_fit(s, st1, r1, rng, n_refit=sizes["N_REFIT2"], refits1=refits)
-        o2, o3, o4, _ = TS.t234(s, st2, refits2, rng, b=sizes["B_CALIB"], bg_w=TS.bg_weights(s, st2))
+        r1, _, _, _, o2, o3, o4 = a
         return dict(seg=seg_name, k=k, T1=r1["p"], T2=o2.get("p", np.nan) if o2.get("testable") else np.nan,
                     T3=o3.get("p", np.nan) if o3.get("testable") else np.nan,
                     T4=o4.get("p", np.nan) if o4.get("testable") else np.nan)
@@ -339,12 +350,13 @@ def study_calibrate(p, test, size, d, am, P):
     return best, lab
 
 
-def calibration_check(prim, S_by_run, out, sizes, workers, spec):
-    """RULES 4.6 for every testable segment of the primary runs."""
-    cdir = Path(out) / "calibration"
+def calibration_check(prim, S_by_run, out, sizes, workers, spec, name="primary"):
+    """RULES 4.6 for every testable segment of the runs of one setting (the primary analysis or a control: section 11,
+    each control reruns the full pipeline, so its p-values are calibrated by its own check, never the primary's)."""
+    cdir = Path(out) / "calibration" if name == "primary" else Path(out) / "calibration_controls" / name
     cdir.mkdir(parents=True, exist_ok=True)
     fits = {}
-    for f in (Path(out) / "runs" / "primary").glob("*.json"):
+    for f in (Path(out) / "runs" / name).glob("*.json"):
         r = json.loads(f.read_text())
         if r.get("fit"):
             fits[(r["run"], r["seg"])] = r["fit"]["st"]
@@ -619,7 +631,12 @@ def main():
         if spec.get("catalog") == "v61" and C.md5(a.v61) == m:
             rows.append(dict(control=nm, verdict="SAME CATALOG (v6.1 is the primary)", differs=False, skipped=True))
             continue
-        Rk, _ = run_setting(nm, spec, cat, out, sizes, a.workers, a.families, 10 + 2 * i)
+        Rk, Sk = run_setting(nm, spec, cat, out, sizes, a.workers, a.families, 10 + 2 * i)
+        # the control's own calibration check (4.6), as for the primary analysis
+        Sk_by_run = {run: Sk.segments(run) for run in set(primary_choice(Rk).values()) | {"segment"}}
+        calk = calibration_check(Rk[Rk.run.isin(list(Sk_by_run))], Sk_by_run, out, sizes, a.workers, spec, nm)
+        Rk = apply_calibration(Rk, calk)
+        Rk.to_csv(out / "runs" / nm / "segments_calibrated.csv", index=False)
         rk = verdict_of(Rk, d_syn, am, P)
         dk, Gk, resk = rk[0], rk[1], rk[2]
         if nm == "K8_largest_out":

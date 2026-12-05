@@ -130,6 +130,9 @@ if SC:
     SC = {"vpvs": float(SC["vpvs"]), "thickness_km": float(SC["thickness_km"]),
           "coast_run_km": float(SC.get("coast_run_km", 5.0)),
           "cuts": [list(map(float, c)) for c in SC.get("cuts", [[47.9, 48.75, -124.55], [46.1, 46.4, -124.05]])]}
+# Oceanic rule cells (catalog v6.2, proposed D-B135 amendment): sub-sample spacing of the cell average of the rule's
+# slowness (oceanic_rule.Rule.blend_cell); 0 = the value at the cell centre (the v0.4.3 sensitivity builds before 2026-12-05 14:30)
+CELL_SUB = float((P.get("b4") or {}).get("oceanic_cell_sub_km") or 0.0)
 
 
 def offshore_mask(surf_km, lon, lat, dx):
@@ -266,7 +269,7 @@ def build_field(ds, dx, work, mask=None):
             osel = ocol["w_dom"] > 0                    # columns the rule can touch
             from oceanic_rule import resolved_axes
             rax = resolved_axes(ds)
-            oc_cells = {"columns": int(osel.sum()), "cells_w_gt0": 0, "cells_w_eq1": 0}
+            moho_o = rule.plate_top(-surf[osel], {kk: vv[osel] for kk, vv in ocol.items()}) + ocol["crust_km"][osel]
     else:
         rule = None
         bgP = dB005("P")
@@ -281,7 +284,7 @@ def build_field(ds, dx, work, mask=None):
             bg = dB005(ph, rock=True)
             cnt = {"rock": 0, "water": 0, "air": 0, "station_rock_above_surface": 0, "model": 0, "d_b005_rock": 0}
             if rule is not None:
-                oc_cells = {"columns": int(osel.sum()), "cells_w_gt0": 0, "cells_w_eq1": 0}
+                oc_cells = {"columns": int(osel.sum()), "cells_w_gt0": 0, "cells_w_eq1": 0, "cells_averaged": 0}
             rk = out.get(f"rock_{ph}")
             ar = np.memmap(work / f"{rk.name}.partial", mode="w+", dtype="<f4", shape=(nx, ny, nz)) if rk else None
         else:
@@ -304,6 +307,14 @@ def build_field(ds, dx, work, mask=None):
                         res[inb] = mod_velocity(dict(m, vp=rax[ph], vs=rax[ph]), "P", lon[osel][inb], lat[osel][inb],
                                                 np.full(int(inb.sum()), zt), clamp_surface=False)
                     vb, wb = rule.blend(v[osel], ph, zt, -surf[osel], sub, res)
+                    if CELL_SUB:                       # proposed D-B135 amendment: slowness averaged over the cell
+                        ztt, ztb = (RE * (1 - np.exp(-(zf + s * dx / 2) / RE)) for s in (-1, 1))
+                        cw = ztt < moho_o              # cells reaching above the Moho (below it the column is smooth)
+                        if cw.any():
+                            vb[cw], wb[cw] = rule.blend_cell(v[osel][cw], ph, ztt, ztb, -surf[osel][cw],
+                                                             {kk: vv[cw] for kk, vv in sub.items()}, res[cw],
+                                                             max(1, int(np.ceil(dx / CELL_SUB))))
+                            oc_cells["cells_averaged"] += int(cw.sum())
                     v[osel] = vb
                     oc_cells["cells_w_gt0"] += int((wb > 0).sum()); oc_cells["cells_w_eq1"] += int((wb >= 0.999).sum())
                 if SC and ph == "S" and zt > 0:       # shallow oceanic crust (SC): Vs = min(Vs, Vp / vpvs)
@@ -343,7 +354,7 @@ def build_field(ds, dx, work, mask=None):
             (work / f"field_{dx:g}.{ph}.mask.json").write_text(json.dumps(
                 {"surface_mask": mask, "dx_km": dx, "shape": [nx, ny, nz], "cells": cnt,
                  "shallow_crust": SC, "shallow_crust_cells": sc_cells if ph == "S" else None,
-                 "oceanic_rule": (dict(rule.prm, cells=oc_cells) if rule is not None else None),
+                 "oceanic_rule": (dict(rule.prm, cells=oc_cells, cell_sub_km=CELL_SUB) if rule is not None else None),
                  "fluid_velocity_km_s": fv[ph]}, indent=1))
             del bg
         if f.exists():                                 # a direct call must not replace a field of another build
@@ -609,6 +620,10 @@ def run_params(version, mask=None):
         _rule = None
     if _rule:                       # absent = no oceanic rule (every build to v0.4.2): the guard keeps builds apart
         prm["oceanic_rule"] = json.loads(_rule)
+        prm["oceanic_cell_sub_km"] = CELL_SUB
+        import oceanic_rule
+        prm.setdefault("code_md5", {})[Path(oceanic_rule.__file__).name] = hashlib.md5(
+            Path(oceanic_rule.__file__).read_bytes()).hexdigest()
         surf_notes["oceanic_rule"] = "oceanic plate column where the model is unresolved offshore (oceanic_rule.py)"
     if SC:
         prm["shallow_crust"] = SC

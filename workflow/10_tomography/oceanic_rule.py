@@ -30,9 +30,19 @@ in every rock cell,
   linear from 0 at south_sf_km[0] to 1 at south_sf_km[1] of seafloor depth.
 * R: resolution weight, the trilinear interpolation over the product nodes of (resolution_<p|s> > 0) (v0.4.2's
   checkerboard mask, D-B018): 1 at a resolved node, 0 one node away from any, so the rule fades into resolved cells.
-Cells above the solid surface (water, air; station source patches) take the plate value of the seafloor (d = 0),
-i.e. the rock-continued convention of the fields; the fluid mask of build_field then applies unchanged, and the
-D-B073 shallow-crust S rule (Vs = min(Vs, Vp / 2.1) within 2.5 km of the seafloor offshore) acts after this rule.
+A point above the solid surface (water, air; station source patches) takes the plate value just below the seafloor
+(the sediment top where sed_km > 0, the top of layer 2A where there is no sediment), i.e. the rock-continued
+convention of the fields; the fluid mask of build_field then applies unchanged, and the D-B073 shallow-crust S rule
+(Vs = min(Vs, Vp / 2.1) within 2.5 km of the seafloor offshore) acts after this rule.
+
+Cells of the travel-time fields (blend_cell; proposed D-B135 amendment, 2026-12-05): the slowness of the blend averaged over the
+part of the cell below the seafloor (sub-samples every b4.oceanic_cell_sub_km), and for a cell wholly above the
+seafloor over the top cell height below it. Why: the sediment Vs of Zhu et al. 2020 rises from 0.18 km/s at the
+seafloor to 0.43 km/s 0.2 km down. Sampled at the cell centre, a 1 km cell at a seafloor station held 0.18 km/s over
+its whole height and the 0.5 km cell 0.49 km/s, so the two fields of the Richardson combination were different models:
+T1 - T0.5 reached 2 s at 5 km from G05D.7D (negative S times after the combination) and T0.5 - T 1.95 s at G05B.7D,
+against 0.03 / -0.005 s in v0.4.2. The cell average keeps the vertical time through the sediment the same at both
+cell sizes. The product nodes (b4_v62_model.py) stay point values of the same rule.
 """
 import hashlib
 import json
@@ -130,17 +140,23 @@ class Rule:
             vs = (vp - s["mudrock_c"]) / s["mudrock_a"]
         return vp, np.maximum(vs, s["vs_min"])
 
+    def plate_top(self, seafloor_km, col):
+        """top of the igneous crust (km bsl): seafloor + sediment (oceanic domain), slab top (forearc)."""
+        dom = col["domain"]
+        sed = np.where(dom == 1, np.maximum(col["sed_km"], 0.0), 0.0)
+        top = np.where(dom == 2, col["plate_top_slab_km"], seafloor_km + sed)
+        return np.where(np.isfinite(top), top, seafloor_km + sed)
+
     def plate_velocity(self, zt, seafloor_km, col):
         """(Vp, Vs, w_layer) of the plate column at true depth zt (km bsl; scalar or array) for columns `col`
         (columns()) with seafloor depth seafloor_km (km bsl, positive down)."""
         m = self.prm["mantle"]
         dom = col["domain"]
-        sed = np.where(dom == 1, np.maximum(col["sed_km"], 0.0), 0.0)
-        top = np.where(dom == 2, col["plate_top_slab_km"], seafloor_km + sed)
-        top = np.where(np.isfinite(top), top, seafloor_km + sed)
+        top = self.plate_top(seafloor_km, col)
         hc = col["crust_km"]
-        d_sf = np.maximum(zt - seafloor_km, 0.0)          # rock-continued above the seafloor (d = 0)
-        d = zt - top                                       # below the plate top
+        zc = np.maximum(zt, seafloor_km)                   # rock-continued above the seafloor: the value just below it
+        d_sf = zc - seafloor_km
+        d = zc - top                                       # below the plate top (no sediment: 0 at the seafloor = 2A top)
         vp_s, vs_s = self.sediment(d_sf)
         dc = np.maximum(d, 0.0)
         c = self.prm["crust"]
@@ -170,6 +186,33 @@ class Rule:
         w = col["w_dom"] * wl * (1.0 - np.clip(resolved, 0.0, 1.0))
         vpl = vp if phase == "P" else vs
         return (1.0 - w) * v_model + w * vpl, w
+
+    def blend_cell(self, v_model, phase, zt_top, zt_bot, seafloor_km, col, resolved, n_sub, chunk=4_000_000):
+        """Cell value of the blend for the travel-time fields (module docstring): 1 / mean(1 / v) over n_sub midpoints
+        of the part of the cell [zt_top, zt_bot] (true depths, km bsl) below the seafloor; a cell wholly above the
+        seafloor takes [seafloor, seafloor + (zt_bot - zt_top)]. v_model (the model's rock value at the cell centre),
+        seafloor_km, resolved and the col fields are per column, as in blend. Returns (v, w), w the mean weight."""
+        v_model = np.asarray(v_model, "f8")
+        n = v_model.shape[0]
+        sf = np.broadcast_to(np.asarray(seafloor_km, "f8"), (n,))
+        r = 1.0 - np.clip(np.broadcast_to(np.asarray(resolved, "f8"), (n,)), 0.0, 1.0)
+        h = zt_bot - zt_top
+        wet = zt_bot <= sf                                 # wholly at or above the seafloor
+        a = np.where(wet, sf, np.maximum(zt_top, sf))
+        b = np.where(wet, sf + h, zt_bot)
+        u = (np.arange(n_sub) + 0.5) / n_sub
+        out_v, out_w = np.empty(n), np.empty(n)
+        step = max(1, chunk // n_sub)
+        for i0 in range(0, n, step):
+            s = slice(i0, min(n, i0 + step))
+            z = a[s, None] + (b[s] - a[s])[:, None] * u[None, :]
+            c = {k: np.asarray(v)[s, None] for k, v in col.items()}
+            vp, vs, wl = self.plate_velocity(z, sf[s, None], c)
+            w = c["w_dom"] * wl * r[s, None]
+            v = (1.0 - w) * v_model[s, None] + w * (vp if phase == "P" else vs)
+            out_v[s] = 1.0 / np.mean(1.0 / v, axis=1)
+            out_w[s] = w.mean(axis=1)
+        return out_v, out_w
 
 
 def resolved_axes(ds):

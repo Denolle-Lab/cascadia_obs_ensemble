@@ -51,12 +51,17 @@ td.nm { width:31%; min-width:150px; } td.st { white-space:nowrap; width:1%; } td
 figure { margin:0; display:grid; gap:6px; } figure img { max-width:100%; height:auto; border:1px solid var(--line); background:#fff; }
 figcaption { font-size:.92rem; } .grid { display:grid; gap:16px; }
 .lead { font-size:1.02rem; }
+/* rows added by other sessions in the old index format keep their status tags */
+.tag { display:inline-block; font:600 .72rem/1.6 ui-monospace,Menlo,Consolas,monospace; padding:0 6px; border-radius:3px;
+  border:1px solid currentColor; white-space:nowrap; }
+.ok { color:#23806f; } .warn { color:#b8620f; } .old { color:#7d8894; }
+@media (prefers-color-scheme: dark) { .ok { color:#4cc2a9; } .warn { color:#e9943f; } .old { color:#9aa6b3; } }
 @media (max-width:640px) { td.nm { width:auto; } .hide-sm { display:none; } }
 </style>
 <style>.plan pre{overflow-x:auto;font-size:.85rem;line-height:1.3}.plan code{font-size:.88em}.plan h2{margin-top:10px}.plan h3{margin-top:8px}.plan ul{margin:4px 0 4px 1.1em;padding:0}</style></head>
 <body>
 <main>
-<div class="hub-banner"><span class="hub-name">Paper plan</span><span class="hub-chip plan">plan</span><span>2026-12-05 11:22 PST</span><span style="margin-left:auto"><a href="index.html">reports hub</a> &middot; <a href="digest.html">science digest</a></span></div><h1>Earthquakes cascade at cold boundaries and are driven at hot ones</h1><p class="muted">Rendered from workflow/12_cascade_driven/PLAN.md on science/cascade-driven (commit df509221 2026-12-05 11:03:29 -0800). Decisions D-B121 to D-B125 (PI, 2026-12-05). Only S0 (catalog v6.2), the S1 rules and this hub are go; S2-S7 each need a PI go.</p><section class="plan">
+<div class="hub-banner"><span class="hub-name">Paper plan</span><span class="hub-chip plan">plan</span><span>2026-12-05 11:25 PST</span><span style="margin-left:auto"><a href="index.html">reports hub</a> &middot; <a href="digest.html">science digest</a></span></div><h1>Earthquakes cascade at cold boundaries and are driven at hot ones</h1><p class="muted">Rendered from workflow/12_cascade_driven/PLAN.md on science/cascade-driven (commit df509221 2026-12-05 11:03:29 -0800). Decisions D-B121 to D-B125 (PI, 2026-12-05). Only S0 (catalog v6.2), the S1 rules and this hub are go; S2-S7 each need a PI go.</p><section class="plan">
 <p>Paper plan for Science Advances (D-B121, PI 2026-12-05). Branch
 <code>science/cascade-driven</code>, data root
 <code>/wd1/mdenolle_data/paper_plan/cascade_driven/</code>. Decisions

@@ -1,0 +1,91 @@
+{
+ "file": "v51_magnitudes.html",
+ "current_title": "Catalog v5.1 magnitudes | Magnitudes for catalog v5.1",
+ "report_date": "Built 2026-11-25 | Context (added 2026-11-25, after review)",
+ "question": "What do the Route A local magnitudes, Mc and b-values become when recomputed on the v5.1 hypocentres, and can they be trusted?",
+ "kind": "engineering",
+ "superseded_hint": "Catalog v6.0 (D-B079, NonLinLoc with SSST station terms) will supersede v5.1, and the magnitudes will be recomputed on it with this chain.",
+ "catalog_model": "catalog v5.1 hypocentres (172,342 rows; located in model v0.3.1), compared with catalog v4.1 magnitudes; Route A amplitudes reused (amps_v6_all); phase19 station-term inversion (stored, unconverged); ComCat ML anchors and moment tensors",
+ "name_proposal": "Local magnitudes recomputed on the v5.1 locations",
+ "findings": [
+  {
+   "finding": "The magnitude inversion stops before converging; run to convergence (4,863 iterations), median offshore ML moves Blanco -0.68, JdF ridge/plate -0.51, Gorda -0.28, Mendocino -0.28, onshore +0.01.",
+   "quote": "Run to convergence (4,863 iterations), the final ML of whole offshore regions moves: Blanco -0.68, JdF ridge/plate -0.51, Gorda -0.28, Mendocino -0.28, onshore labels +0.01 (medians).",
+   "section": "Summary"
+  },
+  {
+   "finding": "Converged magnitudes match outside references better offshore: the ComCat ML gap drops from +0.59 to +0.10 (Blanco) and +0.33 to +0.02 (Gorda); offshore ML - Mw from +0.26 to -0.01.",
+   "quote": "The converged solution agrees much better with ComCat ML offshore (Blanco +0.59 to +0.10, Gorda +0.33 to +0.02) and with tensor Mw (offshore ML - Mw +0.26 to -0.01).",
+   "section": "Summary"
+  },
+  {
+   "finding": "With both inversions converged, the offshore ML change between v4.1 and v5.1 is -0.001 to +0.042 instead of +0.08 to +0.20.",
+   "quote": "With v4.1 and v5.1 both converged, the offshore ML change between them is -0.001 to +0.042 instead of +0.08 to +0.20.",
+   "section": "Summary"
+  },
+  {
+   "finding": "On the 130,003 events with ML in both versions, stored ML(v5.1) - ML(v4.1) has median +0.047 (IQR +0.001 to +0.096).",
+   "quote": "On the 130,003 events with ML in both versions, ML(v5.1) - ML(v4.1) has median +0.047 (IQR +0.001 to +0.096).",
+   "section": "Summary"
+  },
+  {
+   "finding": "Large ML changes come from poorly located events: 639 change by more than 0.5, and 529 (83%) of them are tier D, against 19% tier D overall.",
+   "quote": "1,925 events change by more than 0.3 and 639 by more than 0.5. Of the 639, 529 (83%) are tier D, against 19% tier D among all shared events.",
+   "section": "Summary"
+  },
+  {
+   "finding": "For the whole catalog Mc_best is 2.1 and b = 1.026 ± 0.017, against 2.1 and 1.054 with v4.1 magnitudes on the same events.",
+   "quote": "Mc_best is 2.1 for the whole catalog and b = 1.026 ± 0.017 (bootstrap; v4.1 magnitudes on the same events: 2.1, 1.054)",
+   "section": "Summary"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 7,
+   "alt": "Mc maps",
+   "caption_quote": "Mc from the three estimators, v5.1 magnitudes. White inverted triangles: seafloor stations; dark triangles: land stations.",
+   "why": "Map of completeness over the network, the most reusable product of the page (offshore vs onshore detection)."
+  },
+  {
+   "img": 8,
+   "alt": "b and change",
+   "caption_quote": "a) b above Mc_best; b) change of Mc_best and c) of b when the v4.1 magnitudes are replaced by the v5.1 ones on the same events.",
+   "why": "Map of b-value and of how Mc and b move with the magnitude version."
+  }
+ ],
+ "engineering_sections": [
+  "Decisions made here (proposed)",
+  "The chain, v4.1 run against v5.1 run",
+  "Pick timing and the amplitude windows",
+  "Rows without a hypocentre",
+  "Explosions and quarry blasts",
+  "Comparison with the v4.1 Route A magnitudes",
+  "By region",
+  "Offshore and onshore",
+  "By magnitude (v4.1 ML)",
+  "By distance to the nearest station (v5.1)",
+  "By depth change (v5.1 - v4, km)",
+  "By location flag and tier",
+  "ML_method, v4.1 to v5.1",
+  "M_type, v4.1 (rows) to v5.1 (columns)",
+  "What moves the magnitudes",
+  "Large changes",
+  "Continuity with v3",
+  "Comparison with ComCat",
+  "Anchor residual (our ML - ComCat ML)",
+  "All ANSS magnitudes of matched events, by magnitude type (v5.1 M - ANSS mag)",
+  "ComCat moment tensors",
+  "Files",
+  "References"
+ ],
+ "mc_per_segment_main_figure": {
+  "img": null,
+  "section": "Regional Mc and b (v4 cluster boxes), all years",
+  "quote": "Regional Mc and b (v4 cluster boxes), all years"
+ },
+ "b_per_segment_shown": {
+  "section": "Paired test of the b change (same events, common Mc)",
+  "quote": "Result: b is lower with the v5.1 magnitudes in EN, BL, GO, MT, OR, PU, ON, OFF, ALL and higher in AX (beyond the Bonferroni threshold); not significant in WA."
+ },
+ "notes": "Engineering (magnitudes method) page, 'Private working material, not peer reviewed.' Hub labels it superseded: catalog v5.1 replaced by v6.0/v6.1 and these stored (unconverged) v5.1 ML replaced by the converged magnitudes. The page's own verdict: the phase19 LSQR inversion stops at its 3000-iteration limit (istop 7); converged at 4,863 iterations the offshore level moves by 0.3-0.7 by region; the table was not changed ('changing the solver ... is for the PI to decide'). All Mc and b values on the page use the stored (unconverged) ML. An earlier b-change statement is marked 'withdrawn'. Waveform review P1-P4 (Mount St Helens deep events likely false) pending human review. Mc per region: NOT a dedicated figure. It is a main table: 'Regional Mc and b (v4 cluster boxes), all years' (three tables C: v5.1 M, B: v4.1 M same events, A: v4.1 M v4 epicentres; columns mc_maxc, mc_mbs, mc_gft90/95, mc_best, b, b errors per box AX, EN, BL, GO, MT, WA, OR, PU, ON, OFF, ALL), repeated in 'Change, region by region' and 'By v5.1 region label (all years)'; the Summary paragraph 'Mc and b.' lists Mc_best changes per box. Figures in that section: IMG#7 Mc maps (node grid, three estimators), IMG#8 b map and change maps, IMG#9 Mc_best per deployment period, IMG#10 cumulative FMDs per box with vertical lines at Mc_best (closest to a per-region Mc figure). b per region appears in the same three tables (b column), in 'Paired test of the b change (same events, common Mc)' (b_v41, b_v51, db, z per box) and in the Summary paragraph 'Mc and b.'"
+}

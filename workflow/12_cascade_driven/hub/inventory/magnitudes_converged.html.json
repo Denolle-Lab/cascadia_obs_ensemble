@@ -1,0 +1,116 @@
+{
+ "file": "magnitudes_converged.html",
+ "current_title": "Converged Route A magnitudes | Converged Route A magnitudes for catalogs v4.1 and v5.1",
+ "report_date": "Decision D-B091 (PI, 2026-11-25 10:24)",
+ "question": "What do the Route A local magnitudes become when the station-term inversion is solved exactly instead of being stopped early, and what does that change in Mc, b and the paper?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "catalogs v4.1 (paper) and v5.1; Route A phase19 ML (stored LSQR-3000 runs vs converged exact solver, D-B091); Mc/b on v4 and v5.1 epicentres; no velocity model involved",
+ "name_proposal": "Why offshore magnitudes came out too high",
+ "findings": [
+  {
+   "finding": "The stored solver stopped 0.07 from the true minimum for the median event and 0.66 at the 99th percentile; 1 and 12 threads differed by up to 0.86.",
+   "quote": "The stored solver, LSQR stopped at 3000 iterations, is 0.07 from the minimum for the median event and 0.66 at the 99th percentile. It is not reproducible: 1 and 12 threads differ by up to 0.86",
+   "section": "Converged Route A magnitudes for catalogs v4.1 and v5.1"
+  },
+  {
+   "finding": "Solved exactly, v4.1 near-event magnitudes change by a median -0.67 at Blanco, -0.29 on the JdF ridge/plate and -0.19 at Gorda, Mendocino and the offshore forearc.",
+   "quote": "v4.1 (the paper), converged minus stored ML, near events (median by region): Blanco -0.67, JdF ridge/plate -0.29, Gorda -0.19, Mendocino -0.19, offshore forearc -0.19",
+   "section": "Converged Route A magnitudes for catalogs v4.1 and v5.1"
+  },
+  {
+   "finding": "Against ComCat ML anchors, the offshore and coastal gap falls from +0.12 to +0.01 and the anchor scatter from 0.211 to 0.174.",
+   "quote": "External references, v4.1: ComCat ML anchor gap at offshore and coastal labels +0.12 -> +0.01; anchor scatter 0.211 -> 0.174",
+   "section": "Converged Route A magnitudes for catalogs v4.1 and v5.1"
+  },
+  {
+   "finding": "With both catalogs converged, v5.1 minus v4.1 is +0.001; the earlier +0.07 offshore shift was a solver artefact and only Axial keeps a real change (-0.24).",
+   "quote": "With both catalogs converged, v5.1 minus v4.1 is +0.001 (stored pair +0.047) and -0.004 offshore (stored +0.070). The +0.07 offshore shift reported in the v5.1 magnitude piece was a solver artefact; only Axial keeps a real change (-0.24, from the relocation).",
+   "section": "Converged Route A magnitudes for catalogs v4.1 and v5.1"
+  },
+  {
+   "finding": "Offshore completeness improves: Mc goes from 2.2 to 1.6 at Blanco, 2.1 to 1.9 at Gorda, 1.7 to 1.5 at the Mendocino triple junction and 2.2 to 1.7 offshore pooled.",
+   "quote": "With the paper's script (v4_mc_maps.py, mc_maps_v41/mc_regional.csv): Blanco 2.2 -> 1.6, Gorda 2.1 -> 1.9, Mendocino triple junction 1.7 -> 1.5, Endeavour-Explorer 1.8 -> 1.6, offshore pooled 2.2 -> 1.7.",
+   "section": "6. Mc and b"
+  },
+  {
+   "finding": "The Blanco Mc improvement after 2011-2012 disappears, and the Blanco M >= 2.5 rate of 2010 and 2016 rises from 5% and 8% to 28% and 29% of 2013-2015.",
+   "quote": "The Blanco Mc 'improvement' between 2011-2012 and 2013-2015 (2.6 -> 2.2) disappears (1.5 -> 1.6), and the Blanco M >= 2.5 rate of 2010 and 2016 relative to 2013-2015 rises from 5% and 8% to 28% and 29%.",
+   "section": "Converged Route A magnitudes for catalogs v4.1 and v5.1"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 3,
+   "alt": "",
+   "caption_quote": "v4.1, converged minus stored ML (near events), and the stations with amplitudes by deployment.",
+   "why": "Map of where magnitudes change and which ocean-bottom deployment records them; shows the change follows the deployment, not magnitude or distance."
+  },
+  {
+   "img": 5,
+   "alt": "",
+   "caption_quote": "Paper Fig. 2a remade: Mc by three methods, converged v4.1 M (v4 epicentres).",
+   "why": "The remade completeness map for the paper (offshore Mc lower by 0.2-0.6); gridded node map, compare with IMG#7 (stored M)."
+  }
+ ],
+ "engineering_sections": [
+  "1. Solver change and convergence proof",
+  "Thread count",
+  "How far LSQR stops from the minimum",
+  "1b. Gauge rows and null directions (verifier must-fix 1)",
+  "2. The gauge: how each ocean-bottom deployment is tied to the land network",
+  "v4.1, ocean-bottom deployments",
+  "v5.1, ocean-bottom deployments",
+  "Land networks, each against the rest of the land network (networks with at least 1,000 picks)",
+  "v4.1, land networks",
+  "v5.1, land networks",
+  "Near-null directions",
+  "By region, mapped events",
+  "By ML method",
+  "By stored ML",
+  "By distance to the nearest station with an amplitude (v4 hypocentre)",
+  "Internal check: median ML of near events by region and year",
+  "M_type transitions (rows stored, columns converged)",
+  "ComCat moment tensors (median ML - Mw)",
+  "Tensor Mw 3-4.5, near events, by region (median ML - Mw)",
+  "D-B091 on the stored pick sets",
+  "By distance to the nearest station (v5.1)",
+  "M_type transitions v5.1 (rows stored, columns converged)",
+  "7. Paper impact"
+ ],
+ "mc_per_segment_main_figure": {
+  "img": null,
+  "section": "6. Mc and b",
+  "quote": "version | region | n_stored | mc_best_stored | mc_best_conv | d_mc_best | mc_maxc_stored | mc_maxc_conv | b_stored | b_conv | d_b",
+  "what": "Main TABLE, not a figure: Mc (best and MAXC) and b per region box AX, EN, BL, GO, MT, WA, OR, PU, ON, OFF, ALL, stored vs converged, for versions A (paper: v4.1 M on v4 epicentres), B, C and C_qc. Same numbers summarised in the Summary box line 'Mc (paper method, v4_mc_maps.py on v4.1): Blanco 2.2 -> 1.6, ...'. Per-period Mc per offshore box: H3 'Version A by period, offshore boxes'. Clustering Mc per region (MAXC+0.2) appears only as a row of the '7. Paper impact' table (Table S5; Fig. 5).",
+  "figures_checked": "IMG#5 (paper Fig. 2a remade), IMG#6 (Fig. 2b remade, Mc best by period), IMG#7 (Fig. 2a stored) and IMG#8 (v5.1 b and changes) are gridded node maps (v4_mc_maps.py / v51_mc_b.py plot code draws map panels of node values), not per-region plots."
+ },
+ "b_per_segment_shown": {
+  "section": "6. Mc and b",
+  "quote": "version | region | n_stored | mc_best_stored | mc_best_conv | d_mc_best | mc_maxc_stored | mc_maxc_conv | b_stored | b_conv | d_b",
+  "also": [
+   {
+    "section": "6. Mc and b",
+    "quote": "b changes by -0.07 to +0.12 in the offshore boxes."
+   },
+   {
+    "section": "Paired b test, converged v5.1 M against converged v4.1 M (same events, common Mc)",
+    "quote": "box | mc_source | mc | n_events | b_v41 | b_v51 | db | sd_paired | z | significant_bonferroni"
+   },
+   {
+    "section": "Version A by period, offshore boxes",
+    "quote": "region | period | n_stored | mc_best_stored | mc_best_conv | b_stored | b_conv"
+   },
+   {
+    "section": "Converged Route A magnitudes for catalogs v4.1 and v5.1",
+    "quote": "The onshore Mc box b goes from 0.92 to 1.01."
+   },
+   {
+    "section": "6. Mc and b",
+    "img": 8,
+    "quote": "v5.1 converged: b above Mc and the change of Mc and b between converged v5.1 and converged v4.1 M on the v5.1 epicentres."
+   }
+  ]
+ },
+ "notes": "No build date in the page; the only date is the decision 'D-B091 (PI, 2026-11-25 10:24)' (hub commit b5832a60 of 2026-11-25). Hub index label: current. An independent verifier 'found them fit to replace the paper's magnitudes'. Open: adoption of the converged file in released products is pending ('rebuild when the PI adopts the converged file (not done here)'); paper figures 1, 3, 5, 6 and the atlas not remade here (see paper_figures_converged.html); manuscript changes are bullets only by the PI. Open problems (keep visible, H3 'Open problems' under '8. Files, reproduction, open problems'): Axial OO 2014 level still +0.39 above ComCat on its 4 anchors; JdF level has no external check; thinly tied levels carry about 0.1 model uncertainty. The Gorda Mc is borderline (GFT95 at 1.9 vs fallback 1.7). The tensor comparison is called inconclusive. Most per-region numbers live in tables; the clearest prose is the 'Summary.' box at the top, directly under the H1 (findings with section = H1 text come from it)."
+}

@@ -1,0 +1,63 @@
+{
+ "file": "ensemble_v042.html",
+ "current_title": "Ensemble 0.4.2+ens.100 | Bayesian ensemble of model v0.4.2 (configuration v0.4.2; real, 100 members)",
+ "report_date": "Created 2026-11-26 11:47:17.",
+ "question": "How uncertain are the Vp and Vs values of model v0.4.2, from a 100-member ensemble calibrated on synthetic data?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "model v0.4.2; ensemble product 0.4.2+ens.100 (synthetic calibration with configuration v0.4.2, truth v0.4.2)",
+ "name_proposal": "How uncertain the v0.4.2 velocities are",
+ "findings": [
+  {
+   "finding": "The raw median standard deviation on rock nodes is 0.175 km/s for Vp and 0.109 km/s for Vs.",
+   "quote": "Median std on rock nodes: Vp 0.175 km/s, Vs 0.109 km/s; resolved nodes P/S [888, 320]",
+   "section": "Bayesian ensemble of model v0.4.2 (configuration v0.4.2; real, 100 members)"
+  },
+  {
+   "finding": "The synthetic calibration fails its gate, which asks for 68 % coverage within 0.6 to 0.76 and 95 % coverage within 0.9 to 0.98.",
+   "quote": "Result: **FAIL** (68 % coverage in [0.6, 0.76], 95 % in [0.9, 0.98], gate mask 'resolved', >= 300 nodes; hypocentres per tile and coordinate)",
+   "section": "Synthetic calibration (/wd1/mdenolle_data/tomo_v1/ensemble_v0.4.2/synth/coverage.md)"
+  },
+  {
+   "finding": "Raw spreads are too narrow: on 888 resolved Vp nodes the quantile coverages of the truth are 0.5428 and 0.8401.",
+   "quote": "| resolved_Vp | 888 | 0.5428 | 0.8401 | 0.5574 | 0.8592 | 1.33 | 0.1015680581331253 |",
+   "section": "Synthetic calibration (/wd1/mdenolle_data/tomo_v1/ensemble_v0.4.2/synth/coverage.md)"
+  },
+  {
+   "finding": "The spreads are therefore inflated by 1.50 for Vp and 1.35 for Vs.",
+   "quote": "Vp and Vs spreads multiplied by 1.50 (Vp) and 1.35 (Vs), applied to Vp (x 1.50), Vp_tomography (x 1.50), Vs (x 1.35), Vs_tomography (x 1.35)",
+   "section": "Uncertainty calibration (D-B099)"
+  },
+  {
+   "finding": "After inflation the resolved-Vp coverages become 0.7252 and 0.9527.",
+   "quote": "| Vp | 888 | 0.5428 | 0.8401 | 1.360 | 1.480 | 1.50 | 0.7252 | 0.9527",
+   "section": "Uncertainty calibration (D-B099)"
+  },
+  {
+   "finding": "Velocities fail the D-B030 coverage check, while hypocentre coverage passes.",
+   "quote": "Verdict per item (D-B030 rule): {\"Vp\": false, \"Vs\": false, \"mendocino_gorda_c_east\": true, \"mendocino_gorda_c_north\": true, \"mendocino_gorda_c_depth\": true",
+   "section": "Synthetic calibration (/wd1/mdenolle_data/tomo_v1/ensemble_v0.4.2/synth/coverage.md)"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "",
+   "caption_quote": "Vp: ensemble standard deviation at depth (D-B094 calibrated: raw member std x 1.50) (grey: water, air or no value)",
+   "why": "Map of calibrated Vp uncertainty by depth; the reusable product of the page (caption is the H3 heading)."
+  },
+  {
+   "img": 2,
+   "alt": "",
+   "caption_quote": "Vs: ensemble standard deviation at depth (D-B094 calibrated: raw member std x 1.35) (grey: water, air or no value)",
+   "why": "Same for Vs (caption is the H3 heading)."
+  }
+ ],
+ "engineering_sections": [
+  "Run cost per member",
+  "Floor (D-B083) per stage: min / median / max over the members"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Uncertainty product of the current model v0.4.2; replaces the dry-run ensemble 0.4.1+ens.96. The raw synthetic calibration result is FAIL and was accepted with the D-B094 inflation (coverage.json listed as accepted). Registration status not stated on the page. Heading reads 'Uncertainty calibration (D-B099)' while the rule cited is D-B094. Hypocentres and Vp/Vs are not inflated. No Mc or b-value content."
+}

@@ -1,0 +1,53 @@
+{
+  "file": "model_v0.4.2_paper_figures.html",
+  "current_title": "v0.4.2 paper candidates v2 | H1: v0.4.2 paper-figure candidates, v2 (Science Advances)",
+  "report_date": "Made 2026-11-26 15:52 PST",
+  "question": "Which maps, sections, resolution and model-comparison figures of velocity model v0.4.2 are candidates for the Science Advances paper?",
+  "kind": "figures",
+  "superseded_hint": null,
+  "catalog_model": "model v0.4.2 (cascadia_obs_tomo, data revision r0.4.2); event overlays catalog v6.0 tiers ABC; PB2002 boundaries; Slab2",
+  "name_proposal": "Velocity model v0.4.2 paper figure candidates",
+  "findings": [
+    {
+      "finding": "At the three map depths Vp is shown at 303, 812 and 450 nodes, of which only 21, 313 and 133 are checkerboard-resolved.",
+      "quote": "Shown nodes per depth: Vp 303, 812 and 450 (21, 313 and 133 checkerboard-resolved), Vs 57, 277 and 114 (0, 104 and 14), Vp/Vs 57, 266 and 114.",
+      "section": "Fig. M1: model overview, Vp, Vs and Vp/Vs at 9, 18 and 29 km (3 × 3)"
+    },
+    {
+      "finding": "No node is checkerboard-resolved at 21, 25 and 34–60 km, so those depths are shown on ray sampling (DWS) only.",
+      "quote": "empty at 21, 25 and 34–60 km, so those depths are DWS-only.",
+      "section": "(intro, Model, mask and inputs)"
+    },
+    {
+      "finding": "The published Vs model compared is Delph, Levander & Niu (2018); the EMC file attribute naming Ward & Lin is wrong and not used.",
+      "quote": "Citation: the Delph model is Delph, Levander & Niu (2018), GRL 45(20), doi:10.1029/2018GL079518. The EMC netCDF's attribute naming Ward & Lin is wrong and is not used.",
+      "section": "Fig. S-M4: comparison with published Vs models"
+    },
+    {
+      "finding": "The ensemble-uncertainty figure is only a reserved slot; the 100-member ensemble map was not made here.",
+      "quote": "Reserved for the node uncertainty of v0.4.2 from the 100-member randomize-then-optimize ensemble (D-B030, D-B032), registered tonight; not made here.",
+      "section": "Fig. M3 (slot): ensemble uncertainty of v0.4.2"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 1,
+      "alt": "M1",
+      "caption_quote": "Caption draft (facts only): P-wave velocity (A-C), S-wave velocity (D-F) and Vp/Vs (G-I) of model v0.4.2 at 9, 18, 29 km below sea level (columns). Colour is drawn only on rock nodes that are checkerboard-resolved or have a derivative weight sum (DWS) ≥ 100 (P for Vp, S for Vs, both for Vp/Vs); valu",
+      "why": "Overview of Vp, Vs and Vp/Vs at three depths on resolved or well-sampled nodes only"
+    },
+    {
+      "img": 3,
+      "alt": "M2",
+      "caption_quote": "Caption draft (facts only): Vp/Vs of model v0.4.2 along four margin-normal profiles (B-E), located in A (purple: Vp/Vs shown at one depth or more; lines with teeth: subduction front). Profiles: B Mendocino 40.4°N (126.4°W to 122.4°W); C Gorda 40.9°N (126.4°W to 122.4°W); D Blanco 43.5°N (129.4°W to ",
+      "why": "Margin-normal Vp/Vs sections through Mendocino, Gorda, Blanco and Washington with seismicity and Slab2"
+    }
+  ],
+  "engineering_sections": [
+    "Fig. M3 (slot): ensemble uncertainty of v0.4.2",
+    "Fig. S-M3: resolution (checkerboard, DWS)"
+  ],
+  "mc_per_segment_main_figure": null,
+  "b_per_segment_shown": null,
+  "notes": "Candidates for the PI to choose from; nothing is in paper_sciadv/figures/. Overlays use catalog v6.0 (tiers ABC, 139,247 of 172,342 events) and PB2002, not v6.1 / plate boundaries v2. The candidates are full-size model maps (M1, M1b) and margin-normal sections (M2); the later D-B107 framing (plate_boundaries_plan.html: \"No full-size velocity maps or margin-normal model sections\"; figures_v2: \"no full-size model maps\") rules these out, so they are likely superseded in practice, though the page does not say so. Fig. M3 (ensemble) slot not made. Vs differences against priors are only in a per-depth table (median % this study minus prior: Delph 1.09 / 3.92 / 3.79 and CRESCENT -2.47 / 1.74 / 3.77 at 9 / 18 / 29 km)."
+}

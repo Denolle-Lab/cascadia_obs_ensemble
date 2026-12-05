@@ -1,0 +1,71 @@
+{
+ "file": "v6_station_terms_test.html",
+ "current_title": "v6 station-term test | Station terms for the v6.0 relocation: test on three new clusters",
+ "report_date": "Track B, 2026-11-25.",
+ "question": "Do static terms or NLL-SSST terms (each followed by coherence) better predict held-out stations in new clusters, and where should the SSST schedule stop?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "v5.1 travel-time grids and v5.1 static terms, picks v4.1tc, v5.1 clusters; recipe for catalog v6.0",
+ "name_proposal": "Which station-term recipe best predicts unseen stations",
+ "findings": [
+  {
+   "finding": "SSST stopped at 2 km plus coherence (B) beat static terms plus coherence on held-out stations in all 3 clusters, on P and S, with no event above the surface.",
+   "quote": "Recommendation: B (NLL-SSST stopped at 2 km, then the coherence stage). The rule was written before the scores: B had to win the held-out-station test in at least 2 of 3 clusters and lose in none. It won in all 3, on P and on S, and no arm put an event above the surface.",
+   "section": "Summary"
+  },
+  {
+   "finding": "The gain is largest at western Blanco, where held-out S misfit drops from 264 ms to 164 ms and P misfit from 149 ms to 107 ms.",
+   "quote": "western Blanco: P 149 vs 107 ms (-41, [-46, -37]); S 264 vs 164 ms (-100, [-107, -92]).",
+   "section": "Held-out stations (the leak-free test)"
+  },
+  {
+   "finding": "At Mendocino SSST alone beats SSST plus coherence on held-out stations (P 48 vs 56 ms, S 68 vs 88 ms).",
+   "quote": "At Mendocino, SSST alone does better than B on the held-out stations (P 48 vs 56 ms, S 68 vs 88 ms)",
+   "section": "Two things the PI should know"
+  },
+  {
+   "finding": "On two further clusters, stopping SSST at 4 km scores best (76.8 ms), against 78.4 at 8 km, 81.0 at 16 km and 80.2 at 2 km.",
+   "quote": "With the coherence stage, the held-out score (MAD P + MAD S, mean of the two clusters) is 81.0 ms at 16 km, 78.4 at 8 km, 76.8 at 4 km and 80.2 at 2 km.",
+   "section": "Follow-up: where to stop the SSST schedule (16, 8, 4 or 2 km)"
+  },
+  {
+   "finding": "Across five clusters, coherence helped where it relocates many events (Puget, Georgia), hurt at Mendocino, and was neutral at Gorda and western Blanco.",
+   "quote": "Over the five independent clusters tested today, coherence helped where it relocates many events (Puget, Georgia), hurt at Mendocino, and was neutral where it relocates few (Gorda, western Blanco).",
+   "section": "Does the coherence stage help?"
+  },
+  {
+   "finding": "The stopping distance does not change depth: all arms sit about 2.7 km deeper than PNSN at Georgia and about 6 km deeper than NCSN at Gorda.",
+   "quote": "All arms sit about 2.7 km deeper than PNSN at Georgia (138 events; v5.1 2.4 km) and about 6 km deeper than NCSN at Gorda (27 events, the known Mendocino-area offset).",
+   "section": "Other criteria (full runs)"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "held-out MAD per arm",
+   "caption_quote": null,
+   "why": "Held-out misfit of every arm in the three clusters; the main evidence for recipe B (no caption on the page)."
+  },
+  {
+   "img": 2,
+   "alt": "held-out misfit by stopping distance",
+   "caption_quote": null,
+   "why": "Held-out score against SSST stopping distance; basis of the 4 km stop (no caption on the page)."
+  }
+ ],
+ "engineering_sections": [
+  "The three clusters",
+  "Method",
+  "Why this test",
+  "Clusters",
+  "Relocation",
+  "CC data",
+  "Criterion 1: held-out stations",
+  "Criterion 2: fit of the CC times",
+  "Criterion 3: depths",
+  "Statistics and decision rule"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Pre-registered decision test (Track B, 2026-11-25) on new clusters (Puget, Mendocino 2015 sequence, western Blanco 2012 swarm; follow-up on Strait of Georgia and 2014 Gorda sequence). Verdict: recommend B, then stop SSST at 4 km by the written rule; this set the v6.0 recipe (SSST to 4 km + coherence). Later amended for v6.1 by v61_depth_test.html (stop at 16 km), which found the 4 km stop over-fits at the Gorda Depression. Tested on v5.1 grids and cluster-sized boxes only. Post-hoc comparisons are labelled 'a lead for a later check, not a result'. Mendocino result fed the D-B098 coherence skip. No Mc or b-value content."
+}

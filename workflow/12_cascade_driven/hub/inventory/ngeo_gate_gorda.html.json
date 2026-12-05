@@ -1,0 +1,74 @@
+{
+  "file": "ngeo_gate_gorda.html",
+  "current_title": "Gorda depths gate | H1: Gate test \"Gorda depths\" (D-B118): does the Gorda plate break below its 800 C isotherm with independent depths?",
+  "report_date": "2026-11-30 08:22 PST (clock)",
+  "question": "With an independent depth catalog, does the base of seismicity in the Gorda plate and the Mendocino fault zone still lie below the conductive 800 C isotherm?",
+  "kind": "science",
+  "superseded_hint": null,
+  "catalog_model": "catalog v6.1 (NonLinLoc 3-D, Q2 depth-reliable set E), D-B117 v2 segments (PB_AXES=v2, md5 cc5e6918); independent catalog Niksejel & Zhang 2026; calibration Lange et al. 2026 and Zhou et al. 2024; secondary Gong & Lee 2025, ComCat moment tensors, Liu et al. 2026. Velocity model not named in the report (v6.1 chain = v0.4.2).",
+  "name_proposal": "Do independent depths confirm Gorda quakes below 800 C",
+  "findings": [
+    {
+      "finding": "The pre-registered gate ended INCONCLUSIVE (MARGINAL) and failed, so the Nature Geoscience depth storyline did not pass.",
+      "quote": "Verdict (pre-registered rule, section 10): INCONCLUSIVE (MARGINAL). Gate outcome: FAIL. The Nature Geoscience depth storyline does not pass this gate.",
+      "section": "Gate test \"Gorda depths\" (D-B118): does the Gorda plate break below its 800 C isotherm with independent depths?"
+    },
+    {
+      "finding": "An independent OBS catalog puts the base of Gorda plate seismicity 11.4 to 20.2 km below the conductive 800 C isotherm, with depths read below sea level.",
+      "quote": "An independent OBS catalog of the same deployment (Niksejel & Zhang 2026) places the base (D90) of Gorda plate seismicity +11.4 to +20.2 km below the conductive 800 C half-space isotherm (depths read below sea level; +14.3 to +23.3 km read below the seafloor).",
+      "section": "15. Manuscript bullets"
+    },
+    {
+      "finding": "Most of those Gorda plate events (881 of 988) belong to the 2014 Mw 6.8 aftershock sequence, so the base cannot be tested outside its 905-day window.",
+      "quote": "Most of these events belong to the 2014 Mw 6.8 aftershock sequence (881 of 988); outside its Gardner-Knopoff window (905 days) the base cannot be tested with the independent catalog.",
+      "section": "15. Manuscript bullets"
+    },
+    {
+      "finding": "In the half-space model these bases sit at 1179-1323 C; only a 15 Myr plate, not the 4.5 Myr grid age, would put 800 C there.",
+      "quote": "In the same half-space model these bases sit at 1179-1323 C; a 15 Myr plate, not the 4.5 Myr grid age, would put 800 C there.",
+      "section": "15. Manuscript bullets"
+    },
+    {
+      "finding": "In the Mendocino fault zone the independent base is 11.6 to 12.1 km below the two-sided 800 C geotherm but only 2.1 to 2.9 km below the old-side one.",
+      "quote": "In the Mendocino fault zone the independent base lies +11.6 to +12.1 km below the two-sided 800 C geotherm but only +2.1 to +2.9 km below the old-side one, and its depth changes between deployment years.",
+      "section": "15. Manuscript bullets"
+    },
+    {
+      "finding": "Our depths of M 4 and larger events are 20-23 km deeper than moment-tensor centroids, so absolute depths of large offshore events are not used.",
+      "quote": "Our depths of M ≥ 4 events exceed moment-tensor centroid depths by 20-23 km (median per segment); absolute depths of large offshore events in our catalog are not used.",
+      "section": "15. Manuscript bullets"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 5,
+      "alt": "Figure 5. Cumulative depth distributions in GP and MFZ: our set-E depths, our and Niksejel's depths of the paired events, and Niksejel's population; green band: range of the 800 C isotherms (HSC and GDH1) of the Q2 units.",
+      "caption_quote": "Figure 5. Cumulative depth distributions in GP and MFZ: our set-E depths, our and Niksejel's depths of the paired events, and Niksejel's population; green band: range of the 800 C isotherms (HSC and GDH1) of the Q2 units.",
+      "why": "Depth distributions of both catalogs in GP and MFZ against the 800 C isotherm band: the observation the claim rests on."
+    },
+    {
+      "img": 4,
+      "alt": "Figure 4. Gate statistic b = D90 - z(800 C) per run and reading (median draw and 2.5-97.5 % of the draws); filled HSC, open GDH1; colour and marker = category. Dashed line: 3 km (BELOW needs 95 % of draws beyond it). Black: Q2 main with our depths.",
+      "caption_quote": "Figure 4. Gate statistic b = D90 - z(800 C) per run and reading (median draw and 2.5-97.5 % of the draws); filled HSC, open GDH1; colour and marker = category. Dashed line: 3 km (BELOW needs 95 % of draws beyond it). Black: Q2 main with our depths.",
+      "why": "Gate statistic (D90 minus 800 C depth) for every decisive run and both datum readings: shows why GP is BELOW and MFZ only MARGINAL."
+    }
+  ],
+  "engineering_sections": [
+    "2. Pre-registered rules",
+    "Deviations, post-hoc items and code fixes (RULES section 14)",
+    "3. Data and their independence",
+    "Known-answer checks (first stage of the driver)",
+    "4. Matching, false matches and pair counts",
+    "6. Calibration of the independent catalog at Blanco",
+    "9. Robustness and descriptive controls (reported; they do not change a category)",
+    "Controls 19 and 20 (registered, computed after the results commit)",
+    "11.2 Paired offsets by subset (registered offset statistic, RULES 8)",
+    "11.3 (a-strat): our depths corrected by distance-class offsets (post-hoc sensitivity)",
+    "11.4 Niksejel depth concentrations (descriptive; bands chosen by the verifier after looking)",
+    "17. Verification (adversarial, three lenses, 2026-11-30)",
+    "18. Reproduction"
+  ],
+  "mc_per_segment_main_figure": null,
+  "b_per_segment_shown": null,
+  "notes": "Verdict INCONCLUSIVE (MARGINAL), gate FAIL: GP BELOW but fragile (one aftershock sequence, passes only with Q2 sig_z draws), MFZ MARGINAL. Report recommends not sending the Nature Geoscience enquiry and keeping GP/MFZ depths as a caveated Science Advances observation. The page carries no superseded/hold notice, but its depth claims are ON HOLD: the later ridge-styles scoping (scoping_ridge_styles.html, same day 10:38) found v0.4.2 has no oceanic mantle offshore and that a 1-D mantle swap moves the Gorda plate set-E events up to about 7.9 km below sea level at the same misfit; Q2 and the gate depth units are to be re-run on catalog v6.2. The report does not name the velocity model. Post-hoc analyses (section 11) and late controls 19-20 are labelled as such. Curator may want a hold banner linking to the ridge-styles diagnosis."
+}

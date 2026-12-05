@@ -1,0 +1,65 @@
+{
+ "file": "model_v0.4.2.html",
+ "current_title": "Model v0.4.2 report | Velocity model v0.4.2: v0.4.1 without self-paired differential times (D-B099)",
+ "report_date": "Freeze 2026-11-26",
+ "question": "What changes in the velocity model and hypocentres when the self-paired differential times are removed from v0.4.1 and three tiles are re-inverted?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "model v0.4.2 (v0.4.1 minus self-paired catalog differential times in the mendocino_gorda_c, blanco and washington tiles, D-B099); compared with model v0.4.1",
+ "name_proposal": "Model v0.4.2 without self-paired differential times",
+ "findings": [
+  {
+   "finding": "The model removes the differential times of 8 self-paired events, which tomoDD read as absolute times of 0 s, from three tiles.",
+   "quote": "with the self-paired catalog differential times of the mendocino_gorda_c, blanco and washington tiles removed (8 events paired with themselves, read by tomoDD as absolute times of 0 s)",
+   "section": "Velocity model v0.4.2: v0.4.1 without self-paired differential times (D-B099)"
+  },
+  {
+   "finding": "On resolved nodes Vp changes by 0.8274 % rms with 0 nodes above 2x the local noise; Vs changes by 1.3882 % with 21 nodes above it.",
+   "quote": "Model: resolved-node rms change Vp 0.8274 % (noise floors 0.7125 / 0.8394), 0 nodes above 2x the local noise, Vs 1.3882 % (noise floors 0.9887 / 0.8692), 21 nodes above 2x the local noise",
+   "section": "Summary"
+  },
+  {
+   "finding": "Self-paired events return near their co-located twins: separations of 14.38, 13.58 and 17.93 km drop to 1.57, 2.6 and 0.66 km.",
+   "quote": "Self-paired events: separation from their co-located twins v0.4.1 -> v0.4.2 (km): 81324/78249 14.38 -> 1.57, 156844/151664 dropped -> 0.37, 28514/155252 13.58 -> 2.6, 40700/103477 17.93 -> 0.66",
+   "section": "Summary"
+  },
+  {
+   "finding": "All events are kept in the rebuilt tiles (12191, 4378 and 9332); v0.4.1 had dropped 4 of the self-paired events.",
+   "quote": "Events kept: mendocino_gorda_c 12190 -> 12191 of 12191, blanco 4378 -> 4378 of 4378, washington 9329 -> 9332 of 9332 (v0.4.1 had dropped 4 of the self-paired events).",
+   "section": "Summary"
+  },
+  {
+   "finding": "No final hypocentre lies above the true surface, and there are 0 air quakes.",
+   "quote": "Final hypocentres above the true surface in v0.4.2: 0; air quakes 0.",
+   "section": "Summary"
+  },
+  {
+   "finding": "The frozen binaries reproduce the v0.4.1 runs byte for byte (5 of 5 runs).",
+   "quote": "the v0.4.1 runs below reproduced byte for byte (5 of 5 runs with no differing output file).",
+   "section": "Summary"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "maps_diff.png",
+   "caption_quote": null,
+   "why": "Map of the v0.4.2 - v0.4.1 velocity differences; the change is local (no caption on the page)."
+  },
+  {
+   "img": 2,
+   "alt": "sections_diff.png",
+   "caption_quote": null,
+   "why": "Cross-sections of the same differences (no caption on the page)."
+  }
+ ],
+ "engineering_sections": [
+  "1. Freeze identity",
+  "2. Inputs of the rebuilt tiles",
+  "7. Residual rms (final iteration, tomoDD.res)",
+  "8. Product (staged) and run times"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "The page says 'Staged, not registered.' and its product paths are in staging_v0.4.2; v0.4.2 has since become the current model (catalog v6.1 and ensemble 0.4.2+ens.100 use it), so the status line is out of date. The Vs nodes above the noise sit mostly near western Blanco (about 44 N, -129.5) at 15-18 km depth. Hypocentre shifts are small outside the self-paired events (blanco tile has the largest, dz |median| 0.152 km). A later science report found that v0.4.2 offshore is an unresolved start model without oceanic mantle (deep bias), which this page does not discuss. No Mc or b-value content."
+}

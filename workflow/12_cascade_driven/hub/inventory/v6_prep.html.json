@@ -1,0 +1,66 @@
+{
+ "file": "v6_prep.html",
+ "current_title": "Catalog v6.0 preparation | Catalog v6.0 preparation: v0.4.1 grids and NLL-SSST test",
+ "report_date": "Draft for the PI, 2026-11-25.",
+ "question": "How do static terms, NLL-SSST passes and the coherence stage change locations in four test clusters, and how should the catalog v6.0 relocation be run?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "catalog v5.1 (reference) on test clusters; grids g51 (v5.1 production grids, model v0.3.1 + D-B073 field rule) and g041 (model v0.4.1); plan for catalog v6.0 from the catalog v4.1 event list",
+ "name_proposal": "Station-term cluster tests and the v6.0 run plan",
+ "findings": [
+  {
+   "finding": "At Axial each SSST pass worsens CC consistency (13.5 to 15.2 ms) and lowers the share within 2 km of the seafloor from 91.4 % to 85.7 %.",
+   "quote": "The SSST schedule (9999, 16, 8, 4, 2 km) makes it worse step by step: 13.5 ms after the static step, 15.2 ms at the end, repeaters 0.242 km apart, floor-limited events 40 -> 111, A-B events within 2 km of the seafloor 91.4 % -> 85.7 %.",
+   "section": "Station terms: what the test supports so far"
+  },
+  {
+   "finding": "Adding coherence after the final SSST gives the best Axial consistency of all arms, 11.2 ms and 0.089 km between repeaters.",
+   "quote": "Adding NLL-coherence on top of the final SSST gives 11.2 ms and 0.089 km, the best of all arms.",
+   "section": "Station terms: what the test supports so far"
+  },
+  {
+   "finding": "On the Juan de Fuca cluster (162 events) SSST frees events from the floor: floor-limited 153 to 23, median depth below seafloor 0.02 to 1.41 km.",
+   "quote": "JdF (162 events, tier C): SSST frees the events from the floor (floor-limited 153 -> 23; median depth below the seafloor 0.02 -> 1.41 km).",
+   "section": "Station terms: what the test supports so far"
+  },
+  {
+   "finding": "The test supports only large SSST distances (16 and 8 km); small distances (4 and 2 km) are not supported.",
+   "quote": "regional SSST: Loc2ssst with large CharDist only (static step, then 16 and 8 km). Close to static at Axial, better at JdF; small CharDist (4, 2 km) is not supported by the test.",
+   "section": "Station terms: what the test supports so far"
+  },
+  {
+   "finding": "Catalog v6.0 is planned as a NonLinLoc relocation of all 172,342 v4.1 events in model v0.4.1 with clock-corrected picks.",
+   "quote": "Catalog v6.0 is the NonLinLoc relocation of all 172,342 catalog v4.1 events in model v0.4.1, with the clock-corrected picks and the station-term method the PI chooses from the test in this report.",
+   "section": "Plan for the catalog v6.0 relocation (D-B079, D-B092)"
+  },
+  {
+   "finding": "A static-term run takes about 9 hours, and each SSST pass adds about 4.5 hours.",
+   "quote": "Static terms only: about 9 hours. Each SSST pass adds about 4.5 hours (one NLLoc pass plus Loc2ssst).",
+   "section": "Stages and run time"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "axial locations",
+   "caption_quote": null,
+   "why": "Axial cluster locations for each station-term arm on the v5.1 grids; shows the depth effect of the SSST passes (no caption on the page)."
+  },
+  {
+   "img": 4,
+   "alt": "jdf locations",
+   "caption_quote": null,
+   "why": "Juan de Fuca cluster, where SSST frees events from the floor (no caption on the page)."
+  }
+ ],
+ "engineering_sections": [
+  "Inputs",
+  "Native NLL-SSST at catalog scale",
+  "Picks and clock corrections",
+  "Location-review flags",
+  "Catalog columns to add for session -18"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Draft for the PI (2026-11-25); method test on four clusters (axial, blanco, msh, jdf) plus the v6.0 run plan. Its station-term recommendation was overtaken the same day by v6_station_terms_test.html (recipe B, then stop at 4 km) and later by v61_depth_test.html (stop at 16 km for v6.1). The Blanco depth-vs-Lange tables are empty on the page. In the g041 jdf run the final SSST pass (2 km) gives a median depth of 25.68 km (21.93 km with coherence), far from the other arms: worth a curator flag. Open PI items listed: station-term method, remaining clock-candidate epochs (D-B090), process budget. No Mc or b-value content."
+}

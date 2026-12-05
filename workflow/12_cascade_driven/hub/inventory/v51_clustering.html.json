@@ -1,0 +1,77 @@
+{
+ "file": "v51_clustering.html",
+ "current_title": "Catalog v5.1 clusters | Earthquake clusters in catalog v5.1 (nearest-neighbour method)",
+ "report_date": "2026-11-25 | Revised the same day after an independent review",
+ "question": "How do catalog v5.1 earthquakes split into background events, mainshock-aftershock sequences, swarms and multiplets by region, and how much of that clustering survives null tests?",
+ "kind": "science",
+ "superseded_hint": "catalog v6.0 (D-B079, NonLinLoc with SSST station terms) will supersede v5.1 and these products will be redone on it.",
+ "catalog_model": "catalog v5.1 (NonLinLoc in model v0.3.1), 2010-2016; v5.1 Route A magnitudes (stored phase19, unconverged); fault surfaces v1 (142 surfaces, analysis/v51-faults 6ebe0230); compared with catalog v4 clustering",
+ "name_proposal": "How v5.1 earthquakes split into swarms, aftershocks, background",
+ "findings": [
+  {
+   "finding": "Above the regional completeness magnitude, 30,201 events enter the analysis (27,555 in v4) and 62.3% of them are background singles.",
+   "quote": "30,201 events (v4: 27,555); 62.3% of them are background singles (v4:",
+   "section": "Summary"
+  },
+  {
+   "finding": "Background shares order by tectonic setting: 58% at the Mendocino triple junction and 70-84% onshore, in the Puget Lowland and offshore Washington.",
+   "quote": "the Gorda plate, 58% at the Mendocino triple junction, 70-84% onshore, in the Puget Lowland and offshore Washington",
+   "section": "Summary"
+  },
+  {
+   "finding": "Time-shuffled catalogs reproduce 21-75% of the links (75% at Axial), so clustered shares mix triggering with spatial concentration and slow rate changes.",
+   "quote": "Time-shuffled catalogs reproduce 21-75% of the links (75% at Axial), and within-month shuffles more. The clustered shares mix triggering with spatial concentration and slow rate changes.",
+   "section": "Limits and open issues"
+  },
+  {
+   "finding": "The Axial clustered share is too sensitive to choices to give as one number and is proposed as a range of 18-62%.",
+   "quote": "Report the null test (shuffled-to-real link ratio per region) with every clustered share, and give the Axial clustered share as a range (18-62%) rather than one number.",
+   "section": "Proposed decisions for the PI"
+  },
+  {
+   "finding": "Swarm families are shallower than mainshock-aftershock families in GO (9.1 vs 25.3 km, p = 0.004), MT and ON, before a Bonferroni correction over the 7 regions tested.",
+   "quote": "GO (9.1 against 25.3 km, 8 and 17 families, p = 0.004), MT (19.4 against 25.4 km, 13 and 132 families, p = 0.016), ON (8.3 against 12.9 km, 21 and 48 families, p = 0.019). After a Bonferroni correction over the 7 regions tested only",
+   "section": "Families: depth, migration, swarms"
+  },
+  {
+   "finding": "Location errors (median h_max 2.0 km for tier A-C swarm members) are as large as most swarms, so migration and diffusion fits are unresolved for most families.",
+   "quote": "Location errors (median h_max 2.0 km for tier A-C swarm members) are as large as most swarms, so migration and sqrt(t) fits are unresolved for most families.",
+   "section": "Limits and open issues"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 5,
+   "alt": "map of families",
+   "caption_quote": "Families with 5 or more events above Mc at their largest event, sized by log n; grey dots: background events above Mc. Dashed boxes: regions.",
+   "why": "Where the clustered sequences are, against background seismicity, across all regions."
+  },
+  {
+   "img": 2,
+   "alt": "T-R density per region",
+   "caption_quote": "Density of rescaled time T and distance R of each event's nearest neighbour, events above Mc. Blue contours: one time-shuffled catalog (80% and 95% density levels). Red: threshold.",
+   "why": "Shows the clustered mode against a time-shuffled catalog per region, the basis of the null-test caveat."
+  }
+ ],
+ "engineering_sections": [
+  "What changed from v4, and why",
+  "Event labels, v4 against v5.1 (all rows)",
+  "Families kept, split, merged, new",
+  "Data and choices",
+  "Validation: known sequences",
+  "Short space-time clusters (DBSCAN swarm scan)",
+  "Sensitivity",
+  "Files",
+  "References"
+ ],
+ "mc_per_segment_main_figure": {
+  "img": null,
+  "section": "Data and choices",
+  "quote": "Regions, completeness, b. The nine v4 boxes, applied to the v5.1 epicentres. Mc with the v4 rule:"
+ },
+ "b_per_segment_shown": {
+  "section": "Data and choices",
+  "quote": "period. b by Aki (1965) above Mc. The mag piece's Mc_best (whole period, Woessner & Wiemer 2005 best rule) is"
+ },
+ "notes": "Science report on catalog v5.1; hub labels it superseded (v5.1 replaced by v6.0/v6.1; magnitudes replaced by converged ones). 'Private working product; not peer reviewed.' Revised after an independent review; several first-build claims are withdrawn in the text (bimodality of all nine regions, Spearman-based migration count 5 -> 4, event-level depth medians). Proposed decisions for the PI (marked 'Not applied here'): main run on tier A-C with tier D attached afterwards; report the null test with every clustered share; Axial share as a range; drop Mount St Helens P1 deep events if confirmed false; redo on v6.0 with d3q 3-D distance and double-difference relocation of swarms. Only GO's swarm-vs-mainshock depth difference stays below 0.05 after Bonferroni. Mount St Helens P1: 159 events above Mc, 77 in 32 families, 10 starting on a Wednesday near local noon; probably false events, flagged pending human review. Inherits the unconverged phase19 magnitudes (offshore Mc and M1-M2 offsets); 41,337 located earthquakes have no M. Fault-surface swarm shares are not independent (surfaces fitted to the same events). Mc per region: tables only, no Mc figure: the first table under 'What changed from v4, and why' (columns Mc_v4, Mc_v51, b_v4, b_v51 per box) and the completeness table in 'Data and choices' (Mc all years, Mc b-stab., Mc used, Mc_best, b, b error per box). b per region appears in both tables; IMG#1 ('v4 vs v5.1 by region') shows per-region bars of NN distance/background share per its caption (not checked visually)."
+}

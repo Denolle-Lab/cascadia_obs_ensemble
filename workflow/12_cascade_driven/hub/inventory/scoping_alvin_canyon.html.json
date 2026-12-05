@@ -1,0 +1,62 @@
+{
+  "file": "scoping_alvin_canyon.html",
+  "current_title": "Alvin Canyon scoping | H1: Alvin Canyon fault and the central Oregon cluster: scoping",
+  "report_date": "2026-11-30 10:11 PST",
+  "question": "Can we test how the Alvin Canyon fault ends at the central Oregon earthquake cluster long read as a subducted seamount, and what would that test need?",
+  "kind": "plan",
+  "superseded_hint": null,
+  "catalog_model": "catalog v6.1 (depth changes against v4 and v5.1); frozen geometry alvin_geometry_frozen.json (md5 adff8270...); interface models Slab2, McCrory et al. 2012, Trehu et al. 2023; proposed bias check with 20 members of the v0.4.2 model ensemble; external ComCat, Morton et al. 2018, Niksejel & Zhang 2026.",
+  "name_proposal": "How the Alvin Canyon fault meets the seamount cluster",
+  "findings": [
+    {
+      "finding": "The fault-cluster idea can be tested, but not with the catalog as it is.",
+      "quote": "Short answer. The idea can be tested, but not with the catalog as it is. Depth relative to the",
+      "section": "Alvin Canyon fault and the central Oregon cluster: scoping"
+    },
+    {
+      "finding": "Depth relative to the plate interface is the cleanest test, and zone S has 44 events with depth error of 2 km or less.",
+      "quote": "plate interface is the cleanest discriminant. We have enough well-constrained events at S (44 with depth error 2 km or",
+      "section": "Alvin Canyon fault and the central Oregon cluster: scoping"
+    },
+    {
+      "finding": "With no bias the depth test is right 90 % of the time or more, but a 3 km deep bias sends 40 % of interface cases to 'slab'.",
+      "quote": "Counts are not the problem: with no bias the test is right 90 % of the time or more. A 3 km deep bias sends 40 % of",
+      "section": "T1 depth class: share of synthetic clusters classed correctly"
+    },
+    {
+      "finding": "Zone S depths moved by a median absolute 4.9 km between catalog versions, more than the 3 km interface band; from v5.1 to v6.1 the median change was +0.3 km.",
+      "quote": "median absolute change is 4.9 km, larger than the 3 km interface band. From v5.1 to v6.1 the median change is +0.3 km.",
+      "section": "6. Depth reliability for this cluster"
+    },
+    {
+      "finding": "No mechanism exists for any 2010-2016 event in the zones, so mechanisms need new work.",
+      "quote": "waveform relative relocation. Mechanisms need new work: today no mechanism exists for a 2010-2016 event in the zones.",
+      "section": "Alvin Canyon fault and the central Oregon cluster: scoping"
+    },
+    {
+      "finding": "The recommended staged study first bounds the depth bias at S (about 1-2 days), then registers and runs the depth test.",
+      "quote": "Recommendation: a staged study. First bound the depth bias at S (about 1-2 days). Then register and run the depth test.",
+      "section": "Alvin Canyon fault and the central Oregon cluster: scoping"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 1,
+      "alt": "v6.1 epicentres 2010-2016 by tier (blue A-B, orange C, grey D). Orange line: Alvin Canyon fault (Qfault 797); brown: Daisy Bank and Heceta Bank (Qfault); thin brown: other Qfault and Watt et al. (2026) traces. Black line: deformation front (Watt et al. 2026 frontal thrust); dashed black: PB2002. Blue: Slab2 (solid) and McCrory et al. 2012 (dashed) interface depth. Purple circles: magnetic anomalies M1-M4 of Trehu et al. (2012), digitised (M2 dotted ring = position uncertainty); G2 gravity low. Green: possible buried seamounts CB1, CB2 (Carbotte et al. 2024). Star outline: apex of the slab Moho deflection (Trehu et al. 2023). Triangles: OBS (open) and land stations that ran in 2010-2016. Yellow stars: ComCat M 3 or more, 1970-2026.",
+      "caption_quote": "v6.1 epicentres 2010-2016 by tier (blue A-B, orange C, grey D). Orange line: Alvin Canyon fault (Qfault 797); brown: Daisy Bank and Heceta Bank (Qfault); thin brown: other Qfault and Watt et al. (2026) traces. Black line: deformation front (Watt et al. 2026 frontal thrust); dashed black: PB2002. Blu",
+      "why": "Map of v6.1 epicentres with the Alvin Canyon fault, magnetic anomaly M2, interface depth contours and stations: the geometry the question is about."
+    },
+    {
+      "img": 2,
+      "alt": "Coverage of zones S, N and W: events per year; nearest operating station; nearest station with an S pick; depth standard error; depth change from catalog v4 to v6.1; magnitude counts. No absolute depth is shown.",
+      "caption_quote": "Coverage of zones S, N and W: events per year; nearest operating station; nearest station with an S pick; depth standard error; depth change from catalog v4 to v6.1; magnitude counts. No absolute depth is shown.",
+      "why": "Coverage and depth quality of zones S, N and W through time: why the depths need a bias bound before any test."
+    }
+  ],
+  "engineering_sections": [
+    "9. Data downloaded for this study"
+  ],
+  "mc_per_segment_main_figure": null,
+  "b_per_segment_shown": null,
+  "notes": "Scoping only (D-B119 study 3); no discriminating statistic computed; draft rules RULES_draft.md not registered. Recommendation: go in stages with a stop after stage 1 if the depth bias cannot be bounded (stage 1 about 1-2 days; stage 2 relocation and mechanisms about 1.5-2 weeks); awaits PI. The fault-tip/cluster coincidence (cluster centre 12.5 km beyond the mapped SE end) is post hoc. Stage 1 depends directly on the offshore deep-bias problem: the later ridge-styles diagnosis (v0.4.2 has no oceanic mantle offshore) and catalog v6.2 bear on it. Zone W (Hydrate Ridge, OOI stations from late 2014) is excluded. Flags a text/figure conflict on the M2 position in Trehu et al. (2012). Own polarity pipeline paused, so mechanisms need new work. b-value is given only as a power estimate (not computed)."
+}

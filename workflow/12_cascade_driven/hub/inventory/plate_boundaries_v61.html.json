@@ -1,0 +1,113 @@
+{
+ "file": "plate_boundaries_v61.html",
+ "current_title": "Plate-boundary paper plan | Plate-boundary segments: structure feasibility, seismicity style and figure plan (v6.1)",
+ "report_date": "Built Fri Nov 27 19:24:58 PST 2026",
+ "question": "Which plate-boundary segments does model v0.4.2 resolve well enough for fault-zone structure panels, how do the segments differ in seismicity style, and which figures should the paper show?",
+ "kind": "plan",
+ "superseded_hint": null,
+ "catalog_model": "catalog v6.1 (md5 1cd909b5), v6.1 nearest-neighbour clustering and Mc map v6.1, model v0.4.2 with ensemble v0.4.2+ens.100, plate boundaries v2 (D-B117), fault surfaces v1 (v6.1)",
+ "name_proposal": "Model resolution and seismicity style per boundary segment",
+ "findings": [
+  {
+   "finding": "Near the segments the velocity model shows plate-boundary-zone structure on a 40 km scale, not a fault damage zone.",
+   "quote": "the structure of the plate-boundary zone on a 40 km scale, not a fault damage zone.",
+   "section": "1. Findings"
+  },
+  {
+   "finding": "After the null-truth control (20 members), 28 of the 29 surviving velocity contrasts are claimed; the largest follow the onshore-offshore transition, not a fault zone.",
+   "quote": "follow the onshore-offshore transition, not a fault zone. Null-truth control (rule pre-registered 2026-11-27 10:13:48 PST, commit 6d45ad98; 20 members): 28 of the 29 D-B111 survivors are claimed",
+   "section": "1. Findings"
+  },
+  {
+   "finding": "No Vp/Vs contrast survives on an oceanic boundary; the only Vp/Vs survivors are in Puget and the Cascade arc (size 0.016-0.027).",
+   "quote": "No Vp/Vs contrast survives on an oceanic boundary; the Vp/Vs survivors are PU along, CAS across, CAS along (|Δ| 0.016-0.027).",
+   "section": "1. Findings"
+  },
+  {
+   "finding": "Swarm share is 20 % on the Gorda ridge (25 % at Blanco) against at most 2.8 % at the Mendocino fault zone and the Gorda plate.",
+   "quote": "25 %, Gorda ridge 20 %, against ≤ 2.8 % at MFZ, Gorda plate,",
+   "section": "1. Findings"
+  },
+  {
+   "finding": "b-values range from 0.74 in the JdF intraslab and 0.80 at Axial to 1.45 in the Puget crust.",
+   "quote": "b-values range from 0.74 (JdF intraslab) and 0.80 (Axial) to 1.45 (Puget",
+   "section": "1. Findings"
+  },
+  {
+   "finding": "In the figure plan, velocity appears only in figures 4 and 5 and only on resolved nodes near the segments (catalog v6.1, model v0.4.2).",
+   "quote": "figures 4 and 5 and only on resolved nodes near the segments. All on catalog v6.1 and model v0.4.2.",
+   "section": "5. Figure plan"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 6,
+   "alt": "Seismicity-style fingerprint of the plate-boundary segments (mock-up of main figure 2). La",
+   "caption_quote": "Seismicity-style fingerprint of the plate-boundary segments (mock-up of main figure 2). Label: segment code and structure class (r resolved, m marginal, n not resolved). Draft.",
+   "why": "Per-segment seismicity-style fingerprint (events, Mc, b, background/mainshock-aftershock/swarm shares, depth, share below 7.5 km/s, dip, burstiness) grouped by boundary type."
+  },
+  {
+   "img": 7,
+   "alt": "Model v0.4.2 on resolved nodes in 5 km bins of fault-normal distance (≥ 2 nodes per bin), ",
+   "caption_quote": "Model v0.4.2 on resolved nodes in 5 km bins of fault-normal distance (≥ 2 nodes per bin), stacked along 691 km (Blanco) and 221 km (MFZ) of the PB2002 transform trace and centred on the seismicity (trace offset +0.3 km and -0.0 km). Rows: Vp, its 1σ (x1.50), Vp/Vs (P and S mask), its 1σ (raw, D-B111",
+   "why": "The only structure view: Vp, Vp/Vs and their ensemble 1-sigma in fault-normal sections at Blanco and the Mendocino fault zone with the seismicity and the 7.5 km/s level."
+  }
+ ],
+ "engineering_sections": [
+  "Plate boundaries v2 (D-B116 rules, adopted D-B117)",
+  "3. Structure feasibility",
+  "Contrasts against the ensemble",
+  "Circularity control (synthetic ensemble, D-B111)",
+  "Mount St Helens swarm share, v6.0 to v6.1, family by family",
+  "Threshold sensitivity (tier A-C events per segment)",
+  "8. Reproduce"
+ ],
+ "mc_per_segment_main_figure": {
+  "img": 6,
+  "section": "4. Seismicity-style metrics",
+  "quote": "Seismicity-style fingerprint of the plate-boundary segments (mock-up of main figure 2). Label: segment code and structure class (r resolved, m marginal, n not resolved). Draft.",
+  "figure_plan_quote": "Seismicity-style fingerprint: per segment b and Mc with 95 % CI; background /",
+  "figure_plan_section": "5. Figure plan",
+  "image_check": "Embedded PNG viewed: second panel is titled 'Mc (maxc + 0.2)' (per-segment Mc with 95 % bootstrap bars), third panel 'b-value (95 % CI)'; the in-image header reads 'Bars: 95 % bootstrap CI (Mc, b, shares)'. These labels are inside the image, not in the TXT.",
+  "main_tables": [
+   {
+    "section": "2. Segment rule and segment table",
+    "quote": "| checkerboard share P | Mc | b [95 % CI] | background % |"
+   },
+   {
+    "section": "Size, completeness, clustering",
+    "quote": "| M≥4 | Mc | Mc lo | Mc hi | Mc map | b | b lo | b hi |"
+   }
+  ],
+  "plan_quote_mc_maps": "Leaves the main text: fig2a and fig2b (Mc maps) move to the supplement"
+ },
+ "b_per_segment_shown": {
+  "section": "1. Findings",
+  "quote": "b-values range from 0.74 (JdF intraslab) and 0.80 (Axial) to 1.45 (Puget",
+  "img": 6,
+  "other_locations": [
+   {
+    "section": "2. Segment rule and segment table",
+    "quote": "| checkerboard share P | Mc | b [95 % CI] | background % |"
+   },
+   {
+    "section": "Plate boundaries v2 (D-B116 rules, adopted D-B117)",
+    "quote": " | b | 0.88 → 0.88 | 1.01 → 0.98 | 1.18 → 1.17 |"
+   },
+   {
+    "section": "Size, completeness, clustering",
+    "quote": "| Mc map | b | b lo | b hi |"
+   },
+   {
+    "section": "4. Seismicity-style metrics",
+    "img": 6,
+    "quote": "Seismicity-style fingerprint of the plate-boundary segments (mock-up of main figure 2)."
+   },
+   {
+    "section": "5. Figure plan",
+    "quote": "Seismicity-style fingerprint: per segment b and Mc with 95 % CI; background /"
+   }
+  ]
+ },
+ "notes": "Status words: 'Draft for the Science Advances re-framing (D-B107, PI 2026-11-26 16:05)'; 'Private working page; not peer reviewed'; every mock-up caption ends 'Draft.'. Mixed content: structure feasibility, per-segment seismicity-style results and the figure plan; kind set to plan, but sections 1, 2 and 4 hold science numbers (swarm share, b, Mc, depth) that Q1/Q2 later tested. Mc per segment IS shown as main material: a column of the section-2 segment table, Mc/Mc lo/Mc hi/Mc map in the section-4 table, and an 'Mc (maxc + 0.2)' panel in IMG#6, the mock-up of main figure 2. The figure plan moves the Mc maps (fig2a, fig2b) to the supplement and replaces 'the regional b/Mc numbers'. Stale text: figure-plan row 5 says 'null-truth synthetics and the location Monte Carlo still to do' and the Caveats say 'a null-truth synthetic ... has not been run', but section 3 reports the null-truth control (D-B112, 20 members). The per-column Gorda-slab D90 vs 7.5 km/s link (rho 0.53, p 0.001, 67 columns; 'The paper claims this link for the Gorda slab only (D-B111)') is called not significant with 0.5 deg bins and block resampling in q2_depth_limit.html. IMG#7 is stacked along the PB2002 transform trace, not the v2 boundaries. Figure 6 still uses 'existing panels on v4.1; redo on v6.1'."
+}

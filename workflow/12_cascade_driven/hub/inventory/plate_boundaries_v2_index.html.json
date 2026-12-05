@@ -1,0 +1,69 @@
+{
+ "file": "plate_boundaries_v2/index.html",
+ "current_title": "Plate boundaries v2 | Plate boundaries v2: a proposed redrawing of the offshore Cascadia plate boundaries",
+ "report_date": "Built Fri Nov 27 19:19:27 PST 2026",
+ "question": "Where do relocated seismicity and bathymetry place the active offshore Cascadia plate boundaries (Mendocino, Blanco, Gorda Ridge, Juan de Fuca Ridge), and how far are they from PB2002?",
+ "kind": "science",
+ "superseded_hint": "Status: adopted for the paper analyses (D-B117) with two changes, below; sections 1-9 document the D-B116 proposal.",
+ "catalog_model": "catalog v6.1 (tier A-B, h_max <= 3 km; md5 1cd909b5), D-B068 merged bathymetry surface (GMRT), fault surfaces v1 (v6.1), PB2002 and MAPRIDGES v2602 references; result = plate boundaries v2 adopted (D-B117)",
+ "name_proposal": "Redrawing offshore plate boundaries from relocated seismicity",
+ "findings": [
+  {
+   "finding": "The active Mendocino transform lies 8.6 km (95 %: 8.0-8.8) north of the PB2002 trace, at the base of the Mendocino Ridge's north-facing slope.",
+   "quote": "Relocated seismicity (v6.1, tier A-B, horizontal error <= 3 km) places the active Mendocino transform 8.6 km (95 %: 8.0-8.8) north of the PB2002 trace, at the base of the north-facing slope of the Mendocino Ridge",
+   "section": "Proposal (D-B116)"
+  },
+  {
+   "finding": "Blanco transform seismicity lies 6.0 km (95 %: 5.9-6.9) south of PB2002 on average, 8.0 km along the Blanco Ridge segment and up to 15 km.",
+   "quote": "The Blanco transform seismicity lies 6.0 km (95 %: 5.9-6.9) south of PB2002 on average and 8.0 km along the Blanco Ridge segment (up to 15 km).",
+   "section": "Proposal (D-B116)"
+  },
+  {
+   "finding": "Blanco consists of three straight segments with two northward step-overs: 12.4 km at the Cascadia Depression and 3.1 km near the Surveyor Depression.",
+   "quote": "resolve the Blanco transform into three main segments with two step-overs, each stepping north toward the Juan de Fuca Ridge: 12.4 km at the Cascadia Depression (128.69 W; 68 %: 10.9-12.6 km) and 3.1 km near the Surveyor Depression",
+   "section": "Proposal (D-B116)"
+  },
+  {
+   "finding": "Southern Gorda Ridge seismicity sits in the axial valley, 15-17 km east of PB2002 south of 41.7 N.",
+   "quote": "The southern Gorda Ridge seismicity sits in the axial valley (seismicity minus valley pick +0.1 km), 15-17 km east of PB2002 south of 41.7 N",
+   "section": "Proposal (D-B116)"
+  },
+  {
+   "finding": "Offsets are not location bias: catalog versions shift the axes by at most 2.5 km; three OBS catalogs differ by at most 0.6 km (Blanco) and 2.2 km (Mendocino).",
+   "quote": "The offsets are not location bias: the same events in catalogs v4.1-v6.1 move the Blanco and Mendocino axes by <= 2.5 km; common events in three OBS-based catalogs (Lange et al. 2026; Zhou et al. 2024; Niksejel & Zhang 2026) differ across strike by <= 0.6 km at Blanco and 2.2 km at Mendocino",
+   "section": "Proposal (D-B116)"
+  },
+  {
+   "finding": "With the adopted v2 boundaries, 727 of 135,433 earthquakes change segment (the proposal would have moved 2,345).",
+   "quote": "Segment changes, v1 (gmrt, D-B113) to v2 adopted, v6.1 tier A-C earthquakes, same segment rule: 727 of 135,433 events change segment (the proposal moved 2,345).",
+   "section": "Adopted (D-B117)"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "Adopted plate boundaries v2 (D-B117, solid vermilion) against PB2002 (blue dashed); green dotted: flagged alternatives that the segment rule does not use (the straight Axial-Endeavour line, bathymetric lines where they disagree with the seismicity).",
+   "caption_quote": "Adopted plate boundaries v2 (D-B117, solid vermilion) against PB2002 (blue dashed); green dotted: flagged alternatives that the segment rule does not use (the straight Axial-Endeavour line, bathymetric lines where they disagree with the seismicity).",
+   "why": "The adopted boundaries (the version every analysis uses) against PB2002."
+  },
+  {
+   "img": 6,
+   "alt": "Per section, in its frame: tier A-B epicentres (grey), bin picks with 68 % bootstrap (black), tier A-C picks (blue x), PB2002 (blue), MAPRIDGES (orange dashed), bathymetric picks (green squares), proposal with 68 % band (vermilion), bathymetric line where it disagrees (green dotted).",
+   "caption_quote": "Per section, in its frame: tier A-B epicentres (grey), bin picks with 68 % bootstrap (black), tier A-C picks (blue x), PB2002 (blue), MAPRIDGES (orange dashed), bathymetric picks (green squares), proposal with 68 % band (vermilion), bathymetric line where it disagrees (green dotted).",
+   "why": "Along-strike profiles: seismicity picks with bootstrap bands against PB2002, MAPRIDGES and the bathymetric picks, the evidence for the offsets."
+  }
+ ],
+ "engineering_sections": [
+  "2. Method",
+  "3. Location bias (step 1)",
+  "Independent catalogs",
+  "Versions, station geometry, deployment years, strict selection",
+  "Residuals from the proposed line against station geometry",
+  "BIC per section",
+  "6. What adopting v2 would change (PB_AXES=v2)",
+  "9. Provenance"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Adopted by PI decision D-B117 (2026-11-27 19:09 PST) with two changes to the D-B116 proposal: the JdF ridge Axial-Endeavour follows the bathymetric axis (Endeavour from MAPRIDGES, A6), and the PB2002 triple junction is kept with an 8.4 km connector (A7). Sections 1-9 document the proposal. Section 6 ('What adopting v2 would change') still gives proposal numbers (2,345 events moved; JR to JP 619, GS to NAPA 521), not the adopted 727; it should be labelled as proposal-only. The proposal triple-junction row is marked '(not adopted)'. Gorda Ridge verdict 'partly' (no OBS catalog there); JdF sections JRS/JRN 'not tested (no seismicity axis)'; Explorer, Sovanco and Nootka not resolved (PB2002 kept). RULES.md pre-registered (commit d9a48a1d) before any fit; post-hoc changes A1-A7 are flagged. Images are external files under figures/, not embedded. No Mc or b-value content."
+}

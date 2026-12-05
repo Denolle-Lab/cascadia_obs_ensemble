@@ -1,0 +1,61 @@
+{
+ "file": "model_v0.4.1.html",
+ "current_title": "Model v0.4.1 report | Velocity model v0.4.1: v0.4.0 re-inverted with the tomoDD floor (D-B083)",
+ "report_date": "\"created\": \"2026-11-25T18:18:46+00:00\",",
+ "question": "Does flooring tomoDD's event updates at the solid surface remove events above the ground and seafloor without otherwise changing the v0.4.0 model?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "model v0.4.1 (v0.4.0 re-inverted with the D-B081 floor, D-B083; product rules D-B076/D-B073); compared with model v0.4.0",
+ "name_proposal": "Model v0.4.1 keeps events below the surface",
+ "findings": [
+  {
+   "finding": "tomoDD now stops any event update that would cross the solid surface 1 m below the floor, and keeps and logs the event.",
+   "quote": "an event update that would put the event above the floor depth of the nearest surface.dat node stops 1 m below it; the event is kept and logged.",
+   "section": "Velocity model v0.4.1: v0.4.0 re-inverted with the tomoDD floor (D-B083)"
+  },
+  {
+   "finding": "On the Blanco test tile the floor removes all 4 air quakes, keeps all 4378 events and leaves 0 events above the true surface (14 in v0.4.0).",
+   "quote": "air quakes 4 (v0.4.0) -> 0; events kept 4374 -> 4378 of 4378; final positions at the floor 12, above the floor by more than 2 m 0 (within 2 m: 0), above the true surface 14 (v0.4.0) -> 0.",
+   "section": "3. Test on the v0.4.0 blanco tile (step 3)"
+  },
+  {
+   "finding": "With an unreachable floor the new code reproduces the v0.4.0 outputs exactly (20 files compared, none different).",
+   "quote": "Unreachable floor (all nodes 50 km above sea level, Air_dep as v0.4.0): 20 output files compared, different: [].",
+   "section": "3. Test on the v0.4.0 blanco tile (step 3)"
+  },
+  {
+   "finding": "No final v0.4.1 hypocentre lies above the true surface.",
+   "quote": "No v0.4.1 final hypocentre is above the true surface.",
+   "section": "5. Events at the floor, by region"
+  },
+  {
+   "finding": "All other settings are those of v0.4.0: same inputs, damping 200, smoothing 480 (blanco 20).",
+   "quote": "Everything else as v0.4.0: same inputs, damping 200, smoothing (M0 480, blanco 20, others 480), merge rules D-B049 (v0.3.1 d200 masks), D-B050, D-B051.",
+   "section": "Velocity model v0.4.1: v0.4.0 re-inverted with the tomoDD floor (D-B083)"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "floor_events_map.png",
+   "caption_quote": null,
+   "why": "Map of the events stopped at the floor, by region (no caption on the page)."
+  },
+  {
+   "img": 2,
+   "alt": "maps_diff.png",
+   "caption_quote": null,
+   "why": "Map of the v0.4.1 - v0.4.0 velocity differences (no caption on the page)."
+  }
+ ],
+ "engineering_sections": [
+  "1. Binary identity without surface.dat (step 1)",
+  "2. surface.dat writer (step 2)",
+  "8. Residual rms by phase and station class",
+  "9. Run times",
+  "10. Product and registration"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Model-building report. Registration block says \"status\": \"candidate\" (created 2026-11-25T18:18:46+00:00). Superseded by model v0.4.2 (D-B099), which removed 8 self-paired events that v0.4.1 contains; v0.4.1 was the model of catalog v6.0 and of the dry-run ensemble 0.4.1+ens.96. Production table (section 4): air quakes 0 and 0 hypocentres above the true surface in every stage for v0.4.1 (v0.4.0 had 132, 42, 14, 114 and 84 above the surface by stage). Region table: JdF ridge/plate has the largest share of events ending at the floor (21.31 % in M0). No Mc or b-value content."
+}

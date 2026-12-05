@@ -1,0 +1,73 @@
+{
+  "file": "ngeo_figs_gorda.html",
+  "current_title": "Gorda figures review | H1: Nature Geoscience figures: Gorda storyline",
+  "report_date": "Built Mon 30 Nov 2026 08:14 PST",
+  "question": "How should the claim that Gorda plate and Mendocino earthquakes lie below the 800 °C isotherm be shown in a Nature Geoscience figure set, given the D-B118 gate result?",
+  "kind": "figures",
+  "superseded_hint": null,
+  "catalog_model": "catalog v6.1, plate boundaries v2 (D-B117), Q2 (D-B115) units and isotherms; relocation travel-time grids of model v0.4.2; picks Cascadia_picks_catalog_v4.1tc",
+  "name_proposal": "Draft figures on Gorda earthquakes below the thermal limit",
+  "findings": [
+    {
+      "finding": "The D-B118 gate reads the Gorda plate interior as below the isotherm, the Mendocino fault zone as marginal, overall inconclusive, and the gate fails.",
+      "quote": "Gate verdict (D-B118): GP below; MFZ marginal; overall inconclusive (marginal); gate FAIL — 10,000-draw precision reruns flagged for a, a_cal.",
+      "section": "(intro, under H1)"
+    },
+    {
+      "finding": "The base of seismicity lies +9.0 km below the 800 °C isotherm in the Gorda plate interior, +12.2 km in the Mendocino fault zone and +2.5 km at Blanco.",
+      "quote": "Median of D90 minus the 800 °C isotherm: Gorda plate interior +9.0 km (+7.5 to +12.3; 2 bins), Mendocino fault zone +12.2 km (+10.0 to +15.7; 5 bins; independent depth test marginal), Blanco transform +2.5 km (+1.1 to +4.5; 9 bins).",
+      "section": "Fig. 4 · Base of seismicity and its temperature against plate agecomplete"
+    },
+    {
+      "finding": "Under half-space cooling the base of seismicity sits at 1,126–1,154 °C in the Gorda plate interior and 1,064–1,135 °C in the Mendocino fault zone.",
+      "quote": "Temperature at D90 under half-space cooling for the same bins, with its 95% interval: Gorda plate interior 1,126–1,154 °C, Mendocino fault zone 1,064–1,135 °C, Blanco transform 513–1,199 °C.",
+      "section": "Fig. 4 · Base of seismicity and its temperature against plate agecomplete"
+    },
+    {
+      "finding": "Median offset to the independent OBS catalog: −1.4 km in the Gorda plate interior (n = 22), +10.9 km in the Mendocino fault zone (n = 217).",
+      "quote": "Median offsets (95% intervals): Gorda plate interior −1.4 km (−5.0 to +7.0; n = 22) with the independent depths below sea level, −4.2 km below the seafloor; Mendocino fault zone +10.9 km (+2.4 to +13.2; n = 217) with the independent depths below sea level, +8.2 km below the seafloor.",
+      "section": "Fig. 3 · Independent depths and the base of seismicitycomplete"
+    },
+    {
+      "finding": "A strength envelope puts the brittle–ductile transition at 10–13 km and 688–731 °C, much cooler than the base of seismicity under the same geotherm.",
+      "quote": "The brittle–ductile transition (open circles) lies at 10–13 km and 688–731 °C; the base of seismicity",
+      "section": "Fig. 5 · Stress and strengthcomplete"
+    },
+    {
+      "finding": "Near-station S − P times put Gorda-plate earthquakes a median +2.9 km deeper than our depths and Mendocino earthquakes −1.7 km shallower.",
+      "quote": "Near-station S − P times put Gorda-plate earthquakes at or below our depths (median +2.9 km) and Mendocino earthquakes slightly shallower (−1.7 km), and the real station geometry recovers synthetic depths of 10–30 km.",
+      "section": "Extended Data Fig. 6 · Direct depth evidencecomplete"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 4,
+      "alt": "Fig. 4 · Base of seismicity and its temperature against plate age",
+      "caption_quote": "In the Gorda plate interior the base of seismicity lies 9 km below the half-space 800 °C isotherm, where conduction predicts 1,126–1,154 °C; at the Blanco transform, located with the same catalog, it lies at the isotherm. a, Base of seismicity (D90, 90th percentile of the well-constrained depths) be",
+      "why": "Main result: base of seismicity (D90) against plate age and its implied temperature, with Blanco as control"
+    },
+    {
+      "img": 3,
+      "alt": "Fig. 3 · Independent depths and the base of seismicity",
+      "caption_quote": "Independent ocean-bottom depths place the base of seismicity below the 800 °C isotherm in the Gorda plate interior; in the Mendocino fault zone the result is marginal. a, b, Cumulative distributions of event depth minus the local 800 °C isotherm depth (half-space cooling) for our well-constrained de",
+      "why": "The independent depth test: ECDFs, offsets to the OBS catalog and per-source D90 minus isotherm"
+    }
+  ],
+  "engineering_sections": [
+    "What changed after critique",
+    "Display items",
+    "Gate tables",
+    "Extended Data Fig. 2 · Matching and calibrationcomplete",
+    "Extended Data Fig. 3 · Every depth source and controlcomplete",
+    "Extended Data Fig. 8 · Other sources, transform geotherm, station distancecomplete",
+    "Format and colour",
+    "Depth-source colours (Okabe-Ito)",
+    "Isotherm colours",
+    "Rerun",
+    "Size check",
+    "Embedded fonts (pdffonts)ed1_isotherm_variants.pdf EKTMJB+NimbusSans-Bold Type0 embedded=yes"
+  ],
+  "mc_per_segment_main_figure": null,
+  "b_per_segment_shown": null,
+  "notes": "Working page (branch paper/ngeo-figs-gorda at f2375238). Gate D-B118 verdict: GP below, MFZ marginal, overall inconclusive (marginal), gate FAIL; 10,000-draw precision reruns flagged. Three display items still \"awaiting gate result\" (per-bin depth histograms, relocation sensitivity, global literature tables of Wiens & Stein / Chen & Molnar / McKenzie not transcribed). ED7 flags Gorda Ridge axis D90 of 10-28 km as unexpected, to be diagnosed before submission (possible location artefact). Independent catalog (Niksejel & Zhang 2026) states no depth datum, so every comparison is drawn with two readings. ComCat MT products do not name their 1-D model (awaiting). Every MFZ statement must carry \"independent test: marginal\". ED4: D90 changes with deployment year (MFZ 28 -> 36 km), i.e. with station geometry. No Mc or b per segment on this page."
+}

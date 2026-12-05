@@ -1,0 +1,63 @@
+{
+ "file": "ensemble_v041_real.html",
+ "current_title": "Ensemble 0.4.1+ens.96 | Bayesian ensemble of model v0.4.1 (configuration v0.4.1; real, 96 members)",
+ "report_date": "Created 2026-11-25 20:51:16.",
+ "question": "How uncertain are the Vp and Vs values of model v0.4.1, from a dry-run 96-member ensemble?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "model v0.4.1; dry-run ensemble product 0.4.1+ens.96 (inflation from the v0.3.2 synthetic ensemble, configuration v0.3.1)",
+ "name_proposal": "Dry-run velocity uncertainty for model v0.4.1",
+ "findings": [
+  {
+   "finding": "This is an unregistered dry run with 96 of 100 members; the failed members were being fixed, not dropped.",
+   "quote": "Dry run, not registered. 96 of 100 members (2026-11-25 20:51 PST). Four members failed and are being fixed, not dropped",
+   "section": "Ensemble 0.4.1+ens.96"
+  },
+  {
+   "finding": "The raw median standard deviation on rock nodes is 0.174 km/s for Vp and 0.109 km/s for Vs.",
+   "quote": "Median std on rock nodes: Vp 0.174 km/s, Vs 0.109 km/s; resolved nodes P/S [888, 320]",
+   "section": "Bayesian ensemble of model v0.4.1 (configuration v0.4.1; real, 96 members)"
+  },
+  {
+   "finding": "The spreads are inflated by 1.40 for Vp and 1.35 for Vs.",
+   "quote": "Vp and Vs spreads multiplied by 1.40 (Vp) and 1.35 (Vs), applied to Vp (x 1.40), Vp_tomography (x 1.40), Vs (x 1.35), Vs_tomography (x 1.35)",
+   "section": "Uncertainty calibration (D-B094)"
+  },
+  {
+   "finding": "The factors come from an older synthetic calibration (configuration v0.3.1, 97 members) that failed its coverage gate.",
+   "quote": "configuration v0.3.1, truth v0.3.1, 97 synthetic members, result FAIL",
+   "section": "Uncertainty calibration (D-B094)"
+  },
+  {
+   "finding": "Resolved-Vp coverages of 0.5653 and 0.8491 rise to 0.7072 and 0.9561 after inflation by 1.40.",
+   "quote": "| Vp | 888 | 0.5653 | 0.8491 | 1.301 | 1.366 | 1.40 | 0.7072 | 0.9561",
+   "section": "Uncertainty calibration (D-B094)"
+  },
+  {
+   "finding": "A registered 0.4.1 ensemble was to follow after the fixes, subject to PI approval.",
+   "quote": "The registered product 0.4.1+ens.N follows after the fixes and needs PI approval.",
+   "section": "Ensemble 0.4.1+ens.96"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "",
+   "caption_quote": "Vp: ensemble standard deviation at depth (D-B094 calibrated: raw member std x 1.40) (grey: water, air or no value)",
+   "why": "Map of calibrated Vp uncertainty by depth (caption is the H3 heading)."
+  },
+  {
+   "img": 2,
+   "alt": "",
+   "caption_quote": "Vs: ensemble standard deviation at depth (D-B094 calibrated: raw member std x 1.35) (grey: water, air or no value)",
+   "why": "Same for Vs (caption is the H3 heading)."
+  }
+ ],
+ "engineering_sections": [
+  "Run cost per member",
+  "Floor (D-B083) per stage: min / median / max over the members"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Status: 'Dry run, not registered.'; needs PI approval. Superseded by ensemble 0.4.2+ens.100 (ensemble_v042.html) after model v0.4.1 was replaced by v0.4.2; the page carries no superseded wording. Calibration borrowed from the v0.3.2 synthetic ensemble (configuration v0.3.1, result FAIL). Findings 1 and 6 quote the line above the H1 (section given as the page title). Candidate for archiving. No Mc or b-value content."
+}

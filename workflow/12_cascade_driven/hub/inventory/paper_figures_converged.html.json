@@ -1,0 +1,100 @@
+{
+  "file": "paper_figures_converged.html",
+  "current_title": "Converged magnitudes in the paper | H1: Converged magnitudes in the paper",
+  "report_date": "2026-11-25",
+  "question": "Which paper figures and manuscript numbers change when the paper switches from the stored to the converged Route A magnitudes?",
+  "kind": "engineering",
+  "superseded_hint": null,
+  "catalog_model": "catalog v4.1 with converged Route A magnitudes (exact phase19 solver, PR #45; switch PR #46); control = stored magnitudes, main 5d6658bf; manuscript mirror commit 8def2ea4",
+  "name_proposal": "How converged magnitudes change paper numbers and figures",
+  "findings": [
+    {
+      "finding": "Scatter against the 3,416 ComCat local-magnitude anchors drops from 0.21 to 0.17 with the converged magnitudes.",
+      "quote": "\"(3,416 common events, scatter 0.21 magnitude units)\": scatter 0.21 -> 0.17.",
+      "section": "Main text, Results: \"A plate-wide catalog from a moving amphibious array\""
+    },
+    {
+      "finding": "Pooled Mc on the offshore plate boundaries falls from 1.8-2.2 to 1.6-1.9 (Endeavour 1.6, Blanco 1.6, Gorda 1.9).",
+      "quote": "offshore plate boundaries 1.8--2.2 -> 1.6--1.9 (Endeavour 1.6, Blanco 1.6, Gorda 1.9).",
+      "section": "Main text, Results: \"A plate-wide catalog from a moving amphibious array\""
+    },
+    {
+      "finding": "The claimed offshore Mc improvement between deployments disappears: pooled Blanco Mc is 1.5 in 2011-2012 and 1.6 in 2013-2015.",
+      "quote": "no longer true: delete, or -> offshore Mc is about the same in 2011--2012 and 2013--2015 (pooled Blanco 1.5 and 1.6).",
+      "section": "Main text, Results: \"A plate-wide catalog from a moving amphibious array\""
+    },
+    {
+      "finding": "Relative to 2013-2015, the Blanco M >= 2.5 rate in 2010 and 2016 rises from 5% and 8% to 28% and 29%.",
+      "quote": "rate of M >= 2.5 on the Blanco, 2010 and 2016, relative to 2013-2015 | 5% (2010), 8% (2016) | 5% (2010), 8% (2016); M >= 3.0: 20%, 19% | 28% (2010), 29% (2016)",
+      "section": "Numbers, stored and converged"
+    },
+    {
+      "finding": "Swarms are 55-63% of families of five or more events at Axial, Blanco and Gorda, so 'two thirds' becomes 'more than half'.",
+      "quote": "-> 55--63% (Axial 60.7% of 61 families, Blanco 62.8% of 145, Gorda 55.0% of 20; stored 60.6, 66.0, 65.4%).",
+      "section": "Main text, Results: \"How faults slip follows the tectonic setting\""
+    },
+    {
+      "finding": "The Methods text is wrong for 127,245 of 130,769 events: within 150 km the Hutton-Boore distance term is fixed, not inverted.",
+      "quote": "wrong for 127,245 of the 130,769 events (picks within 150 km): there the Hutton--Boore distance term is fixed and is not inverted;",
+      "section": "Materials and Methods"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 5,
+      "alt": "Fig. 2a (= Fig. S3), converged",
+      "caption_quote": "paper_sciadv/figures/fig2a_mc_three_methods.png: 12.92% of pixels change from the control (stored magnitudes, today's scripts and inputs) to the converged figure (orange below). The control differs from the figure on main by 0.14% of pixels.",
+      "why": "Converged Mc maps (three methods): the largest change of any paper figure, Mc drops offshore"
+    },
+    {
+      "img": 14,
+      "alt": "Fig. 5 (clustering), converged",
+      "caption_quote": "paper_sciadv/figures/fig5_clustering.png: 10.54% of pixels change from the control (stored magnitudes, today's scripts and inputs) to the converged figure (orange below). The control differs from the figure on main by 0.00% of pixels (identical).",
+      "why": "Converged clustering figure: family mix and swarm shares by region that feed the slip-style text"
+    }
+  ],
+  "engineering_sections": [
+    "Figures, stored and converged",
+    "Fig. 1 (A: symbol size by M)",
+    "Fig. 2a (= Fig. S3)",
+    "Fig. 2b (= Fig. S5)",
+    "Fig. 3 (B-D: symbol size by M)",
+    "Fig. 5 (clustering)",
+    "Fig. 6 (B: colour and size by M)",
+    "Mendocino perspective view",
+    "Fig. S3 (mc_maps fig1)",
+    "Fig. S4 (mc_maps fig2)",
+    "Fig. S5 (mc_maps fig3)",
+    "Fig. S6 (mc_maps fig4)",
+    "Fig. S7 (mc_maps fig5)",
+    "Clustering report: fig_TR_density",
+    "Clustering report: fig_sensitivity",
+    "Supplementary tables and figures (files; same paths, replaced in the figures PR)",
+    "Figure captions"
+  ],
+  "mc_per_segment_main_figure": {
+    "img": null,
+    "section": "Table S6 (mc_regional.csv), Mc_best by region, whole period",
+    "quote": "region | n stored | n conv. | mc_maxc stored | mc_maxc conv.",
+    "note": "Main table of Mc per region (AX, EN, BL, GO, MT, WA, OR, PU, ON, OFF, ALL; catalog v4.1 regions, not plate-boundary segments), stored vs converged, four methods plus mc_best.",
+    "also": [
+      {
+        "section": "Table S5 (regions_zbz.csv)",
+        "quote": "region | n_analysis stored | n_analysis conv. | Mc stored | Mc conv. | b stored | b conv.",
+        "note": "clustering Mc per region"
+      }
+    ]
+  },
+  "b_per_segment_shown": {
+    "section": "Table S6 (mc_regional.csv), Mc_best by region, whole period",
+    "quote": "mc_best stored | mc_best conv. | b stored | b conv. | sigma_boot stored",
+    "note": "b per region (stored vs converged); same regions as Mc.",
+    "also": [
+      {
+        "section": "Table S5 (regions_zbz.csv)",
+        "quote": "Mc stored | Mc conv. | b stored | b conv. | log_eta0 stored"
+      }
+    ]
+  },
+  "notes": "No build date on the page; the date given is the PI decision D-B091 (2026-11-25). Bullets only, for the authors to apply on Overleaf; the manuscript and Overleaf are not edited. Branch paper/mag-converged-figures, stacked on switch PR #46. All numbers are on catalog v4.1 and the old paper figure set; the 2026-11-30 figures_v2 page has moved the paper figures to catalog v6.1, so this page may be outdated for the current draft. Open items it flags: eruption-week count 1,021 not reproduced by either definition; Fig. 6D sentence (\"only events near the coast or above M 4 remain\") not supported by either magnitude set; a \"[TO CHECK ...]\" Brookings swarm (family 346) must be re-identified after family renumbering; Fig. 3 and the perspective view also change for reasons other than magnitudes."
+}

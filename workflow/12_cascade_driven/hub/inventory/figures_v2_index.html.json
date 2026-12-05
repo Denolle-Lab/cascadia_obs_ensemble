@@ -1,0 +1,81 @@
+{
+  "file": "figures_v2/index.html",
+  "current_title": "Paper figures v2 | H1: Paper figures v2: review",
+  "report_date": "Built Mon 30 Nov 2026 06:05 PST",
+  "question": "What do the restyled Science Advances paper figures look like on catalog v6.1, model v0.4.2 and plate boundaries v2, so the PI can pick the final set?",
+  "kind": "figures",
+  "superseded_hint": null,
+  "catalog_model": "catalog v6.1, model v0.4.2 (+100-member ensemble; synthetic calibration D-B111, null truth D-B112), plate boundaries v2 (D-B117), fault surfaces v1 refit on v6.1",
+  "name_proposal": "Restyled Science Advances figures for PI review",
+  "findings": [
+    {
+      "finding": "The figure set draws 135,317 tier A-C earthquakes of catalog v6.1, after removing flagged events and the waveform-review P1 set.",
+      "quote": "(A) 135,317 tier A-C earthquakes of catalog v6.1 (flagged events and the waveform-review P1 set left out)",
+      "section": "Fig. 1 · Plate boundaries and data"
+    },
+    {
+      "finding": "The seismicity-style fingerprint compares 19 plate-boundary segments, grouped by boundary type.",
+      "quote": "Seismicity style of 19 plate-boundary segments of catalog v6.1 (tier A-C earthquakes; flagged events and the waveform-review P1 set left out), grouped by boundary type (colour and marker).",
+      "section": "Fig. 2 · Seismicity-style fingerprint"
+    },
+    {
+      "finding": "Fault surfaces v1 refit on catalog v6.1 give 95 surfaces in 8 plate-boundary segments.",
+      "quote": "Fault surfaces v1 refit on catalog v6.1 by plate-boundary segment (95 surfaces in 8 segments).",
+      "section": "Fig. 3 · Fault geometry per boundary"
+    },
+    {
+      "finding": "In the Gorda slab the seismicity bottom (D90) tracks the velocity level per model column (ρ = 0.53, p = 0.001 from 1000 permutations).",
+      "quote": "ρ: Spearman rank correlation; p: share of 1000 permutations of the levels among the segment's columns with a smaller spread of D90 − level (GS: ρ = 0.53, p = 0.001).",
+      "section": "Fig. 5 · Structure against seismicity"
+    },
+    {
+      "finding": "28 depth-matched velocity contrasts pass the ensemble 2σ, synthetic S95 and null-truth N95 controls.",
+      "quote": "filled: |Δ| ≥ 2σ, ≥ S95 and ≥ N95; 28 contrasts pass.",
+      "section": "Fig. 5 · Structure against seismicity"
+    },
+    {
+      "finding": "Burstiness is highest at Axial (0.88) and Blanco (0.67), with the Mendocino fault zone at 0.61 and the Gorda plate lowest (0.40).",
+      "quote": "Burstiness of the segment (events ≥ segment Mc, whole period; 0 = Poisson, 1 = most bursty): AX 0.88, BL 0.67, GP 0.40, MFZ 0.61.",
+      "section": "Fig. 6 · Temporal character"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 3,
+      "file": "fig2_fingerprint.jpg",
+      "alt": "Fig. 2 · Seismicity-style fingerprint",
+      "caption_quote": "Caption draft. Seismicity style of 19 plate-boundary segments of catalog v6.1 (tier A-C earthquakes; flagged events and the waveform-review P1 set left out), grouped by boundary type (colour and marker). Events: number of events. Mc: maximum curvature + 0.2; b: Aki-Utsu estimate above Mc; bars: 95 %",
+      "why": "Per-segment fingerprint (events, Mc, b, family mix, swarm share, depth, burstiness) that carries the seismicity-style argument"
+    },
+    {
+      "img": 11,
+      "file": "fig5_structure_seismicity.jpg",
+      "alt": "Fig. 5 · Structure against seismicity",
+      "caption_quote": "Caption draft. Structure against seismicity. (A-D) Seismicity bottom against the Vp 7.5 km/s level per model column (0.125° × 0.1°, at least 20 depth-good tier A-C events and a resolved level): D90, the 90th percentile of event depth, against the depth of the first Vp crossing of 7.5 km/s between tw",
+      "why": "Links velocity structure to seismicity: D90 against the 7.5 km/s level and the contrasts that pass the controls"
+    }
+  ],
+  "engineering_sections": [
+    "Fig. S · Mc, three methods",
+    "Fig. S · Mc by network period",
+    "Fig. S · Catalog comparison",
+    "Style",
+    "Boundary-type palette",
+    "Rerun"
+  ],
+  "mc_per_segment_main_figure": {
+    "img": 3,
+    "file": "fig2_fingerprint.jpg",
+    "section": "Fig. 2 · Seismicity-style fingerprint",
+    "quote": "Mc: maximum curvature + 0.2; b: Aki-Utsu estimate above Mc; bars: 95 % intervals over 500 bootstrap draws.",
+    "note": "Main Fig. 2 has an Mc column (95 % CI) for all 19 segments (checked on the image). Node-based Mc maps (not per segment) are in the supplement: IMG#15 figS_mc_methods.jpg, IMG#17 figS_mc_periods.jpg."
+  },
+  "b_per_segment_shown": {
+    "img": 3,
+    "file": "fig2_fingerprint.jpg",
+    "section": "Fig. 2 · Seismicity-style fingerprint",
+    "quote": "Mc: maximum curvature + 0.2; b: Aki-Utsu estimate above Mc; bars: 95 % intervals over 500 bootstrap draws.",
+    "note": "b-value column with 95 % CI per segment in main Fig. 2."
+  },
+  "notes": "Working page (branch paper/figures-v2 at 151a8f3f); nothing here is in paper_sciadv/figures/ yet: the PI picks first (D-B114). Fig. 6E (Mount St Helens swarm, August 2013) dropped on 2026-11-30. Each figure is shown with its \"Before\" version (old paper figure or plan mock-up, files in figures_v2/before/). Captions are drafts and still carry internal codes (D-B111, D-B112, D-B117). Null truth scored: 28 of 105 contrasts claimed. Figure files (in /home/mdenolle/wt_hub/reports/figures_v2/): fig1_overview.jpg (IMG#1), fig2_fingerprint.jpg (IMG#3), fig3_fault_geometry.jpg (IMG#6), fig4_fault_zone_sections.jpg (IMG#9), fig5_structure_seismicity.jpg (IMG#11), fig6_temporal.jpg (IMG#13), figS_mc_methods.jpg (IMG#15), figS_mc_periods.jpg (IMG#17), figS_catalog_compare.jpg (IMG#19), figS_perspective_mendocino.jpg (IMG#21), palette_types_cvd.jpg (IMG#23)."
+}

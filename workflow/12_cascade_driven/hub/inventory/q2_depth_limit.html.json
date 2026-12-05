@@ -1,0 +1,69 @@
+{
+ "file": "q2_depth_limit.html",
+ "current_title": "Q2 depth limit | Q2: what limits the depth of earthquakes in the offshore plate system?",
+ "report_date": "Written 2026-11-27 (times from date); Pre-registration commit e6bab1ac, 2026-11-27 13:27:22 PST",
+ "question": "Is the base of offshore seismicity set by temperature (a cooling-model isotherm) or by composition (a velocity level of the tomography model used as a Moho proxy)?",
+ "kind": "science",
+ "superseded_hint": null,
+ "catalog_model": "catalog v6.1 (md5 1cd909b5), model v0.4.2 with ensemble v0.4.2+ens.100, plate boundaries v2 (D-B117; segment table md5 cc5e6918), Seton et al. 2020 plate age, Slab2, D-B114 external data (GHFDB R2024, GlobSed v3, CRUST1.0, van Keken & Wilson 2023 slab-surface T); control C2 on catalog v6.0",
+ "name_proposal": "Does temperature or composition limit offshore earthquake depth",
+ "findings": [
+  {
+   "finding": "In the Gorda plate interior and Mendocino fault zone, seismicity reaches 9-12 km below the 800 C isotherm; a 350-800 C limit needs depths 6-9 km too deep.",
+   "quote": "In the Mendocino-Gorda system (Gorda plate interior, MFZ), the base lies 9-12 km below the 800 C conductive isotherm. It is not a 350-800 C limit unless our depths there are 6-9 km too deep.",
+   "section": "Summary"
+  },
+  {
+   "finding": "At Blanco, the OBS catalog's own depths put the base at the 600-800 C isotherms (+1.2 and -1.2 km), so the deeper base in our depths is a depth bias.",
+   "quote": "Blanco with Lange's own depths for the same events: the base sits at the 600-800 C isotherms (+1.2 and -1.2 km; our depths for those events give +4.5 and +1.9 km). At Blanco the deep base is a depth bias.",
+   "section": "Summary"
+  },
+  {
+   "finding": "After removing median depth offsets against OBS catalogs, the oceanic frame still rejects all six isotherms (+4.2 km at 800 C); the transforms as a group do not (+1.4 km).",
+   "quote": "Median paired offsets (Blanco segments; +3.17 km elsewhere): the oceanic frame still rejects all six isotherms (bias +4.2 km for 800 C), and so do the Gorda plate (+5.9 km) and the MFZ (+9.1 km). The transforms as a group no longer do (800 C +1.4 km).",
+   "section": "Summary"
+  },
+  {
+   "finding": "The base lies 4.9 km below the 7.5 km/s level (19 bins) and 4.2 km above the 8.0 km/s level (6 bins); the link is not claimed as robust.",
+   "quote": "In the same plates the base lies 4.9 km below the 7.5 km/s level of v0.4.2 (19 bins). In the 6 bins where the 8.0 km/s level is resolved, the base is 4.2 km above it (within 3 km in 65 % of draws).",
+   "section": "Summary"
+  },
+  {
+   "finding": "In the subducting Gorda slab the base lies between two 600 C isotherm bounds (-2.5 km and +2.8 km), consistent with a 600-700 C limit.",
+   "quote": "Gorda slab: D90 lies between the 600 C isotherms of a coldest-slab bound (-2.5 km) and a warm-top variant using the slab-surface temperature of van Keken & Wilson (2023) (+2.8 km). This is consistent with a 600-700 C limit.",
+   "section": "7. Manuscript bullets"
+  },
+  {
+   "finding": "Ridge depth limits are not answered: Axial depths carry a known bias, and Gorda Ridge depths (D90 10-28 km below the seafloor) are not trusted.",
+   "quote": "Gorda Ridge depths (D90 10-28 km below the seafloor at near-zero age) are not trusted.",
+   "section": "Summary"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 2,
+   "alt": "depth against plate age",
+   "caption_quote": "Depth below the seafloor against plate age with the 350/600/800 C isotherms. Grey: depth-reliable events. Symbols: unit D90 with the 95 % interval of the draws. The location Monte Carlo shifts the D90 draws deeper by a median 0.43 km (90th percentile 0.86 km) relative to the observed D90. That shift",
+   "why": "Depth below seafloor against plate age with the 350/600/800 C isotherms: shows directly how far the seismicity base sits below the cooling-model isotherms."
+  },
+  {
+   "img": 4,
+   "alt": "bias per group",
+   "caption_quote": "Bias per group and predictor: the median over units of D90 minus the level, with the 95 % interval of the draws. Grey band: the registered +-3 km tolerance. Right column: number of units.",
+   "why": "Bias of D90 against every isotherm and velocity level per boundary group with the 3 km tolerance band: the decision figure in one panel set."
+  }
+ ],
+ "engineering_sections": [
+  "2. Pre-registered tests",
+  "3. Data",
+  "5. Controls",
+  "Circularity of the velocity levels (C5b, C5c)",
+  "Not registered: within-cluster correlations",
+  "5a. Monte Carlo precision of the registered probabilities",
+  "5c. Plate boundaries v2 (D-B117) against the D-B113 run",
+  "Reproduce"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Pre-registered (commit e6bab1ac); 8 logged post-registration changes, incl. control L (literature depth offsets, rule written 13:52:46 PST before computing) and boundaries v2 (D-B117). Control L verdict: \"The headline 'D90 7-14 km below all conductive isotherms' does not survive as stated.\" The Summary and section 6 already carry the narrowed claim. Composition (7.5 km/s) control 'not supported robustly' (fails C4 checkerboard mask, C3 station distance; Gorda slab fails C5b). frame: slab answer sits at a Monte Carlo threshold ('both consistent' in 14 of 20 seeds; 'H_T supported, not preferred' in 6 of 20); both readings reported. MFZ C5c is 'provisional (9 of >= 15 members)'. The report states that the earlier plate-boundary column result for the Gorda slab (rho 0.53, p 0.001; plate_boundaries_v61.html) is not significant with 0.5 deg bins and block resampling. Section 5b (control L) carries main findings and should stay visible. IMG#3 ('D90 against predictors') has no caption. The 'All group x predictor metrics' table under 4.2 is already in a collapsed <details> block. No Mc or b-value content."
+}

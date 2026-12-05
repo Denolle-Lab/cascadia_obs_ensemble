@@ -1,0 +1,52 @@
+{
+  "file": "model_v0.4.2_gallery.html",
+  "current_title": "v0.4.2 model gallery | H1: v0.4.2 exploration gallery",
+  "report_date": "Made 2026-11-26 15:52 PST",
+  "question": "What does velocity model v0.4.2 look like in map slices at every node depth, in eleven cross-sections and in its resolution maps?",
+  "kind": "figures",
+  "superseded_hint": null,
+  "catalog_model": "model v0.4.2 (cascadia_obs_tomo, data revision r0.4.2); event overlays catalog v6.0 tiers ABC; PB2002 boundaries; Slab2",
+  "name_proposal": "Velocity model v0.4.2 slices, sections and resolution",
+  "findings": [
+    {
+      "finding": "Model v0.4.2 is v0.4.1 with self-paired differential times of 8 events removed in three tiles; tomoDD had read them as absolute times of 0 s.",
+      "quote": "cascadia_obs_tomo v0.4.2: v0.4.1 (re-timed picks, D-B081 floor in the inversion) with the self-paired catalog differential times of the mendocino_gorda_c, blanco and washington tiles removed (8 events paired with themselves, read by tomoDD as absolute times of 0 s)",
+      "section": "(intro)"
+    },
+    {
+      "finding": "Model nodes are about 11 km apart north–south and 9–10 km apart east–west.",
+      "quote": "Node spacing about 11 km N–S and 9–10 km E–W.",
+      "section": "(intro)"
+    },
+    {
+      "finding": "No node is checkerboard-resolved at 21, 25 and 34–60 km, so those depths are shown on ray sampling (DWS) only.",
+      "quote": "empty at 21, 25 and 34–60 km, so those depths are DWS-only.",
+      "section": "(intro)"
+    },
+    {
+      "finding": "Event overlays use 139,247 tier A-C events out of the 172,342 events of catalog v6.0.",
+      "quote": "catalogue /wd1/mdenolle_data/catalog_v6/v6.0/cascadia_catalog_v6.0.csv, tiers ABC (139,247 of 172,342 events)",
+      "section": "(intro)"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 10,
+      "alt": "maps at 18 km",
+      "caption_quote": "Columns: Vp, Vs, Vp/Vs, dVp, dVs. Stations on the Vp panel. Dots: events in the depth layer of the node.",
+      "why": "Map slice at 18 km, the depth with the most shown nodes (812 Vp per the node table)"
+    },
+    {
+      "img": 19,
+      "alt": "section A",
+      "caption_quote": "Top strip: topography/bathymetry (earth_relief 01m). Panels: Vp, Vs, Vp/Vs; water light blue; air white. West or south on the left.",
+      "why": "Section A along 40.4N through Mendocino, crossing the triple junction and Gorda slab"
+    }
+  ],
+  "engineering_sections": [
+    "Resolution"
+  ],
+  "mc_per_segment_main_figure": null,
+  "b_per_segment_shown": null,
+  "notes": "\"Exploration only: not paper figures.\" Same model description and mask text as model_v0.4.2_paper_figures.html. Overlays use catalog v6.0 and PB2002 (not v6.1 / plate boundaries v2). Most shown nodes pass the mask on DWS >= 100 only (cells outside the black outline), i.e. ray sampling rather than checkerboard resolution. No captions on this page; caption_quote gives the section lead text."
+}

@@ -1,0 +1,76 @@
+{
+ "file": "msh_analog_flags.html",
+ "current_title": "MSH analog flags | Mount St Helens analog test signal: event flags for catalog v6.1",
+ "report_date": "2026-11-26 16:39:56 PST",
+ "question": "Which catalog events near Mount St Helens are a weekly analog test pulse rather than earthquakes, and how are they flagged for catalog v6.1?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "catalog v6.0 hypocentres and event flags; output flag file event_flags_v61.csv for catalog v6.1; picks Cascadia_picks_catalog_v4.1tc.csv",
+ "name_proposal": "False Mount St Helens events from a test pulse",
+ "findings": [
+  {
+   "finding": "131 events are flagged as the test pulse, 5 more are probable and 3 are mixed; 95 of the 131 lie in the Mount St Helens box.",
+   "quote": "Result. 131 events certain (flagged), 5 probable, 3 mixed. 95 of the 131 are in the Mount St Helens box, and 82 of the",
+   "section": "0. Findings and checks in short"
+  },
+  {
+   "finding": "The generator fired two pulses about 20 minutes apart every Wednesday from 2011-05-18 to 2013-08-28.",
+   "quote": "Timing. Two pulses every Wednesday, about 20 minutes apart, from 2011-05-18 to 2013-08-28, at 11:54-12:00 and 12:14-12:20",
+   "section": "0. Findings and checks in short"
+  },
+  {
+   "finding": "The same pulse arrives at the same instant (to 0.1 s) on 25 UW analog channels, not only on HSR, EDM and STD.",
+   "quote": "The signal is wider than HSR, EDM and STD. The same pulse is injected at the same instant (to 0.1 s) on 25 UW analog",
+   "section": "0. Findings and checks in short"
+  },
+  {
+   "finding": "Flagged events have a median v6.0 depth of 49 km, and 111 of them are deeper than 30 km.",
+   "quote": "358 box events deeper than 30 km (v6.0) are flagged. Flagged events: v6.0 depth median 49 km (111 deeper than 30 km)",
+   "section": "0. Findings and checks in short"
+  },
+  {
+   "finding": "No flagged event matches ComCat; their catalogue magnitudes of 0.9-3.2 (45 above 2.5) reflect the pulse size, not an earthquake.",
+   "quote": "No flagged event has a ComCat match; their catalogue magnitudes are 0.9-3.2 (45 above 2.5), the size of the",
+   "section": "0. Findings and checks in short"
+  },
+  {
+   "finding": "None of 68 sampled unflagged box events deeper than 30 km with M ≥ 2.5, nor 17 at 10-30 km, is in ComCat, so other deep non-earthquakes remain.",
+   "quote": "68 unflagged box events deeper than 30 km with M ≥ 2.5 (sample) and 0 of 17 at 10-30 km are in ComCat either: the deep",
+   "section": "0. Findings and checks in short"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 2,
+   "alt": "raw_allstations.png",
+   "caption_quote": "Raw traces of one Wednesday (2012-05-02): every analog station near the volcano, none of the digital ones",
+   "why": "Shows directly that the pulse is common to the analog stations and absent on digital ones (caption is the H3 heading above the image)."
+  },
+  {
+   "img": 7,
+   "alt": "depth.png",
+   "caption_quote": "Depth: flagged events against the other box events",
+   "why": "Flagged events sit at 30-70 km under the volcano, unlike the shallow box seismicity (caption is the H3 heading above the image)."
+  }
+ ],
+ "engineering_sections": [
+  "1. The rule (pre-registered)",
+  "3. When: weekday and hour",
+  "Pulse calendar from the continuous data",
+  "4. Where: channels that carry the signal",
+  "6. False-positive checks",
+  "7. Examples",
+  "Flagged event 28237",
+  "Flagged event 26754",
+  "Flagged event 17439",
+  "Flagged event 33276",
+  "Real event 27434 in a pulse window (not flagged)",
+  "Real event 63183 in a pulse window (not flagged)",
+  "Probable events (timing only; not flagged by the rule)",
+  "7b. Post-hoc sweep: pulse edges outside the windows (not part of the rule; no flag)",
+  "8. Candidate list"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Hub index label: PI review. Page says 'Flag only: no event is deleted or moved. Private working page.' Decision D-B108; rule pre-registered in RULE.md before scoring (md5 of the file matches the registered one). Open for the PI (v6.2): the 5 probable events and 68 waveform-only events of the post-hoc sweep ('Both lists are for the PI's review (v6.2)'), and the second deep unflagged population under the volcano that 'this rule does not address'. Controls: 0 of 400 random events and 2 of 80 Wednesday box events pass the waveform test (both outside the windows, not flagged). All 3 'mixed' events are real PNSN earthquakes, kept out by the guard."
+}

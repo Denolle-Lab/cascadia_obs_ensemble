@@ -1,0 +1,75 @@
+{
+  "file": "ngeo_figs_blanco.html",
+  "current_title": "Blanco figures review | H1: Blanco figure set: Methods and Extended Data package",
+  "report_date": "Built Mon 30 Nov 2026 08:03 PST",
+  "question": "Do releasing step-overs on the Blanco transform have a different swarm share from the rest of the transform, and how should that test be shown as Methods and Extended Data figures?",
+  "kind": "figures",
+  "superseded_hint": null,
+  "catalog_model": "catalog v6.1 (relocated, 2010-2016; test window = OBS deployments 1 Sep 2012 to 30 Sep 2015), plate boundaries v2, MAPRIDGES v2602 strands; gate D-B118 test 2 rules ddb13e26, verification 9ea7fc2f",
+  "name_proposal": "Swarm share at Blanco step-overs, an inconclusive test",
+  "findings": [
+    {
+      "finding": "Releasing step-overs have a swarm share 7.9 percentage points lower than the rest of the Blanco, which is not significant (one-sided p = 0.70, 127 configurations).",
+      "quote": "Observed Δ (mean swarm share of releasing bins minus that of non-releasing bins, -7.9 percentage points, pp) against the circular-shift null (127 valid configurations; one-sided p = 0.70, two-sided p = 0.61)",
+      "section": "Extended Data Fig. 4 · The pre-registered testpartial"
+    },
+    {
+      "finding": "Neither pass nor fail was reachable: a pass needed the non-releasing mean at or below 8.0 % against a 23.9 % base rate; power at 10 pp was 0.",
+      "quote": "a PASS needed the non-releasing mean at or below 8.0 % against a Blanco base rate of 23.9 %, and the pre-registered power at 10 pp was 0",
+      "section": "Extended Data Fig. 4 · The pre-registered testpartial"
+    },
+    {
+      "finding": "A post-hoc block bootstrap gives -20.1 to 13.3 pp, so a +10 pp effect cannot be excluded.",
+      "quote": "resampling the 3 releasing zones and 9 non-releasing stretches as blocks (post hoc) gives -20.1 to 13.3 pp, so a +10 pp effect is not excluded",
+      "section": "Extended Data Fig. 4 · The pre-registered testpartial"
+    },
+    {
+      "finding": "The negative contrast comes from the Gorda Depression in the swarm-poor eastern 90 km; without it the contrast is +2.2 pp.",
+      "quote": "The negative sign comes from the Gorda Depression, which lies in the swarm-poor eastern 90 km; leaving it out gives Δ = +2.2 pp.",
+      "section": "Extended Data Fig. 4 · The pre-registered testpartial"
+    },
+    {
+      "finding": "Swarm share is 18-29 % on ridges, the Blanco transform and Mount St Helens, but 0.7-2.8 % on the Mendocino transform, triple junction and Gorda plate and slab.",
+      "quote": "Swarm share is 18-29 % on the spreading ridges, the Blanco transform and Mount St Helens and 0.7-2.8 % on the Mendocino transform, the triple junction and the Gorda plate and slab.",
+      "section": "Main-text candidate · Swarm share by plate-boundary segment (main-text candidate)complete"
+    },
+    {
+      "finding": "Blanco transform swarm share is 24.6 % (13.7-37.3 %) against 1.1 % (0.0-3.6 %) on the Mendocino transform.",
+      "quote": "Blanco transform 24.6 % (interval 13.7-37.3 %; magnitudes permuted 25.6-34.0 %); Mendocino transform 1.1 % (0.0-3.6 %; permuted 7.6-16.3 %).",
+      "section": "Main-text candidate · Swarm share by plate-boundary segment (main-text candidate)complete"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 1,
+      "alt": "Main-text candidate",
+      "caption_quote": "Main-text candidate | Swarm share is 18-29 % on the spreading ridges, the Blanco transform and Mount St Helens and 0.7-2.8 % on the Mendocino transform, the triple junction and the Gorda plate and slab. a, Plate boundaries of the Cascadia margin; the Juan de Fuca and Gorda ridges and the Blanco and ",
+      "why": "Segment-scale swarm-share contrast across the margin; the only main-text candidate and independent of the inconclusive test"
+    },
+    {
+      "img": 5,
+      "alt": "Extended Data Fig. 4",
+      "caption_quote": "Extended Data Fig. 4 | Swarm share does not differ detectably between releasing step-overs and the rest of the Blanco transform. a, Swarm share (percentage of earthquakes in swarm families) per 5-km bin for the earthquakes of the 2012-2013 and 2013-2015 OBS deployments; filled symbols: bins with at ",
+      "why": "The pre-registered test itself: per-bin swarm share, observed contrast against the null, intervals and power ceiling"
+    }
+  ],
+  "engineering_sections": [
+    "What changed after critique",
+    "Old to new numbering",
+    "Awaiting gate outputs",
+    "Extended Data Fig. 2 · Class maps of every check and variantcomplete",
+    "Extended Data Fig. 3 · Coverage, completeness and locationcomplete",
+    "Extended Data Fig. 5 · Class variants, checks and controlscomplete",
+    "Extended Data Fig. 6 · Power: pre-registered model and post-hoc fieldcomplete",
+    "Gate outputs read by the panels",
+    "Style",
+    "Rerun"
+  ],
+  "mc_per_segment_main_figure": null,
+  "b_per_segment_shown": {
+    "section": "Extended Data Fig. 10 · Secondary analysescomplete",
+    "quote": "c, b value by class with the 95 % interval of the difference, and aftershock productivity",
+    "note": "b by geometry class (releasing vs non-releasing) along the Blanco only, in Extended Data; not per plate-boundary segment"
+  },
+  "notes": "Working page (branch paper/ngeo-figs-blanco at 9c210e46). Binding verdict INCONCLUSIVE, low power; the gate does not pass (reported choice also INCONCLUSIVE, delta +0.1 pp). Gate report: Nature Geoscience assessment \"no\"; Blanco material goes to the Science Advances paper as Methods and Extended Data, plus one main-text candidate (segment-scale swarm share, independent of the test). Wording rules forbid clamping / releasing-geometry and magnitude-ordering wording; the draft clamping storyline was removed. ED4 is \"partial\": bins_primary_boot.csv is missing (stamped AWAITING GATE RESULT). Post-hoc: swarm share changes between deployments (East Blanco Depression 79 % in 2012-2013 vs 7 % in 2013-2015). Mc along the Blanco trace by period appears only in Extended Data Fig. 3c (not a main figure)."
+}

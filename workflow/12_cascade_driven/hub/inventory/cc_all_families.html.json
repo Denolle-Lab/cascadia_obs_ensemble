@@ -1,0 +1,75 @@
+{
+ "file": "cc_all_families.html",
+ "current_title": "CC dt all families | Waveform CC differential times for every v5.1 family",
+ "report_date": "2026-11-25 19:54",
+ "question": "How many usable waveform cross-correlation differential times can be measured for every v5.1 family and its close neighbours, and how good are they in each region?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "v5.1 families; catalog v6.0 NLL-coherence stage (D-B093); picks v4.1tc",
+ "name_proposal": "Cross-correlation differential times for all earthquake families",
+ "findings": [
+  {
+   "finding": "The set holds 114,410 events: 26,852 v5.1 family members and 87,558 earthquakes within 3 km of them, with 1,613,295 picks.",
+   "quote": "Every event of a v5.1 family (26,852) and every located earthquake within 3 km of a family event (87,558): 114,410 events, 1,613,295 picks (v4.1tc).",
+   "section": "Scope"
+  },
+  {
+   "finding": "Pairs are all within-family pairs (6,634,619) plus each event's 20 nearest neighbours within 3 km sharing at least 4 station-phases (1,087,527 more).",
+   "quote": "Pairs: all pairs inside each family (6,634,619) and each event's 20 nearest neighbours within 3 km with at least 4 common station-phases (1,087,527 more).",
+   "section": "Scope"
+  },
+  {
+   "finding": "Gorda accepts the smallest share of measured rows (7%) and has the largest share of failed closure triangles (12.9 % for P, 7.1 % for S).",
+   "quote": "gorda | 2,792,349 | 21,291 | 19,934,617 | 19,931,817 | 1,438,461 | 7% | 881,675 | 2.1 / 2.6 | 12.9 % / 7.1 %",
+   "section": "Per block"
+  },
+  {
+   "finding": "At Axial, the repeater spread is 3.0 ms with CC times against 42.6 ms with catalog picks.",
+   "quote": "axial | 148,576 | 319,465 | 3,910,153 | 3,808,679 | 719,413 | 19% | 280,751 | 1.7 / 1.8 | 2.9 % / 2.0 % | 1 | 2,140 | 3.0 / 42.6",
+   "section": "Per block"
+  },
+  {
+   "finding": "A clock screen of 446 stations using 135,808 co-located pairs finds 115 candidate station-months on the header time base.",
+   "quote": "Co-located pairs: 135,808 (1,452,101 accepted rows); 446 stations screened by month. Header time base: 115 candidate station-months at",
+   "section": "Station clock screen on the CC rows"
+  },
+  {
+   "finding": "Ocean-bottom station BB830.Z5 carries a clock-like monthly term of -0.818 s in 2014-08.",
+   "quote": "BB830.Z5 | 2014-08 | -0.818 | -0.818 | -0.771 | 33 | True |",
+   "section": "Station clock screen on the CC rows"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 2,
+   "alt": "blanco QC",
+   "caption_quote": null,
+   "why": "QC panels of the largest family block; the page has no science figure."
+  },
+  {
+   "img": 7,
+   "alt": "gorda QC",
+   "caption_quote": null,
+   "why": "QC panels of the weakest block (lowest acceptance); the page has no science figure."
+  }
+ ],
+ "engineering_sections": [
+  "Loader check",
+  "QC figures",
+  "axial",
+  "blanco",
+  "msh",
+  "cascades",
+  "endeavour",
+  "explorer",
+  "gorda",
+  "jdf",
+  "mendocino",
+  "forearc",
+  "onshore",
+  "puget"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Hub index label: current. Whole page is engineering (input for double-difference relocation, D-B093). Clock screen: 115 candidate station-months, 109 after the D-B090 correction; 'Nothing is applied.' Built 2026-11-25, before the Mount St Helens analog-signal flags (2026-11-26), so the msh block may include events later flagged analog_test_signal (not checked here). Headline tile numbers (7,722,146 pairs; 8,872,033 accepted rows; 3,656,524 pairs with >= 1 accepted) are tiles too short to quote."
+}

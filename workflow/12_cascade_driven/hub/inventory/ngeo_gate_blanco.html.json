@@ -1,0 +1,73 @@
+{
+  "file": "ngeo_gate_blanco.html",
+  "current_title": "Blanco bends gate | H1: Blanco bends gate (D-B118, test 2)",
+  "report_date": "Mon Nov 30 07:28:49 PST 2026",
+  "question": "Do releasing step-overs on the Blanco transform release a larger share of their earthquakes in swarms than its strike-slip stretches?",
+  "kind": "science",
+  "superseded_hint": null,
+  "catalog_model": "catalog v6.1 (md5 1cd909b5...) with its ZBZ clustering (events_zbz_v61, families_zbz_v61) and the Q1 nulls; adopted plate-boundary v2 trace; GMRT bathymetry, MAPRIDGES v2602; control C24 on catalog v6.0; location check against Zhou et al. (2024).",
+  "name_proposal": "Are swarms more common at Blanco step-overs",
+  "findings": [
+    {
+      "finding": "Inconclusive, low power: releasing step-overs showed no detectable swarm-share difference from the rest of the Blanco (Delta -7.9 pp, one-sided p = 0.70, two-sided p = 0.61).",
+      "quote": "Registered result: Delta -7.9 pp, p = 0.70 (one-sided), 0.61 (two-sided); verdict",
+      "section": "Summary after verification"
+    },
+    {
+      "finding": "The negative estimate comes from the Gorda Depression, which is nearly swarm-free (1.0 %).",
+      "quote": "Result: the negative point estimate comes from the Gorda Depression, nearly swarm-free (1.0 %)",
+      "section": "7. Manuscript bullets"
+    },
+    {
+      "finding": "Leaving the Gorda Depression out gives +2.2 pp, so the data cannot show that pull-apart basins are less swarmy.",
+      "quote": "Cannot: that pull-aparts are less swarmy. The sign comes from GD (leave GD out: +2.2 pp), the reversal is not",
+      "section": "5. What the paper can and cannot claim"
+    },
+    {
+      "finding": "Releasing bins hold fewer clustered events (18.0 vs 26.4 %), yet family swarm fractions match (0.69 vs 0.70); the Gorda Depression is 77.0 % single events.",
+      "quote": "clustered share 18.0 vs 26.4 %; family swarm fraction 0.69 vs 0.70; GD 77.0 % single events.",
+      "section": "11. Verification"
+    },
+    {
+      "finding": "Swarm share rises from east to west along the Blanco (Spearman rho 0.60 with along-strike distance).",
+      "quote": "Swarm share rises from east to west (Spearman rho 0.60 with",
+      "section": "Summary after verification"
+    },
+    {
+      "finding": "An effect of the expected size is not excluded: power to detect a 10 pp contrast on the real along-strike field is only 0.20.",
+      "quote": "+10 pp, and power at 10 pp on the real field is 0.20.",
+      "section": "5. What the paper can and cannot claim"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 1,
+      "alt": "fig1_along_strike",
+      "caption_quote": "Figure 1. (a) Deepest seafloor in a 6 km band around the v2 trace, with the MAPRIDGES strands A-E and the class zones (vermillion: releasing GD, CAS, SUR; grey: EBD, excluded). (b) Swarm share M1 per 5 km bin in the primary event set; black ticks: mean M1 of the 200 magnitude-shuffled catalogs. (c) ",
+      "why": "Swarm share per 5 km bin along the Blanco with bathymetry and the releasing zones: shows the east-west rise and the swarm-poor Gorda Depression."
+    },
+    {
+      "img": 4,
+      "alt": "fig5_zones_variants",
+      "caption_quote": "Figure 5. (a) Mean M1 per zone (eligible bins) with the N-bin mean. (b) Delta for the class variants of RULES 4.4 and the SUR + EBD contrast of the wording rule, with one-sided circular-shift p.",
+      "why": "Mean swarm share per releasing zone against the non-releasing mean, and how the class choices move Delta."
+    }
+  ],
+  "engineering_sections": [
+    "2. Pre-registered design (summary of RULES.md)",
+    "3. Data and their independence",
+    "4.3 Necessary checks and counted controls",
+    "4.4 Class variants and option (b) (reported, not binding)",
+    "9. Deviations from the rules",
+    "10. Reproduction",
+    "11. Verification",
+    "Power table (pre-registered, label-free)"
+  ],
+  "mc_per_segment_main_figure": null,
+  "b_per_segment_shown": {
+    "section": "4.5 Secondary analyses (none changes the verdict)",
+    "quote": "S6: b = 1.32 (R) and 1.28 (N), bootstrap 95 % of the difference",
+    "note": "b by step-over class (releasing R vs non-releasing N), secondary analysis, not per segment"
+  },
+  "notes": "Verdict INCONCLUSIVE, low power (truth-table row 7); gate does not pass; under the committed power model neither PASS nor FAIL was reachable. PI confirmation of the class rule (option (a), EBD excluded) was not obtained before the commit; option (b)/draft primary also not significant. Report places the Blanco material in the Science Advances paper as Methods/Extended Data and includes a correction to the manuscript draft: do not call the West Blanco strands 'pull-apart basins' (paper_sciadv/main.tex lines 189, 228, 318-322). Main statistic is swarm share, not depth; only secondary S7 uses depths (uncertain), so the v0.4.2 offshore depth bias does not touch the main result. Novelty judged a method contribution with an inconclusive outcome (prior work on the same OBS data: Journeau et al. 2026, Lange et al. 2026)."
+}

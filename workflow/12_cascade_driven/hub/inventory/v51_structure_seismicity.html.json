@@ -1,0 +1,75 @@
+{
+ "file": "v51_structure_seismicity.html",
+ "current_title": "Structure and seismicity v5.1 | Velocity structure and seismicity, catalog v5.1",
+ "report_date": "2026-11-25, revised the same day after an adversarial review",
+ "question": "Do swarms, event density, b-values, depth extent and fault surfaces of catalog v5.1 follow the resolved Vp, Vs and Vp/Vs structure of model v0.3.1?",
+ "kind": "science",
+ "superseded_hint": "Catalog v6.0 (D-B079, NonLinLoc with SSST station terms) will supersede v5.1, and these v5.1 products will be redone on v6.0.",
+ "catalog_model": "catalog v5.1 (168,406 located earthquakes) with v5.1 magnitudes (production M), v5.1 clustering (clusters f904659b) and fault surfaces v1 (faults 6ebe0230); model v0.3.1 resolved nodes only; v0.4.0 Blanco tile as one control; Slab2",
+ "name_proposal": "Do earthquakes follow the resolved velocity structure",
+ "findings": [
+  {
+   "finding": "Only 11.0% of the 168,406 located earthquakes (18,560) lie in cells with resolved Vp, and 2.9% (4,825) where Vp/Vs can be read.",
+   "quote": "11.0% of the 168,406 located earthquakes (18,560) are in cells where Vp passes the checkerboard tests, and 2.9% (4,825) where Vp and Vs both pass, so Vp/Vs can be read.",
+   "section": "Summary"
+  },
+  {
+   "finding": "Blanco swarm and mainshock-aftershock families have the same median Vp/Vs (1.727 vs 1.729; difference -0.003, interval -0.042 to +0.136), so fluid control is neither supported nor excluded.",
+   "quote": "Their median Vp/Vs values are 1.727 and 1.729. The coverage-matched difference is -0.003 (95% block bootstrap [-0.042, +0.136], permutation p 0.93).",
+   "section": "Summary"
+  },
+  {
+   "finding": "At the node scale, Blanco nodes holding events are slower than coverage and depth predict: -1.81% in Vp change and -2.85% in Vs change.",
+   "quote": "At the Blanco, the nodes that hold events are slower than coverage and depth predict: -1.81% in Vp change ([-3.09, -0.23]) and -2.85% in Vs change ([-5.30, -0.06])",
+   "section": "Summary"
+  },
+  {
+   "finding": "With v4 depths the Vp anomaly drops to -0.50%, so the Vp signal follows the v5.1 depths computed in this model; the Vs part stays at -2.32%.",
+   "quote": "the Vp part drops to -0.54% [-1.71, +0.39], and to -0.50% with v5.1 epicentres and v4 depths: the Vp signal comes from the v5.1 depths, which were computed in this model. The Vs part stays at -2.32% [-3.56, -0.43].",
+   "section": "Summary"
+  },
+  {
+   "finding": "Smoothed to the resolved scale (sigma 20 km), the Blanco anomaly is -0.25% for Vp and -1.02% for Vs, both intervals including zero.",
+   "quote": "With the field smoothed to the resolved scale (Gaussian, sigma 20 km), the anomaly is -0.25% ([-0.89, +0.24]) for Vp and -1.02% ([-2.40, +0.61]) for Vs; both intervals include zero.",
+   "section": "Summary"
+  },
+  {
+   "finding": "In the Mendocino box the deepest well-located events lie a median 11.3 km below the slab top; in the Puget and onshore boxes they stop 27-31 km above it.",
+   "quote": "in the Mendocino box the deepest well-located events lie a median 11.3 km below the slab top and do not follow its shape more closely than random pairing. In the Puget and onshore boxes they stop 27-31 km above the slab.",
+   "section": "Summary"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 4,
+   "alt": "Mean coverage-matched anomaly at the events (each event counts once), by zone an",
+   "caption_quote": "Mean coverage-matched anomaly at the events (each event counts once), by zone and variable. Blue: catalog with its block-bootstrap 95% interval. Grey band: 95% range of the randomized catalogs. Orange ticks: the same statistic on each checkerboard inversion error field (9 per zone).",
+   "why": "The Q2 result in one panel: event-weighted velocity anomaly per zone against randomized catalogs and checkerboard artefacts."
+  },
+  {
+   "img": 3,
+   "alt": "Coverage-matched Vp/Vs, Vp change and Vs change of each Blanco family (median ov",
+   "caption_quote": "Coverage-matched Vp/Vs, Vp change and Vs change of each Blanco family (median over the members in Vp/Vs-resolved cells), by family type. Bars: medians.",
+   "why": "The Q1 null result: swarms and mainshock-aftershock families at the Blanco sit in the same Vp/Vs."
+  }
+ ],
+ "engineering_sections": [
+  "1. Data and selection",
+  "2. Method: controls for circularity",
+  "Control 2: block-grid placement",
+  "Control 3: tile inversions with stronger smoothing and with re-timed picks",
+  "10. Circularity controls in detail",
+  "Checkerboard inversion errors",
+  "Location Monte Carlo (50 draws)",
+  "11. v4-era counterpart",
+  "13. Proposed decisions",
+  "15. All tests",
+  "16. Files"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": {
+  "section": "Blanco segments",
+  "quote": "Blanco segments: median Vp/Vs at events in Vp/Vs-resolved cells against the swarm share of clustered events above Mc (left) and the b-value (right)."
+ },
+ "notes": "Science report on catalog v5.1 and model v0.3.1; hub labels it superseded (v5.1 replaced by v6.0/v6.1; magnitudes replaced by converged ones). 'Private working report; not peer reviewed.' Revised after an adversarial review. Overall verdict: none of the tests passes at the resolved scale; 9 of 87 primary tests pass, all in 3 signals (Blanco Vp and Vs at node scale, Washington background b vs Vp). The page's own proposed decision: 'Do not use this analysis for interpretation in the paper beyond the statement of what is untestable and the null results at the resolved scale'; redo on catalog v6.0 with model v0.4.x once resolution tests and the ensemble exist. Washington background b split (1.30 vs 1.79, +0.49) is called 'A lead to recheck on catalog v6.0 and model v0.4.x, not a result.' Q4 fault surfaces: no alignment with Vp gradients (0.70 vs 0.66, p 0.15). Q5 Blanco segments: west segments have higher Vp/Vs and swarm share but Spearman 0.67, p 0.27 ('not a result'). Q3 Vp level untestable; 5 Gorda-box columns with D95 > 50 km flagged as possible depth errors (2 Brookings, review P2). Magnitudes inherit the unconverged phase19 inversion (PI decision pending at the time). Waveform review P1-P4 pending human review. Mc per segment: not shown (Mc per box taken from the clusters piece). b per segment: Q5 Blanco segments table (b_value column) and IMG#8 right panel; b splits by velocity anomaly in section 6 (IMG#5 and table)."
+}

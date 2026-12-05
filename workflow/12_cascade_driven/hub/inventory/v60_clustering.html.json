@@ -1,0 +1,84 @@
+{
+ "file": "v60_clustering.html",
+ "current_title": "v6.0 earthquake families | Earthquake families in catalog v6.0 (nearest-neighbour clustering)",
+ "report_date": "2026-11-26",
+ "question": "How does nearest-neighbour clustering split catalog v6.0 seismicity into background events, mainshock-aftershock sequences, swarms and multiplets in each region, and how stable is that against v5.1 and v4.1?",
+ "kind": "science",
+ "superseded_hint": null,
+ "catalog_model": "catalog v6.0 (NonLinLoc in model v0.4.1, SSST station terms and coherence relocation, D-B100) with converged Route A magnitudes (D-B091); compared with v5.1 and v4.1 runs; fault surfaces v1 (fitted on v5.1 locations)",
+ "name_proposal": "Earthquake sequences and swarms in catalog v6.0",
+ "findings": [
+  {
+   "finding": "The 30,754 events above Mc form 2,101 families: 975 mainshock-aftershock sequences (147 with 5 or more events), 214 swarms and 912 multiplets; 59.6 % are background.",
+   "quote": "2,101 families: 975 mainshock-aftershock (147 with 5 or more events above Mc), 214 swarm, 912 multiplet. 30,754 events above Mc, 59.6 % of them background.",
+   "section": "Headline numbers (v6.0)"
+  },
+  {
+   "finding": "About half of the events above Mc are background at Blanco (49.4 %) and Endeavour-Explorer (49.3 %), against 77.7 % in the Puget Lowland and 82.5 % offshore Washington.",
+   "quote": "{'AX': 61.3, 'BL': 49.4, 'EN': 49.3, 'GO': 63.3, 'MT': 57.0, 'ON': 67.0, 'OR': 63.2, 'PU': 77.7, 'WA': 82.5}",
+   "section": "Independent check"
+  },
+  {
+   "finding": "b above Mc ranges from 0.71 at Axial and 0.86 at Endeavour-Explorer to 1.18 at Blanco and Gorda and 1.27 in the Puget Lowland.",
+   "quote": "b: AX 0.72 -> 0.71, EN 0.84 -> 0.86, BL 1.27 -> 1.18, GO 1.14 -> 1.18, MT 1.06 -> 1.05, WA 1.08 -> 1.13, OR 0.88 -> 1.11, PU 1.27 -> 1.27, ON 0.81 -> 0.94.",
+   "section": "What changed against v5.1"
+  },
+  {
+   "finding": "Large families are stable: of the 174 v5.1 families with 20 or more events, 144 are kept and only 5 dissolve.",
+   "quote": "Of the 174 v5.1 families with 20 or more events, 144 are kept, 9 grown, 4 split, 12 merged, 0 changed and 5 dissolved.",
+   "section": "What changed against v5.1"
+  },
+  {
+   "finding": "Only 11 of the 433 families with 10 or more events show outward migration by the permutation test.",
+   "quote": "433 families with 10 or more events; 11 migrating by the permutation test (radial Spearman rho >= 0.5, p_perm < 0.01, positive speed, 90 % radius at least twice the median horizontal error).",
+   "section": "Families: migration and depth"
+  },
+  {
+   "finding": "Run on the v4.1 paper catalog with the same converged magnitudes, the method gives 1,966 families and 59.4 % background.",
+   "quote": "v4.1 clustering with the converged magnitudes (the paper run, data/catalog_v4/clusters_zbz/ on main): 1,966 families (913 / 193 / 860), 27,423 events above Mc, 59.4 % background.",
+   "section": "Against v4.1 (converged magnitudes)"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "family map",
+   "caption_quote": "Families with 5 or more events above Mc at their largest event (blue mainshock-aftershock, orange swarm; symbol size grows with n); grey dots: background events above Mc; dashed boxes: the nine regions.",
+   "why": "One map of where sequences and swarms occur across the nine regions."
+  },
+  {
+   "img": 4,
+   "alt": "example sequences",
+   "caption_quote": null,
+   "why": "Known sequences (Mw 6.5/6.8 Gorda, Blanco triplets, Axial 2015 eruption onset) as classified; no caption in the page, follows the 'Known sequences' table."
+  }
+ ],
+ "engineering_sections": [
+  "Completeness and b",
+  "Magnitude change against location change",
+  "v5.1 families not kept in v6.0, by cause",
+  "Fate of the members of dissolved v5.1 families",
+  "Rescaled time and distance, thresholds",
+  "Null test of the links (real thresholds)",
+  "Sensitivity variants",
+  "Ten families checked by hand",
+  "Files"
+ ],
+ "mc_per_segment_main_figure": {
+  "img": null,
+  "section": "Headline numbers (v6.0)",
+  "quote": "Mc: v4 rule on the v6.0 magnitudes (maximum curvature of the 0.1 bins + 0.2, largest yearly value over years with 200 or more events); b: Aki maximum likelihood above Mc",
+  "what": "Main TABLE: the headline per-region table (AX, EN, BL, GO, MT, WA, OR, PU, ON) has columns 'Mc' and 'b' (the quoted line is its footnote; in the TXT each table cell is on its own line). v6.0 values: AX 0.75, EN 2.05, BL 1.75, GO 2.25, MT 1.65, WA 1.65, OR 1.75, PU 1.25, ON 1.65. The only figure with Mc per region is IMG#3, 'Fig. 1. Converged minus stored magnitude of the v6.0 events with M in both, per region box, and Mc with the stored and with the converged magnitudes on the v6.0 locations.', placed under 'Magnitude change against location change' (an engineering section). Prose: 'What changed against v5.1' line 'Completeness and b, v5.1 -> v6.0 ... Mc: AX 0.65 -> 0.75, EN 2.35 -> 2.05, BL 2.45 -> 1.75, ...'. More Mc tables: H3 'Completeness and b' (Mc_all, Mc b-stability, Mc, Mc_best (mc_maps_v41)), the A-D run table, 'Against v4.1' (Mc_v41, Mc_v60), verifier log in 'Independent check'.",
+  "figure": {
+   "img": 3,
+   "section": "Magnitude change against location change",
+   "quote": "Fig. 1. Converged minus stored magnitude of the v6.0 events with M in both, per region box, and Mc with the stored and with the converged magnitudes on the v6.0 locations."
+  }
+ },
+ "b_per_segment_shown": {
+  "section": "What changed against v5.1",
+  "quote": "b: AX 0.72 -> 0.71, EN 0.84 -> 0.86, BL 1.27 -> 1.18, GO 1.14 -> 1.18, MT 1.06 -> 1.05, WA 1.08 -> 1.13, OR 0.88 -> 1.11, PU 1.27 -> 1.27, ON 0.81 -> 0.94.",
+  "also": "Column 'b' of the headline table (Headline numbers (v6.0)); H3 'Completeness and b' (b, b_err, b_at_Mc_best); A-D run table under 'Magnitude change against location change' (b A..b D); 'Against v4.1 (converged magnitudes)' (b_v41, b_v60); verifier log under 'Independent check' (b vs b_builder)."
+ },
+ "notes": "Page says 'Private working product; not peer reviewed.' Hub index label: current (no superseded text in the page; catalog v6.1 now exists on the hub but no v6.1 clustering page). Caveats to keep visible: Axial depths about 0.22 km deeper than v5.1 (D-B100, 'to be fixed in v6.1'); magnitudes not recomputed on v6.0 hypocentres; fault-surface join uses the v5.1 assignment; 'Treat fault and swarm-migration results as provisional until a cross-correlation double-difference catalog exists.' Mc is fragile: WA Mc moved +0.20 for a +0.01 magnitude change (analysis set 706 -> 428). The per-region background shares in finding 2 are quoted from the verifier log (identical to the builder's '% bg' column) because the headline table has one cell per line in the TXT; if the curator re-sources them from the headline table, 'Independent check' can also be collapsed as verification. The depth test (swarm vs mainshock-aftershock family depths) is not significant after Bonferroni in any region (MT p_bonferroni 0.24, ON 0.138)."
+}

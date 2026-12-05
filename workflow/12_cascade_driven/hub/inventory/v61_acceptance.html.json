@@ -1,0 +1,54 @@
+{
+ "file": "v61_acceptance.html",
+ "current_title": "Catalog v6.1 acceptance | Catalog v6.1 acceptance",
+ "report_date": "Built 2026-11-27 01:42:22.",
+ "question": "Does catalog v6.1, located in model v0.4.2, pass the acceptance checks, and how do its locations and depths compare with v6.0, v5.1 and published local catalogs?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "catalog v6.1 (catalog_b4_v6.1.csv, md5 a7f1a54f), model v0.4.2 grids; compared with catalogs v6.0 and v5.1; picks Cascadia_picks_catalog_v4.1tc; D-B068 merged solid surface",
+ "name_proposal": "Acceptance checks for catalog v6.1 by region",
+ "findings": [
+  {
+   "finding": "None of the 171,996 located events lies above the ground or seafloor, so the hard requirement of 0 passes.",
+   "quote": "Above the surface: 0 of 171,996 located events (PASS). Located events above the NLLoc floor file of their run: 0 (expected 0).",
+   "section": "Events above the solid surface (D-B055)"
+  },
+  {
+   "finding": "Only 72.7 % of tier A-B Axial events lie within 2 km of the seafloor, below v5.1 (81.0 %) and the 85 % target.",
+   "quote": "v6.1 tier A-B within 2 km: 72.7 % (v5.1 81.0 %: below; target 85 %: not met).",
+   "section": "Axial: share within 2 km of the seafloor"
+  },
+  {
+   "finding": "At Mount St Helens depths sit a median +0.85 km deeper than Hirao et al., against +0.75 km and +0.54 km in the two earlier catalogs.",
+   "quote": "| A-D | all | +0.85 [-0.9, +2.3] n=2369 | +0.75 [-0.9, +2.1] n=2369 | +0.54 [-1.5, +2.2] n=2369",
+   "section": "Mount St Helens, Hirao et al. 2025"
+  },
+  {
+   "finding": "At Blanco the median depth offset from Lange et al. drops to +1.01 km, from +1.38 km and +1.43 km in the two earlier catalogs.",
+   "quote": "| A-D | all | +1.01 [-2.6, +11.2] n=11298 | +1.38 [-2.5, +12.2] n=11298 | +1.43 [-2.8, +11.8] n=11298",
+   "section": "Blanco, Lange et al. 2026 (absolute)"
+  },
+  {
+   "finding": "Gorda Depression events stay deeper than Lange et al. by a median +4.85 km, against +7.90 km and +5.43 km in the two earlier catalogs.",
+   "quote": "| A-D | Gorda Depression | +4.85 [-5.2, +17.0] n=503 | +7.90 [-4.0, +18.9] n=503 | +5.43 [-5.9, +16.6] n=503",
+   "section": "Blanco, Lange et al. 2026 (absolute)"
+  },
+  {
+   "finding": "Held-out CC fit is worse than the earlier version's by more than the 5 % margin in 4 of 18 cluster-phases.",
+   "quote": "MAD of the final arm (coherence R3), ms; change > 5 % = worse by the plan's margin (4 of 18 cluster-phases).",
+   "section": "Held-out effect of the coherence stage by region"
+  }
+ ],
+ "key_figures": [],
+ "engineering_sections": [
+  "Located events",
+  "Floor-limited events by region",
+  "Location-quality tiers",
+  "Change from catalog v5.1 by region",
+  "Residual rms by region",
+  "Passes"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Acceptance page of the adopted (registered) catalog v6.1; the page itself carries no verdict or status word beyond PASS on the above-surface check. Against the v6.1 plan's acceptance targets: Axial tier A-B within 2 km not met (72.7 % vs v5.1 81 %, target 85 %); Mount St Helens offset worse than v5.1 (+0.85 vs +0.54 km); Blanco offset better; 4 of 18 held-out cluster-phases worse than v6.0 by > 5 % (Puget P/S, Mendocino S, Gorda S). Floor-limited share 4.1 % (v5.1 5.1 %). Mendocino coherence skip (D-B098) still provisional (one test cluster). Review indicators on 1,340 events with empty reviewer columns (D-B097). No figures; no Mc or b-value content."
+}

@@ -1,0 +1,74 @@
+{
+  "file": "scoping_ridge_styles.html",
+  "current_title": "Ridge style scoping | H1: Along-ridge seismicity style: scoping, and why the Gorda Ridge axis events locate deep",
+  "report_date": "2026-11-30 10:38 PST",
+  "question": "Which along-ridge seismicity-style comparisons (Axial, Endeavour, Gorda) can the data support, and why do Gorda Ridge axis events locate too deep?",
+  "kind": "engineering",
+  "superseded_hint": null,
+  "catalog_model": "catalog v6.1, velocity model v0.4.2 (starting model D-B005: CRESCENT Gen0 Vs converted with Brocher 2005), plate boundaries v2 (D-B117); CRUST1.0 for comparison; external Krauss et al. 2023 v1/v2, Krauss et al. 2025 KEMF, Axial MLDD/MLDD-RT (Wang et al. 2024), Wilcock et al. 2016, Weekly et al. 2013, Niksejel & Zhang 2026.",
+  "name_proposal": "Why offshore depths came out too deep",
+  "findings": [
+    {
+      "finding": "The deep Gorda Ridge depths come from the model: it kept its starting values (within 0.2 km/s) and has no oceanic Moho (Vp 7.10 km/s at 12 km).",
+      "quote": "these nodes at, or within 0.2 km/s of, their starting values), and that model has no oceanic Moho: Vp is 7.10 km/s at 12 km and 7.34 km/s",
+      "section": "Along-ridge seismicity style: scoping, and why the Gorda Ridge axis events locate deep"
+    },
+    {
+      "finding": "Swapping in a faster mantle in 1-D tests moves the Gorda Ridge axis events up to about 1.4-4.3 km below the seafloor, the published range.",
+      "quote": "Still open. How far up the axis events go in a corrected 3-D model: the 1-D swaps put them at about 1.4-4.3",
+      "section": "7.5 Root cause, fix, and what is still open"
+    },
+    {
+      "finding": "With a 7.9 km/s mantle, the depth-reliable Gorda plate interior events behind the depth-limit claim move up to a median of 7.9 km below sea level.",
+      "quote": "with a 7.9 km/s mantle at 7.9 km; with the oceanic profile at",
+      "section": "7.4 Independent depths"
+    },
+    {
+      "finding": "At Axial, events located with more than two picks beyond 20 km sit at about 11 km, against 1.9 km for events located by the caldera array alone.",
+      "quote": "two picks beyond 20 km sit at about 11 km, against 1.9 km for the events located by the caldera array alone.",
+      "section": "Along-ridge seismicity style: scoping, and why the Gorda Ridge axis events locate deep"
+    },
+    {
+      "finding": "The fix is an oceanic crust and mantle in the model (Moho about 6-7 km below the seafloor, Vp near 7.8-8.0 km/s), then new grids and relocation.",
+      "quote": "an oceanic crust and uppermost mantle (Moho about 6-7 km below the seafloor, Vp near 7.8-8.0 km/s and a mantle",
+      "section": "7.5 Root cause, fix, and what is still open"
+    },
+    {
+      "finding": "Only Axial and Endeavour have overlapping cabled-network catalogs (66 common months, 2016-07 to 2021-12), so a style comparison should be made there.",
+      "quote": "with 66 common months (2016-07 to 2021-12) and 23 more with the real-time Axial catalog. Nothing comparable exists for",
+      "section": "Along-ridge seismicity style: scoping, and why the Gorda Ridge axis events locate deep"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 4,
+      "alt": "Figure 4. a, model v0.4.2 under the Gorda region (median of the nodes): Vp, the ",
+      "caption_quote": "Figure 4. a, model v0.4.2 under the Gorda region (median of the nodes): Vp, the starting Vp, Brocher (2005) Vp computed from the starting Vs, and the CRUST1.0 Gorda plate cell. b, best depth of the same OBS picks in five 1-D models (median and 10-90 %), northern and southern clusters; dotted lines: ",
+      "why": "Model v0.4.2 Vp under Gorda equals its starting model and is slower than CRUST1.0 below the Moho; the same picks locate shallow in 1-D models with a faster mantle."
+    },
+    {
+      "img": 5,
+      "alt": "Figure 5. v6.1 ridge-axis events (segments of the v6.1 segment rule; all tiers):",
+      "caption_quote": "Figure 5. v6.1 ridge-axis events (segments of the v6.1 segment rule; all tiers): median and 10-90 % of the depth below the seafloor by distance to the nearest station with a pick. Grey band: the range of published ridge-axis depths.",
+      "why": "Depth below the seafloor grows with distance to the nearest station on every ridge segment: the deep depths track station geometry, not the Earth."
+    }
+  ],
+  "engineering_sections": [
+    "7.1 What it is not",
+    "9. Style outcomes seen during scoping (log)",
+    "10. External data downloaded for this study",
+    "12. Files"
+  ],
+  "mc_per_segment_main_figure": {
+    "img": null,
+    "section": "2.1 Catalog v6.1",
+    "quote": "with M | Mc (max. curvature + 0.2) | tier A-C >= Mc",
+    "note": "Mc per ridge segment is a column of the main v6.1 coverage table (Gorda Ridge 2.00, Axial 0.40, others 1.60-2.00); section 2.2 gives 'Mc (counts)' per external catalog and segment."
+  },
+  "b_per_segment_shown": {
+    "section": "9. Style outcomes seen during scoping (log)",
+    "quote": "(Axial 0.80, Gorda Ridge and JdF ridge 1.41), the magnitude-shuffle and time-shuffle results per segment.",
+    "note": "b values read from the Q1 report, not computed here; also quoted in section 6: 'Q1 reported Gorda Ridge swarm share 20.3 % and b 1.41 against'"
+  },
+  "notes": "Mixed report (D-B119 scoping study 2): a scoping plan for an Axial vs Endeavour style comparison (draft rules RULES_draft.md, not registered; about 2-3 days) plus the offshore depth root-cause diagnosis, which is its main outcome; could also be filed as 'plan'. Root cause: v0.4.2 keeps its starting model offshore with no oceanic Moho, so events with one near OBS and far stations are pushed deep; formal sig_z does not include this model error, so they pass the set-E cuts. Fix listed as a v6.2 item: 'Fix the depths first (PI decision, v6.2 backlog)'. Flags Q2 and the Gorda gate depth claims (now on hold until v6.2). No event was edited, moved, dropped or clamped. MGDS downloads are CC BY-NC-SA 3.0 US; LDEO Axial catalogs state no licence."
+}

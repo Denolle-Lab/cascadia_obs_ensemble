@@ -1,0 +1,65 @@
+{
+  "file": "scoping_plate_ends.html",
+  "current_title": "Plate ends scoping | H1: Plate ends: can we compare Gorda with the Endeavour side of the Juan de Fuca plate?",
+  "report_date": "2026-11-30 10:24:47 PST (clock)",
+  "question": "Can the young Juan de Fuca plate on the Endeavour side serve as a second young plate to compare with the Gorda depth result?",
+  "kind": "plan",
+  "superseded_hint": null,
+  "catalog_model": "catalog v6.1; plate boundaries v2 segment rule (PB_AXES v2, segment table md5 cc5e6918); Q2 depth-reliable set E; external NRCan, ISC, ISC-EHB, ComCat (incl. USGS moment tensors), GCMT, Krauss et al. 2023/2025, Niksejel & Zhang 2026, Gong & Lee 2025; Seton et al. 2020 age grid; GHFDB R2024; code 3355e56281.",
+  "name_proposal": "Can Gorda be compared with the northern plate end",
+  "findings": [
+    {
+      "finding": "Catalog v6.1 has only 232 events in the Juan de Fuca plate interior next to Endeavour in 2010-2016, 13 of them tier A-B, none depth-reliable.",
+      "quote": "Our catalog v6.1 has 232 events there in 2010-2016. 13 are tier A-B and",
+      "section": "Plate ends: can we compare Gorda with the Endeavour side of the Juan de Fuca plate?"
+    },
+    {
+      "finding": "All but 18 of the 3,391 northern events have depths flagged 'unconstrained'.",
+      "quote": "Every northern event, 3,391 in all, is flagged with depth 'unconstrained', apart from 18.",
+      "section": "Plate ends: can we compare Gorda with the Endeavour side of the Juan de Fuca plate?"
+    },
+    {
+      "finding": "Q2's depth-reliable set has 0 northern events, against 134 in the Gorda plate.",
+      "quote": "Q2's depth-reliable set E has 0 northern events; the Gorda plate has 134 and the Mendocino fault zone",
+      "section": "Plate ends: can we compare Gorda with the Endeavour side of the Juan de Fuca plate?"
+    },
+    {
+      "finding": "Over 50 years GCMT lists only 2 events of M 4.6 or more in that northern plate interior.",
+      "quote": "Over 50 years, GCMT has 2 events of M 4.6 or more there, against",
+      "section": "Plate ends: can we compare Gorda with the Endeavour side of the Juan de Fuca plate?"
+    },
+    {
+      "finding": "The northern fragment that deforms like Gorda is the Explorer plate with the Nootka fault zone, which has 147 USGS moment tensors with a non-default centroid depth.",
+      "quote": "147 USGS moment tensors with a non-default centroid depth. The",
+      "section": "Plate ends: can we compare Gorda with the Endeavour side of the Juan de Fuca plate?"
+    },
+    {
+      "finding": "A reframed centroid-depth comparison would take about 2 days and give a caveated Science Advances section, not a Nature Geoscience headline.",
+      "quote": "Cost: about 2 days. Expected yield: a caveated Science Advances section, not a Nature Geoscience headline.",
+      "section": "Plate ends: can we compare Gorda with the Endeavour side of the Juan de Fuca plate?"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 1,
+      "alt": "Figure 1. North end. (a) v6.1 epicentres (tier C-D grey; tier A-B coloured by unit), stations that have picks in v6.1 (OBS by Cascadia Initiative year; NEPTUNE stars; land), adopted plate boundaries v2 (ridges thick, transforms thin, deformation zones shaded), PB2002 trench (dashed), isochrons of Seton et al. (2020) in Myr (grey dashed), Nootka fault zone drawn schematically. (b) Other catalogs: NRCan 2010-2016, Krauss et al. v2 2016-2023, Niksejel & Zhang, GCMT centroids, the KEMF single-station catalog site, GHFDB heat-flow sites. Epicentres only; no depth is shown.",
+      "caption_quote": "Figure 1. North end. (a) v6.1 epicentres (tier C-D grey; tier A-B coloured by unit), stations that have picks in v6.1 (OBS by Cascadia Initiative year; NEPTUNE stars; land), adopted plate boundaries v2 (ridges thick, transforms thin, deformation zones shaded), PB2002 trench (dashed), isochrons of Se",
+      "why": "North-end map of v6.1 epicentres by unit, stations, v2 plate boundaries and other catalogs: shows how sparse the Juan de Fuca interior near Endeavour is."
+    },
+    {
+      "img": 3,
+      "alt": "Figure 3. Location quality by unit. (a) Distance to the nearest operating OBS (NEPTUNE included), all tiers. (b) Distance to the nearest station used in the location, all tiers. (c) Depth uncertainty sig_z of tier A-B events (counts in the legend). Dotted lines: 15 km and the 3 km set-E cut. No depth is shown.",
+      "caption_quote": "Figure 3. Location quality by unit. (a) Distance to the nearest operating OBS (NEPTUNE included), all tiers. (b) Distance to the nearest station used in the location, all tiers. (c) Depth uncertainty sig_z of tier A-B events (counts in the legend). Dotted lines: 15 km and the 3 km set-E cut. No dept",
+      "why": "Distance to stations and depth uncertainty by unit: why northern depths are unusable while Gorda units are better covered."
+    }
+  ],
+  "engineering_sections": [
+    "2.3 Other catalogs",
+    "9. What was seen during scoping (logged)",
+    "10. External data downloaded",
+    "12. Reproduction"
+  ],
+  "mc_per_segment_main_figure": null,
+  "b_per_segment_shown": null,
+  "notes": "Scoping only (D-B119 study 1); no test statistic computed; draft rules RULES_draft.md not registered. Recommendation: NO-GO for the question as posed; GO WITH CONDITIONS for a reframed Gorda (GP, MFZ) vs Explorer/Nootka test of USGS centroid depths against the 800 C isotherm, which needs the PI to accept that it replaces the Endeavour-side comparison. Follows from the INCONCLUSIVE Gorda depths gate (D-B118). The reframed test uses moment-tensor centroids, not v6.1 depths, but any use of v6.1 offshore depths is on hold until catalog v6.2 (v0.4.2 lacks an oceanic mantle offshore). KEMF range control is shared with the ridge-styles study. The page itself is not in git (written by code at 3355e56281). b-values and Mc per unit are listed only as feasible observables, not computed."
+}

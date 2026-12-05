@@ -1,0 +1,54 @@
+{
+ "file": "v6_acceptance.html",
+ "current_title": "Catalog v6.0 acceptance | Catalog v6.0 acceptance",
+ "report_date": "Built 2026-11-26 08:05:33.",
+ "question": "Does catalog v6.0, located in model v0.4.1 with SSST to 4 km and coherence, pass the acceptance checks, and how does it compare with v5.1 and published local catalogs?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "catalog v6.0 (catalog_b4_v6.0.csv, md5 ae77ad3c), model v0.4.1 grids; compared with catalog v5.1; picks Cascadia_picks_catalog_v4.1tc; D-B068 merged solid surface",
+ "name_proposal": "Acceptance checks for catalog v6.0 by region",
+ "findings": [
+  {
+   "finding": "None of the 172,182 located events lies above the ground or seafloor, so the hard requirement of 0 passes.",
+   "quote": "Above the surface: 0 of 172,182 located events (PASS). Located events above the NLLoc floor file of their run: 0 (expected 0).",
+   "section": "Events above the solid surface (D-B055)"
+  },
+  {
+   "finding": "Only 66.1 % of tier A-B Axial events lie within 2 km of the seafloor; the 85 % target is not met.",
+   "quote": "v6.0 tier A-B within 2 km: 66.1 % (target 85 %: not met).",
+   "section": "Axial: share within 2 km of the seafloor"
+  },
+  {
+   "finding": "Gorda Depression events sit a median +7.90 km deeper than Lange et al., more than in the earlier catalog (+5.43 km).",
+   "quote": "| A-D | Gorda Depression | +7.90 [-4.0, +18.9] n=503 | +5.43 [-5.9, +16.6] n=503",
+   "section": "Blanco, Lange et al. 2026 (absolute)"
+  },
+  {
+   "finding": "At Mount St Helens depths sit a median +0.75 km deeper than Hirao et al., against +0.54 km in the earlier catalog.",
+   "quote": "| A-D | all | +0.75 [-0.9, +2.1] n=2369 | +0.54 [-1.5, +2.2] n=2369",
+   "section": "Mount St Helens, Hirao et al. 2025"
+  },
+  {
+   "finding": "Coherence relocation is skipped in the Mendocino region, where the held-out test on the 2015 sequence found it worse (P +8 ms, S +20 ms).",
+   "quote": "no coherence relocation in the Mendocino region (v5.1 region label), where the held-out test on the 2015 sequence found the stage worse (P +8 ms, S +20 ms)",
+   "section": "Held-out effect of the coherence stage by region"
+  },
+  {
+   "finding": "At Axial the coherence stage lowers the held-out S misfit from 77.1 ms to 51.8 ms with the adopted partner rule.",
+   "quote": "| axial | Axial | S | 2,939 | 77.1 | 45.2 | -31.9 | helps | 51.8 | -25.3 | -28.5 | -22.5 | helps",
+   "section": "Held-out effect of the coherence stage by region"
+  }
+ ],
+ "key_figures": [],
+ "engineering_sections": [
+  "Located events",
+  "Floor-limited events by region",
+  "Location-quality tiers",
+  "Change from catalog v5.1 by region",
+  "Residual rms by region",
+  "Passes"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Acceptance page of catalog v6.0, which was registered as built (D-B100) with a stated Axial depth bias; it is replaced in use by catalog v6.1 (v61_acceptance.html), but the page itself carries no superseded wording. Axial target not met (66.1 % within 2 km vs v5.1 81 %, target 85 %); Gorda Depression offset worse than v5.1; floor-limited share 3.3 % (v5.1 5.1 %). The SSST-to-4 km recipe used here was later found to over-fit at the Gorda Depression and to deepen Axial (v61_depth_test.html). No figures; no Mc or b-value content."
+}

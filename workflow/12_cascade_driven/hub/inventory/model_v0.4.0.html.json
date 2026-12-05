@@ -1,0 +1,60 @@
+{
+ "file": "model_v0.4.0.html",
+ "current_title": "Model v0.4.0 report | Velocity model v0.4.0: v0.3.1 re-inverted with the re-timed picks",
+ "report_date": "2026-11-25T07:57:32",
+ "question": "How do the velocity model, residuals and tomography hypocentres change when the v0.3.1 inversion is rerun with the re-timed picks?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "model v0.4.0 (v0.3.1 configuration re-inverted with re-timed picks, D-B072/D-B075); compared with model v0.3.1; tomography event set of v0.3.1",
+ "name_proposal": "Model v0.4.0 rebuilt with re-timed picks",
+ "findings": [
+  {
+   "finding": "The model repeats the v0.3.1 inversion with the same events, weights and damping 200; only the pick times differ.",
+   "quote": "Same events, picks, weights, OBS S statics, P-4 rule, damping 200, smoothing and merge rules as v0.3.1; only the pick times differ (D-B072/D-B075).",
+   "section": "Velocity model v0.4.0: v0.3.1 re-inverted with the re-timed picks"
+  },
+  {
+   "finding": "65,562 of 754,710 tomography picks (8.7 %) on 59 stations were re-timed, 5061 of them on OBS.",
+   "quote": "Unique B1b tomography picks: 754,710; re-timed 65,562 (8.7 %) on 59 stations (5061 on OBS)",
+   "section": "1. Picks re-timed in the tomography"
+  },
+  {
+   "finding": "11,975 re-timed picks moved by more than 0.3 s and 33,976 by more than 0.02 s.",
+   "quote": "|correction| > 0.02 s: 33,976, > 0.05 s: 28,668, > 0.1 s: 25,426, > 0.3 s: 11,975",
+   "section": "1. Picks re-timed in the tomography"
+  },
+  {
+   "finding": "Rerunning the pick QC rule with the re-timed picks changes 812 of 854,465 candidate picks.",
+   "quote": "the rule rerun with the re-timed picks changes 812 of 854,465 candidate picks (kept 765,486 -> 765,331).",
+   "section": "MAD cuts"
+  },
+  {
+   "finding": "Resolution masks are identical in both models, and changes are judged against a noise-floor rerun with 1e-6 s added to every observed time.",
+   "quote": "Resolution masks identical in both models: True. Noise floor = the v0.4.0 chain rerun with N(0, 1e-6 s) added to every observed time (M0 and tiles), merged with the same rules.",
+   "section": "3. Model differences v0.4.0 - v0.3.1 (merged models)"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 2,
+   "alt": "maps_diff.png",
+   "caption_quote": null,
+   "why": "Map of the v0.4.0 - v0.3.1 velocity differences; shows where the re-timed picks change the model (no caption on the page)."
+  },
+  {
+   "img": 6,
+   "alt": "hypocentre_shifts.png",
+   "caption_quote": null,
+   "why": "Tomography hypocentre shifts between the two models (no caption on the page)."
+  }
+ ],
+ "engineering_sections": [
+  "2. Residuals (final iteration; 'start' = first iteration in the starting model)",
+  "Re-timed stations: time-of-day trend",
+  "5. Rule checks (smoothing, D-B046 rule: largest within 1.5 % of the best weighted rms)",
+  "6. Inputs, P-4 and resources"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Model-building report; no build date in the prose (report_date is the last run-time entry in section 6, all runs on 2026-11-25). Intermediate model: superseded by v0.4.1 (tomoDD floor, D-B083) and then v0.4.2 (current model, D-B099); the page carries no status or superseded wording. ridges_north tile not rerun (out of the merge, D-B050). Most numbers are in one-cell-per-line tables, so findings quote the prose lines. No Mc or b-value content."
+}

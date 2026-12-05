@@ -1,0 +1,101 @@
+{
+  "file": "plate_boundaries_plan.html",
+  "current_title": "Plate-boundary paper plan | H1: Plate-boundary segments: structure feasibility, seismicity style and figure plan",
+  "report_date": "Built Thu Nov 26 16:32:54 PST 2026",
+  "question": "Which plate-boundary segments does model v0.4.2 resolve, how large are structure contrasts against the ensemble, how do segments differ in seismicity style, and what figures should the re-framed paper have?",
+  "kind": "plan",
+  "superseded_hint": "Catalog v6.0 is used as a stand-in: v6.1 (D-B103, D-B105) replaces it in the paper and every number",
+  "catalog_model": "catalog v6.0 (stand-in for v6.1; magnitudes = converged values of the v5.1 hypocentres, D-B105), model v0.4.2 + ensemble v0.4.2+ens.100, PB2002 plate-boundary traces, fault surfaces v1 (fitted on v5.1)",
+  "name_proposal": "Segment resolution, seismicity style and paper figure plan",
+  "findings": [
+    {
+      "finding": "The model resolves fault-zone panels at BL, MFZ, GP, MTJ, GS, PU, MSH and CAS; JR, GR, FA, SIF and IS are only marginal.",
+      "quote": "BL, MFZ, GP, MTJ, GS, PU, MSH, CAS (plus the non-boundary groups OC and NAPA). Marginal: JR, GR, FA, SIF, IS (Gorda ridge and",
+      "section": "1. Findings"
+    },
+    {
+      "finding": "The finest checkerboard cell near every segment is 40 km, so panels can show plate-boundary-zone structure but not a fault damage zone.",
+      "quote": "Scale. The finest checkerboard cell that passes near every segment is 40 km, and most near-fault nodes",
+      "section": "1. Findings"
+    },
+    {
+      "finding": "Of the depth-matched velocity contrasts, 34 exceed 2σ of the ensemble members and 27 exceed the node 1σ; Blanco has none at 2σ.",
+      "quote": "resolved and marginal segments, 34 exceed 2σ of the members and 27 exceed the node 1σ. Blanco has none at",
+      "section": "1. Findings"
+    },
+    {
+      "finding": "Swarm share is 24 % at Blanco and 21 % on the Gorda ridge, against at most 3.4 % at MFZ, the Gorda plate, MTJ and the Gorda slab.",
+      "quote": "24 %, Gorda ridge 21 %, against ≤ 3.4 % at MFZ, Gorda plate, MTJ and",
+      "section": "1. Findings"
+    },
+    {
+      "finding": "Segment b-values range from 0.76 (JdF intraslab) and 0.80 (Axial) to 1.44 (Puget crust).",
+      "quote": "b-values range from 0.76 (JdF intraslab) and 0.80 (Axial) to 1.44 (Puget",
+      "section": "1. Findings"
+    },
+    {
+      "finding": "Per model column, the Gorda-slab seismicity bottom (D90) follows the 7.5 km/s level (ρ = 0.52, p = 0.001, 64 columns).",
+      "quote": "the Gorda-slab seismicity (D90) follows the 7.5 km/s level (ρ = 0.52, p = 0.001 against permuted levels, 64 columns);",
+      "section": "1. Findings"
+    }
+  ],
+  "key_figures": [
+    {
+      "img": 3,
+      "alt": "Seismicity-style fingerprint of the plate-boundary segments (mock-up of main figure 2). La",
+      "caption_quote": "Seismicity-style fingerprint of the plate-boundary segments (mock-up of main figure 2). Label: segment code and structure class (r resolved, m marginal, n not resolved). Draft.",
+      "why": "Mock-up of the planned main figure 2: per-segment Mc, b, family mix, depth and burstiness, the clearest separation of boundary types"
+    },
+    {
+      "img": 2,
+      "alt": "Depth-matched contrasts of the resolved and marginal segments with ±2σ of the member contr",
+      "caption_quote": "Depth-matched contrasts of the resolved and marginal segments with ±2σ of the member contrasts; filled where |Δ| ≥ 2σ. Colours by segment type. Draft.",
+      "why": "Shows which structure contrasts stand out against the ensemble spread, segment by segment"
+    }
+  ],
+  "engineering_sections": [
+    "Threshold sensitivity (tier A-C events per segment)",
+    "8. Reproduce"
+  ],
+  "mc_per_segment_main_figure": {
+    "img": null,
+    "section": "2. Segment rule and segment table",
+    "quote": "checkerboard share P | Mc | b [95 % CI] | background %",
+    "note": "Yes as a main table: Mc per segment (21 segments) is a column of the main segment table (section 2) and of the section 4 table (with Mc lo/hi and Mc map). The figure plan makes per-segment b and Mc with 95 % CI part of main figure 2 (fingerprint), mocked up as IMG#3.",
+    "also": [
+      {
+        "section": "Size, completeness, clustering",
+        "quote": "| Mc | Mc lo | Mc hi | Mc map | b | b lo | b hi |"
+      },
+      {
+        "img": 3,
+        "section": "4. Seismicity-style metrics",
+        "quote": "Mc: maximum curvature + 0.2 on the segment's tier A-C magnitudes"
+      },
+      {
+        "section": "5. Figure plan",
+        "quote": "per segment b and Mc with 95 % CI"
+      }
+    ]
+  },
+  "b_per_segment_shown": {
+    "section": "1. Findings",
+    "quote": "b-values range from 0.76 (JdF intraslab) and 0.80 (Axial) to 1.44 (Puget",
+    "note": "b per segment (with 95 % CI) also in the section 2 segment table, the section 4 table and the planned main Fig. 2.",
+    "also": [
+      {
+        "section": "2. Segment rule and segment table",
+        "quote": "checkerboard share P | Mc | b [95 % CI] | background %"
+      },
+      {
+        "section": "Size, completeness, clustering",
+        "quote": "| Mc | Mc lo | Mc hi | Mc map | b | b lo | b hi |"
+      },
+      {
+        "section": "5. Figure plan",
+        "quote": "per segment b and Mc with 95 % CI"
+      }
+    ]
+  },
+  "notes": "Draft for the Science Advances re-framing (D-B107); private working page, not peer reviewed. Built on catalog v6.0 as a stand-in: every number is to be recomputed on v6.1 (caveats also say the paper text was still on v4.1). Segments use PB2002 traces; later pages use plate boundaries v2 (D-B117). No structure for AX, EN, EXR, SOV, JP, EXP (outside every tomography tile or DWS below 100). Vp/Vs ensemble 1σ has no calibrated factor (raw x 1.50 assumed); the checkerboard-error control must be repeated on v0.4.2 before any contrast is interpreted. Swarm vs mainshock-aftershock Vp/Vs on resolved nodes: null at Blanco and Puget (few families). The figure plan (6 main figures + S1-S9) matches the later figures_v2 page. Section 7 caveats are limitations, not engineering, so they are not listed for collapsing."
+}

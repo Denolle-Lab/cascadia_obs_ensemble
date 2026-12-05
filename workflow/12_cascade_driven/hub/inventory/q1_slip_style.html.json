@@ -1,0 +1,81 @@
+{
+ "file": "q1_slip_style.html",
+ "current_title": "Q1 slip style | Q1: what sets how a plate boundary releases slip?",
+ "report_date": "Report built Fri Nov 27 19:43:46 PST 2026; Pre-registration written Fri Nov 27 13:26:14 PST 2026",
+ "question": "What sets whether a plate boundary releases slip in swarms or in mainshock-aftershock sequences, and do plate age, heat flow or fluids (Vp/Vs) control it?",
+ "kind": "science",
+ "superseded_hint": null,
+ "catalog_model": "catalog v6.1 (md5 1cd909b5) with v6.1 nearest-neighbour clustering (Zaliapin and Ben-Zion) and Mc maps v6.1; plate boundaries v2 (D-B117); D-B114 external covariates (Seton et al. 2020 age, GHFDB R2024 heat flow, GlobSed v3); Vp/Vs from v5.1 CC differential times (tomo_v1/cc_dt_all, D-B093); control run on catalog v6.0",
+ "name_proposal": "Which plate boundaries release slip in swarms",
+ "findings": [
+  {
+   "finding": "Swarms hold 18-29 % of earthquakes above Mc at Axial, the ridges, Blanco and Mount St Helens, but 0.7-2.8 % at the Gorda plate, Mendocino, triple junction and Gorda slab.",
+   "quote": "Slip style splits by boundary setting: 18-29 % of earthquakes above Mc are in swarms at Axial, the Juan de Fuca ridge, the Gorda Ridge, Blanco and Mount St Helens, against 0.7-2.8 % at the Gorda plate, the Mendocino fault zone, the triple junction and the Gorda slab.",
+   "section": "The paper can claim"
+  },
+  {
+   "finding": "The split holds at uniform Mc 2.15 (hot median 23.5 %, cold 1.5 %), in 12 clustering variants, in catalog v6.0 (18 of 18 runs) and against a time-shuffle null.",
+   "quote": "The split survives a uniform Mc of 2.15 (reclustered: hot median 23.5 %, cold median 1.5 %), the 12 clustering variants and catalog v6.0 (lowest hot above highest cold in 18 of 18 runs), and a time-shuffle null.",
+   "section": "The paper can claim"
+  },
+  {
+   "finding": "In the cold segments, families have a dominant mainshock far more often than random magnitudes give (Gorda plate swarm share 0.7 % against 57 % in a magnitude-shuffle null).",
+   "quote": "Mainshock dominance: at the Gorda plate, the Mendocino fault zone, the triple junction and the Gorda slab the swarm share is below the 5th percentile of a magnitude-shuffle null (Gorda plate 0.7 % against 57 %)",
+   "section": "7. Manuscript bullets"
+  },
+  {
+   "finding": "Thermal control is inconclusive: swarm share falls with plate age over 45 cells (rho -0.43, Holm 0.0080), but the block interval is -0.78 to +0.29 and within types +0.03.",
+   "quote": "Thermal control (T1, T2, T4): inconclusive. Plate age: cell rho -0.43 (n = 45, one-sided p 0.0016, Holm 0.0080, block 95 % interval -0.78 to +0.29); within boundary types +0.03 (Holm 1.0000).",
+   "section": "Q1: what sets how a plate boundary releases slip?"
+  },
+  {
+   "finding": "Heat flow has no significant relation with swarm share (rho +0.30 over 29 cells, Holm 0.2372).",
+   "quote": "Heat flow: rho +0.30 (n = 29, Holm 0.2372, block -0.16 to +0.72); within types +0.11 (Holm 1.0000).",
+   "section": "Q1: what sets how a plate boundary releases slip?"
+  },
+  {
+   "finding": "The fluid (Vp/Vs) test could not be run: only 7 swarm and 18 mainshock-aftershock families have a valid Vp/Vs, and the test needs 20 of each.",
+   "quote": "Fluid signal (T3, in-situ Vp/Vs): not testable. 7 swarm and 18 mainshock-aftershock families carry a valid Vp/Vs; the test needs 20 of each.",
+   "section": "Q1: what sets how a plate boundary releases slip?"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "fig_q1_segments",
+   "caption_quote": "Swarm share, b and productivity per segment (plate boundaries v2, >= 100 events). Bars: 95 % bootstrap intervals (families resampled as whole units for the swarm share; events for b; parent events for productivity). Black ticks: 95th percentile of the swarm share in 100 time-shuffled catalogs. Cross",
+   "why": "Swarm share per segment with bootstrap bars and time- and magnitude-shuffle nulls: shows the hot/cold split that is the main claim (also b and productivity per segment)."
+  },
+  {
+   "img": 3,
+   "alt": "fig_q1_scatter",
+   "caption_quote": "Cell swarm share against plate age and heat flow (primary covariates) and against roughness and sediment thickness (exploratory). rho and p: Spearman and its permutation p (one-sided where a sign was predicted).",
+   "why": "The pre-registered cell test: swarm share against plate age and heat flow, plus the exploratory roughness and sediment covariates."
+  }
+ ],
+ "engineering_sections": [
+  "Boundaries v2 (D-B117)",
+  "2. Pre-registered tests",
+  "What changed after the registration",
+  "3. Data",
+  "5. Controls",
+  "Files"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": {
+  "section": "4.1 Segments",
+  "img": 1,
+  "quote": "Swarm share, b and productivity per segment (plate boundaries v2, >= 100 events).",
+  "other_locations": [
+   {
+    "section": "4.1 Segments",
+    "quote": "b ranges from 0.74 (Juan de Fuca slab) and 0.80 (Axial) to 1.41 (Gorda Ridge) and 1.45 (Puget); it does not split along the hot and cold groups (Axial 0.80, Gorda Ridge 1.41)."
+   },
+   {
+    "section": "4.1 Segments",
+    "quote": " | seg | group | type | events | swarm % | lo | hi | background % | swarm fam. share | b | lo | hi | productivity"
+   }
+  ]
+ },
+ "notes": "Pre-registered (commit 109915b8, 13:26 PST) before any covariate correlation. Verdicts: thermal control inconclusive (D1 fails: T1 block interval includes 0; T4a +0.03 within types); falsification rules: none applies; fluid (Vp/Vs) not testable (27 of 2,097 families valid). Segment-level swarm share vs plate age (-0.93, BH 0.0154) is significant only with boundaries v2 (D-B113 segments: -0.79, BH 0.0847); the report calls this weak evidence. Segment boundaries changed twice after registration (D-B113 axes, then v2/D-B117); first run kept in runs/db113_axes_v1/. All manuscript bullets are tagged [TO WRITE]. Mc per segment is not a main figure or table: the segment table (4.1) has no Mc column; segment Mc appears only in Limitations text ('segment Mc 0.35 at Axial and 0.35 at Mount St Helens') and the analysis uses the regional clustering Mc (0.65-2.15) plus a uniform-Mc 2.15 rerun."
+}

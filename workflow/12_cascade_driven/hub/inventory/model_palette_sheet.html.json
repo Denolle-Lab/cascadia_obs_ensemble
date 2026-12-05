@@ -1,0 +1,42 @@
+{
+  "file": "model_palette_sheet.html",
+  "current_title": "v0.4.2 palette sheet | H1: Velocity-model colour maps: palette sheet (v0.4.2)",
+  "report_date": "Made 2026-11-26 15:51 PST",
+  "question": "Which colour-blind-friendly Crameri colour maps should the velocity-model figures use for velocity, velocity change and Vp/Vs?",
+  "kind": "figures",
+  "superseded_hint": null,
+  "catalog_model": "model v0.4.2; catalog v6.0 tiers ABC (event dots on the test panels)",
+  "name_proposal": "Colour-blind-safe colour maps for velocity model figures",
+  "findings": [
+    {
+      "finding": "Velocity changes use vik reversed: zero is light grey (L* 91) and the arms stay apart under all three dichromacies (ΔE 46, 36, 40).",
+      "quote": "dVp, dVs (diverging, centred on 0): vik reversed. Zero change is a near-neutral light grey (L* 91), so 'no change' carries no hue; the slow red-brown and fast blue arms stay apart under deuteranopia, protanopia and tritanopia (arms ΔE 46, 36, 40)",
+      "section": "Choice"
+    },
+    {
+      "finding": "Vp and Vs use batlow reversed, whose lightness falls from slow (L* 87) to fast (L* 12), so the order survives greyscale.",
+      "quote": "Vp, Vs (sequential): batlow reversed. Lightness falls monotonically from slow (L* 87, pale pink) to fast (L* 12, dark blue), so the order holds in greyscale",
+      "section": "Choice"
+    },
+    {
+      "finding": "Vp/Vs uses roma reversed centred on 1.75, the strongest diverging candidate under colour-vision deficiency (weakest 1/8 step ≥ 11.5, arms ≥ 45).",
+      "quote": "Vp/Vs (diverging, centred on 1.75): roma reversed. Strongest colour-blind numbers of the diverging candidates (weakest 1/8 step ≥ 11.5 and arms ≥ 45 in every dichromacy",
+      "section": "Choice"
+    },
+    {
+      "finding": "Rejected for velocity change: roma puts pale green on zero, and broc's arms merge under tritanopia (ΔE 9.6).",
+      "quote": "roma puts a pale green on zero; broc's arms merge under tritanopia (ΔE 9.6).",
+      "section": "Choice"
+    }
+  ],
+  "key_figures": [],
+  "engineering_sections": [
+    "dVp, dVs (diverging, centred on 0)",
+    "Vp, Vs (sequential)",
+    "Vp/Vs (diverging, centred on 1.75)",
+    "Atlas ramps"
+  ],
+  "mc_per_segment_main_figure": null,
+  "b_per_segment_shown": null,
+  "notes": "PI request D-B104 (colour-blind friendly and beautiful, latest model only). Choices: vik reversed (dVp, dVs), batlow reversed (Vp, Vs), roma reversed centred on 1.75 (Vp/Vs); the later figures_v2 style table uses these (Crameri SCM, D-B104). 17-stop ramps written to atlas_ramps.js for the 3-D atlas (applied by another session; atlas not edited here); display ranges change (Vp/Vs 1.60-1.90 centred 1.75, dV -8..8 %). A design/style page with no Earth-science findings; no key science figures."
+}

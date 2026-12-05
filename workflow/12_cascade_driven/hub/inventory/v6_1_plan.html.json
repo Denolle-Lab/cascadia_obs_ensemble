@@ -1,0 +1,49 @@
+{
+ "file": "v6_1_plan.html",
+ "current_title": "Catalog v6.1 plan | Catalog v6.1 plan",
+ "report_date": "Draft for the PI, 2026-11-26.",
+ "question": "What should catalog v6.1 change relative to v6.0, how long will it take, and which decisions does the PI need to make?",
+ "kind": "plan",
+ "superseded_hint": null,
+ "catalog_model": "catalog v6.0 to v6.1; model v0.4.1 to v0.4.2",
+ "name_proposal": "What catalog v6.1 changes and why",
+ "findings": [
+  {
+   "finding": "The plan changes the station-term recipe, moves to model v0.4.2, flags Mount St Helens analog-signal events and applies only person-confirmed clock corrections and review flags.",
+   "quote": "it uses the station-term recipe chosen today by a test that also scores published depths, it locates in model v0.4.2, it flags the Mount St Helens analog-signal events, and it applies the clock corrections and review flags that a person confirms.",
+   "section": "Catalog v6.1 plan"
+  },
+  {
+   "finding": "The machine cost is about 11 hours, one overnight run once the inputs are ready.",
+   "quote": "The machine cost is about 11 hours, so it fits one overnight run once the inputs are ready.",
+   "section": "Catalog v6.1 plan"
+  },
+  {
+   "finding": "SSST deepens Axial events by 0.22 km (66 % within 2 km of the seafloor, against 81 % in v5.1) because the S terms absorb the S-P misfit.",
+   "quote": "SSST deepens Axial by 0.22 km (tier A-B within 2 km of the seafloor: 66 %, v5.1 81 %, target 85 %). Cause found today: the S terms absorb the S-P misfit",
+   "section": "What goes into v6.1"
+  },
+  {
+   "finding": "Model v0.4.2 is proposed because v0.4.1 contains 8 self-paired events; the change is local.",
+   "quote": "v0.4.1 contains 8 self-paired events; v0.4.2 fixes them (D-B099). The change is local.",
+   "section": "What goes into v6.1"
+  },
+  {
+   "finding": "129 station clock epochs found by the pick-timing toolkit still await confirmation before they can be applied.",
+   "quote": "129 clock candidates | Station clock epochs found by the pick-timing toolkit, not yet confirmed",
+   "section": "What goes into v6.1"
+  },
+  {
+   "finding": "Acceptance requires the Axial tier A-B share within 2 km of the seafloor to be at or above v5.1's 81 % (target 85 %).",
+   "quote": "Axial tier A-B within 2 km of the seafloor at or above v5.1's 81 % (target 85 %, Waldhauser et al. 2020).",
+   "section": "Acceptance targets for v6.1"
+  }
+ ],
+ "key_figures": [],
+ "engineering_sections": [
+  "Order and cost"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "Status: 'Draft for the PI, 2026-11-26. Nothing in this plan runs before approval.' The plan has since been carried out: catalog v6.1 was built 2026-11-27 in model v0.4.2 and is the adopted catalog (see v61_acceptance.html), so this page is historical. PI decisions it asked for: locate in v0.4.2 or keep v0.4.1; one version or two (v6.1 now, clock corrections and review flags in v6.2); accept the depth-test winner. Of its acceptance targets, v6.1 met the above-surface requirement but missed the Axial 81 % share. No figures; no Mc or b-value content."
+}

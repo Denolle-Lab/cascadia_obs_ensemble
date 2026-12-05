@@ -1,0 +1,66 @@
+{
+ "file": "v61_depth_test.html",
+ "current_title": "v6.1 station-term depth test | Catalog v6.1: station terms scored on relative fit and absolute depth",
+ "report_date": "Rule written 2026-11-26 13:09 PST (RESUME.md); scored 2026-11-26 14:54:18 PST.",
+ "question": "Why do SSST station terms push events deeper, and which station-term recipe should catalog v6.1 use when held-out relative fit and agreement with published depths are both scored?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "four test clusters relocated with model v0.4.1 grids (v6.0 recipe and nine variants); diagnosis on catalog v6.0 outputs and tiers; result sets the catalog v6.1 recipe",
+ "name_proposal": "Station-term choice for v6.1 and why terms deepen events",
+ "findings": [
+  {
+   "finding": "The pre-registered rule selects SSST stopped at 16 km followed by the coherence stage (ssst16_coh).",
+   "quote": "Winner by the pre-registered rule: ssst16_coh. This is NLL-SSST stopped at 16 km (CharDist 9999 then 16 km, two Loc2ssst passes), followed by the coherence stage.",
+   "section": "Catalog v6.1: station terms scored on relative fit and absolute depth"
+  },
+  {
+   "finding": "The winner's mean absolute depth offset from the published catalogs is 2.02 km, against 2.35 km for the v6.0 recipe.",
+   "quote": "Its depth score is D = 2.02 km, against 2.35 km for the v6.0 recipe ssst4_coh.",
+   "section": "Catalog v6.1: station terms scored on relative fit and absolute depth"
+  },
+  {
+   "finding": "The v6.0 recipe fails the relative-fit gate at the Gorda Depression, with held-out misfit worse by +23 ms in P and +49 ms in S.",
+   "quote": "The v6.0 recipe is out at the Gorda Depression: held-out MAD +23 ms [+8, +39] in P (against static) and +49 ms [+17, +79] in S (against ssst16_coh).",
+   "section": "Catalog v6.1: station terms scored on relative fit and absolute depth"
+  },
+  {
+   "finding": "At Axial the common S part of the station terms deepens events by +0.28 km and the common P part by +0.07 km; the station pattern gives back -0.18 km.",
+   "quote": "the common S part alone deepens the events by +0.28 km, the common P part by +0.07 km, and the station pattern gives back -0.18 km.",
+   "section": "1. Why the SSST terms move depth (diagnosis on the v6.0 outputs)"
+  },
+  {
+   "finding": "Stopping earlier only reduces the Axial drift: 73.1 % of tier A-B events within 2 km at that pass, against 66.3 % at it4 and 82.9 % without terms.",
+   "quote": "On the v6.0 production tile t07_32, the pass with the same stop (it2) had 73.1 % of tier A-B Axial events within 2 km, against 66.3 % at it4 and 82.9 % without terms.",
+   "section": "Catalog v6.1: station terms scored on relative fit and absolute depth"
+  },
+  {
+   "finding": "Removing the common S-P term instead over-corrects: at Axial 21.4 % of events end on the seafloor floor, against 1.0 % with no terms.",
+   "quote": "At Axial, events move up against the seafloor: quantile offset -0.54 km, 96 % within 1.6 km, and 21.4 % floor-limited without coherence (10.3 % with), against 1.0 % with no terms.",
+   "section": "5. Post-hoc arm (not part of the decision)"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "Axial diagnosis",
+   "caption_quote": null,
+   "why": "Shows how each SSST pass moves the Axial cluster away from the seafloor; the clearest picture of the depth drift (no caption on the page)."
+  },
+  {
+   "img": 4,
+   "alt": "depth offsets",
+   "caption_quote": null,
+   "why": "Depth offsets of every arm against Waldhauser, Hirao and Lange in the four clusters; shows the opposite effect of the terms at Mount St Helens and the Gorda Depression (no caption on the page)."
+  }
+ ],
+ "engineering_sections": [
+  "2. Pre-registered rule",
+  "Events above the solid surface; floor-limited share; coherence relocations (full runs)",
+  "nf4: the removed common-shift part (full runs)",
+  "4. Decision by the rule",
+  "6. Reproducibility"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "D-B100 follow-up; the winner amends D-B096 (SSST stop at 16 km instead of 4 km; Mendocino coherence skip D-B098 unchanged) and became the v6.1 recipe. The page predicts v6.1 will still miss the 85 % Axial target. Root cause stated: terms absorb the cluster's common shift (JHD null space), partly a real shallow Vp/Vs error of the model; freeing a common S term inflates depth uncertainty by a median factor of 3.0 (correlation -0.94). Proposed follow-ups: fix shallow Vp/Vs where terms need large common S corrections (Axial S -60 ms, Puget S -150 ms) and test a tile-wise, equal-weight common-shift removal. cm4 is post-hoc and not part of the decision. Offsets common to all arms (Mount St Helens about +1.1 to +1.5 km, Gorda Depression +2.4 km) attributed to model and datums. Uses model v0.4.1 grids, not v0.4.2. The diagnosis section has scientific interest (depth / common-S trade-off)."
+}

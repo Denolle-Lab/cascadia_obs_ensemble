@@ -1,0 +1,72 @@
+{
+ "file": "v51_interpretation.html",
+ "current_title": "title: Catalog v5.1 Interpretation | H1: Catalog v5.1: seismicity, fault surfaces v1 and swarms, region by region",
+ "report_date": "2026-11-25; revised the same day after an independent review",
+ "question": "Region by region, what do the catalog v5.1 locations, fault surfaces v1 and swarm clustering show, which depths can be trusted, and which v4-era interpretations still hold?",
+ "kind": "science",
+ "superseded_hint": "Catalog v6.0 (D-B079, NonLinLoc with SSST station terms) will supersede v5.1,",
+ "catalog_model": "catalog v5.1 (NonLinLoc in model v0.3.1, 2010-2016; 168,406 located earthquakes used) compared with catalog v4 / magnitudes v4.1; v5.1 magnitudes (phase19, unconverged), fault surfaces v1 (vs v0), v5.1 clustering; PB2002 plate boundaries",
+ "name_proposal": "Which v5.1 depths, faults and swarms hold up",
+ "findings": [
+  {
+   "finding": "At Axial, 81% of tier A-B events lie within 2 km of the seafloor, against 90% in the published catalog, with no pile-up at the model node.",
+   "quote": "Axial (81% of tier A-B within 2 km of the seafloor against 90% published; no pile-up at the",
+   "section": "Summary"
+  },
+  {
+   "finding": "Gorda interior events with a station within 10 km lie at a median 8.3 km below the seafloor, inside the thermal limit; the rest are flagged biased_deep.",
+   "quote": "interior events with a station within 10 km are at a median 8.3 km below the seafloor, inside the limit. The catalog flags the rest as",
+   "section": "Gorda / What the v5.1 locations change"
+  },
+  {
+   "finding": "Seaward of the Explorer front the v5.1 median depth is 44 km bsl, against 9 km in v4 and 5-22 km in OBS studies; the report calls these location errors.",
+   "quote": "v5.1 median is 44 km bsl (p10-p90 11-64 km) against 9 km in v4 and 5-22 km bsl",
+   "section": "Explorer / What the v5.1 locations change"
+  },
+  {
+   "finding": "The West Blanco Depression is the swarm-rich part of the margin, with 45% of its events above Mc in swarms.",
+   "quote": "Clustering. The ordering by setting holds where it is robust: the West Blanco Depression is swarm-rich (45% of events above Mc in swarms;",
+   "section": "Summary"
+  },
+  {
+   "finding": "The Axial background share is not a robust result: it ranges from 38% to 82% depending on the clustering variant.",
+   "quote": "Puget are background-dominated. The Axial result is not robust (background 38-82% depending on the",
+   "section": "Summary"
+  },
+  {
+   "finding": "Of 67 resolvable swarm families, 4 pass the permutation migration test at p < 0.01, against about 0.7 expected by chance.",
+   "quote": "resolvable. Of the 67 resolvable families, 4 pass the permutation migration test (p < 0.01; about 0.7 expected by chance).",
+   "section": "Summary"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 2,
+   "alt": "Depth distributions by region: v4 (grey), v5.1 (blue), v5.1 depth_good (orange),",
+   "caption_quote": "Depth distributions by region: v4 (grey), v5.1 (blue), v5.1 depth_good (orange), and the published range (green).",
+   "why": "One panel per region shows where v5.1 depths match the published range (Axial, Puget, Fortuna) and where they are too deep (Explorer, Gorda, Blanco Ridge)"
+  },
+  {
+   "img": 4,
+   "alt": "Left: background share in the main run and variants. Right: linked fraction in t",
+   "caption_quote": "Left: background share in the main run and variants. Right: linked fraction in time-shuffled catalogs relative to the real catalog (clustering piece null test; grey/red: shuffled over 2010-2016, blue: within the month); grey bars on the left: range over all variants.",
+   "why": "Shows which clustering-style contrasts between settings survive the variant range and the time-shuffle null test (Blanco robust, Axial not)"
+  }
+ ],
+ "engineering_sections": [
+  "Locations",
+  "Magnitudes",
+  "Fault surfaces",
+  "Catalog problems found in this interpretation",
+  "v4-era interpretations revisited",
+  "Proposed decisions (for the main session)",
+  "Method notes"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": {
+  "section": "Magnitudes",
+  "quote": "Paired b, v5.1 against v4.1 on the same events (magnitude piece)",
+  "note": "Table of paired b (v4.1 vs v5.1) per clustering box (AX, EN, BL, GO, MT, WA, OR, PU, ON, OFF, ALL) at a common Mc per box; it is a version-comparison table in an engineering section, not a main Mc-per-segment figure."
+ },
+ "notes": "Header says 'Private working product, not peer reviewed'. Built on catalog v5.1, now replaced by v6.0/v6.1 (hub label 'superseded soon'); the report itself says the products 'will be redone on catalog v6.0 (D-B079)'. Open PI decisions named in the text: whether phase19 is run to convergence ('Production M was not changed (PI decision pending)'; every offshore Mc, b and magnitude here uses the unconverged ML, which converged would drop by 0.28-0.68 offshore), and whether tier D stays in the clustering main run. Human review of the four waveform-review problems (P1 Mount St. Helens deep events, P2 Brookings 2012 swarm, P3 ComCat tensor events, P4 far_only/deep-pass) is pending. Also a strong candidate finding: Mount St. Helens deep events follow local time ('71 of them fall on 51 Wednesdays'), likely false events from a weekly artificial signal; 280 of the 351 deep events fall outside that window. Report says 25 v4 statements are withdrawn or changed (table in 'v4-era interpretations revisited'). First-build claims are withdrawn in the text (Axial 3 km node pile-up; depth spikes are at integer km from the 1 km grid lattice). Very long page: 30 figures; each region H2 has H4 subsections (What the v5.1 locations change; Faults; Sequences, swarms and background; Swarm and sequence characteristics; Against published studies; v4-era interpretations that no longer hold; Uncertainty); the last two H4s per region are change-log material. 'Proposed decisions' section: report depths only where they pass a benchmark, treat Axial as a range, call a v1 surface robust only if stable and recovered, report no migration speeds from v5.1 absolute locations."
+}

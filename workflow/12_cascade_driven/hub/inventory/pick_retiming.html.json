@@ -1,0 +1,70 @@
+{
+ "file": "pick_retiming.html",
+ "current_title": "Pick re-timing D-B072 | Re-timing the drifting analog picks of catalog v4.1 (D-B072)",
+ "report_date": null,
+ "question": "Which catalog v4.1 picks carry timing errors because the picker counted samples across a day instead of using MiniSEED record headers, and how large are they after re-timing each pick from its own header?",
+ "kind": "engineering",
+ "superseded_hint": null,
+ "catalog_model": "catalog v4.1 pick file (Cascadia_picks_catalog_v4.1 -> re-timed Cascadia_picks_catalog_v4.1t.csv); pnwstore MiniSEED headers; feeds the v5.1 relocation",
+ "name_proposal": "Correcting timing errors in drifting analog station picks",
+ "findings": [
+  {
+   "finding": "On TDL on 2014-07-13 the picker's day trace and the record headers differ by 0.010 s at 00:30, growing to 0.521 s at 23:30.",
+   "quote": "on TDL 2014-07-13 the difference grows from 0.010 s at 00:30 to 0.521 s at 23:30 (UO HUO 2014-07-13: 0.839 s)",
+   "section": "Summary"
+  },
+  {
+   "finding": "113 channels have days where header time and sample count differ by 5 ms or more; only 38 of them were on the D-B072 list.",
+   "quote": "113 channels have days where header time and nominal-rate count differ by ≥ 5 ms (38 of them listed in D-B072).",
+   "section": "Summary"
+  },
+  {
+   "finding": "The error also exists before the 2013-10-22 onset, with opposite sign: about −0.08 s/day for UW, giving typical errors of 0.03 s and up to ~0.2 s.",
+   "quote": "The same count-versus-header error affects the analog channels before the 2013-10-22 onset, with the opposite sign and a smaller size for UW (about −0.08 s/day, broken up by data restarts every few hours, so typical errors of 0.03 s and up to ~0.2 s)",
+   "section": "Summary"
+  },
+  {
+   "finding": "At the listed stations, 84,400 picks on 17,072 events at 36 stations were corrected, with median correction 0.240 s and maximum 0.770 s.",
+   "quote": "Re-timed and corrected, class listed: 84,400 picks on 17,072 events, 36 stations; median |correction| 0.240 s, max 0.770 s.",
+   "section": "Summary"
+  },
+  {
+   "finding": "In total 218,809 of 2,503,627 picks (8.74 %) were corrected; 45,879 could not be re-timed and are kept with a flag.",
+   "quote": "Total corrected: 218,809 of 2,503,627 picks (8.74 %). Not re-timable: 45,879 picks (kept, flagged; section 4).",
+   "section": "Summary"
+  },
+  {
+   "finding": "Against EarthScope AIC onsets at 673 drifting-station picks, the median offset goes from -0.264 s (MAD 0.104) to -0.010 s (MAD 0.020).",
+   "quote": "Validation (a), catalog P pick − EarthScope AIC onset at drifting stations after the onset (n=673): median -0.264 s (MAD 0.104) → -0.010 s (MAD 0.020).",
+   "section": "Summary"
+  }
+ ],
+ "key_figures": [
+  {
+   "img": 1,
+   "alt": "",
+   "caption_quote": null,
+   "context_quote": "the time of the matched sample in the short read minus its time in the day trace is plotted.",
+   "why": "Direct evidence of the day-long timing drift in the picker's trace (no caption; the describing sentence precedes the image)."
+  },
+  {
+   "img": 5,
+   "alt": "",
+   "caption_quote": null,
+   "context_quote": "Pick difference SP − reference for the same event and phase (uw_timing/tables/colocated_pairs.csv, run b4) → tables/validation_colocated.csv.",
+   "why": "Co-located GPS-timed pairs decide which time base is right (no caption; follows the co-located pairs table)."
+  }
+ ],
+ "engineering_sections": [
+  "1. Verification on our pnwstore archive",
+  "2. Record-header scan of the station-channels with picks",
+  "3. Re-timing, pick by pick",
+  "4. Picks that could not be re-timed (kept unchanged, flagged)",
+  "(a) Waveform sample of the UW timing check",
+  "(c) Unaffected stations unchanged",
+  "6. Files and how to use them"
+ ],
+ "mc_per_segment_main_figure": null,
+ "b_per_segment_shown": null,
+ "notes": "No date in the page (added to the hub in commit 2663857d, 2026-11-25). Hub index label: current (cites D-B072 and D-B075). Verdict of '(b) Co-located pairs': regression slopes show the record headers are right (ALL pairs, listed class: slope_catalog -0.9922, slope_retimed 0.007777; found class: -1 and -0.0003158; table cells, one per line in the TXT). Not checked: NC and BK picks (read from NCEDC FDSN), non-100 Hz channels, unscanned station-days (37,671 of 306,684 scanned). 1,969 picks on merge-filled samples are probably picks of data restarts. Re-timed pick file is used in the v5.1 relocation."
+}

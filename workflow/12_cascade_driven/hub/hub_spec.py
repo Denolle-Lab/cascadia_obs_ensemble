@@ -538,7 +538,9 @@ R["v51_structure_seismicity.html"].update(
     findings=[F("v51_structure_seismicity.html", 0, "Only 11.0% of the 168,406 located earthquakes lie in cells "
                 "with resolved Vp, and 2.9% where Vp/Vs can be read."),
               F("v51_structure_seismicity.html", 1, "Blanco swarm and mainshock-aftershock families have the same "
-                "median Vp/Vs (1.727 against 1.729).")])
+                "median Vp/Vs (1.727 against 1.729)."),
+              F("v51_structure_seismicity.html", 4, "Smoothed to the resolved scale (sigma 20 km), the Blanco anomaly is "
+                "-0.25% for Vp and -1.02% for Vs, both intervals including zero.")])
 
 REPORTS = R
 

@@ -25,7 +25,7 @@ MANAGED=$($PY -c "import sys; sys.path.insert(0, '$HERE'); import hub_spec; prin
   $PY "$HERE/make_hub.py" "$HUB"
   git add -A reports
   if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
-  git -c user.name="$(git config user.name)" -c user.email="$(git config user.email)" commit -q -m "$MSG
+  git commit -q -m "$MSG
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   git push -q origin HEAD:gh-pages

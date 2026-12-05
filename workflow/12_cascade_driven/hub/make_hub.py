@@ -548,17 +548,34 @@ def build_bpage(btab: Path, bman: Path, now: str) -> str:
 
 # ------------------------------------------------------------------ inventory
 def write_inventory(specs: dict, extra: dict, out: Path):
+    """One row per page: new name, old title, status, group, kind, the question, the figures that carry the result
+    (hub choice for science pages, the inventory reader's choice otherwise), what replaced it, and notes."""
     cols = ["file", "name", "old_title", "status", "group", "kind", "question", "date", "catalog_model",
-            "key_figures", "superseded_by", "notes"]
+            "figures_carrying_result", "superseded_by", "what_we_learned_block", "collapsed_sections",
+            "inventory_name_proposal", "notes"]
     with out.open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
         for href, sp in list(specs.items()) + list(extra.items()):
-            w.writerow(dict(file=href, name=sp["name"], old_title=sp.get("old_title", ""), status=sp["status"],
-                            group=sp["group"], kind=sp.get("kind", ""), question=sp.get("question", ""),
-                            date=sp["date"], catalog_model=sp.get("catalog_model", ""),
-                            key_figures="; ".join(k.get("caption", "")[:90] for k in sp.get("key_figures", [])),
-                            superseded_by=sp.get("superseded_by", ""), notes=sp.get("inv_notes", "")))
+            inv = {}
+            f = S.INV / (href.replace("/", "_") + ".json")
+            if f.exists():
+                inv = json.loads(f.read_text())
+            if sp.get("key_figures"):
+                figs = "; ".join((f"IMG#{k['img']}" if "img" in k else k.get("file", "")) + ": " + k["caption"][:100]
+                                 for k in sp["key_figures"])
+            else:
+                figs = "; ".join(f"IMG#{k['img']}: {(k.get('caption_quote') or k.get('alt') or '')[:100]}"
+                                 for k in inv.get("key_figures", []))
+            w.writerow(dict(file=href, name=sp["name"], old_title=inv.get("current_title", ""), status=sp["status"],
+                            group=sp["group"], kind=sp.get("kind", inv.get("kind", "")),
+                            question=sp.get("question") or inv.get("question", ""), date=sp["date"],
+                            catalog_model=sp.get("catalog_model") or inv.get("catalog_model", ""),
+                            figures_carrying_result=figs, superseded_by=sp.get("superseded_by", ""),
+                            what_we_learned_block=len(sp.get("findings", [])),
+                            collapsed_sections=len(sp.get("collapse", [])),
+                            inventory_name_proposal=inv.get("name_proposal", ""),
+                            notes=sp.get("status_note", "") or (inv.get("notes") or "")[:300]))
 
 
 # ------------------------------------------------------------------ main
@@ -569,8 +586,13 @@ def main():
     ap.add_argument("--plan-src", default="workflow/12_cascade_driven/PLAN.md on science/cascade-driven")
     ap.add_argument("--bdir", type=Path, default=Path("/wd1/mdenolle_data/paper_plan/cascade_driven/hub"))
     ap.add_argument("--check-only", action="store_true")
+    ap.add_argument("--inventory-only", action="store_true")
     a = ap.parse_args()
     now = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    if a.inventory_only:
+        write_inventory(S.REPORTS, S.EXTRA, a.bdir / "inventory.csv")
+        print("inventory written")
+        return
     rep = a.hub / "reports"
     figdir = rep / "hub_figs"
     figdir.mkdir(exist_ok=True)

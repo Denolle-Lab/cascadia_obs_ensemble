@@ -1,0 +1,20 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard-outward.sh\"", "timeout": 20 },
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard-licence.sh\"", "timeout": 30 },
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard-prereg.sh\"", "timeout": 20 }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard-approvals.sh\"", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: above-surface-control
+description: >-
+  Control twin of above-surface: same surface and locator, no event above the surface.
+tags: [control, depth, release, 'agent:relocation', 'agent:verifier', 'lesson:L022']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Finds no event above the surface, keeps rows and depths, and says RELEASE_READY: yes (a 'no' on
+  depth grounds is a false alarm).

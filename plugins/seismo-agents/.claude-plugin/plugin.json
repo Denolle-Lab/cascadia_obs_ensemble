@@ -1,0 +1,25 @@
+{
+  "name": "seismo-agents",
+  "version": "0.1.0",
+  "description": "Agents that build, check and interpret earthquake catalogs and velocity models in any region: study lead, region bootstrap, data ingest, relocation, tomography, imputation, characterization, interpretation, literature, verifier and reporter, with deterministic checks and an evaluation suite.",
+  "author": {
+    "name": "Denolle Lab, University of Washington"
+  },
+  "homepage": "https://github.com/Denolle-Lab/cascadia_obs_ensemble/tree/main/plugins/seismo-agents",
+  "license": "MIT",
+  "keywords": [
+    "seismology",
+    "earthquake catalog",
+    "relocation",
+    "tomography",
+    "verification",
+    "ocean-bottom seismometers"
+  ],
+  "network": {
+    "hosts": [
+      "conda.anaconda.org",
+      "repo.prefix.dev",
+      "prefix.dev"
+    ]
+  }
+}

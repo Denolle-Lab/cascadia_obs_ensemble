@@ -1,0 +1,232 @@
+# AACSE (Alaska Amphibious Community Seismic Experiment): a draft second region for seismo-agents (D-B120).
+#
+# Written 2026-12-05 to test that the plugin carries to a new subduction zone with nothing Cascadia-specific
+# in the code. Draft: no primary catalog, no adopted velocity model, plate polygons drawn by hand. Not
+# signed off: agents must not use it for production runs until the PI fills `signed_off`.
+# ${DATA_ROOT} is expanded from the environment (default: this site's external_geo folder).
+schema: seismo-agents/region/1
+region_id: aacse
+name: Alaska Amphibious Community Seismic Experiment (Alaska Peninsula, Kodiak and the Shumagin margin)
+status: draft
+description: >-
+  Amphibious deployment of 2018-2019 across the Alaska-Aleutian subduction zone between Kodiak Island and
+  the Shumagin Islands (Barcheck et al. 2020). Test region: the same pipeline (picks, association,
+  location, magnitudes, model imputation) with region facts only in this file.
+signed_off: null
+
+bounds:
+  lat_min: 51.0
+  lat_max: 60.0
+  lon_min: -164.0
+  lon_max: -147.0
+  notes: "AACSE footprint with a margin (Barcheck et al. 2020, Figure 1); to adjust to the station list"
+
+projection:
+  type: lcc
+  lat0: 55.5
+  lon0: -155.5
+  sp1: 53.0
+  sp2: 58.0
+  ellipsoid: WGS84
+  notes: "Lambert conformal conic centred on the array; standard parallels at about 1/6 and 5/6 of the latitude span"
+
+time_window:
+  start: "2018-05-01T00:00:00Z"
+  end: "2019-08-31T23:59:59Z"
+  notes: "XO deployment (OBS deployed May-June 2018, recovered summer 2019)"
+
+runs_root: /wd1/mdenolle_data/agents_v0/runs
+
+networks:
+  station_source: null
+  providers:
+    - {id: IRIS, type: fdsn, url: "https://service.iris.edu", notes: "EarthScope (formerly IRIS) DMC"}
+  codes:
+    - {code: XO, name: AACSE, provider: IRIS, doi: 10.7914/SN/XO_2018, start: "2018", end: "2019", obs: true}
+    - {code: AK, name: Alaska Geophysical Network, provider: IRIS, doi: 10.7914/SN/AK, obs: false}
+    - {code: AT, name: National Tsunami Warning Center Alaska Seismic Network, provider: IRIS, doi: 10.7914/SN/AT, obs: false}
+    - {code: AV, name: Alaska Volcano Observatory, provider: IRIS, doi: 10.7914/SN/AV, obs: false}
+    - {code: TA, name: USArray Transportable Array, provider: IRIS, doi: 10.7914/SN/TA, obs: false}
+    - {code: II, name: Global Seismograph Network - II, provider: IRIS, doi: 10.7914/SN/II, obs: false}
+  notes: "station list to be built by data-ingest from FDSN station metadata for the time window and bounds (station_source then points to it)"
+
+waveforms:
+  provider: fdsn
+  access: "public FDSN (EarthScope DMC); no local archive at this site yet"
+
+catalogs:
+  - id: ruppert_2022_aec_aacse
+    role: reference
+    url: "https://scholarworks.alaska.edu/uaf_earthquake_data/1"
+    depth_datum: unknown
+    licence: TO CHECK
+    citation: "Ruppert, N. A., Barcheck, G., & Abers, G. A. (2022). Enhanced Regional Earthquake Catalog with Alaska Amphibious Community Seismic Experiment Data. Seismological Research Letters."
+    doi: 10.1785/0220220226
+    time_zone: UTC
+    depth_unit: km
+    depth_positive: down
+    notes: "Alaska Earthquake Center catalog reprocessed with the AACSE stations; download, check the licence and the depth reference, then fill path, format, sep and columns"
+  - id: barcheck_2026_ml
+    role: independent
+    url: "https://doi.org/10.1029/2026EA005230"
+    depth_datum: unknown
+    licence: TO CHECK
+    citation: "Barcheck, G., et al. (2026). A New Amphibious Earthquake Catalog for the Alaska Peninsula: Training, Testing, and Applying Machine Learning. Earth and Space Science."
+    doi: 10.1029/2026EA005230
+    time_zone: UTC
+    notes: "machine-learning amphibious catalog; find the data record in the paper's data availability statement before use"
+
+velocity:
+  start_model:
+    id: "TO DECIDE"
+    path: null
+    status: "TO DECIDE"
+    notes: >-
+      Gated (model_choice). Candidates: a 1-D regional model, the published 3-D P model of Acquisto et al.
+      (2024) where it covers, or a model built from this plugin's priors (impute-model over the tectonic
+      units below). The PI chooses.
+  final_model:
+    id: aacse_tomo (planned)
+    path: null
+    status: planned
+    notes: "no inversion yet"
+  variable_map:
+    Vp: Vp
+    Vs: Vs
+    resolution_p: resolution_p
+    Vp_start: Vp_start
+    depth: depth
+    latitude: latitude
+    longitude: longitude
+  resolution_sense: higher_is_better
+  resolution_threshold: null
+  equals_start_tol: 1.0e-4
+  published_models:
+    - id: acquisto_2024_vp
+      doi: 10.1029/2024JB029632
+      path: null
+      description: "3-D crustal-scale P-wave velocity model of the Alaska Peninsula margin (Acquisto et al. 2024, JGR Solid Earth); download path to fill"
+  notes: "resolution_sense and threshold to set when the final model's resolution variable is known"
+
+tectonic_units:
+  # Order of assignment: line buffers (arc) first, then the slab (needs depths), then polygons, then the default.
+  - id: aleutian_arc
+    name: Aleutian-Alaska Peninsula volcanic arc
+    type: volcanic_arc
+    geometry:
+      kind: line
+      coordinates: [[-163.97, 54.76], [-161.89, 55.42], [-159.38, 56.17], [-158.17, 56.88], [-157.0, 57.14], [-156.37, 57.75], [-155.16, 58.27], [-153.67, 58.77], [-153.43, 59.36], [-153.09, 60.03]]
+      buffer_km: 40.0
+      notes: "line through Shishaldin, Pavlof, Veniaminof, Aniakchak, Chiginagak, Ugashik-Peulik, Katmai-Novarupta, Fourpeaked, Augustine, Iliamna; approximate Smithsonian GVP positions (to check); 40 km half-width is an assumption"
+    prior_overrides: {variant: continental}
+  - id: alaska_slab
+    name: Pacific slab beneath the Alaska Peninsula
+    type: slab
+    geometry:
+      kind: slab_model
+      above_km: 3.0
+      min_slab_depth_km: 10.0
+      notes: "events at or below 3 km above the Slab2 top, where the top is at least 10 km deep"
+    age_myr: 52.2
+    age_source: "median of the Seton et al. 2020 grid at 15 points 0.3 deg seaward of the trench trace between 164 and 147 W (41.1-54.5 Myr), 2026-12-05"
+  - id: pacific_plate
+    name: Pacific plate seaward of the Aleutian trench
+    type: oceanic_plate
+    geometry:
+      kind: polygon
+      coordinates: [[-146.264, 58.814], [-146.759, 58.352], [-147.449, 57.832], [-148.257, 57.347], [-149.22, 56.925], [-150.081, 56.623], [-150.547, 56.499], [-151.218, 56.309], [-152.227, 56.058], [-153.164, 55.61], [-154.16, 55.239], [-155.239, 54.785], [-156.138, 54.527], [-157.067, 54.318], [-157.986, 54.101], [-159.344, 53.855], [-160.129, 53.741], [-160.91, 53.621], [-161.664, 53.496], [-162.413, 53.367], [-163.177, 53.18], [-163.934, 52.988], [-164.665, 52.818], [-164.665, 50.5], [-146.264, 50.5]]
+      notes: "north edge: the Aleutian trench trace (drafting polygon, to check against Slab2 and bathymetry before sign-off)"
+    age_myr: 45.0
+    age_source: "median of the Seton et al. 2020 6' grid inside the polygon (p10 35.0, p90 57.1 Myr), 2026-12-05; impute-model reads the age grid per column"
+  - id: alaska_peninsula_forearc
+    name: Alaska Peninsula and Kodiak forearc (trench to arc)
+    type: forearc
+    geometry:
+      kind: polygon
+      coordinates: [[-146.264, 58.814], [-146.759, 58.352], [-147.449, 57.832], [-148.257, 57.347], [-149.22, 56.925], [-150.081, 56.623], [-150.547, 56.499], [-151.218, 56.309], [-152.227, 56.058], [-153.164, 55.61], [-154.16, 55.239], [-155.239, 54.785], [-156.138, 54.527], [-157.067, 54.318], [-157.986, 54.101], [-159.344, 53.855], [-160.129, 53.741], [-160.91, 53.621], [-161.664, 53.496], [-162.413, 53.367], [-163.177, 53.18], [-163.934, 52.988], [-164.665, 52.818], [-164.665, 54.6], [-163.97, 54.76], [-161.89, 55.42], [-159.38, 56.17], [-158.17, 56.88], [-157.0, 57.14], [-156.37, 57.75], [-155.16, 58.27], [-153.67, 58.77], [-153.43, 59.36], [-153.09, 60.03], [-153.09, 60.5], [-146.0, 60.5], [-146.0, 58.814]]
+      notes: "south edge: the trench; north edge: the arc line (the arc buffer is assigned first); east of Iliamna closed along 60.5 N (drafting polygon)"
+    notes: "registry forearc prior is generic (all assumptions); set crust_thickness_km from the Acquisto et al. (2024) model before relying on it"
+  - id: back_arc_continental
+    name: Bristol Bay, Bering shelf and Cook Inlet (behind the arc)
+    type: continental_crust
+    default: true
+    geometry: {kind: default}
+
+surfaces:
+  topography:
+    path: /wd1/mdenolle_data/agents_v0/regions/aacse/gebco_2026_aacse.nc
+    variable: elevation
+    lat_name: lat
+    lon_name: lon
+    units: m
+    positive: up
+    source: "placeholder: NetCDF cut of GEBCO_2026 for the bounds, still to build (e.g. gmt grdcut or rioxarray) from /wd1/mdenolle_data/external_geo/gebco_2026/gebco_2026_n90.0_s0.0_w-180.0_e-90.0_geotiff.tif"
+    doi: 10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
+    licence: "public domain (GEBCO terms of use)"
+
+slab_model:
+  path: ${DATA_ROOT:-/wd1/mdenolle_data/external_geo}/slab2/alu_slab2_dep_02.23.18.xyz
+  format: xyz
+  depth_positive: up
+  lon_convention: "0_360"
+  source: "Slab2 alu (Hayes et al. 2018); to download"
+  doi: 10.5066/F7PV6JNV
+  licence: USGS public domain
+
+age_grid:
+  path: /wd1/mdenolle_data/external_geo/agegrid_seton2020/age.2020.1.GTS2012.1m.nc
+  variable: z
+  lat_name: lat
+  lon_name: lon
+  units: Myr
+  source: "Seton et al. (2020) age grid 2020.1, GTS2012, 1 arc-minute (global)"
+  doi: 10.1029/2020GC009214
+  licence: CC BY 4.0
+
+priors:
+  overrides: {}
+  notes: "no regional overrides yet; the D-B073 shallow Vp/Vs rule of Cascadia is not carried over"
+
+tools:
+  - name: NonLinLoc NLLoc
+    path: /wd1/mdenolle_data/reloc_v5/src/NonLinLoc/src/bin/NLLoc
+    version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
+    sha256: 3134ed461c55bced77da9895a8168d1055f55970978c80d4095e2c5fb08e1d10
+    licence: GPL-3.0
+    byo: false
+  - name: NonLinLoc Grid2Time
+    path: /wd1/mdenolle_data/reloc_v5/src/NonLinLoc/src/bin/Grid2Time
+    version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
+    sha256: 037d93c52c1a821b81ab6181bede9b07786e7533ce39bb3d2e5c82afc4c698e6
+    licence: GPL-3.0
+    byo: false
+  - name: NonLinLoc Loc2ssst
+    path: /wd1/mdenolle_data/reloc_v5/src/NonLinLoc/src/bin/Loc2ssst
+    version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
+    sha256: c5af03b78f9a9706d2defb8d68d2148fedc9c3aaf972b585ed8c63f3cb9a4184
+    licence: GPL-3.0
+    byo: false
+  - name: tomoDD-SE
+    path: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_m
+    version: "patched freeze 2026-11-26 (D-B054, D-B081, D-B099), size class m"
+    sha256: f2e54ff7573cf47d86553f283c83a9b327f6b19625536307b98da4395206e3b1
+    licence: "WARF academic licence: non-commercial, no modification, no posting; bring your own"
+    byo: true
+    restricted_patterns: ["tomoDD*", "*tomoDD*", "PATCH_*.diff", "PATCHED_SOURCE_SHA256*", "PRISTINE_SOURCE_SHA256*", "*/frozen_*_inv/*", "*/tomo_v1/src/*", "*/tomo_v1/bin/*", "*/tomo_v1/archive/*"]
+    notes: "never copied into git, bundles, Zenodo, containers or logs"
+
+gates:
+  approval_dir: /wd1/mdenolle_data/agents_v0/approvals
+  actions: [merge, delete, publish, doi, contact, overwrite, push, release, model_choice]
+
+local_rules: []
+
+sources:
+  - {key: barcheck2020, citation: "Barcheck, G., et al. (2020). The Alaska Amphibious Community Seismic Experiment. Seismological Research Letters, 91(6), 3054-3063.", doi: 10.1785/0220200189, verified: true}
+  - {key: aacse_xo, citation: "Abers, G. A., et al. (2018). AACSE: Alaska Amphibious Community Seismic Experiment. FDSN network XO.", doi: 10.7914/SN/XO_2018, verified: true}
+  - {key: ruppert2022, citation: "Ruppert, N. A., Barcheck, G., & Abers, G. A. (2022). Enhanced Regional Earthquake Catalog with Alaska Amphibious Community Seismic Experiment Data. SRL.", doi: 10.1785/0220220226, verified: true}
+  - {key: barcheck2026, citation: "Barcheck, G., et al. (2026). A New Amphibious Earthquake Catalog for the Alaska Peninsula: Training, Testing, and Applying Machine Learning. Earth and Space Science.", doi: 10.1029/2026EA005230, verified: true}
+  - {key: acquisto2024, citation: "Acquisto, T., Becel, A., Canales, J. P., Beauce, E., et al. (2024). Structural Controls on Megathrust Slip Behavior Inferred From a 3D, Crustal-Scale, P-Wave Velocity Model of the Alaska Peninsula Subduction Zone. JGR Solid Earth, 129(11).", doi: 10.1029/2024JB029632, verified: true}
+  - {key: hayes2018_slab2, citation: "Hayes, G. (2018). Slab2 - A Comprehensive Subduction Zone Geometry Model. USGS data release.", doi: 10.5066/F7PV6JNV, verified: true}
+  - {key: seton2020, citation: "Seton, M., et al. (2020). A global data set of present-day oceanic crustal age and seafloor spreading parameters. G-cubed, 21, e2020GC009214.", doi: 10.1029/2020GC009214, verified: true}
+  - {key: gebco2026, citation: "GEBCO Bathymetric Compilation Group 2026 (2026). The GEBCO_2026 Grid.", doi: 10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa, verified: true}

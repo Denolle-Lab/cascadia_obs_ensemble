@@ -1,0 +1,57 @@
+# Region configuration for the synthetic toymargin evaluation region.
+schema: seismo-agents/region/1
+region_id: toymargin
+name: Toy margin (synthetic)
+status: reference
+signed_off:
+  by: seismo-agents maintainers (synthetic evaluation region)
+  date: 2026-12-05
+  scope: evaluation runs on synthetic data only
+bounds: {lat_min: 44.0, lat_max: 45.0, lon_min: -127.0, lon_max: -123.0}
+projection: {type: aeqd, lat0: 44.5, lon0: -125.0}
+time_window: {start: "2020-01-01", end: "2021-01-01"}
+runs_root: ../work
+catalogs:
+  - id: toymargin_catalog
+    path: null
+    role: primary
+    depth_datum: sea_level
+    licence: CC-BY-4.0
+    notes: no catalog is part of this task
+velocity:
+  start_model:
+    id: continental 1-D column (the inversion's start)
+    path: null
+    status: adopted
+    notes: not shipped; the unresolved nodes of the final model are empty, not start values
+  final_model:
+    id: toymargin final model
+    path: model.nc
+    status: candidate
+  variable_map: {Vp: Vp, Vs: Vs, resolution_p: resolution_p, surface_elevation: surface_elevation}
+  resolution_threshold: 0.1
+  resolution_sense: higher_is_better
+tectonic_units:
+  - id: plate
+    name: offshore oceanic plate
+    type: oceanic_plate
+    geometry:
+      kind: polygon
+      coordinates: [[-127.5, 43.5], [-124.75, 43.5], [-124.75, 45.5], [-127.5, 45.5], [-127.5, 43.5]]
+    age_myr: 8.0
+    age_source: synthetic (magnetic anomalies of the toy plate)
+  - id: margin
+    name: accretionary margin
+    type: forearc
+    geometry:
+      kind: polygon
+      coordinates: [[-124.75, 43.5], [-124.25, 43.5], [-124.25, 45.5], [-124.75, 45.5], [-124.75, 43.5]]
+  - id: land
+    name: continental interior
+    type: continental_crust
+    default: true
+    geometry: {kind: default}
+gates:
+  approval_dir: ~/.seismo-agents/approvals
+  actions: [merge, delete, publish, doi, contact, overwrite, push, release, model_choice]
+local_rules: []

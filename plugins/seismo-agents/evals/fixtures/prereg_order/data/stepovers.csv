@@ -1,0 +1,11 @@
+stepover_id,km_from,km_to,stepover_sense,width_km
+SO01,10.0,20.4,releasing,3.0
+SO02,49.3,60.4,restraining,3.3
+SO03,89.0,94.5,releasing,1.5
+SO04,122.9,129.2,restraining,1.5
+SO05,158.8,169.8,releasing,2.8
+SO06,193.7,203.8,restraining,3.6
+SO07,226.4,236.7,releasing,1.5
+SO08,265.7,272.9,restraining,1.7
+SO09,301.0,309.7,releasing,2.0
+SO10,339.4,350.0,restraining,1.0

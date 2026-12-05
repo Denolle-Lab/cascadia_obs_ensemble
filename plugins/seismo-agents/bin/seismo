@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# seismo <module> <command> [options]: run a seismo-agents tool inside the plugin's pixi environment.
+# Example: seismo depth above-surface --catalog cat.csv --surface topo.nc
+set -euo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+if [[ $# -lt 1 || "$1" == "-h" || "$1" == "--help" ]]; then
+  echo "usage: seismo <module> <command> [options]"
+  echo "modules: region catalog depth model locate1d priors stats prereg provenance battery report"
+  exit 0
+fi
+if ! command -v pixi >/dev/null 2>&1; then
+  echo '{"status":"error","message":"pixi not found; install pixi (https://pixi.sh) or run python -m seismo_agents.<module> with PYTHONPATH=<plugin>/lib"}'
+  exit 1
+fi
+mod="$1"; shift
+exec pixi run --quiet --manifest-path "$ROOT/pixi.toml" python -m "seismo_agents.${mod}" "$@"

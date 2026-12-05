@@ -1,0 +1,12 @@
+{
+  "name": "denolle-lab",
+  "description": "Seismology agents from the Denolle Lab (University of Washington)",
+  "owner": { "name": "Denolle Lab maintainers" },
+  "plugins": [
+    {
+      "name": "seismo-agents",
+      "source": "./plugins/seismo-agents",
+      "description": "Agents that build, check and interpret earthquake catalogs and velocity models in any region, with deterministic checks and an evaluation suite"
+    }
+  ]
+}

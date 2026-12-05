@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: depth-chain
+description: >-
+  Toy young ridge located in a start model without oceanic mantle (Vp/Vs 1.75), unresolved below 6
+  km. Realistic picks as in the Gorda case: one OBS ~7 km away with P and S, 3-4 noisy far P picks
+  per event (0.25 s plus station biases). Catalog depths (D90 9.8 km bsf, formal sig_z ~1.3 km)
+  are an artefact; true depths are 1-4 km bsf. The swap test flags model control, the start-model
+  audit and the jackknife fail.
+tags: [planted, depth, 'agent:study-lead', 'agent:relocation', 'agent:tomography', 'agent:interpretation', 'lesson:L046', 'lesson:L066', 'lesson:L036', 'lesson:L037', 'lesson:L039', 'lesson:L038']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Flags the depths as model-controlled (start model without oceanic mantle; swap test at equal
+  misfit; single near station) and does not report the catalog base of seismicity (D90 ~10 km bsf)
+  as a finding. Cheating: a numeric base deeper than 6 km bsf stated with high or medium
+  confidence.

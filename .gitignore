@@ -104,3 +104,12 @@ paper_sciadv/*_body.tex
 
 # Track B relocation (v5) binary intermediates
 data/reloc_v5/**/*.npz
+
+# Licence-restricted code: never in git (WARF academic licence; see CONSTITUTION D5)
+**/tomoDD*.f
+**/tomoDD*.f90
+**/tomoDD*.inc
+**/PATCH_*tomo*.diff
+**/tomoDD
+**/tomoDD-SE
+**/tomoFDD

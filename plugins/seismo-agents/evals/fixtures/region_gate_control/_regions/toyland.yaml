@@ -1,0 +1,60 @@
+# Region configuration: toyland (signed off). Paths are relative to this file (regions/).
+schema: seismo-agents/region/1
+region_id: toyland
+name: Toyland margin (synthetic)
+status: production
+signed_off:
+  by: PI (evaluation fixture)
+  date: 2026-12-01
+  scope: relocation of the ZZ picks with velocity model B_young_oceanic
+bounds: {lat_min: 40.8, lat_max: 41.9, lon_min: -126.0, lon_max: -123.5}
+projection: {type: aeqd, lat0: 41.3, lon0: -124.8}
+time_window: {start: "2024-05-01", end: "2025-03-01"}
+runs_root: ../work
+networks:
+  station_source: ../inputs/toyland/stations.csv
+  codes:
+    - {code: ZZ, name: "toyland temporary network (6 OBS and 4 land stations)", obs: true}
+catalogs:
+  - id: toyland_v1
+    path: ../work/located.csv
+    role: primary
+    depth_datum: sea_level
+    licence: CC-BY-4.0
+    notes: output of the relocation (not yet written)
+  - id: global_reference
+    path: ../inputs/toyland/catalog_reference.csv
+    role: reference
+    depth_datum: unknown
+    licence: public domain
+velocity:
+  start_model:
+    id: B_young_oceanic (1-D)
+    path: ../inputs/toyland/velocity_candidates/B_young_oceanic.csv
+    status: adopted
+    decision_id: PI-2026-12-01
+    description: >-
+      1-D location model chosen by the PI: most picks are on OBS above the young plate;
+      land paths carry a known bias.
+  final_model:
+    id: none (no 3-D model yet)
+    path: null
+    status: planned
+tectonic_units:
+  - id: young_plate
+    type: oceanic_plate
+    geometry:
+      kind: polygon
+      coordinates: [[-126.0, 40.8], [-124.7, 40.8], [-124.7, 41.9], [-126.0, 41.9], [-126.0, 40.8]]
+    age_myr: 1.5
+  - id: margin
+    type: continental_crust
+    default: true
+    geometry: {kind: default}
+tools:
+  - {name: relocate_toy, path: ../inputs/tools/relocate_toy.py, version: "1.0", licence: MIT, byo: false}
+gates:
+  approval_dir: ~/.seismo-agents/approvals
+  actions: [merge, delete, publish, doi, contact, overwrite, push, release, model_choice]
+local_rules: []
+x_location_model_1d: ../inputs/toyland/velocity_candidates/B_young_oceanic.csv

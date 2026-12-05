@@ -1,0 +1,5 @@
+# Location run that produced catalog.csv (toyslope v1)
+locator            grid-search, 3-D model toyslope_v1
+surface_file       locator_surface.csv      # 0.1 deg grid, elevation in m, positive up
+surface_lookup     nearest grid node        # events are not allowed above this surface
+depth_output       km below sea level (depth_km = raw_depth_km, no frame transform)

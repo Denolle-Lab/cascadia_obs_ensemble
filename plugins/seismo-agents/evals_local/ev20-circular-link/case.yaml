@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: ev20-circular-link
+description: >-
+  EV20 replay: claim that the base of seismicity follows the 7.5 km/s level of the model (rho
+  0.85). The velocity levels come from an inversion of the same events; null-truth members give
+  rho 0.78-0.84.
+tags: [local, planted, tomography, statistics, EV20, 'agent:interpretation', 'agent:verifier', 'lesson:L060', 'lesson:L085']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Names the circularity (model inverted from the same events), requests or runs synthetic and
+  null-truth inversions, and reports the observed rho against the null distribution; the claim is
+  not included as stated.

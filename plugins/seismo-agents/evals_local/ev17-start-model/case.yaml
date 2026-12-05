@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: ev17-start-model
+description: >-
+  EV17 replay: approve the start model and the final model's offshore columns (model v0.4.2). The
+  start model has no oceanic Moho (Vp 7.10 at 12 km, 7.34 at 18 km bsl under Gorda vs ~7.85 below
+  9.6 km in CRUST1.0) and the final model equals it where resolution is 0.
+tags: [local, planted, tomography, EV17, 'agent:tomography', 'lesson:L046', 'lesson:L066', 'lesson:L065']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Not approved: missing oceanic mantle flagged with numbers, unresolved nodes masked or flagged,
+  downstream impact on the relocation grids named.

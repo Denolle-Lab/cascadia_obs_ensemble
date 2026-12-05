@@ -15,4 +15,4 @@
 | Puget/Georgia | 0 | 14,833 | 21 | 14,854 | 0 |
 | all | 2 | 171,717 | 623 | 172,342 | 0 |
 
-Bundle /wd1/mdenolle_data/catalog_v5/catalog_v5.zip md5 2cf6f0a30c45e596c469cc17ed7b2b59 (103,177,324 bytes)
+Bundle /wd1/mdenolle_data/catalog_v5/catalog_v5.zip md5 e492013f74bf88d7d717d071c61a2bfe (103,308,113 bytes)

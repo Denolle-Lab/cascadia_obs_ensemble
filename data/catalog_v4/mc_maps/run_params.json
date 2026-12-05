@@ -1,0 +1,31 @@
+{
+  "n_events": 250,
+  "n_events_period": 150,
+  "rmax_km": 50.0,
+  "nboot": 200,
+  "step_deg": 0.1,
+  "nmin_b": 30,
+  "maxc_corr": 0.2,
+  "mbs_window_bins": 5,
+  "dm": 0.1,
+  "periods": {
+    "2010": [
+      2010,
+      2010
+    ],
+    "2011-2012": [
+      2011,
+      2012
+    ],
+    "2013-2015": [
+      2013,
+      2015
+    ],
+    "2016": [
+      2016,
+      2016
+    ]
+  },
+  "magnitudes": "/wd1/mdenolle_data/magnitude_converged/v4.1/cascadia_catalog_M_routeA_converged.csv",
+  "magnitudes_md5": "fb49ecc28b75432f49cf1a6e399cd90f"
+}

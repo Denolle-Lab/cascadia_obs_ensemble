@@ -454,6 +454,137 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
       start_model: margin_m0_v2/d200_s480
       start_model_mode: change
       damp: 200
+    # v0.4.0 (PI 2026-11-25, "re-run v0.3.1 with the correct re-timed picks"; notes/retime_v040.md): the v0.3.1 chain
+    # with ONLY the pick times changed (datasets b1b_balanced_ct = b1b_balanced_c re-timed, D-B072/D-B075). Every other
+    # setting as margin_m0_v2 / <tile>_m0: same events, picks, weights, OBS S statics (same files), P-1 reference
+    # (same jobs: the event-station-phase set is unchanged), P-4 recomputed as before (M0: from its own 1-iteration
+    # forward run; tiles: reused from <tile>_v2), damping 200, same smoothing. Frozen tomoDD binaries (D-B054) of the
+    # same size classes (byte-identical results to the builds v0.3.1 used, D-B054 freeze audit).
+    margin_m0_v3: &margin_m0_v3
+      b1b: b1b_balanced_ct
+      bins:
+        bin: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24/tomoDD-SE_m          # md5 2a8ef4eb47f93c34c6e449c418a8f82a
+        bin_check: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24/tomoDD-SE_chk_m  # md5 f32f779bfe206f021f5387de26a44eae
+      limits: {MAXSTA: 560, MAXOBS: 130}
+      events_boxes: [[39.5, 43.1, -127.5, -122.5], [42.6, 45.2, -130.6, -125.6], [42.6, 46.4, -126.2, -121.0],
+                     [45.8, 49.8, -126.4, -121.0], [44.4, 50.0, -131.0, -126.6]]
+      events_lat: [39.5, 50.0]
+      events_lon: [-131.0, -121.0]
+      station_margin_deg: [0.5, 0.7]
+      node_lon: [-131.75, -120.125, 0.375]
+      node_lat: [38.9, 50.6, 0.3]
+      decluster: {cell_km: 10, depth_cell_km: 10, keep_per_cell: 2}
+      model_box_avg_km: 31
+      weights_scale: dataset
+      damp: 200
+      forward:
+        coords: ellipsoid
+        mod: box
+        station_corr: true
+        statics_file: data/tomo_v1/obs_check/obs_near_station_S_terms_p1_margin_m0.csv
+        p1_reference: margin_m0_v2/p1_reference
+    mendocino_gorda_c_m0t: &mendocino_gorda_c_m0t
+      b1b: b1b_balanced_ct
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24/tomoDD-SE_e13k, bin_check: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24/tomoDD-SE_chk_e13k}
+      limits: {MAXEVE: 13000, MAXDATA: 2000000}
+      events_lat: [39.5, 43.1]
+      events_lon: [-127.5, -122.5]
+      station_margin_deg: [0.5, 0.7]
+      node_lon: [-128.25, -121.75, 0.125]
+      node_lat: [39.0, 43.6, 0.1]
+      forward: {coords: ellipsoid, mod: nearest, station_corr: true, statics_file: data/tomo_v1/obs_check/obs_near_station_S_terms_p1_mendocino_gorda_c.csv,
+        p1_reference: mendocino_gorda_c_v2/p1_reference, station_corr_from: mendocino_gorda_c_v2}
+      weights_scale: dataset
+      start_model: margin_m0_v3/d200_s480
+      start_model_mode: change
+      damp: 200
+    blanco_m0t: &blanco_m0t
+      b1b: b1b_balanced_ct
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24/tomoDD-SE_e10k, bin_check: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24/tomoDD-SE_chk_e10k}
+      events_lat: [42.6, 45.2]
+      events_lon: [-130.6, -125.6]
+      station_margin_deg: [0.5, 0.7]
+      node_lon: [-131.35, -124.85, 0.125]
+      node_lat: [42.1, 45.7, 0.1]
+      forward: {coords: ellipsoid, mod: nearest, station_corr: true, statics_file: data/tomo_v1/obs_check/obs_near_station_S_terms_p1_blanco.csv,
+        p1_reference: blanco_v2/p1_reference, station_corr_from: blanco_v2}
+      weights_scale: dataset
+      start_model: margin_m0_v3/d200_s480
+      start_model_mode: change
+      damp: 200
+    oregon_m0t: &oregon_m0t
+      b1b: b1b_balanced_ct
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24/tomoDD-SE_e10k, bin_check: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24/tomoDD-SE_chk_e10k}
+      events_lat: [42.6, 46.4]
+      events_lon: [-126.2, -121.0]
+      station_margin_deg: [0.5, 0.7]
+      node_lon: [-126.95, -120.375, 0.125]
+      node_lat: [42.1, 46.9, 0.1]
+      forward: {coords: ellipsoid, mod: nearest, station_corr: true, statics_file: data/tomo_v1/obs_check/obs_near_station_S_terms_p1_oregon.csv,
+        p1_reference: oregon_v2/p1_reference, station_corr_from: oregon_v2}
+      weights_scale: dataset
+      start_model: margin_m0_v3/d200_s480
+      start_model_mode: change
+      damp: 200
+    washington_m0t: &washington_m0t
+      b1b: b1b_balanced_ct
+      events_lat: [45.8, 49.8]
+      events_lon: [-126.4, -121.0]
+      station_margin_deg: [0.5, 0.7]
+      node_lon: [-127.15, -120.25, 0.125]
+      node_lat: [45.3, 50.3, 0.1]
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24/tomoDD-SE_w, bin_check: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24/tomoDD-SE_chk_w}
+      limits: {MAXSTA: 260, MAXOBS: 140}
+      forward: {coords: ellipsoid, mod: nearest, station_corr: true, statics_file: data/tomo_v1/obs_check/obs_near_station_S_terms_p1_washington.csv,
+        p1_reference: washington_v2/p1_reference, station_corr_from: washington_v2}
+      weights_scale: dataset
+      start_model: margin_m0_v3/d200_s480
+      start_model_mode: change
+      damp: 200
+    # v0.4.0 numerical noise floor (notes/retime_v040.md): the same chain with N(0, 1e-6 s) added to every observed time
+    # (b2_v040_noise.py: the region's inputs built as above, then absolute.dat and dt.ct rewritten with the perturbed
+    # times at 6 decimals). Tiles restart from the perturbed M0, so the floor includes the M0 noise every tile inherits.
+    margin_m0_v3nf: {<<: *margin_m0_v3}
+    mendocino_gorda_c_m0tnf: {<<: *mendocino_gorda_c_m0t, start_model: margin_m0_v3nf/d200_s480}
+    blanco_m0tnf: {<<: *blanco_m0t, start_model: margin_m0_v3nf/d200_s480}
+    oregon_m0tnf: {<<: *oregon_m0t, start_model: margin_m0_v3nf/d200_s480}
+    washington_m0tnf: {<<: *washington_m0t, start_model: margin_m0_v3nf/d200_s480}
+    # v0.4.1 (D-B083, PI 2026-11-25 07:59; notes/floor_v041.md): the v0.4.0 chain re-inverted with tomoDD's event
+    # updates floored at the local solid surface (D-B081 floor, surface.dat per stage written by b2_tomodd_floor.py,
+    # spacing floor_spacing_s; Air_dep tomodd.floor.air_dep_km). Same inputs as v0.4.0 (M0 rebuilt and checked
+    # byte-identical; tiles restart from the new M0 as v0.4.0 did from its M0); binaries rebuilt from the 2026-11-25
+    # freeze (md5-identical main binaries; byte-identical v0.4.0 runs without surface.dat, step 1).
+    margin_m0_v4: &margin_m0_v4
+      <<: *margin_m0_v3
+      bins:
+        bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_m          # md5 a334ef5e0c784f8978b0b618ad8ccb7b (= bin/frozen_2026-11-25)
+        bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_chk_m
+      floor_spacing_s: 45
+    mendocino_gorda_c_m0f: &mendocino_gorda_c_m0f
+      <<: *mendocino_gorda_c_m0t
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_e13k, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_chk_e13k}
+      start_model: margin_m0_v4/d200_s480
+      floor_spacing_s: 30
+    blanco_m0f: &blanco_m0f
+      <<: *blanco_m0t
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_e10k, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_chk_e10k}
+      start_model: margin_m0_v4/d200_s480
+      floor_spacing_s: 30
+    oregon_m0f: &oregon_m0f
+      <<: *oregon_m0t
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_e10k, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_chk_e10k}
+      start_model: margin_m0_v4/d200_s480
+      floor_spacing_s: 30
+    washington_m0f: &washington_m0f
+      <<: *washington_m0t
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_w, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_chk_w}
+      start_model: margin_m0_v4/d200_s480
+      floor_spacing_s: 30
+    margin_m0_v4nf: {<<: *margin_m0_v4}
+    mendocino_gorda_c_m0fnf: {<<: *mendocino_gorda_c_m0f, start_model: margin_m0_v4nf/d200_s480}
+    blanco_m0fnf: {<<: *blanco_m0f, start_model: margin_m0_v4nf/d200_s480}
+    oregon_m0fnf: {<<: *oregon_m0f, start_model: margin_m0_v4nf/d200_s480}
+    washington_m0fnf: {<<: *washington_m0f, start_model: margin_m0_v4nf/d200_s480}
   p1:                              # D-B028 P-1 reference times (b2_fwd_p1.py)
     richardson_k: {P: 1.33, S: 1.28}   # T = T0.5 - k (T1 - T0.5); k calibrated against TauP (notes/forward_accuracy.md)
     statics_max_dist_km: 100       # iter1 OBS S phases sampled for the P-6 statics
@@ -473,6 +604,14 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
     max_sep_km: 10.0
     min_common: 8
   air_dep_margin_km: 0.05          # Air_dep = -(highest station elevation + margin)
+  floor:                           # D-B083 (v0.4.1): the D-B081 floor in the inversion (b2_tomodd_floor.py; regions with floor_spacing_s)
+    air_dep_km: -1000.0            # Air_dep of floored runs: out of the way (tomoDD tests it on the raw update, before the floor, and
+                                   #   then skips the whole iteration's update and drops the events; the floor replaces it)
+    margin_deg: 0.05               # surface.dat covers the stage's interior node box + this
+    files:                         # conservative floors: b4_surface.py floor --spacing S (exact cell minimum of the D-B068 merged
+                                   #   surface - 1 m, true frame); tomoDD reads <= 1001 x 1001 nodes: tiles 30 s, M0 45 s
+      30: /wd1/mdenolle_data/tomo_v1/v041_floor/floor/topo_30s_cons_merged.bin
+      45: /wd1/mdenolle_data/tomo_v1/v041_floor/floor/topo_45s_cons_merged.bin
   inp:
     stepl_km: 1
     smooth: [20, 20, 10]           # weight1-3 (lon, lat, depth); scanned in the L-curve
@@ -611,6 +750,70 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
       floor: 0.1                   # resolution-window floor outside the mask (M3 placeholder until T3)
     gate_max_smooth: 100         # D-B049 as amended (PI 2026-11-24): only tiles merged at smoothing W1 <= this are gated by
                                  #   their checkerboard mask (blanco s20); s480 tiles count fully in their box
+    product_v040:                  # v0.4.0 (notes/retime_v040.md): the v0.3.1 merge (same rules and resolution masks) on the
+      choice: data/tomo_v1/b2_merge/tiles_m0t/choice.csv   # re-timed tiles (mask_region = the v0.3.1 tile, d200 masks)
+      reference: margin_m0_v3/d200_s480                    # the new M0
+      grid: {lon: [-131.75, -120.125, 0.125], lat: [38.9, 50.6, 0.1]}
+      taper_km: 15
+      floor: 0.1
+    product_v040nf:                # noise-floor chain of v0.4.0 (dry run only, never registered)
+      choice: data/tomo_v1/b2_merge/tiles_m0t/choice_nf.csv
+      reference: margin_m0_v3nf/d200_s480
+      grid: {lon: [-131.75, -120.125, 0.125], lat: [38.9, 50.6, 0.1]}
+      taper_km: 15
+      floor: 0.1
+    product_v041:                  # v0.4.1 (D-B083): the v0.4.0 merge rules and resolution masks on the floored tiles
+      choice: data/tomo_v1/b2_merge/tiles_m0f/choice.csv
+      reference: margin_m0_v4/d200_s480
+      grid: {lon: [-131.75, -120.125, 0.125], lat: [38.9, 50.6, 0.1]}
+      taper_km: 15
+      floor: 0.1
+    product_v041nf:                # noise-floor chain of v0.4.1 (dry run only, never registered)
+      choice: data/tomo_v1/b2_merge/tiles_m0f/choice_nf.csv
+      reference: margin_m0_v4nf/d200_s480
+      grid: {lon: [-131.75, -120.125, 0.125], lat: [38.9, 50.6, 0.1]}
+      taper_km: 15
+      floor: 0.1
+  ensemble:                        # D-B030/D-B032 RTO ensemble of one merged-model configuration (b2_ens_*.py; notes/ensemble_calibration.md)
+    root: /wd1/mdenolle_data/tomo_v1/ensemble_v0.3.2   # members, prior, synthetic truth, statistics, chain state, RESUME.md
+    bin_dir: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-24          # D-B054: frozen binaries only (tomoDD-SE_<class>, _syn_<class>)
+    runtime_files: /wd1/mdenolle_data/tomo_v1/src/tomoDD-SE_patched_2026-11-24/runtime_files   # ak135.15.SKS, layer-16.dat
+    max_procs: 56                  # concurrent tomoDD processes of the chain (sessions -18 up to 40, another workflow 16)
+    nice: 10
+    min_avail_gb: 40               # MemAvailable must stay above this after a new process (mem_per_run_gb) starts
+    mem_per_run_gb: 3.5             # max RSS of the deterministic runs: washington 3.5, mendocino_gorda_c 3.3, M0 2.6 GB
+    members: {synth: 100, real: 100, floor: 5}   # D-B032; floor = clones of synth member 0 with a 1e-6 s data perturbation
+    config: v0.3.1                 # the configuration the chain runs (key of configs)
+    configs:                       # dataset / M0 run / tile runs as parameters (PI 2026-11-25: v0.4.x on re-timed picks may follow)
+      v0.3.1:                      # model v0.3.1 / v0.3.2 (D-B046, D-B049..D-B051, D-B073)
+        node_model: 0.3.2          # registered version whose medium, offshore and surface the member node rule uses
+        truth_model: 0.3.1         # synthetic truth = this version's tomography nodes x (1 + one random-field draw)
+        product_version: 0.3.2+ens.100   # proposed label of the exported ensemble statistics (D-B047)
+        m0: {region: margin_m0_v2, tag: d200_s480, smooth: [480, 480, 240], damp: 200, bin: m}
+        tiles:                     # D-B050: ridges_north out of the merge, so not in the ensemble
+          mendocino_gorda_c: {region: mendocino_gorda_c_m0, tag: d200_s480, smooth: [480, 480, 240], damp: 200, bin: e13k}
+          blanco: {region: blanco_m0, tag: d200_s20, smooth: [20, 20, 10], damp: 200, bin: e10k}
+          oregon: {region: oregon_m0, tag: d200_s480, smooth: [480, 480, 240], damp: 200, bin: e10k}
+          washington: {region: washington_m0, tag: d200_s480, smooth: [480, 480, 240], damp: 200, bin: w}
+        mask_damp: 200             # D-B049 windows from the deterministic resolution tests at this damping, fixed for all members
+    prior:                         # notes/bayes_design.md section 2 with P-M5 (one draw per member for the whole margin)
+      mixture: {v4_176: 0.40, v4_173: 0.20, v4_180: 0.20, delph: 0.20}   # D-B030 (PI: Delph et al. 2018 where it covers)
+      mixture_no_delph: {v4_176: 0.50, v4_173: 0.25, v4_180: 0.25}
+      vpvs_ref: 1.76
+      rf: {std: 0.03, len_lat_km: 30.0, len_z_km: 8.0, taper_km: [50.0, 60.0], dx_km: 10.0}   # D-B030; Lambert km lattice
+      static_sd: {obs_S_add: 0.05, land_P: 0.05, land_S: 0.08, obs_P: 0.08, obs_S_nostatic: 0.08}
+      fwd_dist_bins_km: [0, 25, 50, 100, 150, 200, 10000]
+      h68_factor: 1.515            # sigma_h per horizontal axis = h_max / this
+      damp_factor: [0.7, 1.5]      # P-M6 log-uniform x the configured damping; ONE factor per member for M0 and every tile (D-B045)
+      shallow_crust: {vpvs: [1.95, 2.25], thickness_km: [2.0, 3.0]}   # D-B073 rule parameters per member (span of the D-B070 variants V2..V4)
+      delph: {taper_km: 30.0, min_share: 0.10, max_depth_km: 80.0}
+      eps_floor_s: 1.0e-6
+      truth_seed: 100000
+    calibration:                   # D-B030 gate (bayes_design section 5)
+      cov68: [0.60, 0.76]
+      cov95: [0.90, 0.98]
+      min_nodes: 300               # resolved nodes needed per phase for a verdict
+      member_frac: 0.9             # node / event used if present in this share of the members
   models:                          # D-B047 (proposed 2026-11-23): versioned model export (b2_model_export.py, env models)
     name: cascadia_obs_tomo        # internal model name (store path, ids); public name for EMC / CVM: PI to choose
     store: /wd1/mdenolle_data/tomo_v1/models   # canonical Zarr + netCDF per version (immutable); netCDF < 5 MB also in git
@@ -633,6 +836,28 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
       reference_pid: TO FILL (paper DOI)
       model_type: 3D velocity model
       model_subtype: local-earthquake double-difference tomography (tomoDD-SE), Vp and Vs
+
+retime:                            # v0.4.0 (PI 2026-11-25): v0.3.1 re-inverted with the re-timed picks (D-B072, D-B075); notes/retime_v040.md
+  picks_v40: /wd1/mdenolle_data/catalog_v4_0_backup/Cascadia_picks_catalog_v4.csv   # = paths.picks_v4 of B1 (catalog v4.0)
+  picks_v40_md5: 17b7d0bced600f8c83e4e1a8c5881e38
+  picks_v41t: /wd1/mdenolle_data/tomo_v1/checks/pick_retiming/Cascadia_picks_catalog_v4.1t.csv   # D-B075 re-timed picks
+  picks_v41t_md5: 762f18e8f181eaaaa247d367c2d2c302
+  corrections: /wd1/mdenolle_data/tomo_v1/checks/pick_retiming/corrections.csv.gz
+  datasets:                        # [v0.3.1 dataset, re-timed copy] (b1t_retime_dataset.py)
+    b1: [b1_dataset_c, b1_dataset_ct]
+    b1b: [b1b_balanced_c, b1b_balanced_ct]
+  out: /wd1/mdenolle_data/tomo_v1/v040_retimed   # chain state, log, RESUME.md, analysis outputs
+  noise_sigma_s: 1.0e-6            # noise-floor chain: N(0, sigma) on every observed time (seed noise_seed)
+  noise_seed: 20261125
+  version: 0.4.0
+  description: "v0.3.1 configuration re-inverted with the re-timed picks (D-B072/D-B075); no surface treatment, no D-B073 rule"
+
+v041:                              # v0.4.1 (D-B083, PI 2026-11-25 07:59): v0.4.0 + the D-B081 floor in the inversion; notes/floor_v041.md
+  out: /wd1/mdenolle_data/tomo_v1/v041_floor   # chain state, log, RESUME.md, identity/test runs, product work, report
+  version: 0.4.1
+  status: candidate
+  base: 0.4.0                      # the model it is compared with (report)
+  description: "v0.4.0 (v0.3.1 configuration, re-timed picks) re-inverted with tomoDD's event updates floored at the local solid surface (D-B081 floor in the inversion, D-B083); product as D-B076: medium (rock / water / air at the D-B068 merged surface), D-B073 shallow-crust node rule, Vp_tomography / Vs_tomography = the inversion values, NonLinLoc grids by the field rule"
 
 b4:                                # B4 NonLinLoc relocation in the merged model and its catalog (PI 2026-11-24)
   grid_fallback: {enabled: false, P: 0.044, S: 0.075}   # D-B052 (PI 2026-11-24): whole-grid T0.5 fallback rejected (it
@@ -692,7 +917,12 @@ catalog_versions:                  # D-B058: catalog v5.x (catalog_version.py); 
   out: /wd1/mdenolle_data/catalog_v5                 # v<version>/ folders and catalog_v5.zip (all versions; Zenodo draft 23084158)
   track_a_code: /home/mdenolle/wt_reloc/workflow/08_relocation   # a2_parse_hyp.region (region boxes)
   v4_1_events: /home/mdenolle/cascadia_obs_ensemble/data/catalog_v4/Cascadia_relocated_catalog_v4.csv   # catalog v4.1 (fix_catalog_v4.py, 09f86844)
-  v4_1_magnitudes: /home/mdenolle/cascadia_obs_ensemble/data/magnitude_v4/cascadia_catalog_M_routeA.csv  # Route A, v4.1
+  v4_1_magnitudes: /wd1/mdenolle_data/magnitude_converged/v4.1/cascadia_catalog_M_routeA_converged.csv  # Route A, v4.1, converged (D-B091: exact phase19 solver, PR #45)
+  v4_1_magnitudes_md5: fb49ecc28b75432f49cf1a6e399cd90f   # checked by catalog_version.py (MD5SUMS.txt in data/magnitude_converged)
+  v5_1_magnitudes: /wd1/mdenolle_data/magnitude_converged/v5.1/cascadia_catalog_v5.1_magnitudes_converged.csv   # converged Route A on the v5.1 hypocentres (D-B091, D-B102), key ID
+  v5_1_magnitudes_md5: d8c68099cbb529d5b0315f18d3b1c2ec
+  v4_1_magnitudes_note: "station-term inversion solved exactly, D-B091"   # README text for this magnitude file (catalog_version.py)
+  v4_1_magnitudes_stored: /home/mdenolle/cascadia_obs_ensemble/data/magnitude_v4/cascadia_catalog_M_routeA.csv  # before D-B091 (LSQR stopped at 3,000 iterations); not read; md5 78a445098dd76ccf8c08085cb86f67ca
   v4_1_removed: [172113]           # mis-associated in v4.0 (v4.1 patch)
   v4_1_added: [900001, 900002, 900003]   # ComCat hypocentres + repicked phases (v4.1 patch)
   versions:
@@ -720,8 +950,10 @@ catalog_versions:                  # D-B058: catalog v5.x (catalog_version.py); 
       model: 0.3.1
       note: "Catalog v5.1 (D-B058): catalog v4.1 events relocated with NonLinLoc in the merged 3D model v0.3.1 after the round-2 workflow fixes (every arrival used through wide travel-time grids, five-pick events located, a deep pass below 80 km, one GMRT/earth_relief solid surface); events NonLinLoc does not locate have no hypocentre."
       surface_source: merged       # D-B068, as b4.surface.source of the b4_v51 runs
+      magnitude_tables: [v5.1, v4.1]   # D-B102: magnitudes on the v5.1 hypocentres, else the v4.1 table; column magnitude_source
+      magnitudes_text: "Magnitudes: converged Route A preferred magnitudes (D-B091, D-B102; M, M_type ML / Mw / Mw_cal), computed with the v5.1 hypocentres (catalog v5.1 magnitude table) where that table has a magnitude for the event, else the v4.1 table (v4 hypocentres); magnitude_source names which (v5.1_converged, v4.1_converged)."
       tier_u: none                 # D-B057: no v4 hypocentre outside the v4_* columns; u_reason says why
-      decisions: [D-B055, D-B056, D-B057, D-B058, D-B065, D-B066, D-B067, D-B068, D-B069, D-B071, D-B072, D-B073, D-B074, D-B075]   # README header
+      decisions: [D-B055, D-B056, D-B057, D-B058, D-B065, D-B066, D-B067, D-B068, D-B069, D-B071, D-B072, D-B073, D-B074, D-B075, D-B091, D-B102]   # README header
       flags: [floor_limited, far_only, deep_pass, five_phase]   # boolean columns of b4_catalog.py counted in the README
       picks_file: /wd1/mdenolle_data/tomo_v1/checks/pick_retiming/Cascadia_picks_catalog_v4.1t.csv   # D-B072/D-B075 re-timed picks used by b4_v51_*; bundled gzipped (catalog_version.py)
       picks_md5: 762f18e8f181eaaaa247d367c2d2c302
@@ -732,6 +964,8 @@ catalog_versions:                  # D-B058: catalog v5.x (catalog_version.py); 
         - {path: /wd1/mdenolle_data/tomo_v1/checks/pick_retiming/README.md, name: pick_retiming_README.md}
         - {path: /wd1/mdenolle_data/tomo_v1/checks/pick_retiming/report.html, name: pick_retiming_report.html}
       columns:                     # README descriptions added or changed for v5.1 (override catalog_version.py COLUMNS by key)
+        "M, M_unc, M_type, ML, ML_unc, n_ML, ML_method, Mw_mt, comcat_id": "converged Route A magnitudes (D-B091, D-B102); magnitude_source names the table"
+        magnitude_source: "table of the magnitude columns: v5.1_converged = converged Route A table computed with the v5.1 hypocentres (D-B091, D-B102); v4.1_converged = the same with the v4 hypocentres, for events the v5.1 table has no magnitude for; empty without a magnitude"
         u_reason: "why a tier U event has no hypocentre: 'rejected: <NonLinLoc message>' (e.g. maximum likelihood on a face of the search box), 'not in the run's observation files', 'fewer than N picks' (picks in the run's observation file; N = LOCMETH minimum of the run's nlloc.in, 5) or 'too few usable arrivals' (N or more picks, fewer usable); empty for located events"
         floor_limited: "True when the maximum-likelihood point lies within 1.5 final oct-tree cells of NonLinLoc's topography floor (the floor file of the run, read as NonLinLoc reads it; D-B056, D-B068): the depth is set by the floor, not by the data; empty when not located here"
         far_only: "True when none of the arrivals used came from a fine (near-station) travel-time grid: seen only by distant stations through the coarse wide grids; epicentre usable, depth poor; empty when not located here"
@@ -763,3 +997,199 @@ catalog_versions:                  # D-B058: catalog v5.x (catalog_version.py); 
         - "Pick timing (D-B072, D-B075): 45,879 picks on drifting channels could not be re-timed and keep their catalog times (mostly ocean-bottom channels with drift below 0.02 s; CC SEP and SUG EHZ from 2014-01-18 on, whose re-timed picks before that date needed a median 0.01 s and up to about 0.08 s; channels the picker resampled from other rates); NC and BK picks were not checked (not in the waveform archive used)."
         - "Axial: {axial}."
         - "Blanco: with the shallow-crust rule (D-B073) depths are about 1 km deeper relative to the Lange et al. (2026) OBS catalog than without it if that catalog's depths are below sea level; its datum is not stated (below the seafloor would reverse the comparison)."
+
+    "6.0":
+      series: v6                   # bundle catalog_v6.zip, registry data/catalog_v6/registry.csv
+      out: /wd1/mdenolle_data/catalog_v6
+      b4_run: v6.0                 # NLL-SSST + coherence relocation of the v6 chain (reloc/v6-prep, b4_v6_reloc.py, b4_v6_catalog.py)
+      b4_catalog: /wd1/mdenolle_data/reloc_v6/catalog/catalog_b4_v6.0.csv          # md5 ae77ad3c66aa6fbaa48528660a1c09ec (v6.0_for_session18.md)
+      terms_file: /wd1/mdenolle_data/reloc_v6/v60/terms/station_terms.in            # static terms of it0, used by the deep and edge passes only
+      model: 0.4.1
+      note: "Catalog v6.0 (D-B079, D-B100): catalog v4.1 events relocated with NonLinLoc in the re-inverted merged model v0.4.1, with source-specific station terms (NLL-SSST) and waveform-coherence relocation (NLL-coherence), on the re-timed and clock-corrected picks (v4.1tc); events NonLinLoc does not locate have no hypocentre."
+      surface_source: merged       # D-B068 (same floor file as v5.1)
+      tier_u: none
+      decisions: [D-B055, D-B068, D-B079, D-B082, D-B083, D-B084, D-B090, D-B091, D-B095, D-B096, D-B097, D-B098, D-B099, D-B100]
+      flags: [floor_limited, far_only, deep_pass, edge_pass, five_phase, coherence_relocated, coherence_skipped_region]
+      magnitudes: catalog          # keep the catalog's converged magnitudes and magnitude_source (D-B091; v6.0_for_session18.md)
+      magnitude_tables: [v5.1, v4.1]   # for the v4.1 additions the relocation leaves out (900003), as b4_v6_catalog.py
+      magnitudes_text: "Magnitudes: converged Route A preferred magnitudes (D-B091; M, M_type ML / Mw / Mw_cal): the catalog v5.1 table (computed with v5.1 hypocentres) where it has the event, else the v4.1 table (v4 hypocentres); magnitude_source names which (v5.1_converged, v4.1_converged). They are not recomputed with the v6.0 hypocentres."
+      hypocentres_text: "Hypocentres: NonLinLoc (EDT likelihood, oct-tree) in the 3D merged Vp/Vs model v{model} (velocity_models.zip in this record), with source-specific station terms and coherence relocation (below), run {run}. Depth is km below sea level (true depth; the Earth-flattening of the travel-time grids is undone). station_terms_v{version}.in: the static terms of the first pass, used only by the deep and edge passes."
+      picks_file: /wd1/mdenolle_data/tomo_v1/checks/pick_timing_v6/Cascadia_picks_catalog_v4.1tc.csv
+      picks_md5: 1b21ab1c2cf5aba8b48c64a58fc37356
+      picks_note: "Picks: Cascadia_picks_catalog_v4.1tc.csv.gz in this folder: the v4.1 picks re-timed on drifting channels (v4.1t, D-B072/D-B075) plus the clock-drift corrections of MH07.XD and MG07.XD (spring 2016, D-B090; columns clock_correction_s, clock_correction_sd_s, clock_epoch, clock_flag, total_correction_s). The other candidate clock epochs of the station screen are not applied (PI review, v6.1). Method: pick_timing_README.md."
+      extra_files:
+        - {path: /wd1/mdenolle_data/reloc_v6/catalog/acceptance_v6.0.html, name: b4_acceptance_v6.0.html}
+        - {path: /wd1/mdenolle_data/tomo_v1/checks/pick_timing_v6/README.md, name: pick_timing_README.md}
+        - {path: /wd1/mdenolle_data/tomo_v1/checks/pick_timing_v6/confirmed_epochs.csv, name: pick_timing_confirmed_epochs.csv}
+      columns_from: "5.1"          # v5.1 column descriptions, then these added or changed
+      columns:
+        tier: "location quality A (best) to D (D includes every event located with 5 phases, D-B066), U = not located here: no hypocentre, see u_reason (rules: a2_build_catalog.tier; counts in the table above)"
+        "M, M_unc, M_type, ML, ML_unc, n_ML, ML_method, Mw_mt, comcat_id": "converged Route A magnitudes (D-B091); magnitude_source names the table"
+        "magnitude_source": "table of the magnitude columns: v5.1_converged = converged Route A table computed with the v5.1 hypocentres (D-B091, D-B102); v4.1_converged = the same with the v4 hypocentres, for events the v5.1 table has no magnitude for; empty without a magnitude"
+        "rms_unweighted": "unweighted rms of the residuals of the arrivals used (s); rms is NonLinLoc's EDT-weighted value (D-B069)"
+        "shift_h_v51_km, shift_z_v51_km": "change from catalog v5.1 (horizontal; depth, positive = deeper), when both are located"
+        "model_version": "velocity model of the travel-time grids (v0.4.1)"
+        "loc_pass": "NonLinLoc run of the hypocentre: ssst_it4 (final SSST pass), coherence, deep or edge"
+        "station_terms": "ssst (NLL-SSST, characteristic distances 9999-16-8-4 km) or static (deep and edge passes)"
+        "ssst_char_km": "final Loc2ssst characteristic distance of the event's station terms (4 km; empty for static rows)"
+        "coherence_relocated": "relocated by the NLL-coherence stage (compact location density, Len3 <= 5 km)"
+        "coherence_partners": "neighbours with pair coherence >= 0.5 and a compact density, stacked for the event"
+        "coherence_skipped_region": "compact event not coherence-relocated because it lies in the Mendocino region (D-B098); SSST location kept"
+        "edge_pass": "hypocentre from the edge pass (event rejected at a lateral face of its SSST tile box)"
+        "n_picks_retimed": "picks of the event re-timed from a short waveform read (D-B072/D-B075)"
+        "n_picks_clock_corrected": "picks of the event corrected for a confirmed station clock drift (D-B090)"
+        "review_problems, review_auto_indicators": "v5.1 location review: problem groups and automatic indicators, ';'-joined (indicators, not verdicts; D-B097)"
+        "review_not_earthquake, review_depth_unreliable, review_relocate, review_depth_km": "reviewer verdict columns, empty in this version (D-B097)"
+      method_notes:
+        - "Model v0.4.1 (D-B083): the merged tomography model re-inverted with the re-timed picks (v0.4.0, D-B082) and the tomoDD surface floor (D-B081) in the inversion. Travel-time grids as for v5.1: merged solid surface (D-B068), fine and wide grids, deep pass below 80 km (D-B067)."
+        - "Source-specific station terms (NLL-SSST, Loc2ssst; Lomax & Savvaidis 2022): four passes with characteristic distances 9999, 16, 8 and 4 km (D-B095, D-B096) replace v5.1's static terms; the deep and edge passes use the static terms of the first pass (column station_terms)."
+        - "Coherence relocation (NLL-coherence, Lomax & Savvaidis 2022): an event with a compact location density is relocated on its density stacked with those of its waveform-coherent neighbours (pair coherence from waveform cross-correlation, D-B040), the relative-relocation step chosen for B5 (D-B078, D-B084). Not applied in the Mendocino region (D-B098; column coherence_skipped_region)."
+        - "Edge pass: events rejected at a lateral face of their tile box are located again in a box centred on them (column edge_pass)."
+        - "event_flag also marks events that ComCat lists as explosions, quarry blasts or other non-earthquakes (D-B071)."
+        - "review_* columns: the automatic indicators of the v5.1 location review (D-B097); no reviewer verdict is applied in this version."
+      known_limits:
+        - "Axial depths: {axial}. The SSST passes deepen Axial by 0.22 km (median; before them 82.7 % of tier A-B events were within 2 km of the seafloor, v5.1 81 %, target 85 %). Median depth changes from the SSST passes elsewhere: Puget +0.29, Mendocino +0.17, Blanco +0.15, Gorda -0.22, offshore forearc -0.15 km. Blanco Ridge and the Gorda Depression come out deeper against Lange et al. (2026). To be fixed in v6.1 (D-B100); acceptance report: b4_acceptance_v6.0.html."
+        - "Model v0.4.1, not v0.4.2 (D-B099): v0.4.2 removes event self-pairs from the inversion data and adds a tomoDD numerical fix; the difference is local (Vs near 29 km depth under Vancouver Island)."
+        - "No coherence relocation in the Mendocino region (D-B098; 11,148 events keep their final SSST location): on the one Mendocino test cluster coherence made the held-out fit worse. Provisional."
+        - "Deferred to v6.1 (D-B097): the weekly artificial signal on UW analog stations near Mount St Helens (HSR, EDM, STD.UW; candidate false deep events), the other candidate station clock epochs (including the Axial cabled array, Dec 2014 - Jan 2015), and the reviewer verdicts (review_not_earthquake, review_depth_unreliable, review_relocate, review_depth_km empty)."
+        - "Magnitudes are not recomputed with the v6.0 hypocentres (magnitude_source)."
+        - "floor_limited, far_only and five_phase events have poorly constrained depths, as in v5.1 (counts above)."
+b5_test:                           # D-B048: relative relocation tested before B5, tomoDD-SE (velocity frozen) vs GrowClust3D
+  out: /wd1/mdenolle_data/b5_test  # large files; scripts b5_*.py, note notes/b5_blanco_test.md
+  model_version: 0.3.0             # D-B047 registry; tomoDD MOD from the netCDF nodes, GrowClust3D from the B4 grids
+  catalog: /wd1/mdenolle_data/reloc_v5/catalog/catalog_b4_b4_iter1_v0.3.0.csv   # B4 catalog: tiers, IDs (rounded %.5g)
+  # B4 start hypocentres at full precision: the run's NLLoc solutions (status LOCATED = the 157,270 nll3d events; depth
+  # z'), EFT undone by b5_prep.py as b4_catalog.py. Both catalog CSVs of the run (catalog_v5_trackA_* by wt_reloc's
+  # a2_build_catalog.py, catalog_b4_* by b4_catalog.py) are written with %.5g: longitude to 0.01 deg (0.8 km).
+  catalog_full: /wd1/mdenolle_data/reloc_v5/runs/b4_iter1_v0.3.0/locations.csv
+  picks: /wd1/mdenolle_data/catalog_v4_0_backup/Cascadia_picks_catalog_v4.csv    # v4.0 picks (= B4 input)
+  time_grids: /wd1/mdenolle_data/reloc_v5/time_b4_v0.3.0       # B4 NLL grids: Lambert x, y; depth axis EFT z'
+  grid_prefix: cascadia3d
+  station_terms: /wd1/mdenolle_data/reloc_v5/runs/b4_iter0_v0.3.0/station_terms.in   # B4 terms (tomoDD absolute times)
+  tomodd_p4: blanco_v2             # P-4 tomoDD forward corrections reused (tomodd.runs/<tile>/inputs/station_corr.csv)
+  families: /home/mdenolle/wt_paper/data/catalog_v4/clusters_zbz/families_zbz.csv
+  members: /home/mdenolle/wt_paper/data/catalog_v4/clusters_zbz/events_zbz.csv.gz
+  cases:                           # name: zbz family ids (region BL); 1803 = June 2015 West Blanco swarm
+    f1803: [1803]
+    f0399: [399]
+    f1051: [1051]
+  loc_source: nll3d                # B4 events located in 3D only (tier U keeps v4 hypocentres in another frame)
+  grid_margin_km: 5.0              # pick kept if the event lies this far inside its station's time grid
+  dt: {max_neighbours: 10, max_sep_km: 10.0, min_common: 8}   # = tomodd.dt
+  weight: "(0.05/sigma)^2"         # D-B008 sigma by pick_prob class (pick_errors); pair weight = min of the two
+  tomodd:
+    # D-B034 build + the same missing comma fixed in lsfitHFDD_lsqr_lm5.f line 504 (relocation-only LSQR routine,
+    # never called by joint runs; unfixed it stops with exit 2 after the first LSQR). gfortran 8.5, O3nofs flags.
+    bin: /wd1/mdenolle_data/b5_test/bin/tomoDD-SE_O3nofs_e10k_fmt2   # md5 d59d8cdc938660732c6ba28f1c34aec1 (src b5_test/src/O3nofs_e10k_fmt2)
+    node_margin_deg: 0.375         # interior MOD nodes = v0.3.0 nodes over the events and stations + this margin
+    air_dep_margin_km: 0.05        # Air_dep = -(highest station elevation + margin), as tomodd.air_dep_margin_km
+    damp: 100                      # LSQR damping (relocation only); CND recorded
+    # NITER WTCTP WTCTS WRCT WDCT WTCD; JOINT = 0 (locations only). hier = tomodd.inp.sets (absolute data first);
+    # dd = differential data only (WTCD = 0: absolute rows weightless, removed at the first re-weighting).
+    variants:
+      hier: [[3, 1.0, 1.0, -9, -9, 10.0], [3, 1.0, 1.0, 8, -9, 10.0], [3, 1.0, 1.0, 6, 10, 1.0], [3, 1.0, 1.0, 6, 10, 0.1]]
+      dd: [[3, 1.0, 1.0, -9, -9, 0.0], [3, 1.0, 1.0, 8, -9, 0.0], [3, 1.0, 1.0, 6, 10, 0.0], [3, 1.0, 1.0, 6, 10, 0.0]]
+    nboot: 30                      # bootstrap: dt rows resampled with replacement (as GrowClust3D), same seeds
+  growclust:
+    julia: /wd1/mdenolle_data/b5_test/julia_env/.pixi/envs/default/bin/julia   # Julia 1.13.4 (separate pixi project)
+    depot: /wd1/mdenolle_data/b5_test/julia_depot
+    project: /wd1/mdenolle_data/b5_test/julia_env/gc3d   # GrowClust3D 0.1.0, git 592f6179 (not in the General registry)
+    threads: 16
+    nboot: 100
+    # rxcor field = pair weight (0-1): orders the merges, no weight in the L1 misfit; rmin = rmincut = 0 keeps every dt
+    inp: {rmin: 0.0, delmax: 400.0, rpsavgmin: 0.0, rmincut: 0.0, ngoodmin: 8, iponly: 0, nbranch_min: 2,
+          tt_zmin: -5.0, tt_zmax: 80.0, box_km: 80.0}
+    variants:                      # default = run_growclust3D.jl example values (tuned for waveform cross-correlation)
+      default: {distmax: 8.0, distmax2: 6.0, hshiftmax: 2.0, vshiftmax: 2.0, rmedmax: 0.1, rmsmax: 0.2,
+                maxlink: 12, nbeststa: 24, boxwid: 3.0, nit: 15, irelonorm: 1, torgdifmax: 10.0}
+      catalog: {distmax: 10.0, distmax2: 10.0, hshiftmax: 5.0, vshiftmax: 5.0, rmedmax: 0.3, rmsmax: 0.5,
+                maxlink: 12, nbeststa: 24, boxwid: 6.0, nit: 15, irelonorm: 1, torgdifmax: 10.0}
+  synth:                           # planar swarm through both codes
+    n_events: 200
+    length_km: 10.0                # along strike
+    width_km: 5.0                  # down dip
+    strike_deg: 111.0              # Blanco transform
+    dip_deg: 90.0
+    centre: f1803                  # B4 median epicentre and depth of this case's events
+    seed: 48
+    start_depth_min_km: 3.0        # perturbed start depths clipped here (seafloor ~3-4.5 km bsl at West Blanco)
+
+b5:                                # B5 relative relocation of the whole catalog (D-B053; D-B060: catalog dt now, cc later)
+  # b5_relocate.py (stages prep, split, run, collect) + b5_relocate.sh (detached, state file); notes/b5_relocation.md
+  out: /wd1/mdenolle_data/tomo_v1/b5     # <out>/<run>/: prep, split, clusters/<cid>, catalog (large files, not in git)
+  summary: data/tomo_v1/b5               # repo: <summary>/<run>/compare.md, clusters_summary.csv, manifests
+  forbidden_out: [/wd1/mdenolle_data/b5_test, /wd1/mdenolle_data/reloc_v5/runs, /wd1/mdenolle_data/tomo_v1/b2_tomodd,
+                  /wd1/mdenolle_data/tomo_v1/above_surface]
+  reloc_v5: /wd1/mdenolle_data/reloc_v5  # B4: runs/<b4_run>/locations.csv, catalog/catalog_b4_<b4_run>.csv, <time_grids>/
+  defaults:                        # {v} = model version (--version); each can be overridden on the command line
+    run: b5_v{v}
+    b4_run: b4_iter1_v{v}          # start = its NLLoc solutions (status LOCATED), EFT undone
+    b4_iter0: b4_iter0_v{v}        # B4 station terms (absolute times; zero weight in variant dd)
+    time_grids: time_b4_v{v}       # B4 grids: pick kept if the event is grid_margin_km inside; dt rms before/after
+  grid_prefix: cascadia3d
+  picks: /wd1/mdenolle_data/catalog_v4_0_backup/Cascadia_picks_catalog_v4.csv    # v4.0 picks (= B4 input)
+  exclude_ids: [172113]            # mis-associated in v4.0, removed in v4.1: not relocated, not in the B5 catalog
+  loc_source: nll3d                # relocate B4 3D locations only; tier U keeps its v4 hypocentre (loc_source v4)
+  grid_margin_km: 5.0              # as b5_test
+  dt: {max_neighbours: 10, max_sep_km: 10.0, min_common: 8}   # = tomodd.dt (3D distance, Earth-centred coordinates)
+  weight: "(0.05/sigma)^2"         # D-B008 sigma by pick_prob class; dt weight = min of the two picks
+  split:
+    halo_hops: 2                   # chunk = core + events within 2 pair-graph hops (every pair of a core event and of
+                                   # its partners is in the chunk); event taken from the chunk where it is core
+    min_core: 50                   # stop (error) if a core this small still fits no binary
+  tomodd:
+    bin_dir: /wd1/mdenolle_data/tomo_v1/bin/frozen_2026-11-25     # D-B081 freeze (= D-B054 + local floor; without surface.dat identical results, checked on 3 clusters); WARF: private, never copied
+    runtime: /wd1/mdenolle_data/tomo_v1/src/tomoDD-SE_patched_2026-11-25/runtime_files   # ak135.15.SKS, layer-16.dat
+    classes:                       # BUILD.md array sizes; first class that fits all four limits is used
+      e10k: {maxeve: 10000, maxdata: 3000000, maxsta: 200, maxobs: 100}
+      e13k: {maxeve: 13000, maxdata: 2000000, maxsta: 200, maxobs: 100}
+      o140: {maxeve: 10000, maxdata: 3000000, maxsta: 200, maxobs: 140}
+      w: {maxeve: 10000, maxdata: 3000000, maxsta: 260, maxobs: 140}
+      m: {maxeve: 10000, maxdata: 3000000, maxsta: 560, maxobs: 130}
+    mod_max: {nx: 90, ny: 80, nz: 50}   # RaySPDR.inc maxnx (longitude nodes incl. edges), maxny (latitude), maxnz
+    variant: dd                    # = b5_test.tomodd.variants.dd: differential times only (WTCD = 0), JOINT = 0
+    sets: [[3, 1.0, 1.0, -9, -9, 0.0], [3, 1.0, 1.0, 8, -9, 0.0], [3, 1.0, 1.0, 6, 10, 0.0], [3, 1.0, 1.0, 6, 10, 0.0]]   # NITER WTCTP WTCTS WRCT WDCT WTCD; D-B062: production MAD re-weighting kept
+    s_weight: 1.0                  # D-B061: S dt weight relative to P dt of the same pick class; dt.ct weights carry
+                                   # 1/S_over_P^2 (pick_errors, D-B008), so WTCTS written = sets WTCTS x s_weight x S_over_P^2
+    damp: 100                      # LSQR damping (D-B048 test)
+    node_margin_deg: 0.375         # MOD interior nodes = model nodes over the cluster's events and stations + this
+    air_dep_margin_km: 0.05        # Air_dep = -(highest station elevation of the cluster + margin), as b5_test (floor off)
+    floor:                         # D-B081 (PI 2026-11-25): NonLinLoc's floor inside tomoDD (patched source 2026-11-25, surface.dat)
+      enabled: true                # an update that would put an event above the floor stops 1 m below it (logged >>>Floor:)
+      file: /wd1/mdenolle_data/reloc_v5/topo/topo_15s_cons_merged.bin   # true-frame LOCTOPO_SURFACE of the b4_v51 runs (D-B068 merged surface, cell min - 1 m)
+      margin_deg: 0.15             # floor nodes over the cluster's events + this margin (beyond: the edge node)
+      air_dep_km: -1000.0          # flat Air_dep out of the way: tomoDD tests it on the raw update, before the step caps, and would drop the event (the floor is the limit)
+      max_passes: 3                # reruns with the floor offset by the cluster's centroid shift until it holds in the final frame (D-B053)
+    crash_retries: 2               # tomoDD segfault (NaN ray point, RaySPDR2.f intmap): rerun with the frame centre moved ~0.5 km
+  frame_clear_km: 0.05             # D-B053: no event within 50 m of tomoDD's frame centre (b5_common.frame_centre)
+  nboot: 0                         # bootstrap runs per cluster (dt rows resampled, seed 48000 + k); 0 in production
+  nproc: 48                        # parallel tomoDD runs (brief: <= 8 while B4 iter1 runs, <= 48 after)
+  min_free_gb: 30                  # a tomoDD run starts only while MemAvailable >= this + the largest RSS seen
+  accept:                          # D-B064: station cross-validation of every B5 run (b5_wtest.py accept RUN)
+    reference_s_weight: 0.25       # D-B008 weighting the adopted s_weight must not lose to (held-out dt rms, P and S, per region)
+    clusters_per_region: 3         # largest unsplit clusters in size_range per region
+    size_range: [80, 1500]
+    subset_events: 1200            # regions with no such cluster: subsets of their largest split chunks (up to 2)
+    folds: 3
+    nproc: 40
+  collect:
+    pca_min_events: 10             # cluster shape (PCA) reported for clusters with at least this many relocated events
+b5_wtest:                          # PI 2026-11-24: test S weighting and re-weighting options for B5 (notes/b5_s_mismatch.md P-S1)
+  run: b5_v0.3.1                   # production run whose cluster inputs are reused (only weights / dt rows / start change)
+  out: /wd1/mdenolle_data/tomo_v1/b5/b5_v0.3.1/diag/weights
+  clusters_per_region: 3           # largest unsplit clusters with 80-1500 events per region (status ok)
+  size_range: [80, 1500]
+  axial_subsets: {chunks: [c000001_p000, c000001_p001], n_events: 1200}   # Axial has no mid-size cluster: nearest core events to each chunk's median epicentre
+  s_weight: [0.25, 0.5, meas, 1.0, 1.5, 2.0]   # 1.5, 2.0 added after the first pass (1.0 was best, at the edge); S weight relative to P (same pick class); 0.25 = production (D-B008 sigma S = 2 x P); meas = 1/r^2, r = region median of MAD_S/MAD_P of B4 dt residuals
+  reweight:                        # (WRCT, WDCT) per set, production sets otherwise
+    prod: [[-9, -9], [8, -9], [6, 10], [6, 10]]
+    loose: [[-9, -9], [12, -9], [10, 10], [10, 10]]
+    none: [[-9, -9], [-9, -9], [-9, -9], [-9, -9]]   # (not "off": YAML reads it as false)
+  folds: 3                         # cross-validation by station (random, seed); held-out rows scored with the per-pair offset of the training rows
+  seed: 0
+  synth:                           # truth = B4 positions; times from the B4 grids; noise resampled from the cluster's B4 dt residuals / sqrt(2) per phase
+    start_scale: 0.5               # start = truth + N(0, scale x B4 sigma): sigma_h = h_max / 1.515, sigma_z = sig_z
+    sigma_h_clip: [0.1, 3.0]
+    sigma_z_clip: [0.1, 5.0]
+    origin_sigma_s: 0.05
+  nproc: 40

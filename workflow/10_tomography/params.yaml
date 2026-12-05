@@ -1339,7 +1339,8 @@ v62_sens:                          # catalog v6.2 step 3 (proposed D-B137): v0.4
     OF:  {region: [Offshore forearc], tiers: [A, B, C], n: 400, tiles: 8, what: offshore forearc (the rule's forearc domain)}
     PU:  {seg: [PU],  tiers: [A, B],    n: 400,  tiles: 8,  what: onshore control (Puget Lowland)}
   mt_all_tiers: true               # every MT-matched event of a set's segments/region joins the set (any tier)
-  arms: [v042, nom, m78, m82, c5, c7]   # v042 = the v6.1 grids (model v0.4.2); the others b4_v62_model.py variants
+  arms: [v042, v042s, nom, m78, m82, c5, c7]   # v042 = the v6.1 grids (model v0.4.2) with the v6.1 recipe; v042s = the same grids with the D-B128 recipe (path-scaled SSST); the others b4_v62_model.py variants (D-B128 recipe)
+  baseline: v042s                  # D-B137 amendment (2026-12-05 15:27): the baseline of the decision rule runs the same recipe as the variants
   schedule: [9999, 16]             # D-B103 (v6.1): it0 -> static (CharDist 9999) -> it1 -> SSST 16 km -> it2; no coherence (needs every CC partner)
 
 # catalog v6.2, proposed D-B139 (workflow/12_cascade_driven/notes/v62_model.md): station-jackknife depth flag

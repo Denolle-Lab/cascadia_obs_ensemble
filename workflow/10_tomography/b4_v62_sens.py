@@ -296,9 +296,13 @@ LIT_ORDER = ("nom", "m78", "c7", "c5", "m82")          # D-B137 rule 3: closest 
 
 
 def decide(pe, pass_="ssst16", nboot=1000, seed=6202):
-    """D-B137 decision rule (notes/v62_model.md, written before any score) on pass `pass_`."""
+    """D-B137 decision rule (notes/v62_model.md, written before any score) on pass `pass_`.
+
+    The baseline arm is params v62_sens.baseline (D-B137 amendment 2026-12-05 15:27: v042s, v0.4.2 with the same
+    D-B128 recipe as the v0.4.3 arms). Other v0.4.2 arms (v042 = v6.1 recipe) are reported, never chosen."""
+    BASE = P.get("baseline", "v042")
     q = pe[pe.pass_ == pass_]
-    base = q[q.arm == "v042"].set_index("ID")
+    base = q[q.arm == BASE].set_index("ID")
     rng = np.random.default_rng(seed)
     res = {"pass": pass_, "rule": "notes/v62_model.md D-B137", "arms": {}}
     for arm, g in q.groupby("arm"):
@@ -315,13 +319,14 @@ def decide(pe, pass_="ssst16", nboot=1000, seed=6202):
         cc = off[off.ref == "comcat_depth"]
         r["comcat_n"], r["comcat_absdz_med"] = int(len(cc)), float((cc.depth_new - cc.z_ref).abs().median()) if len(cc) else np.nan
         pu = loc[loc.set == "PU"].join(base[["depth_new", "rms_new"]], rsuffix="_b", how="inner").dropna(subset=["depth_new_b"])
-        r["pu_absdz_med_vs_v042"] = float((pu.depth_new - pu.depth_new_b).abs().median()) if len(pu) else np.nan
+        r["pu_absdz_med_vs_base"] = float((pu.depth_new - pu.depth_new_b).abs().median()) if len(pu) else np.nan
         r["pu_rms_change_rel"] = float(pu.rms_new.median() / pu.rms_new_b.median() - 1) if len(pu) else np.nan
         r["gate_surface"] = r["above_surface"] == 0
-        r["gate_pu"] = bool(arm == "v042" or (r["pu_absdz_med_vs_v042"] <= 0.2 and abs(r["pu_rms_change_rel"]) <= 0.01))
+        r["gate_pu"] = bool(arm == BASE or (r["pu_absdz_med_vs_base"] <= 0.2 and abs(r["pu_rms_change_rel"]) <= 0.01))
         res["arms"][arm] = r
     A = res["arms"]
-    var = [a for a in A if a != "v042" and A[a]["gate_surface"] and A[a]["gate_pu"]]
+    var = [a for a in A if not a.startswith("v042") and A[a]["gate_surface"] and A[a]["gate_pu"]]
+    res["baseline"] = BASE
     res["passing_gates"] = var
     if not var:
         res["choice"] = None
@@ -333,10 +338,10 @@ def decide(pe, pass_="ssst16", nboot=1000, seed=6202):
     top = ok[0]
     tied = [a for a in ok if A[a]["mt_absdz_med"] - A[top]["mt_absdz_med"] < A[top]["mt_absdz_se"]]
     pick = sorted(tied, key=lambda a: LIT_ORDER.index(a) if a in LIT_ORDER else 99)[0]
-    beats = "v042" in A and A[pick]["mt_absdz_med"] < A["v042"]["mt_absdz_med"]
+    beats = BASE in A and A[pick]["mt_absdz_med"] < A[BASE]["mt_absdz_med"]
     res.update(rms_ok=ok, best_by_mt=top, tied_within_se=tied, choice=pick if beats else None,
-               beats_v042=bool(beats), why=(f"lowest median |z - z_mt| {top}; tied within one bootstrap SE: {tied}; "
-                                            f"literature order picks {pick}; beats v042: {beats}"))
+               beats_baseline=bool(beats), why=(f"lowest median |z - z_mt| {top}; tied within one bootstrap SE: {tied}; "
+                                                f"literature order picks {pick}; beats {BASE}: {beats}"))
     return res
 
 

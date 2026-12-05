@@ -96,7 +96,7 @@ CTRL = R6 / "control" / "nproc"
 CTRL_LSS = R6 / "control" / "nproc_lss"    # Loc2ssst: 'auto 1 32' = one instance while the ensemble runs (coordinator 20:00)
 LOCGAU, LOCGAU2 = S.LOCGAU, S.LOCGAU2       # D-B069
 LATERAL, BOTTOM, DEEP_Z = {10, 11, 20, 21}, 31, 78.0
-# D-B128 (PI 2026-12-05: no negative travel-time node in any grid); proposed implementation D-B138: path-scaled SSST
+# D-B128 (PI 2026-12-05: no negative travel-time node in any grid); its implementation (proposed): path-scaled SSST
 # corrections (lss_path_scale). V6_LSS_SCALE=0 gives Loc2ssst's own grids (v6.0/v6.1), which the negative-node check
 # then rejects wherever they hold a node < 0.
 LSS_SCALE = os.environ.get("V6_LSS_SCALE", "1") == "1"
@@ -621,7 +621,7 @@ def _trilinear(c, gc, x, y, z):
 
 
 def lss_path_scale(d_out, d_in, key):
-    """D-B128 / proposed D-B138: rewrite Loc2ssst's corrected grid T1 = T_in + C as T_in + C * min(1, T_in / P).
+    """D-B128 implementation (proposed): rewrite Loc2ssst's corrected grid T1 = T_in + C as T_in + C * min(1, T_in / P).
 
     C is Loc2ssst's correction at the node (the Gaussian-weighted mean residual of the located events), P the weighted
     mean predicted travel time of the same arrivals with the same weights (from the copy run, P = T2 - T1). Where the
@@ -739,7 +739,7 @@ def lss_tile_check(args):
     acc = int(m[0][1]) if m else 0
     new = sorted(f for f in d_out.glob("cascadia3d.*.time.buf") if not f.is_symlink())
     scale = {}
-    if rec.get("path_scale"):                          # D-B128 / proposed D-B138
+    if rec.get("path_scale"):                          # D-B128 implementation (proposed)
         logs_tt = "\n".join((d_out / "work" / f"ssst_tt_{i}.log").read_text(errors="replace")
                             for i in range(len(rec["station_sets"])))
         errs += [ln for ln in logs_tt.splitlines() if "ERROR" in ln and "makecpt" not in ln]

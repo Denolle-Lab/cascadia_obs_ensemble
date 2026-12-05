@@ -66,6 +66,27 @@ is the top of the oceanic crust under the sediment (1.4-2.8 km below the seafloo
 the grid footprint as the forearc, which left the incoming sediment column to the model; it was corrected before any
 sensitivity run.
 
+**Amendment (proposed, 2026-12-05 15:27 PST, commits ea9d795e and 90829939): the front and the plate fields at a
+point.** Two faults showed in the corrected quick-looks and were fixed where they arose.
+
+* Front columns. The sediment tie-in (D-B132 amendment) needs the forearc columns that touch the oceanic domain at the
+  trench. The rule took those with the slab top 0-3.5 km below the seafloor. Where the depth test above sets the
+  domain boundary, the boundary columns have the slab 3.50-3.79 km deep, so the rule dropped all of them: no front
+  column over 106 km at 45.1-46.1 N and none next to either triple junction. There the oceanic plate top sat
+  0.7-1.0 km (45-46 N) and 1.6-1.9 km (40.4-41 N, 49.5-49.9 N) above the forearc slab next to it. My first check
+  used the same 3.5 km rule and missed it; the hub session spotted the seam it left in the sediment map. The rule now
+  accepts 0.5 km more (`front_edge_tol_km`). The lateral ends of the slab grid, where the slab is 8-25 km deep next
+  to the oceanic plate, stay out. Result: 1,076 front columns over 40.40-49.86 N with no gap. The plate-top step at
+  every front boundary pair has median +0.06 km, 5-95 % -0.18 to +0.31 km, maximum 0.55 km
+  (`v6.2_staging/model_inputs/check_front_continuity.py`).
+* Plate fields at a point. `oceanic_rule.Rule.columns` interpolated every plate field bilinearly. The forearc slab
+  depth is undefined (NaN) on oceanic columns, so at points within half a lattice column of the boundary the slab
+  depth became NaN and the plate top fell back to the seafloor: a strip one column wide along the whole front with
+  layer-3 velocities 3 km above the plate top. The oceanic sediment was likewise mixed with the forearc's zero. Both
+  fields are now interpolated over the corners of their own domain only, with the bilinear weights renormalised. A
+  point's own domain always has its nearest corner, so its own field is always defined. The product's plate_top and
+  moho_depth use the same code.
+
 ### D-B132 (proposed): the plate column (table T1)
 
 Depth d is measured below the top of the igneous crust (plate top). In domain 1 the plate top is the seafloor plus
@@ -73,15 +94,46 @@ the sediment. In domain 2 it is McCrory's slab top.
 
 | Layer | Value (nominal) | Source |
 |---|---|---|
-| Sediment thickness, oceanic domain | McCrory slab top minus seafloor where the slab grid covers the incoming plate (68,620 columns; 1.4-3.5 km near the front); GlobSed v3 elsewhere (Straume et al. 2019, 10.1029/2018GC008115) | R38-R40: 1.8-3.5 km at the front; GlobSed gives only 0.6-1.3 km there |
-| Sediment Vp | 1.7 km/s at the seafloor + 0.6 /s x depth, at most 4.0 km/s (guard) | R38 (Horning+ 2016, Oregon) |
-| Sediment Vs | Vp / gamma, gamma = 6.672 exp(-7.299 z) + 2.728 exp(-0.09 z), z km below the seafloor (9.4 at the seafloor, 2.5 at 1 km, 2.1 at 3 km); at least 0.1 km/s (guard) | R42 (Zhu+ 2020, eq. 3, Cascadia Basin; accepted manuscript) |
+| Sediment thickness, oceanic domain (first build; replaced, see the D-B155 amendment) | McCrory slab top minus seafloor where the slab grid covers the incoming plate (68,620 columns; 1.4-3.5 km near the front); GlobSed v3 elsewhere (Straume et al. 2019, 10.1029/2018GC008115) | R38-R40: 1.8-3.5 km at the front; GlobSed gives only 0.6-1.3 km there |
+| Sediment Vp (first build only) | 1.7 km/s at the seafloor + 0.6 /s x depth, at most 4.0 km/s (guard) | R38 (Horning+ 2016, Oregon) |
+| Sediment Vs (first build only) | Vp / gamma, gamma = 6.672 exp(-7.299 z) + 2.728 exp(-0.09 z), z km below the seafloor (9.4 at the seafloor, 2.5 at 1 km, 2.1 at 3 km); at least 0.1 km/s (guard) | R42 (Zhu+ 2020, eq. 3, Cascadia Basin; accepted manuscript) |
 | Crust thickness | 6.0 km | R1-R4 (JdF 5.7-6.6, mean 6.15), R12 (subducted Gorda ~6), R48 |
 | Layer 2A | 0-0.5 km, Vp 3.5 -> 4.8, Vp/Vs 1.95 | R27, R29, R30, R32, R33 (top 3.1-4.3; base 4.8; 0.33-0.5 km); R37 |
 | Layer 2B-2C | 0.5-2.0 km, Vp 4.8 -> 6.5, Vp/Vs 1.87 | R28 (2B to 5.4, 2C 5.8-6.5, total ~2 km), R36 (Poisson 0.30) |
 | Layer 3 | 2.0 km to the Moho, Vp 6.6 -> 7.1, Vp/Vs 1.85 | R14, R28, R29, R23 (6.5-7.3) |
 | Mantle | Vp 8.0 km/s, no gradient, Vp/Vs 1.75 | brief (variants 7.8 / 8.2); R15-R17, R20 span 7.7-8.1; R18 (Vs 4.5-4.6) |
 | Lid and taper | full weight down to 10 km below the Moho, then linear to 0 over 10 km | D-B134 |
+
+**Amendment: D-B155 (adopted by the PI, 2026-12-05 14:50; implementation proposed, commits ea9d795e, b2565dd3,
+90829939).** The first three rows of T1 were replaced after the PI's review of the first quick-looks (14:47).
+
+* Sediment thickness, oceanic domain: one field with no edge at any grid limit. It is GlobSed v3 (gaps filled from the
+  nearest value) plus a front excess E. E is measured on the front columns (D-B131 amendment) as McCrory slab top -
+  seafloor - GlobSed (q05/50/95 = 0.42/1.86/2.98 km). At an oceanic column E is a Gaussian kernel average over the
+  front columns (sigma = 10 km + d/2, d the distance to the front), times a linear taper 1 - d/200 km. So at the
+  front the plate top meets the forearc slab, and 200 km west of it the sediment is GlobSed's
+  (`sed_taper_km`; Horning+ 2016 and Han+ 2016 see the thickening over the last ~200 km). d is the exact distance at
+  the front and blends (smoothstep over 60 km) into the distance smoothed with a 30 km Gaussian. The plain
+  nearest-column distance has a crease where the nearest column switches, which showed as a streak.
+  Largest sediment step between neighbouring columns: 0.40 km, as in GlobSed itself. The first build's step at the
+  McCrory grid's western edge (0.9-2.0 km) is gone from the sediment, the plate top and the Moho.
+* Sediment velocities: none of our own. Between the seafloor and the plate top the model keeps v0.4.2's Vp and Vs
+  (`sediment.velocity: model`); the sediment thickness only sets where the crust starts. The Horning Vp law and Zhu's
+  Vs (rows 2-3 of T1) are no longer used. Reason: the sediment delay is already in v0.4.2 and the picks. The v6.1 it0
+  station terms (median residual on v0.4.2, no corrections) show no delay that grows with sediment thickness.
+  At stations on more than 1 km of sediment, the P term median is +0.03 s (IQR -0.01 to +0.11, n 45) and the S term
+  median is -0.03 s (n 56); on land they are +0.01 and +0.03 s. Against sediment thickness, the P slope is
+  +0.02 s/km and the S slope -0.06 s/km (`check_seafloor_terms.py`). The slow sediment law would have added about
+  1.9 s of vertical S time and 0.5 s of P where the first build put more than 1 km of sediment. The v6.2 chain applies no
+  precomputed static to the picks (only Loc2ssst corrections and the it0 terms of the deep and edge passes, both
+  refitted from residuals), so nothing is counted twice. One limit of this evidence: a delay shared by all the stations around an offshore cluster cannot show in the
+  terms; it would move origin times and depths. So the zone above the plate top is a location model (v0.4.2 values
+  that fit the picks), not a physical sediment model, and the paper should call it that.
+* Consequence to judge: next to both triple junctions the front excess is 2.5-3 km, and the 200 km taper carries it
+  far into the Gorda plate and off Explorer (`quicklook_v043/corrected_1511/v043fix_sediment.png`). There the model
+  is v0.4.2 down to 1-2 km deeper than in the first build, and the Moho is deeper by the same amount. I kept it for the
+  arms: the Gorda and Explorer events of the sensitivity sets will show whether it costs misfit. A shorter taper on
+  the Gorda segment is a one-parameter change if the PI prefers it.
 
 In the forearc the subducted crust starts 2.0 km down the layer sequence (`forearc_skip_km`), so it is layer 3
 throughout. Porous layer 2 velocities at 10-40 km depth would be wrong. The agentify session found and fixed the same
@@ -91,6 +143,13 @@ problem in its priors. The hydrated low-velocity layer at the slab top that rece
 
 In domain 2 the rule acts only below the slab top. The overriding wedge (accretionary prism, forearc crust) keeps
 v0.4.2's values.
+
+**Amendment (D-B155 front transition; proposed, 2026-12-05 15:27 PST).** The step at the deformation front is now a
+documented transition. The forearc's 2.0 km layer skip ramps from 0 at the front to full at 30 km east of it
+(`forearc_skip_ramp_km`, plate field `forearc_skip_w`). At the front the subducting crust therefore starts with the
+same layer sequence as the oceanic crust next to it. In both domains the top 0.5 km of the crust (layer 2A thickness)
+blends linearly from the model value above the plate top into the plate column (`crust.top_blend`). Without it a
+3.5-4.8 km/s layer 2A sat under v0.4.2's 5-6 km/s and showed as a slow ring in the slices below the seafloor.
 
 ### D-B134 (proposed): the lid and D-B073
 
@@ -190,6 +249,11 @@ Decision rule, on the SSST 16 km pass (it2, the production recipe), with it0 rep
 4. v0.4.3 must also beat v042 on the primary score. If no variant does, I build no v0.4.3 and record the result for
    the PI.
 
+**Amendment (proposed, 2026-12-05 15:27 PST, before any v0.4.3 score).** D-B128 changes the SSST recipe (path-scaled
+corrections, below). The five v0.4.3 arms run with it, so the baseline in rules 1 and 4 is arm v042s: v0.4.2 on the
+v6.1 grids with the same new recipe. Arm v042, run at 12:17 with the v6.1 recipe, stays as the reproduction of v6.1.
+The difference v042s - v042 measures the recipe change alone.
+
 ## D-B138 (proposed): the variant chosen
 
 Filled in after the scores (D-B137 rule).
@@ -222,6 +286,83 @@ test on the v042 sensitivity arm (model v0.4.2) and before any v0.4.3 location:
   (277 with fewer than 5 arrivals left). Unstable share: Gorda Ridge 15 %, Blanco 10 %, Gorda plate 8 %, offshore
   forearc 8 %, MFZ 4 %, Puget 2 %, MTJ 2 %, Axial 0.2 %.
 
+## D-B128 (adopted by the PI, 2026-12-05 14:40): no negative travel-time node; implementation (proposed)
+
+The PI's decision: every v6.2 grid (raw and corrected, P and S, every SSST step) has no negative node; trace the
+cause, fix it where it arises, add a check that fails on any negative node, no clamping or dropping, and report how
+many v6.1 events used negative nodes. v6.1 keeps its registered grids.
+
+Where the negatives come from. Raw grids are never negative (b4_time_grids checks every node; v6.1 base times at the
+offending nodes were 0.019-1.8 s). Loc2ssst (NonLinLoc v7.1.07, `add_ssst_to_traveltime_grid`) writes
+T = T_in + C, where C is the Gaussian-weighted mean residual of the located events (weight exp(-d^2/CharDist^2) +
+1e-7, d the event-node distance), trilinear between LSGRID nodes. Nothing in it keeps T_in + C positive. Of the
+PI's candidates:
+* Sign: correct. The residual is observed - predicted, and a negative mean residual shortens the time as it should.
+* Size: the corrections reach -1.98 s. The S residual cap is 2 s (LSPHSTAT), and the static pass is estimated per
+  tile from that tile's events plus its halo, so a few arrivals can set it. J48B.7D S is -1.83 s in one tile and
+  +0.29 s in another, with a network-wide median residual of +0.007 s.
+* Smoothing radius and interpolation: they move the problem around but do not cause it.
+
+The cause is structural. A correction measured by events at some travel time is applied unchanged at nodes much closer
+to the station, where the model time goes to zero. Any negative correction then crosses zero next to the station;
+J36A.7D P at -0.29 s gives 18 negative nodes. v6.1: g0 1,529 nodes (143 station-phases), g1 5,186 nodes in 754 grids,
+all 0.07-5.8 km from their station (median 1.4 km). 1,370 nodes were already negative after g0, and 3,816 were made
+negative by g1 (correction median -0.42 s, minimum -1.79 s).
+
+v6.1 events that used negative nodes (`v6.2_staging/d_b128/count_v61_events_negative_nodes.py`, summary.json,
+v61_events_on_negative_nodes.csv). Counted: events whose final hypocentre lies in a grid cell with a negative corner,
+for one of their own arrivals. Result: none of the it2 relocations; 94 coherence relocations, all at Axial (tile
+t07_32, AXAS2.OO S, about 3 km depth), each with one negative corner and a positive interpolated time
+(0.38-0.63 s). No v6.1 event has a negative predicted travel time at its hypocentre. The it2 hypocentres are all at
+least 1.0 km from a negative node of their own grids. The negative nodes may still have pushed near-station events
+away during the search; this count cannot see that. The deep and edge passes read the raw grids with static terms
+and are not affected.
+
+The fix (commit 8a474bfc, `b4_v6_reloc.lss_path_scale`, on by default; `V6_LSS_SCALE=0` restores Loc2ssst's grids).
+Each corrected grid becomes T = T_in + C * min(1, T_in / P). P is the weighted mean predicted travel time of the same
+arrivals, with the same weights. Loc2ssst computes it in a second run on copies of its inputs, with each arrival's
+Tcorr (which Loc2ssst adds to the residual) raised by its TTpred; then P = T2 - T1, so the event selection, residual
+cap and weights are Loc2ssst's own.
+* Where the node is at least as far from the station (in travel time) as the events that measured the correction,
+  nothing changes.
+* Closer to the station the correction is applied in proportion to the travel time. A correction gathered along the
+  path must behave this way: it vanishes at the station, where the true and the model times are both 0.
+* The new time is T_in (P + C) / P below P and T_in + C above it, so it is positive wherever P + C, the weighted mean
+  observed travel time of the arrivals, is positive. That holds unless an arrival was observed before its origin
+  time.
+
+`lss_tile_check` now fails the tile on any negative node and on any mismatch between the copy run and the main run.
+Nothing is clamped and no node or event is dropped.
+
+Test (v042 arm, tile t15_14, static pass):
+* 679 negative nodes become 0; the minimum time is 0.109 s.
+* The copy of NonLinLoc's interpolation reproduces Loc2ssst's grids within 1e-5 s, for both fine and wide input grids.
+* Cost at the events' own positions: 44 % of event-arrivals lie below P and get a smaller static correction. The
+  change has median 0, p90 0.024 s, p99 0.11 s and maximum 0.61 s.
+
+The local pass (16 km) refits the corrections around the events afterwards. Arm v042s (v0.4.2, new recipe) measures
+the net effect on locations against arm v042 (v6.1 recipe).
+
+Not used. Clamping T at 0. A larger time step or a minimum station distance. A reference time below P (for example
+the nearest event's travel time): it changes less at the events, but it is not positive by construction where the mean
+correction exceeds the nearest event's travel time, as at Axial.
+
+## PI review of the first quick-looks (2026-12-05 14:47): answers
+
+* Sediment step at the McCrory edge, step at the front, double-counted S delay: D-B131, D-B132 and D-B133
+  amendments. Corrected quick-looks: `/wd1/mdenolle_data/catalog_v6/v6.2_staging/quicklook_v043/corrected_1511/`
+  (README.md; 5 km bsl, 1/3/6 km below the seafloor, sediment map, sections at 44, 47 and 41.5 N). corrected_1503
+  and corrected_1508 are superseded drafts, kept with a pointer.
+* Uniform mantle 8.0 km/s: an age- or ridge-dependent mantle was considered and not built (see "Left out": Pn about
+  7.7 km/s to 4-5 Ma, R17; 7.3-7.8 near the ridge axes, R10, R19). The m78 and m82 arms bracket it; the Seton et al.
+  (2020) age grid is in external_geo if m78 wins clearly offshore.
+* Blanco patch at 15 km. It is one connected patch of 160 nodes of v0.4.2's own tomography (Vp 6.8-8.56 km/s),
+  at the resolved nodes (resolution 40/60). The node-to-node standard deviation inside it is 0.28 km/s against 0.36 km/s
+  for the whole patch, so about 78 % of its variance sits at the 10 km node spacing, below what the data resolve.
+  I read it as mostly noise. v0.4.3 keeps v0.4.2 where v0.4.2 is resolved (D-B130), so the patch stays as it is.
+  Options for the PI: smooth the resolved nodes to their resolution length before the rule (changes v0.4.2's resolved
+  values, so a model decision), or keep it. I recommend keeping it for v0.4.3 and flagging it in the paper.
+
 ## Left out, for the PI
 
 * Axial has 11 km crust (R6, Arnulf+ 2018). The rule gives it 6 km. The Axial events are shallow and seen by the
@@ -231,5 +372,5 @@ test on the v042 sensitivity arm (model v0.4.2) and before any v0.4.3 location:
   grid, already in external_geo) is the obvious next step if m78 wins clearly offshore of the ridges.
 * Explorer plate crust is 8-10 km (R9, R10). It is not separated here, and few events are there.
 * Azimuthal anisotropy of the uppermost mantle (4.6 %, R16; up to 10 %, R18) is not modelled.
-* Loc2ssst corrected grids have a few negative travel times near stations (v6.1 production: 1,529 nodes at g0 and
-  5,186 at g1; t_min -1.66 s). This predates v6.2. I recorded it and did not change it here.
+* Loc2ssst corrected grids had negative travel times near stations (v6.1 production: 1,529 nodes at g0 and 5,186 at
+  g1). The PI asked for a fix (D-B128); see its section above. v6.1 keeps its registered grids.

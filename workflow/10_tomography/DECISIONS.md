@@ -1265,3 +1265,10 @@ on the server (claude --bg, auto permission mode, daemon detached from the edito
 worktree and branch, keeps a STATUS file, commits and pushes at milestones, writes proposed decisions in its reserved range,
 never merges to main, never uploads to Zenodo, never computes a confirmatory statistic on real data before committed RULES
 and PI approval. The PI attaches with `claude attach <id>` (ids in workflow/12_cascade_driven/STATUS.md).
+
+### D-B126 Catalog v6.2 scratch on /wd4, products on /wd1 (adopted, 2026-12-05 11:56, PI)
+The v6.2 session (D-B122, status 11:37) found that a full run does not fit on /wd1: 625 GB free against the PI floor of
+500 GB (b4_v6_reloc.DISK_MIN_GB), while v6.1 used 636 GB (grids 224 GB, SSST grids 169 GB, base links, held-out 21 GB).
+Deleting the v6.0 or v6.1 trees would be irreversible. Proposed: reproducible scratch (NonLinLoc grids, SSST grids, NLLoc
+work files) on /wd4/mdenolle_v62 (lab-shared NVMe, 6.9 TB free); products (model, catalog, reports, manifests) on the /wd1
+staging folder. PI: "/wd4 is fine, go ahead". The /wd1 floor of 500 GB stays. Nothing on /wd1 is deleted for v6.2.

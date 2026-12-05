@@ -134,6 +134,14 @@ the sediment. In domain 2 it is McCrory's slab top.
   is v0.4.2 down to 1-2 km deeper than in the first build, and the Moho is deeper by the same amount. I kept it for the
   arms: the Gorda and Explorer events of the sensitivity sets will show whether it costs misfit. A shorter taper on
   the Gorda segment is a one-parameter change if the PI prefers it.
+* Candidate "bounded" (2026-12-05 15:38 PST, built on the hub's recommendation to the PI; not adopted, used by no arm
+  or product): `model_inputs/plate_v0.4.3_bounded.nc`, params `v62_model.plate_candidates.bounded`, quick-look and
+  README in `quicklook_v043/candidate_bounded_1538/`. The excess stops at the JdF/Gorda - Pacific boundary (boundaries
+  v2) and tapers over 50 km on the Gorda segment; Explorer is unchanged. It also removes a fault of the current plate:
+  3.1-3.5 km of "sediment" on the Mendocino Ridge (seafloor 1.25-1.9 km), carried there from the triple-junction
+  front. It leaves one step: up to 2.7 km of sediment across the Mendocino transform within 20 km of the trench, where
+  the slab ends. The alternative moves that step to the front instead. I recommend the step on the transform. The PI
+  decides; switching means new variant products and new arm grids.
 
 In the forearc the subducted crust starts 2.0 km down the layer sequence (`forearc_skip_km`), so it is layer 3
 throughout. Porous layer 2 velocities at 10-40 km depth would be wrong. The agentify session found and fixed the same

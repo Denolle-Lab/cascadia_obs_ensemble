@@ -1,18 +1,93 @@
-# Cascade at cold, driven at hot: status
+# Cascade at cold, driven at hot: status and pick-up note
 
-Plan: PLAN.md. Decisions D-B121-D-B125 (tomo/tiles 680c6a35). Started 2026-12-05 11:04 PST.
+Last update: 2026-12-05 12:06 PST, when the PI left the laptop. Three background Claude Code sessions keep running on
+the server (D-B125). Plan: PLAN.md. Decisions: D-B121-D-B126 (tomo/tiles 263c672a). A copy of this note is at
+/wd1/mdenolle_data/paper_plan/cascade_driven/HANDOFF_2026-12-05.md; this file in git is the reference.
 
-Three background Claude Code sessions run on the server (D-B125). From any terminal on the server:
+## 1. Streams
 
-    B=~/.vscode-server/extensions/anthropic.claude-code-2.1.337-linux-x64/resources/native-binary/claude
-    $B agents            # list (interactive terminal)
-    $B attach <id>       # open a session; $B logs <id>; $B stop <id>
-
-| Stream | Decision | Session id | Worktree / branch | Status file |
+| Stream | Decision | Session id | Worktree / branch | Status file (live log) |
 |---|---|---|---|---|
-| v6.2 catalog (S0) | D-B122 | e6136316 (relaunched 11:29; 1d3b8936 stalled on a worktree approval prompt) | /home/mdenolle/wt_v62, reloc/v62 | /wd1/mdenolle_data/paper_plan/cascade_driven/status_v62.md |
+| v6.2 catalog (S0) | D-B122, D-B126 | e6136316 (relaunched 11:29; 1d3b8936 stalled on a worktree approval prompt) | /home/mdenolle/wt_v62, reloc/v62 | /wd1/mdenolle_data/paper_plan/cascade_driven/status_v62.md |
 | Catalog-test rules (S1) | D-B123 | d79c6e12 (relaunched 11:29; dbd0fe8b stalled on a worktree approval prompt) | /home/mdenolle/wt_cascade, science/cascade-driven | /wd1/mdenolle_data/paper_plan/cascade_driven/status_rules.md |
-| Reports hub | D-B124 | 81dc9b30 (done 11:27, gh-pages 3778bff6) | /home/mdenolle/wt_hub (gh-pages), /home/mdenolle/wt_reports (reports/curation) | /wd1/mdenolle_data/paper_plan/cascade_driven/status_hub.md |
+| Reports hub | D-B124 | 81dc9b30 (done 11:27, idle) | /home/mdenolle/wt_hub (gh-pages), /home/mdenolle/wt_reports (reports/curation) | /wd1/mdenolle_data/paper_plan/cascade_driven/status_hub.md |
 
-Not started (each needs a PI go): S2 per-family double-difference, S3 waveform pull, S4 mechanisms, S5 stress drop,
-S6 Vp/Vs, S7 static stress.
+State at 12:06:
+- **v6.2.** Merged the v6.1 build chain into reloc/v62 (392cdb8b). Model v0.4.3 rule built (one rule for model nodes
+  and NonLinLoc cells; 853,932 offshore columns, 669,580 oceanic, 184,352 forearc referenced to the McCrory 2012 slab);
+  grid smoke test passed (onshore unchanged). Literature table of 48 values with DOI and quote, 13 open-access texts
+  copied with md5 under v6.2_staging/model_inputs/literature/. Nominal: sediment Vp 1.7 km/s + 0.6/s x depth
+  (Horning 2016), crust 6.0 km in three layers (Han 2018), mantle 8.0 km/s, Vp/Vs 1.75. Next: sensitivity runs
+  (mantle 7.8 / 8.2 km/s, crust 5 / 7 km) on test sets, then the full relocation (hours), magnitudes, clustering,
+  station-jackknife flag, acceptance report on the hub (reports/v62_acceptance.html). It stops before registration.
+  Scratch on /wd4/mdenolle_v62, products on /wd1/mdenolle_data/catalog_v6/v6.2_staging/ (D-B126).
+- **Rules.** Counts-only inventory done (event set 135,317). Draft RULES_catalog_tests.md written, not yet committed.
+  All three reviewers (circularity, swarm/transform seismology, point-process statistics) found that T1 as drafted
+  (forced fraction from a non-stationary ETAS) has no power: the statistic is as large without forcing as with it.
+  The session is testing a replacement T1 (scan over windows of 1 h to 30 days of the rate excess against each
+  segment's own fitted cascade model, Marsan et al. 2013 style), then revises the rules, commits them, runs the
+  synthetic power study and writes run_s1.sh. No statistic on real data.
+- **Hub.** Published gh-pages 3778bff6: 38 reports renamed with status labels, index regrouped, "What we learned"
+  blocks on 15 pages, engineering folded on 10, b per segment in place of Mc per segment, digest, rendered plan.
+  Code on reports/curation (c46caa70).
+
+## 2. How to check and resume
+
+```
+B=~/.vscode-server/extensions/anthropic.claude-code-2.1.337-linux-x64/resources/native-binary/claude
+cat /wd1/mdenolle_data/paper_plan/cascade_driven/status_{v62,rules,hub}.md
+$B agents                # list sessions (needs an interactive terminal; else: $B agents --json)
+$B attach e6136316       # talk to the v6.2 session; d79c6e12 rules; 81dc9b30 hub
+$B logs <id>             # recent screen output; $B stop <id>; $B rm <id>
+```
+
+From an interactive Claude Code session in /home/mdenolle/cascadia_obs_ensemble, the sessions also appear in
+ListAgents and accept SendMessage (that is how the /wd4 approval reached v6.2).
+
+If a session shows status "waiting", it is blocked on an approval prompt: attach and answer it, or stop it and relaunch
+(this is what happened at 11:04-11:29):
+
+```
+cd /home/mdenolle/cascadia_obs_ensemble
+$B --bg --permission-mode auto --disallowedTools "EnterWorktree,ExitWorktree,AskUserQuestion,EnterPlanMode,ExitPlanMode" \
+   --add-dir <worktree> -- "You are the background session for stream '<s>' of D-B125 ... Read the brief \
+   /home/mdenolle/wt_cascade/workflow/12_cascade_driven/briefs/brief_<s>.md and carry it out; continue from your status file."
+```
+
+Gotchas: the prompt must come after `--` when --add-dir is used; --add-dir refuses /wd1 (not a trusted folder), so the
+sessions use the shell for /wd1; start from the main repo folder so project memory loads.
+
+## 3. Waiting on the PI
+
+1. **v6.2 acceptance.** Read reports/v62_acceptance.html and the end of status_v62.md (acceptance numbers, open
+   questions, exact registration commands). Accept, then register v6.2 and upload to the private Zenodo draft
+   23084158; or send it back.
+2. **Catalog-test rules.** Read reports/cascade_rules.html (plain summary and power table) and
+   RULES_catalog_tests.md. Approve, then run `workflow/12_cascade_driven/run_s1.sh <v6.2 catalog>` (v6.1 as
+   sensitivity). The T1 replacement is the main thing to check.
+3. **Proposed decisions** to adopt or reject: D-B130-D-B139 (v6.2 note on reloc/v62,
+   workflow/12_cascade_driven/notes/), D-B140-D-B149 (in the rules file), D-B150-D-B154 (reports/curation,
+   workflow/12_cascade_driven/hub/notes_hub_decisions.md). Adopted ones go into DECISIONS.md on tomo/tiles.
+4. **Hub questions** (status_hub.md, "Unsure"): paper figures v2 still labelled current, Fig. 2 Mc row (D-B152);
+   plate-ends and Alvin Canyon scopings labelled "draft rules" (on hold or dropped?); no page for the v6.1
+   clustering; pages not checked visually: glance at q1_slip_style.html, plate_boundaries_v61.html, digest.html.
+5. **Go or no-go for the recorded stages** (PLAN.md): S2 per-family double-difference (after v6.2), S3 waveform pull
+   (can start before v6.2 acceptance), S4 mechanisms, S5 stress drop and coda Mw, S6 Vp/Vs, S7 static stress.
+6. **Merges.** Nothing is merged to main: science/cascade-driven, reloc/v62, reports/curation are pushed branches.
+
+## 4. Facts learned on 2026-12-05 (keep)
+
+- b per segment (v6.1, boundaries v2, Aki-Utsu) does not split hot against cold: AX 0.80, BL 1.19, GR 1.41, JR 1.41,
+  MSH 1.02 against GP 1.18, MFZ 1.00, MTJ 0.92, GS 1.09. Swarm share splits; b does not.
+- Offshore event coverage is 2012-2015 (the OBS years). Axial is 2013-09 to 2016 with 18,961 of 21,171 events in the
+  2015 eruption year; 46 % of Axial events in the test set have no magnitude.
+- Isolated mainshocks M >= 4.0 for the foreshock test: BL 29, MTJ 18, MFZ 11, GP 10, GS 10, GR 5.
+- v0.4.2 resolution_p is 0 at every offshore node except about 130-160 nodes at 15/18/29 km.
+- /wd1 had 625 GB free (floor 500 GB); v6.1 used 636 GB, so v6.2 scratch is on /wd4.
+- Feasibility numbers for depth, magnitudes, families, migration and Vp/Vs: PLAN.md section 1.
+
+## 5. Other sessions on the machine
+
+At 12:06 an interactive editor session (cascadia-obs-ensemble-b9, started about 10:00, probably the D-B120 agentify
+work) was busy. It runs inside the editor, so it most likely stops when the laptop closes; its own records are its
+memory note and branch (agents/plugin-v0 in /home/mdenolle/wt_agents).

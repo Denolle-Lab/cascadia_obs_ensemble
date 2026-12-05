@@ -569,7 +569,7 @@ def main():
                        check=True)
     E0 = C.load_events(a.catalog)
     meta["n_E0_withM"] = int(len(E0))
-    if not a.dry_run and C.md5(a.catalog) == C.md5(a.v61) and len(E0) != E0_V61:
+    if not a.dry_run and m == C.md5(a.v61) and len(E0) != E0_V61:
         raise SystemExit(f"E0 on v6.1 has {len(E0)} events, inventory {E0_V61}")
     jdump(meta, meta_f)
     d_syn, am, P = load_study(a.syn)
@@ -613,6 +613,9 @@ def main():
     for i, nm in enumerate(names):
         spec = dict(CONTROLS[nm])
         cat = a.v61 if spec.get("catalog") == "v61" else a.catalog
+        if spec.get("catalog") == "v61" and a.dry_run:      # a dry run never reads a real catalog
+            rows.append(dict(control=nm, verdict="SKIPPED IN DRY RUN (real catalog)", differs=False, skipped=True))
+            continue
         if spec.get("catalog") == "v61" and C.md5(a.v61) == m:
             rows.append(dict(control=nm, verdict="SAME CATALOG (v6.1 is the primary)", differs=False, skipped=True))
             continue

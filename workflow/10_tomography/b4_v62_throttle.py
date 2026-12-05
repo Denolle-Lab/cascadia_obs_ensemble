@@ -17,14 +17,20 @@ MINE = ("/wd4/mdenolle_v62", "/home/mdenolle/wt_v62", "v6.2_staging")
 
 
 def others_cores():
-    out = subprocess.run(["ps", "-eo", "pcpu,etimes,args", "--no-headers"], capture_output=True, text=True).stdout
+    out = subprocess.run(["ps", "-eo", "pid,pcpu,etimes,args", "--no-headers"], capture_output=True, text=True).stdout
     tot = 0.0
     for line in out.splitlines():
-        p = line.split(None, 2)
-        if len(p) < 3:
+        p = line.split(None, 3)
+        if len(p) < 4:
             continue
-        cpu, et, args = float(p[0]), int(p[1]), p[2]
-        if et < 20 or any(m in args for m in MINE):
+        pid, cpu, et, args = p[0], float(p[1]), int(p[2]), p[3]
+        if et < 20 or cpu < 1 or any(m in args for m in MINE):
+            continue
+        try:                                   # Grid2Time / NLLoc run with relative control files: mine by cwd
+            cwd = str(Path(f"/proc/{pid}/cwd").resolve())
+        except OSError:
+            cwd = ""
+        if any(m in cwd for m in MINE):
             continue
         tot += cpu / 100.0
     return tot

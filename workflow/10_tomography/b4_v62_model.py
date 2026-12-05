@@ -235,7 +235,10 @@ def cmd_plate(a):
     dist_f = np.where(edge, 0.0, (1.0 - bl) * dist_e + bl * dist_g)
     xe, ye = X2[edge], Y2[edge]
     s0 = V["sed_front_smooth_km"] / 2.0
-    cand = V["plate_candidates"][a.candidate] if getattr(a, "candidate", None) else None
+    # D-B156 (PI 2026-12-05 15:50): the plate boundaries rule (params v62_model.plate_bounds) is part of v0.4.3;
+    # --candidate NAME builds params v62_model.plate_candidates[NAME] instead, as plate_v0.4.3_NAME.nc
+    cname = getattr(a, "candidate", None)
+    cand = V["plate_candidates"][cname] if cname else V.get("plate_bounds")
     if cand:                                           # taper length per front column (Gorda segment shorter)
         gd = cand["gorda"]
         tl = np.clip((lat[edge] - (gd["lat_north"] - gd["transition_deg"] / 2.0)) / gd["transition_deg"], 0.0, 1.0)
@@ -257,7 +260,7 @@ def cmd_plate(a):
     taper = np.clip(1.0 - dist_f / V["sed_taper_km"], 0.0, 1.0) if edge.any() else np.zeros(off.shape)
     cand_cnt = {}
     if cand:
-        # candidate (not adopted): taper over the kernel-averaged length L_near; the excess goes to 0 at the JdF/Gorda -
+        # D-B156: taper over the kernel-averaged length L_near; the excess goes to 0 at the JdF/Gorda -
         # Pacific boundary (smoothstep over ramp_km on the plate side, except within ramp_km of the front, which keeps
         # the front tie-in) and is 0 on the Pacific side
         taper0 = taper
@@ -271,7 +274,7 @@ def cmd_plate(a):
         nb_front = np.zeros(off.shape, bool)
         for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             nb_front |= np.roll(edge, sh, axis=(0, 1))
-        cand_cnt = {"candidate": a.candidate, "check_points": chk,
+        cand_cnt = {"plate_bounds": cname or "v62_model.plate_bounds (D-B156)", "check_points": chk,
                     "oceanic_excess_reduced": int(gone.sum()),
                     "excess_removed_km_max": round(float((exc_near * (taper0 - taper))[dom == 1].max()), 3),
                     "pacific_oceanic_with_old_excess": int(((dom == 1) & pac & (exc_near * taper0 > 0)).sum()),
@@ -289,7 +292,7 @@ def cmd_plate(a):
     w = np.where(south, w * w_s, w)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    f = out / (f"plate_v0.4.3_{a.candidate}.nc" if cand else "plate_v0.4.3.nc")
+    f = out / (f"plate_v0.4.3_{cname}.nc" if cname else "plate_v0.4.3.nc")
     ds = xr.Dataset(
         {"domain": (("x", "y"), dom), "w_dom": (("x", "y"), w.astype("f4")),
          "sed_km": (("x", "y"), np.where(dom == 1, sed, 0.0).astype("f4")),
@@ -308,8 +311,8 @@ def cmd_plate(a):
     if cand:
         ds["sed_taper_len_km"] = (("x", "y"), np.where(dom == 1, L_near, np.nan).astype("f4"))
         ds["pacific_side"] = (("x", "y"), pac.astype(np.int8))
-        ds.attrs.update(candidate=a.candidate, candidate_params=json.dumps(cand),
-                        candidate_status="candidate only, not adopted: no arm or product uses it")
+        ds.attrs.update(plate_bounds=json.dumps(cand),
+                        plate_bounds_status=(f"candidate {cname}: not adopted" if cname else "D-B156 (PI 2026-12-05 15:50)"))
     ds.to_netcdf(f.with_suffix(".tmp.nc"))
     f.with_suffix(".tmp.nc").rename(f)
     cnt = {"columns": int(off.size), "offshore": int(off.sum()), "oceanic": int((dom == 1).sum()),
@@ -318,7 +321,7 @@ def cmd_plate(a):
            "oceanic_with_front_excess": int(((dom == 1) & (taper > 0)).sum()), "forearc_by_depth_only": int((off & np.isfinite(slab) & deep & ~east).sum()),
            "seconds": round(time.time() - t0), **cand_cnt}
     print(json.dumps(cnt))
-    write_manifest(f"b4_v62_plate_{a.candidate}" if cand else "b4_v62_plate", out, inputs=[V["inputs"]["mccrory_grid"], V["inputs"]["globsed"],
+    write_manifest(f"b4_v62_plate_{cname}" if cname else "b4_v62_plate", out, inputs=[V["inputs"]["mccrory_grid"], V["inputs"]["globsed"],
                                                 V["inputs"]["boundaries_v2"], Path(a.out) / "deformation_front.csv"],
                    outputs=[f], params=V, counts=cnt)
 

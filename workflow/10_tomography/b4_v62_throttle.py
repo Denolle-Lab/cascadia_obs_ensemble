@@ -1,0 +1,66 @@
+"""Catalog v6.2: keep this stream's processes inside the machine's free cores (brief v62: leave >= 30 of 128 cores free on a
+shared machine). Every PERIOD s: others = CPU (in cores) of every process that is not this stream's (args without MINE),
+budget = CAP - others, split evenly over the groups of control files; each control file of a group gets
+clamp(budget / groups, MIN, MAX). The control files are the ones b4_time_grids.pool_map / b4_v6_reloc.run_pool re-read
+(a number per file), so running jobs are never killed: the pools only start fewer new ones.
+
+  setsid nohup python b4_v62_throttle.py --group a1,a2@DONE_A --group b1 [--cap 98] [--min 2] [--max 24] > log 2>&1 &
+A group stops being managed (and counted) once its done file (after '@') exists; the script exits when every group has
+stopped or the file --stop exists.
+"""
+import argparse
+import subprocess
+import time
+from pathlib import Path
+
+MINE = ("/wd4/mdenolle_v62", "/home/mdenolle/wt_v62", "v6.2_staging")
+
+
+def others_cores():
+    out = subprocess.run(["ps", "-eo", "pcpu,etimes,args", "--no-headers"], capture_output=True, text=True).stdout
+    tot = 0.0
+    for line in out.splitlines():
+        p = line.split(None, 2)
+        if len(p) < 3:
+            continue
+        cpu, et, args = float(p[0]), int(p[1]), p[2]
+        if et < 20 or any(m in args for m in MINE):
+            continue
+        tot += cpu / 100.0
+    return tot
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--group", action="append", required=True)
+    ap.add_argument("--cap", type=float, default=98.0)
+    ap.add_argument("--min", type=int, default=2)
+    ap.add_argument("--max", type=int, default=24)
+    ap.add_argument("--period", type=float, default=60.0)
+    ap.add_argument("--stop", default="/wd4/mdenolle_v62/STOP_THROTTLE")
+    a = ap.parse_args()
+    groups = [([Path(f) for f in g.split("@")[0].split(",")], Path(g.split("@")[1]) if "@" in g else None)
+              for g in a.group]
+    last = None
+    while not Path(a.stop).exists():
+        live = [fs for fs, done in groups if done is None or not done.exists()]
+        if not live:
+            break
+        oth = others_cores()
+        budget = a.cap - oth
+        each = int(max(a.min, min(a.max, budget // len(live))))
+        for g in live:
+            for f in g:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                if not f.exists() or f.read_text().strip() != str(each):
+                    f.write_text(f"{each}\n")
+        if each != last:
+            print(time.strftime("%F %T"), f"others {oth:.1f} cores, budget {budget:.0f}, {len(live)} groups -> {each} each",
+                  flush=True)
+            last = each
+        time.sleep(a.period)
+    print(time.strftime("%F %T"), "throttle stopped", flush=True)
+
+
+if __name__ == "__main__":
+    main()

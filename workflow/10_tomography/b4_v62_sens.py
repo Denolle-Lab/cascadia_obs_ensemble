@@ -283,9 +283,61 @@ def cmd_score(a):
     t.to_csv(out / "sens_table.csv", index=False)
     pe = pd.concat(per_event, ignore_index=True) if per_event else pd.DataFrame()
     pe.to_parquet(out / "sens_events.parquet", index=False)
+    dec = decide(pe) if len(pe) else {}
+    (out / "decision.json").write_text(json.dumps(dec, indent=1))
     (out / "summary.json").write_text(json.dumps(dict(arms=arms, rows=len(t), utc=time.strftime("%FT%T%z")), indent=1))
+    print(json.dumps(dec, indent=1))
     with pd.option_context("display.width", 250, "display.max_columns", 30, "display.max_rows", 400):
         print(t.round(3).to_string(index=False))
+
+
+OFFSHORE = ("GR", "GP", "MFZ", "BL", "MTJ", "OF")
+LIT_ORDER = ("nom", "m78", "c7", "c5", "m82")          # D-B137 rule 3: closest to the literature centre first
+
+
+def decide(pe, pass_="ssst16", nboot=1000, seed=6202):
+    """D-B137 decision rule (notes/v62_model.md, written before any score) on pass `pass_`."""
+    q = pe[pe.pass_ == pass_]
+    base = q[q.arm == "v042"].set_index("ID")
+    rng = np.random.default_rng(seed)
+    res = {"pass": pass_, "rule": "notes/v62_model.md D-B137", "arms": {}}
+    for arm, g in q.groupby("arm"):
+        g = g.set_index("ID")
+        loc = g[g.depth_new.notna()]
+        off = loc[loc.set.isin(OFFSHORE)]
+        mt = off[off.ref == "mt_centroid"]
+        e = (mt.depth_new - mt.z_ref).abs().to_numpy()
+        boot = [np.median(rng.choice(e, len(e))) for _ in range(nboot)] if len(e) else [np.nan]
+        r = dict(located=int(len(loc)), above_surface=int((loc.bsf_new < 0).sum()),
+                 mt_n=int(len(e)), mt_absdz_med=float(np.median(e)) if len(e) else np.nan,
+                 mt_absdz_se=float(np.std(boot)), mt_dz_med=float((mt.depth_new - mt.z_ref).median()) if len(e) else np.nan,
+                 rms_off_med=float(off.rms_new.median()))
+        cc = off[off.ref == "comcat_depth"]
+        r["comcat_n"], r["comcat_absdz_med"] = int(len(cc)), float((cc.depth_new - cc.z_ref).abs().median()) if len(cc) else np.nan
+        pu = loc[loc.set == "PU"].join(base[["depth_new", "rms_new"]], rsuffix="_b", how="inner").dropna(subset=["depth_new_b"])
+        r["pu_absdz_med_vs_v042"] = float((pu.depth_new - pu.depth_new_b).abs().median()) if len(pu) else np.nan
+        r["pu_rms_change_rel"] = float(pu.rms_new.median() / pu.rms_new_b.median() - 1) if len(pu) else np.nan
+        r["gate_surface"] = r["above_surface"] == 0
+        r["gate_pu"] = bool(arm == "v042" or (r["pu_absdz_med_vs_v042"] <= 0.2 and abs(r["pu_rms_change_rel"]) <= 0.01))
+        res["arms"][arm] = r
+    A = res["arms"]
+    var = [a for a in A if a != "v042" and A[a]["gate_surface"] and A[a]["gate_pu"]]
+    res["passing_gates"] = var
+    if not var:
+        res["choice"] = None
+        res["why"] = "no variant passes the gates"
+        return res
+    best_rms = min(A[a]["rms_off_med"] for a in var)
+    ok = [a for a in var if A[a]["rms_off_med"] <= 1.02 * best_rms]
+    ok.sort(key=lambda a: A[a]["mt_absdz_med"])
+    top = ok[0]
+    tied = [a for a in ok if A[a]["mt_absdz_med"] - A[top]["mt_absdz_med"] < A[top]["mt_absdz_se"]]
+    pick = sorted(tied, key=lambda a: LIT_ORDER.index(a) if a in LIT_ORDER else 99)[0]
+    beats = "v042" in A and A[pick]["mt_absdz_med"] < A["v042"]["mt_absdz_med"]
+    res.update(rms_ok=ok, best_by_mt=top, tied_within_se=tied, choice=pick if beats else None,
+               beats_v042=bool(beats), why=(f"lowest median |z - z_mt| {top}; tied within one bootstrap SE: {tied}; "
+                                            f"literature order picks {pick}; beats v042: {beats}"))
+    return res
 
 
 def main():

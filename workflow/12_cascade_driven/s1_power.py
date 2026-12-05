@@ -135,7 +135,8 @@ def dependence(d):
         t1 = g.T1_ok & (g.T1_p < 0.05)
         for T in ("T2", "T3", "T4"):
             tk = g[f"{T}_ok"] & (g[f"{T}_p"] < 0.05)
-            rows.append(dict(scen=s, variant=v, test=T, n=len(g), p_both=float((t1 & tk).mean()),
+            rows.append(dict(scen=s, variant=v, test=T, n=len(g), k_both=int((t1 & tk).sum()), k_T1=int(t1.sum()),
+                             p_both=float((t1 & tk).mean()),
                              p_T1=float(t1.mean()), p_Tk=float(tk.mean()),
                              p_Tk_given_T1=float((t1 & tk).sum() / t1.sum()) if t1.sum() else np.nan))
     return pd.DataFrame(rows)
@@ -218,19 +219,46 @@ def group_oc(d, n_draw=2000, seed=11, descriptive=(), dependent=()):
     return pd.DataFrame(out)
 
 
-def amendments(F, P, Dp):
-    """RULES 12.4 and 12.3: which tests get calibrated p-values, become descriptive or do not count as second test."""
-    plan_cells = sorted({_cell(v["N_u"]) for k, v in PLAN.items() if k != "AX"})
-    fl = F[F.flag & F.N.isin(plan_cells)]
+def plan_cells(units=None):
+    """Synthetic N cells that stand for the v6.1 planning sizes of each test (AX excluded), in the test's own run and
+    unit, mapped as q95_ref does (9.1): T1 runs at the uniform Mc (3.4) -> events N_u; T2 at the segment Mc ->
+    mainshocks, the cell whose median mainshock count is nearest below the segment's (none if below every cell); T3, T4
+    at the segment Mc -> events N_s (no planning count of scored sequences exists before the real run)."""
+    out = {"T1": sorted({_cell(v["N_u"]) for k, v in PLAN.items() if k != "AX"}),
+           "T3": sorted({_cell(v["N_s"]) for k, v in PLAN.items() if k != "AX"})}
+    out["T4"] = out["T3"]
+    t2 = set()
+    for k, v in PLAN.items():
+        if k == "AX" or units is None:
+            continue
+        c = [N for N in N_CELLS if np.isfinite(units["T2"][N]) and units["T2"][N] <= v["ms"]]
+        if c:
+            t2.add(max(c, key=lambda x: units["T2"][x]))
+    out["T2"] = sorted(t2)
+    return out
+
+
+def amendments(F, P, Dp, units=None, cells=None):
+    """RULES 12.4 and 12.3: which tests get calibrated p-values, become descriptive or do not count as second test.
+    cells: planning cells per test (plan_cells); the default is plan_cells(units)."""
+    cells = cells or plan_cells(units)
+    fl = pd.concat([F[F.flag & (F.test == T) & F.N.isin(cells[T])] for T in TESTS])
     calib = sorted({(r.test, r.scen, r.variant, int(r.N)) for r in fl.itertuples()})
-    pm = P[(P.variant == "base") & np.isclose(P.f, 0.2) & P.N.isin(plan_cells)]
     # power at a planning size = mean over S1-S3 of the share of testable replicates with p < 0.05 (fixed before the
-    # study results, amendment A2); descriptive when below 0.5 at every planning size
-    best = pm.groupby(["test", "N"]).rej05.mean().groupby("test").max()
-    descriptive = sorted(T for T in TESTS if T in best and not best[T] >= 0.5)
+    # study results, amendment A2); descriptive when below 0.5 at every planning size of the test
+    best = {}
+    for T in TESTS:
+        pm = P[(P.test == T) & (P.variant == "base") & np.isclose(P.f, 0.2) & P.N.isin(cells[T])]
+        m = pm.groupby("N").rej05.mean()
+        best[T] = round(float(m.max()), 3) if len(m) and np.isfinite(m.max()) else float("nan")
+    descriptive = sorted(T for T in TESTS if not best[T] >= 0.5)
     dep = Dp[Dp.scen.isin(["S4", "S5"]) & (Dp.p_Tk_given_T1 > 0.5)]
     dependent = sorted(set(dep.test))
-    return dict(calibrated=calib, descriptive=descriptive, dependent=dependent, best_power_f02=best.round(3).to_dict())
+    dep_counts = {f"{r.test} {r.scen} {r.variant}": f"{int(r.k_both)}/{int(r.k_T1)}"
+                  for r in Dp[Dp.scen.isin(["S4", "S5"])].itertuples()}
+    return dict(calibrated=calib, descriptive=descriptive, dependent=dependent, best_power_f02=best,
+                plan_cells={T: [int(x) for x in c] for T, c in cells.items()},
+                dependence_counts_both_over_T1=dep_counts)
 
 
 def md(t, index=True):
@@ -256,8 +284,13 @@ def main():
     P = power_table(d)
     Q = q95_table(d)
     Dp = dependence(d)
-    A = amendments(F, P, Dp)
     units = unit_medians(d)
+    A = amendments(F, P, Dp, units)
+    # sensitivity: every test on the event cells of the uniform run (the mapping before A2)
+    ev = {T: sorted({_cell(v["N_u"]) for k, v in PLAN.items() if k != "AX"}) for T in TESTS}
+    A_ev = amendments(F, P, Dp, units, ev)
+    A["sensitivity_event_cells_uniform"] = {k: A_ev[k] for k in ("calibrated", "descriptive", "best_power_f02",
+                                                                 "plan_cells")}
     S = pd.DataFrame([dict(seg=k, role=v["role"], sigma=SIGMA[k], N_T1=v["N_u"], q95_T1=q95_ref(d, "T1", v["N_u"], SIGMA[k], units),
                            ms_T2=v["ms"], q95_T2=q95_ref(d, "T2", v["ms"], SIGMA[k], units)) for k, v in PLAN.items()])
     S.to_csv(out / "q95_ref_segments.csv", index=False)

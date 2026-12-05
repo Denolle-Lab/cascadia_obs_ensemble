@@ -4,6 +4,21 @@ Last update: 2026-12-05 12:06 PST, when the PI left the laptop. Three background
 the server (D-B125). Plan: PLAN.md. Decisions: D-B121-D-B126 (tomo/tiles 263c672a). A copy of this note is at
 /wd1/mdenolle_data/paper_plan/cascade_driven/HANDOFF_2026-12-05.md; this file in git is the reference.
 
+## 0. Update 2026-12-05 14:52 PST (PI back online)
+
+- PI decisions: D-B127 (S1 controls each run their own calibration check, about 20 h accepted), D-B128 (no negative
+  travel-time node in any v6.2 grid, raw or station-corrected; trace and fix, no clamping), D-B129 (start the bullet
+  manuscript; not pushed to Overleaf before PI reading), D-B155 (v0.4.3 sediment field and front transition fixed;
+  the full v6.2 relocation waits for the PI's look at corrected quick-looks). tomo/tiles 5f9736c5, a293339a.
+- **v6.2 is on HOLD before the full relocation** until the PI has seen the corrected model figures in
+  /wd1/mdenolle_data/catalog_v6/v6.2_staging/quicklook_v043/ (quick-look script plot_v043.py there). The first
+  quick-looks showed a straight sediment step at the McCrory grid edge and a one-cell step at the deformation front;
+  the session also found that v0.4.3 sediment Vs would add about 1.9 s of S delay that v6.1 OBS terms do not show, so it
+  keeps v0.4.2 velocities above the plate top.
+- New stream: paper (D-B129), session c039b655, worktree /home/mdenolle/wt_paper_cd (paper/cascade-driven), status
+  /wd1/mdenolle_data/paper_plan/cascade_driven/status_paper.md, brief briefs/brief_paper.md.
+- Rules: synthetic study about 1,850 of 8,800 at 14:41, done about 19:40; then amendment A2, summary page, hub row.
+
 ## 1. Streams
 
 | Stream | Decision | Session id | Worktree / branch | Status file (live log) |

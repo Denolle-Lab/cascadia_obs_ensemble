@@ -162,11 +162,47 @@ SIGMA = {"BL": 0.92, "GR": 0.99, "GP": 0.52, "MFZ": 0.70, "MTJ": 0.58, "GS": 0.5
 F_AX = 0.4      # the 2015 eruption: the strongest forcing of the grid
 
 
-def group_oc(d, n_draw=2000, seed=11, descriptive=(), dependent=()):
+def size_cell(test, n_events, size, units):
+    """Synthetic N cell of a segment for one test (A2): T1, T3, T4 by events at the run's Mc; T2 by mainshocks, the
+    cell whose median mainshock count is nearest below (the smallest cell when below every cell)."""
+    if test != "T2":
+        return _cell(n_events)
+    c = [N for N in N_CELLS if np.isfinite(units["T2"][N]) and units["T2"][N] <= size]
+    return max(c, key=lambda x: units["T2"][x]) if c else N_CELLS[0]
+
+
+def calibrate_p(p, test, n_events, size, d, calibrated, units, _ref_cache=None):
+    """12.4 as amended (A2): when (test, scenario, variant, N) is flagged and N is the segment's cell, p is replaced
+    by its rank among that scenario's replicate p-values (at least 30), the largest over flagged scenarios.
+    Returns (p, label)."""
+    if not calibrated or not np.isfinite(p):
+        return p, ""
+    cell = size_cell(test, n_events, size, units)
+    best, lab = p, ""
+    for T, scen, var, N in calibrated:
+        if T != test or int(N) != cell:
+            continue
+        key = (T, scen, var, int(N))
+        if _ref_cache is not None and key in _ref_cache:
+            ref = _ref_cache[key]
+        else:
+            ref = np.sort(d[(d.scen == scen) & (d.variant == var) & (d.N == int(N)) & d[f"{T}_ok"]][f"{T}_p"].values)
+            if _ref_cache is not None:
+                _ref_cache[key] = ref
+        if len(ref) >= 30:
+            pc = (1 + np.searchsorted(ref, p + 1e-12, side="right")) / (len(ref) + 1)
+            if pc > best:
+                best, lab = float(pc), f"study-calibrated ({scen} {var} N={N})"
+    return best, lab
+
+
+def group_oc(d, n_draw=2000, seed=11, descriptive=(), dependent=(), calibrated=()):
     """RULES 12.3: the decision code on virtual groups at the planning sizes. Each segment draws one replicate at its
-    uniform-run size (T1, T3, T4) and one of the same scenario and f at its segment-run size (T2, testable only when
-    the planning mainshock count is >= 10). Forced segments draw from S1-S3 at f = 0.2, null ones from S0; AX draws
-    a forced replicate at f = 0.4. q95_ref per segment and test from q95_ref()."""
+    uniform-run size (T1) and one of the same scenario and f at its segment-run size (T2, T3, T4; T2 testable only
+    when the planning mainshock count is >= 10), the runs the planning counts give under 3.4. Forced segments draw from
+    S1-S3 at f = 0.2, null ones from S0; AX draws a forced replicate at f = 0.4. q95_ref per segment and test from
+    q95_ref(); p-values flagged under 12.4 are calibrated at the segment's cell as in the runner (calibrate_p)."""
+    cache = {}
     rng = np.random.default_rng(seed)
     designs = {"all null": (set(), 0.0), "hot forced, cold null": ({"BL", "GR"}, 0.2),
                "all forced": ({"BL", "GR", "GP", "MFZ", "MTJ", "GS"}, 0.2), "one hot forced (BL)": ({"BL"}, 0.2),
@@ -189,22 +225,25 @@ def group_oc(d, n_draw=2000, seed=11, descriptive=(), dependent=()):
                     continue
                 rs = _draw(d, rng, [ru.scen], info["N_s"], ff)
                 for T in TESTS:
-                    r = rs if T == "T2" else ru
+                    r = ru if T == "T1" else rs
                     if r is None:
                         continue
                     tst = bool(r[f"{T}_ok"])
                     if T == "T2":
                         tst = tst and info["ms"] >= 10
-                        size = info["ms"]
+                        size, nev = info["ms"], info["N_s"]
                     elif T == "T1":
-                        size = info["N_u"]
+                        size = nev = info["N_u"] if seg != "AX" else info["N_s"]
                     else:
-                        size = r[UNIT[T]]
+                        size, nev = r[UNIT[T]], info["N_s"]
                     if seg == "AX" and T != "T1":
                         continue
-                    rows.append(dict(test=T, seg=seg, role=info["role"], testable=tst, p=r[f"{T}_p"],
-                                     p_mid=r.get(f"{T}_p_mid", r[f"{T}_p"]), undetermined=False,
-                                     q95_ref=q95_ref(d, T, size, SIGMA[seg], units)))
+                    p, pm = r[f"{T}_p"], r.get(f"{T}_p_mid", r[f"{T}_p"])
+                    pc, lab = calibrate_p(p, T, nev, size, d, calibrated, units, cache)
+                    if lab:
+                        p, pm = pc, max(pm, pc) if np.isfinite(pm) else pc
+                    rows.append(dict(test=T, seg=seg, role=info["role"], testable=tst, p=p, p_mid=pm,
+                                     undetermined=False, q95_ref=q95_ref(d, T, size, SIGMA[seg], units)))
             if not rows or len({x["seg"] for x in rows}) < len(PLAN):
                 continue
             n_ok += 1
@@ -295,7 +334,7 @@ def main():
                            ms_T2=v["ms"], q95_T2=q95_ref(d, "T2", v["ms"], SIGMA[k], units)) for k, v in PLAN.items()])
     S.to_csv(out / "q95_ref_segments.csv", index=False)
     pd.DataFrame(units).rename_axis("N").to_csv(out / "unit_medians.csv")
-    G = group_oc(d, a.n_draw, descriptive=A["descriptive"], dependent=A["dependent"])
+    G = group_oc(d, a.n_draw, descriptive=A["descriptive"], dependent=A["dependent"], calibrated=A["calibrated"])
     (out / "amendments.json").write_text(json.dumps(A, indent=1, default=str))
     for name, t in (("fpr_table", F), ("power_table", P), ("q95_ref", Q), ("dependence", Dp), ("group_oc", G)):
         t.to_csv(out / f"{name}.csv", index=False)

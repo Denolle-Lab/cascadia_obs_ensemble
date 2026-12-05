@@ -332,33 +332,12 @@ def load_study(syn):
     return d, am, P
 
 
-def study_cell(test, n_events, size, P, units):
-    """Synthetic N cell of a segment for one test, as s1_power.plan_cells maps the planning sizes (A2): T1, T3, T4 by
-    events at the run's Mc; T2 by mainshocks, the cell whose median mainshock count is nearest below (the smallest
-    cell when the segment has fewer mainshocks than every cell)."""
-    if test != "T2":
-        return P._cell(n_events)
-    c = [N for N in P.N_CELLS if np.isfinite(units["T2"][N]) and units["T2"][N] <= size]
-    return max(c, key=lambda x: units["T2"][x]) if c else P.N_CELLS[0]
-
-
 def study_calibrate(p, test, n_events, size, d, am, P, units=None):
-    """12.4: when a test's false-positive rate was too high under a null scenario at a planning size, its p at that
-    size is replaced by its rank among that scenario's replicate p-values (largest over flagged scenarios)."""
+    """12.4 as amended (A2): p at a flagged (test, scenario, N) cell replaced by its rank among that scenario's
+    replicate p-values when N is the segment's own cell (s1_power.calibrate_p, the code the group table uses)."""
     if d is None or not am.get("calibrated"):
         return p, ""
-    units = units or P.unit_medians(d)
-    cell = study_cell(test, n_events, size, P, units)
-    best, lab = p, ""
-    for T, scen, var, N in am["calibrated"]:
-        if T != test or int(N) != cell:
-            continue
-        ref = d[(d.scen == scen) & (d.variant == var) & (d.N == int(N)) & d[f"{T}_ok"]][f"{T}_p"].values
-        if len(ref) >= 30:
-            pc = (1 + np.sum(ref <= p + 1e-12)) / (len(ref) + 1)
-            if pc > best:
-                best, lab = float(pc), f"study-calibrated ({scen} {var} N={N})"
-    return best, lab
+    return P.calibrate_p(p, test, n_events, size, d, am["calibrated"], units or P.unit_medians(d))
 
 
 def calibration_check(prim, S_by_run, out, sizes, workers, spec, name="primary"):

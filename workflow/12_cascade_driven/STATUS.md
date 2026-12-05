@@ -37,7 +37,7 @@ State at 12:06:
   station-jackknife flag, acceptance report on the hub (reports/v62_acceptance.html). It stops before registration.
   Scratch on /wd4/mdenolle_v62, products on /wd1/mdenolle_data/catalog_v6/v6.2_staging/ (D-B126).
 - **Rules.** RULES_catalog_tests.md committed 04bfadd0 (12:34) after three reviews; T1 is now a scan of the rate
-  excess (windows 1 h to 30 days) against each segment's own fitted cascade model, because the first T1 had no
+  excess (windows 1 h to 60 days) against each segment's own fitted cascade model, because the first T1 had no
   power. The first synthetic study run found two errors in the null catalogs of T2-T4 and an independence
   assumption in T3/T4; fixed as amendment A1 (a3c997dd, 13:10). The study reran from a3c997dd at 13:10 (8,800
   synthetic catalogs, about 6-7 h); then s1_power.py writes the power table and amendment A2 (rule 12.4). run_s1.sh

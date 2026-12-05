@@ -72,6 +72,10 @@ def main():
     if f.exists():
         n_done = sum(1 for x in f.read_text().splitlines() if x.strip())
     done = (syn / "run_meta.json").exists()
+    n_tab = n_done
+    ps = tab / "power_summary.md"
+    if ps.exists() and "(" in ps.read_text().splitlines()[0]:
+        n_tab = int(ps.read_text().splitlines()[0].split("(")[1].split()[0])
     parts = []
     parts.append(f"<h1>Catalog tests for &ldquo;cascades at cold boundaries, forcing at hot ones&rdquo;: "
                  f"registered rules (S1, D-B123)</h1>")
@@ -85,7 +89,7 @@ def main():
                  '(14:40): each control runs its own calibration check, about 20 h of computing. '
                  + (f"Synthetic study: done ({n_done} replicates)." if done else
                     f"Synthetic study: running, {n_done} of {TOTAL} replicates so far; the tables below are interim "
-                    f"and will change.")
+                    f"(from the first {n_tab:,}, a random subset) and will change.")
                  + "</div>")
     parts.append("<h2>What is tested</h2><p>Each segment is compared with its own cascade model (a temporal ETAS "
                  "fitted to the segment, background constant within each station epoch). Four tests, each in the "

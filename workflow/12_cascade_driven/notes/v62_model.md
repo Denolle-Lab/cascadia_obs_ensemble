@@ -185,6 +185,18 @@ Only the nearest station is removed because the depth trade-off this catalog fig
 event with one close station and distant land stations. A full leave-one-out over all stations would cost one NLLoc
 pass per station of every event.
 
+Details fixed while writing the code (`b4_v62_jackknife.py`, params `v62_jackknife`), 2026-12-05 12:25 PST, after a
+test on the v042 sensitivity arm (model v0.4.2) and before any v0.4.3 location:
+
+* z is the event's depth in the final SSST pass it2 (all stations), not the catalog depth. The coherence stage moves
+  about 30 % of the events after it2; comparing the jackknife to the it2 depth keeps coherence out of dz_jk. sig_z is
+  sqrt(CovZZ) of that same it2 location.
+* The nearest station is the one with the smallest epicentral distance among the phases that carry weight in it2.
+* Events whose catalog row comes from the deep or edge pass were rejected or deep in it2: `not_tested`.
+* Test on the v042 arm (5,433 events, v0.4.2, 4 min on 12 processes): 4,796 stable, 353 unstable, 284 not tested
+  (277 with fewer than 5 arrivals left). Unstable share: Gorda Ridge 15 %, Blanco 10 %, Gorda plate 8 %, offshore
+  forearc 8 %, MFZ 4 %, Puget 2 %, MTJ 2 %, Axial 0.2 %.
+
 ## Left out, for the PI
 
 * Axial has 11 km crust (R6, Arnulf+ 2018). The rule gives it 6 km. The Axial events are shallow and seen by the

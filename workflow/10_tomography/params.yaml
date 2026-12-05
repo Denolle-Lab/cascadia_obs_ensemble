@@ -1240,3 +1240,9 @@ v62_sens:                          # catalog v6.2 step 3 (proposed D-B137): v0.4
   mt_all_tiers: true               # every MT-matched event of a set's segments/region joins the set (any tier)
   arms: [v042, nom, m78, m82, c5, c7]   # v042 = the v6.1 grids (model v0.4.2); the others b4_v62_model.py variants
   schedule: [9999, 16]             # D-B103 (v6.1): it0 -> static (CharDist 9999) -> it1 -> SSST 16 km -> it2; no coherence (needs every CC partner)
+
+# catalog v6.2, proposed D-B139 (workflow/12_cascade_driven/notes/v62_model.md): station-jackknife depth flag
+v62_jackknife:
+  dz_min_km: 2.0      # stable if |dz_jk| <= max(dz_min_km, k_sig * sig_z)
+  k_sig: 2.0
+  min_phases: 5       # NLLoc minimum (D-B066): fewer arrivals left without the nearest station -> not_tested

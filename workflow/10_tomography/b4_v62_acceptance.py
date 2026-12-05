@@ -300,6 +300,54 @@ def figures(n, r, label, rl):
     return out
 
 
+PROFILES = [("Gorda plate", 41.6, -126.2), ("Gorda Ridge", 42.4, -126.9), ("Blanco", 43.9, -128.4),
+            ("Juan de Fuca plate", 46.3, -128.3), ("Axial", 45.95, -130.0), ("offshore forearc", 45.5, -124.9),
+            ("Puget (onshore control)", 47.6, -122.3)]
+
+
+def model_section(nc):
+    """Vp and Vs of the product (blended) against Vp_tomography / Vs_tomography (the base model's values, unchanged
+    in the product) at a few columns, and the map of the rule's P weight at 9 and 15 km."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import xarray as xr
+    ds = xr.open_dataset(nc)
+    rule = json.loads(ds.attrs.get("oceanic_rule", "{}"))
+    out = [f"<h2>What changed in the model</h2><p>Product <code>{html.escape(str(nc))}</code> ({html.escape(ds.attrs.get('title', ''))}). "
+           f"Solid lines: the blended Vp and Vs of this model; dashed: the base model's values (Vp_tomography, Vs_tomography, "
+           f"unchanged in the product). Mantle {rule.get('mantle', {}).get('vp', '?')} km/s, crust "
+           f"{rule.get('crust', {}).get('crust_km', '?')} km. The NonLinLoc grids apply the same rule cell by cell "
+           f"(oceanic_rule.py).</p>"]
+    fig, axs = plt.subplots(1, len(PROFILES), figsize=(14, 4.2), sharey=True)
+    for ax, (nm, la, lo) in zip(axs, PROFILES):
+        c = ds.sel(latitude=la, longitude=lo, method="nearest")
+        z = ds.depth.values
+        rock = c.medium.values == 0
+        for v, col in (("Vp", "C0"), ("Vs", "C3")):
+            ax.plot(np.where(rock, c[f"{v}_tomography"].values, np.nan), z, "--", color=col, lw=1)
+            ax.plot(np.where(rock, c[v].values, np.nan), z, "-", color=col, lw=1.6, label=v)
+        ax.set_title(f"{nm}\n{float(c.latitude):.2f}N {float(c.longitude):.2f}", fontsize=8.5)
+        ax.set_ylim(40, -3)
+        ax.set_xlim(0, 9)
+        ax.set_xlabel("km/s")
+    axs[0].set_ylabel("depth (km bsl)")
+    axs[0].legend(fontsize=8)
+    out.append(fig_html(fig, "Velocity columns: solid = this model, dashed = base model (v0.4.2)."))
+    fig, axs = plt.subplots(1, 2, figsize=(10, 5.5))
+    for ax, d in zip(axs, (9.0, 15.0)):
+        w = ds.oceanic_weight_p.sel(depth=d)
+        dv = (ds.Vp - ds.Vp_tomography).sel(depth=d)
+        im = ax.pcolormesh(ds.longitude, ds.latitude, dv.where(ds.medium.sel(depth=d) == 0), cmap="RdBu_r",
+                           vmin=-1.5, vmax=1.5, shading="nearest")
+        ax.contour(ds.longitude, ds.latitude, w, levels=[0.5], colors="k", linewidths=0.6)
+        ax.set_title(f"Vp change at {d:g} km (contour: rule weight 0.5)", fontsize=9)
+        ax.set_aspect(1 / np.cos(np.deg2rad(45)))
+    fig.colorbar(im, ax=axs, shrink=0.7, label="Vp (this model) - Vp (base), km/s")
+    out.append(fig_html(fig, "Where the model changed: Vp difference at 9 and 15 km below sea level, rock nodes."))
+    return out
+
+
 # ------------------------------------------------------------------------------------------------------------ main
 CSS = """body{font-family:system-ui,sans-serif;max-width:1150px;margin:2em auto;padding:0 1em;color:#222;line-height:1.45}
 table{border-collapse:collapse;font-size:12.5px;margin:.6em 0 1.2em}th,td{border:1px solid #ccc;padding:3px 7px;text-align:right}
@@ -319,6 +367,7 @@ def main():
     ap.add_argument("--clusters", help="clustering folder (regions_zbz.csv)")
     ap.add_argument("--tables", help="folder for the CSV tables (default: next to --out)")
     ap.add_argument("--note", default="", help="paragraph placed under the title (status of the run)")
+    ap.add_argument("--model", help="the catalog's velocity product (netCDF with oceanic_rule): model section")
     a = ap.parse_args()
     out = Path(a.out)
     td = Path(a.tables) if a.tables else out.parent / (out.stem + "_tables")
@@ -391,6 +440,8 @@ def main():
         H.append(f"<tr><td>{k}</td><td style='text-align:left'>{v}</td><td class='{s}'>{s}</td></tr>")
     H.append("</tbody></table>")
     H += figures(n, r, lab, rl)
+    if a.model:
+        H += model_section(a.model)
     H.append(f"<h2>Axial</h2><p>Tier A-B events of region Axial. On the union of events that are tier A-B in either catalog "
              f"({S2['union_n']}): {S2['union_share_new']:.1%} within {ax['within_km']:g} km in {lab}, "
              f"{S2['union_share_ref']:.1%} in {rl}. Median depth below the seafloor {S2['new']['bsf_med']:.2f} km "

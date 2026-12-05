@@ -80,7 +80,8 @@ EOF
 fi
 accept() {
   $PY $W/b4_v62_acceptance.py --catalog $ST/catalog_b4_v6.2.csv --out $ST/acceptance_v6.2.html --label v6.2 \
-    --jackknife $JK/jackknife_flags.csv --sens /wd4/mdenolle_v62/sens --mags $MAGTAB --tables $ST/acceptance_tables "$@"
+    --jackknife $JK/jackknife_flags.csv --sens /wd4/mdenolle_v62/sens --mags $MAGTAB --tables $ST/acceptance_tables \
+    --model $ST/models/cascadia_obs_tomo/v0.4.3.nc "$@"
 }
 if ! done_step accept0; then accept || exit 1; mark accept0; fi
 if ! done_step bundle; then

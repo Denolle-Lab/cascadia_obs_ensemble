@@ -1311,3 +1311,20 @@ applied as a static or station term derived in v0.4.2 (D-B020, P-6). Quick-look 
 1/3/6 km below the seafloor, sediment map, 44 N and 47 N sections) go to quicklook_v043/; the full relocation starts only
 after the PI has looked at them. Not errors: slow values south of the Mendocino transform (deep Pacific seafloor) and
 bathymetry-following patchiness in depth-below-sea-level slices.
+
+### D-B156 Model v0.4.3: trench-sediment excess stops at plate boundaries and tapers over 50 km on the Gorda segment (adopted, 2026-12-05 15:50, PI)
+PI: "ok adopt it". After the 15:11 front-column fix (no gap in the front, 40.40-49.86 N), the D-B155 front excess was
+2.5-3 km next to both triple junctions, and the 200 km westward taper (calibrated on central Cascadia lines, Horning et
+al. 2016, Han et al. 2016) carried it into the Gorda plate (median 1.48 km, p90 2.96), off Explorer (1.35 km), across
+the Gorda Ridge onto the Pacific plate and south of the Mendocino transform, where it put 3.1-3.5 km of "sediment"
+(basement) on the Mendocino Ridge. Adopted: the candidate plate "bounded" (reloc/v62 d949dcca,
+catalog_v6/v6.2_staging/model_inputs/plate_v0.4.3_bounded.nc, md5 d05d665b, params v62_model.plate_candidates.bounded,
+quick-looks quicklook_v043/candidate_bounded_1538/). (1) The front excess does not cross the JdF/Gorda-Pacific boundary
+(boundaries_v2 traces, D-B117: Mendocino transform, Gorda Ridge, Blanco, JdF ridge south and north, Endeavour, Sovanco);
+on the Pacific side it is 0, on the plate side it goes to 0 at the boundary over 20 km, except within 20 km of the
+front, where the full excess is kept so the plate top meets the forearc slab. (2) Taper 50 km on the Gorda segment
+(front south of 42.99 N), changing linearly to 200 km over 42.74-43.24 N. (3) Explorer unchanged (200 km). Where the
+slab ends at the Mendocino triple junction one step is unavoidable: it is placed on the Mendocino transform (sediment
+step up to 2.7 km within 20 km of the trench, 125.1-125.3 W), not at the front (plate top up to 2.7 km above the slab).
+The v0.4.3 variant products and the sensitivity arms' grids are rebuilt on this plate (about 4-5 h). The full v6.2
+relocation still waits for the PI's look at the model figures on this plate (D-B155 hold stands).

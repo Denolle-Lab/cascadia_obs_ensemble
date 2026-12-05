@@ -107,6 +107,31 @@ Cells above the solid surface (water, air, station source patches) take the plat
 rock-continued convention of the fields; `build_field`'s fluid mask then applies unchanged. So the water and air
 velocities, and the fluid-node time rule, are those of v6.1.
 
+**Amendment (proposed, 2026-12-05 14:10 PST, commit f89298f5): cell averages in the travel-time fields.** All five
+v0.4.3 arms stopped at 13:57-14:06 on the grid builder's check for negative times: S at G05D.7D, -0.12 s at nodes 5 km
+from the station. The cause was the sampling of the sediment, not the arms. Zhu et al.'s Vp/Vs is 9.4 at the
+seafloor, so the sediment Vs rises from 0.18 km/s at the seafloor to 0.43 km/s 0.2 km down. `build_field` took the
+velocity at the cell centre, and the 1 km cell holding the station (seafloor 4.50 km, station 4.56 km) got 0.18 km/s
+over its whole height, while the 0.5 km cell got 0.49 km/s. The vertical S time from G05D down to 3 km below the
+seafloor was 3.25 s in the 1 km field and 1.76 s in the 0.5 km field (exact 1.74 s). The Richardson combination
+T0.5 - 1.28 (T1 - T0.5) assumes the two fields hold one model and differ only by grid error, so with a 2 s gap it went
+negative. The stations that passed the check carried the same error: T0.5 - T, 5-15 km from the station, was 1.95 s
+at G05B.7D, 1.82 s at G02D.7D, 1.51 s at G02B.7D, 0.73 s at G04D.7D and 0.32 s at G10D.7D, against -0.005 to 0.045 s
+in v0.4.2. Those S grids were up to 2.5 s early away from the station. A second fault sat in the same place: where a
+column has no sediment (ridge axes), a point above the seafloor still went to the sediment branch and took 0.18 km/s,
+not the top of layer 2A. That velocity sets the rock continuation used for events within one node of the seafloor,
+so it would have pushed ridge-axis events away from the seafloor.
+
+The fix keeps the rule and changes how the fields sample it. Each cell of an oceanic-rule column, down to the Moho,
+takes the slowness of the rule averaged over the part of the cell below the seafloor (sub-samples every 0.025 km,
+params `b4.oceanic_cell_sub_km`; `oceanic_rule.Rule.blend_cell`). A cell wholly above the seafloor takes the average
+over the top cell height below it. A point above a sediment-free seafloor takes the top of layer 2A. With this the
+vertical S time at G05D is 1.877 s in both fields. The 0.14 s left against the exact time is the 0.06 km of sediment
+between the merged seafloor and the station depth. The product nodes are unchanged (the builder blends only rock nodes
+below the seafloor), so the five arm products were not rebuilt; their grids were (old grids kept in
+`/wd4/mdenolle_v62/sens/grids_old_centre/`). Clamping the negative times, a T0.5-only grid for these stations
+(rejected by D-B052) or a higher Vs floor would each have hidden the error rather than removed it.
+
 ### D-B136 (proposed): where v0.4.3 lives until the PI registers it
 
 The product goes to `/wd1/mdenolle_data/catalog_v6/v6.2_staging/models/cascadia_obs_tomo/` and not into the registry

@@ -180,6 +180,29 @@ def dist_depth(n, r):
     return pd.DataFrame(rows).set_index(["side", "dist_min_km"])
 
 
+def check_negative_nodes(ssst_root, grid_manifest):
+    """D-B128 (PI 2026-12-05): negative travel-time nodes in the run's grids (must be 0 everywhere).
+
+    Raw fine grids: the build stops on any negative node (b4_time_grids asserts T >= 0; fluid-node negatives raise).
+    The manifest's fluid_node_times count is reported. Corrected grids: every Loc2ssst pass g<k> of the run
+    (b4_v6_reloc.lss_tile_check fails a tile on any negative node); the summary also gives the negatives that
+    Loc2ssst's own grids would have had before the path scaling (neg_nodes_loc2ssst_unscaled)."""
+    rows = []
+    if grid_manifest and Path(grid_manifest).exists():
+        m = json.loads(Path(grid_manifest).read_text())
+        fl = (m.get("notes") or {}).get("fluid_node_times") or {}
+        rows.append(dict(grids="raw fine grids (P and S)", n_grids=len(fl),
+                         negative_nodes=int(sum(v.get("negative_set_0", 0) for v in fl.values())),
+                         before_scaling=np.nan, path_scaled=np.nan, t_min=np.nan))
+    for g in sorted(Path(ssst_root).glob("g[0-9]*/summary.json")) if ssst_root else []:
+        d = json.loads(g.read_text())
+        rows.append(dict(grids=f"{g.parent.name}: SSST CharDist {d['char_dist_km']:g} km", n_grids=d["corrected_grids"],
+                         negative_nodes=int(d["negative_nodes"]),
+                         before_scaling=d.get("neg_nodes_loc2ssst_unscaled", np.nan),
+                         path_scaled=d.get("path_scaled_grids", np.nan), t_min=d.get("t_min")))
+    return pd.DataFrame(rows).set_index("grids") if rows else None
+
+
 # ------------------------------------------------------------------------------------------------------------ external
 def load_ext(e):
     f, k = Path(e["file"]), e["kind"]
@@ -368,6 +391,8 @@ def main():
     ap.add_argument("--tables", help="folder for the CSV tables (default: next to --out)")
     ap.add_argument("--note", default="", help="paragraph placed under the title (status of the run)")
     ap.add_argument("--model", help="the catalog's velocity product (netCDF with oceanic_rule): model section")
+    ap.add_argument("--ssst", help="the chain's run root (g<k>/summary.json of the Loc2ssst passes): D-B128 check")
+    ap.add_argument("--grid-manifest", help="manifest of the raw fine grids (b4_time_grids): D-B128 check")
     a = ap.parse_args()
     out = Path(a.out)
     td = Path(a.tables) if a.tables else out.parent / (out.stem + "_tables")
@@ -421,6 +446,15 @@ def main():
         ("Misfit (median RMS, all events)", f"{rms_all.rms_new:.3f} s ({rl} {rms_all.rms_ref:.3f} s)",
          "pass" if rms_all.rms_new <= 1.05 * rms_all.rms_ref else "fail"),
     ]
+    NEG = check_negative_nodes(a.ssst, a.grid_manifest) if (a.ssst or a.grid_manifest) else None
+    if NEG is not None:
+        tabs["negative_nodes"] = NEG
+        NEG.to_csv(td / "negative_nodes.csv", float_format="%.4f")
+        nn = int(NEG.negative_nodes.sum())
+        summary.append(("Negative travel-time nodes, raw and corrected grids (D-B128; must be 0)",
+                        f"{nn} in {len(NEG)} grid sets; Loc2ssst alone would have left "
+                        f"{int(NEG.before_scaling.fillna(0).sum())} (path-scaled corrections, proposed)",
+                        "pass" if nn == 0 else "fail"))
     if JK is not None:
         j = pd.read_csv(a.jackknife)
         vc = j.depth_jackknife.value_counts()
@@ -442,6 +476,12 @@ def main():
     H += figures(n, r, lab, rl)
     if a.model:
         H += model_section(a.model)
+    if NEG is not None:
+        H.append("<h2>Negative travel-time nodes (D-B128)</h2><p>The PI's rule (2026-12-05): no negative node in any grid "
+                 "of the run, raw or corrected, P or S, at any SSST step, and no clamp. Raw grids: the build stops on a "
+                 "negative node. Corrected grids: each Loc2ssst correction C is applied as C min(1, T/P), P the weighted "
+                 "mean predicted travel time of the arrivals that measured it, and a tile fails on any negative node. "
+                 "<i>before_scaling</i> counts the negative nodes Loc2ssst's own grids would have had.</p>" + table(NEG, nd=3))
     H.append(f"<h2>Axial</h2><p>Tier A-B events of region Axial. On the union of events that are tier A-B in either catalog "
              f"({S2['union_n']}): {S2['union_share_new']:.1%} within {ax['within_km']:g} km in {lab}, "
              f"{S2['union_share_ref']:.1%} in {rl}. Median depth below the seafloor {S2['new']['bsf_med']:.2f} km "

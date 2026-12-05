@@ -293,7 +293,9 @@ cause, fix it where it arises, add a check that fails on any negative node, no c
 many v6.1 events used negative nodes. v6.1 keeps its registered grids.
 
 Where the negatives come from. Raw grids are never negative (b4_time_grids checks every node; v6.1 base times at the
-offending nodes were 0.019-1.8 s). Loc2ssst (NonLinLoc v7.1.07, `add_ssst_to_traveltime_grid`) writes
+offending nodes were 0.019-1.8 s). One clamp did sit in the raw grid builder: a node above the seafloor whose continued
+time came out negative was set to 0. It never acted in v6.1 (0 nodes in 1,392 grids). It is now an error that stops
+the build (2026-12-05 15:40 PST), so a negative there would be traced, not hidden. Loc2ssst (NonLinLoc v7.1.07, `add_ssst_to_traveltime_grid`) writes
 T = T_in + C, where C is the Gaussian-weighted mean residual of the located events (weight exp(-d^2/CharDist^2) +
 1e-7, d the event-node distance), trilinear between LSGRID nodes. Nothing in it keeps T_in + C positive. Of the
 PI's candidates:

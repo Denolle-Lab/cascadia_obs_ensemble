@@ -26,9 +26,11 @@ Velocity field, water/rock boundary by params b4.surface_mask:
   0.31 / 1.32 s (v51_build/field/times). So each node above the surface (true depth against b4_surface at the node;
   work/surface_nodes.npz) takes the time of the shallowest node at or below the surface in its column plus the
   difference of the 1 km times between the two nodes in the rock-everywhere field (work/field_1.<ph>.rock.buf: the
-  rock rule at every cell, a third Grid2Time run at 1 km); a negative result (near the source) is set to 0 and
-  counted. Nodes at or below the surface keep the times of the physical field. Per grid the .t05off file records
-  the number of nodes replaced, the negatives, and the median / p99 / max change at the node just above the surface.
+  rock rule at every cell, a third Grid2Time run at 1 km). A negative result stops the build: D-B128 (PI
+  2026-12-05) allows no negative node and no clamp (until then a negative was set to 0 and counted; the v6.1 grids
+  had none, 0 of 1,392 grids). Nodes at or below the surface keep the times of the physical field. Per grid the
+  .t05off file records the number of nodes replaced, the negatives (always 0), and the median / p99 / max change at
+  the node just above the surface.
   Test (v51_build/field/nlloc, 26,721 events recorded only by 20 test stations, nearly all Axial; v0.3.1 iter1
   nlloc.in, merged floor): without this step 2,042 events moved from a median 2.4 km to 0.2 km below the seafloor
   (late S picks fitted by the artefact; Axial share within 2 km of the seafloor 37.8 -> 43.6 %); with it 24,283 are
@@ -469,7 +471,11 @@ def job(a):
         first = fl & (kk == ks - 1)                    # the node just above the surface
         chg = np.abs(cont - tt)[first]
         neg = int((fl & (cont < 0)).sum())
-        tt = np.where(fl, np.maximum(cont, 0.0), tt).astype("<f4")
+        if neg:                                        # D-B128: no clamp; a negative continued time is an error to trace
+            bad = np.argwhere(fl & (cont < 0))[:5].tolist()
+            raise RuntimeError(f"{label} {phase}: {neg} negative fluid-node times (D-B128), min {float(cont[fl].min()):.4f} s, "
+                               f"first nodes {bad}")
+        tt = np.where(fl, cont, tt).astype("<f4")
         flx = f" {int(fl.sum())} {neg} {np.median(chg):.4f} {np.percentile(chg, 99):.4f} {chg.max():.4f}"
     # NLLoc rejects or drops negative predicted times without a message: stop here instead
     assert np.isfinite(tt).all() and tt.min() >= 0, (label, phase, float(np.nanmin(tt)))
@@ -768,7 +774,7 @@ def main():
                                                 "node at or below it + the rock-everywhere 1 km time difference; "
                                                 "first_node_change_s = median, p99, max |change| at the node just "
                                                 "above the surface")
-        print("fluid nodes: negative set to 0 in", sum(v["negative_set_0"] > 0 for v in fln.values()), "grids;",
+        print("fluid nodes: grids with negative times (D-B128, must be 0):", sum(v["negative_set_0"] > 0 for v in fln.values()), ";",
               "max first-node change", max(v["first_node_change_s"][2] for v in fln.values()), "s", flush=True)
     (write_manifest if root == RELOC else local_manifest)(
                    f"b4_time_grids_{a.time_name}", out,

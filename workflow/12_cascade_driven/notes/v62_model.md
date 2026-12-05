@@ -134,8 +134,8 @@ the sediment. In domain 2 it is McCrory's slab top.
   is v0.4.2 down to 1-2 km deeper than in the first build, and the Moho is deeper by the same amount. I kept it for the
   arms: the Gorda and Explorer events of the sensitivity sets will show whether it costs misfit. A shorter taper on
   the Gorda segment is a one-parameter change if the PI prefers it.
-* Candidate "bounded" (2026-12-05 15:38 PST, built on the hub's recommendation to the PI; not adopted, used by no arm
-  or product): `model_inputs/plate_v0.4.3_bounded.nc`, params `v62_model.plate_candidates.bounded`, quick-look and
+* Candidate "bounded" (2026-12-05 15:38 PST, built on the hub's recommendation to the PI; adopted by the PI at 15:50
+  as D-B156, see below): `model_inputs/plate_v0.4.3_bounded.nc`, params `v62_model.plate_candidates.bounded`, quick-look and
   README in `quicklook_v043/candidate_bounded_1538/`. The excess stops at the JdF/Gorda - Pacific boundary (boundaries
   v2) and tapers over 50 km on the Gorda segment; Explorer is unchanged. It also removes a fault of the current plate:
   3.1-3.5 km of "sediment" on the Mendocino Ridge (seafloor 1.25-1.9 km), carried there from the triple-junction
@@ -293,6 +293,32 @@ test on the v042 sensitivity arm (model v0.4.2) and before any v0.4.3 location:
 * Test on the v042 arm (5,433 events, v0.4.2, 4 min on 12 processes): 4,796 stable, 353 unstable, 284 not tested
   (277 with fewer than 5 arrivals left). Unstable share: Gorda Ridge 15 %, Blanco 10 %, Gorda plate 8 %, offshore
   forearc 8 %, MFZ 4 %, Puget 2 %, MTJ 2 %, Axial 0.2 %.
+
+## D-B156 (adopted by the PI, 2026-12-05 15:50): plate boundaries for the front sediment excess
+
+The PI adopted the candidate plate "bounded" (recorded by the hub as D-B156 on tomo/tiles, cc4c2bc0). Its rule is
+now part of v0.4.3 (params `v62_model.plate_bounds`, commit ec74e908). `plate_v0.4.3.nc` was rebuilt with it at 15:52
+(md5 00a1c85e) and is identical in every array to the candidate file. The 15:10 plate is kept as
+`plate_v0.4.3_unbounded_1510.nc`, marked superseded. The five variant products were rebuilt (15:52), and the arms'
+grids are being rebuilt from 15:54. The old products and partial grids are kept in `/wd4/mdenolle_v62/sens/*_old_unbounded_1511`.
+Quick-looks for the PI: `quicklook_v043/adopted_bounded_1553/`.
+
+The rule:
+* The excess does not cross the JdF/Gorda - Pacific boundary (boundaries v2: Mendocino transform, Gorda Ridge, Blanco,
+  JdF ridge, Endeavour, Sovanco; closed due west from the Sovanco and due east from the triple junction). It is 0 on
+  the Pacific side and goes to 0 at the boundary over 20 km on the plate side. Within 20 km of the front the full
+  excess is kept, so the plate top still meets the slab.
+* The Gorda segment tapers over 50 km (front south of 42.99 N, linear to 200 km over 42.74-43.24 N; the taper length
+  is kernel-averaged like the excess).
+* Explorer is unchanged.
+
+Its one step: up to 2.7 km of sediment across the Mendocino transform within 20 km of the trench, where the slab ends.
+The PI accepted this with the candidate.
+
+Seen in the D-B156 quick-looks, not new and not changed: south of the Mendocino transform the margin rule
+(`south_lon_min`, first build) applies its seafloor-depth ramp only east of 125.3 W. On the Mendocino Ridge crest
+(seafloor 1.6-1.8 km) w_dom drops from 1 to 0 across that longitude, and below 10 km Vp steps from 8.0 to v0.4.2.
+It is reported to the PI with two possible fixes: ramp the cut, or apply the seafloor-depth ramp along the whole ridge.
 
 ## D-B128 (adopted by the PI, 2026-12-05 14:40): no negative travel-time node; implementation (proposed)
 

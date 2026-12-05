@@ -1201,6 +1201,9 @@ v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.
     mccrory_grid: /wd1/mdenolle_data/catalog_v6/v6.2_staging/model_inputs/mccrory2012/DS633_Data/DS633_ASCII_GIS_Data/Modeled_slab_XYZ_Grid_GCS_WGS84.txt   # from DS633_Data.zip md5 87e23dee5a354a71143a062f049cf401 (external_geo/alvin_mccrory2012_ds633)
     globsed: /wd1/mdenolle_data/external_geo/globsed_v3/extract/GlobSed-v3.nc   # md5 ec60c013166089e1943ab0ebc9dc9a29 (external_geo PROVENANCE.csv)
     boundaries_v2: /wd1/mdenolle_data/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson   # D-B117 (Mendocino transform trace)
+    watt2026_zip: /wd1/mdenolle_data/external_geo/pbv2_usgs_watt2026_cascadia_offshore/cascadia_offshore_qfaults.zip   # Watt et al. 2026 USGS DR 10.5066/P14HJMM9, 'Frontal thrust' = deformation front (external_geo PROVENANCE.csv)
+    pb2002: /home/mdenolle/wt_v62/data/tectonics/PB2002_boundaries.json   # Bird 2003 (10.1029/2001GC000252), JF\\NA trace beyond the Watt coverage (in git: data/tectonics)
+  front_sed_max_km: 3.5           # a slab-grid column with the slab top deeper than this below the seafloor is forearc (landward of the front): thickest sediment measured at the front, Han+ 2016 (R39: ~3490 m off Oregon)
   coast_taper_km: 20.0             # w_dom ramps 0 -> 1 over this distance seaward of the nearest non-offshore lattice column (onshore unchanged)
   south_lon_min: -125.3           # the seafloor-depth ramp below applies south of the Mendocino transform and east of this longitude only: the northern California margin (base of slope, 3 km contour, near 125.0-125.3 W at 39-40.2 N); the Mendocino Ridge and the Pacific plate west of it stay oceanic
   south_sf_km: [2.5, 3.5]          # south of the Mendocino transform: w_dom x ramp of seafloor depth (km bsl), 0 at 2.5 km (margin), 1 at 3.5 km (Pacific abyssal plain)

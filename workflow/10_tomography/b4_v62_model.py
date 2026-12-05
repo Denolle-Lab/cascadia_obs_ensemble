@@ -11,9 +11,12 @@ Plate file (dims x, y = the 1 km D-B005 lattice column centres, Lambert km, as b
 * seafloor: b4_surface.surface_m (D-B068 merged surface) at the column centres; offshore: b4_time_grids.offshore_mask
   (the D-B073 coast-scan rule with its cuts: Salish Sea and the Columbia River mouth are not offshore);
 * plate_top_slab_km: top of the subducting plate, McCrory et al. (2012, USGS DS 633) modelled slab grid, linear
-  between its nodes; NaN outside its footprint (west of the deformation front);
-* domain: 2 (forearc) offshore inside the slab footprint, 1 (oceanic) offshore outside it, 0 elsewhere;
-* sed_km: GlobSed v3 (Straume et al. 2019) total sediment thickness (m -> km), bilinear, oceanic domain only;
+  between its nodes, forearc columns only;
+* domain: 2 (forearc) offshore, inside the slab footprint and landward of the deformation front (cmd_front: Watt et
+  al. 2026 frontal thrust, PB2002 beyond its ends) or where the slab top is deeper than front_sed_max_km below the
+  seafloor, 1 (oceanic) other offshore columns, 0 elsewhere;
+* sed_km: oceanic domain only: McCrory's surface minus the seafloor where the slab grid covers the incoming plate
+  (west of the front), else GlobSed v3 (Straume et al. 2019) total sediment thickness (m -> km), bilinear;
 * crust_km: igneous crust thickness (params; one value per variant);
 * w_dom: 1 offshore, linear to 0 over coast_taper_km towards the nearest non-offshore column; south of the Mendocino
   transform (the adopted boundaries v2 trace, D-B117, extended at its end latitudes) and east of south_lon_min, times
@@ -62,6 +65,41 @@ def mfz_lat(lon):
     return np.interp(lon, pts[:, 0], pts[:, 1])
 
 
+def cmd_front(a):
+    """deformation front trace (lat -> lon) for the forearc domain: the frontal thrust of Watt et al. (2026, USGS data
+    release 10.5066/P14HJMM9; westernmost trace per 0.02 deg of latitude, gaps linear) where it is mapped (41.0-47.9 N),
+    PB2002 JF\\NA (Bird 2003) elsewhere, shifted by the Watt - PB2002 offset at the nearest mapped end (no step)."""
+    import geopandas as gpd                                            # default pixi env (not in the models env)
+    g = gpd.read_file(f"zip://{V['inputs']['watt2026_zip']}!cascadia_offshore_qfaults.shp")
+    f = g[g.FAULT_NAME == "Frontal thrust"]
+    co = np.vstack([np.asarray(ls.coords)[:, :2] for geom in f.geometry
+                    for ls in (geom.geoms if geom.geom_type.startswith("Multi") else [geom])])
+    b = np.round(co[:, 1] / 0.02).astype(int)
+    lat_w = np.array(sorted(set(b))) * 0.02
+    lon_w = np.array([co[b == k, 0].min() for k in sorted(set(b))])
+    d = json.loads(Path(V["inputs"]["pb2002"]).read_text())
+    pb = [np.array(x["geometry"]["coordinates"]) for x in d["features"] if x["properties"]["Name"] == "JF\\NA"][0]
+    pb = pb[np.argsort(pb[:, 1])]
+    lat = np.round(np.arange(39.0, 52.0 + 1e-9, 0.01), 2)
+    lon = np.interp(lat, lat_w, lon_w)
+    lo, hi = lat_w.min(), lat_w.max()
+    off_lo = lon_w[0] - np.interp(lo, pb[:, 1], pb[:, 0])
+    off_hi = lon_w[-1] - np.interp(hi, pb[:, 1], pb[:, 0])
+    src = np.where((lat >= lo) & (lat <= hi), "watt2026", "pb2002")
+    lon = np.where(lat < lo, np.interp(lat, pb[:, 1], pb[:, 0]) + off_lo, lon)
+    lon = np.where(lat > hi, np.interp(lat, pb[:, 1], pb[:, 0]) + off_hi, lon)
+    import pandas as pd
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    fo = out / "deformation_front.csv"
+    pd.DataFrame({"lat": lat, "lon_df": np.round(lon, 4), "source": src}).to_csv(fo, index=False)
+    cnt = {"watt_lat_range": [float(lo), float(hi)], "offset_deg_south_end": round(float(off_lo), 4),
+           "offset_deg_north_end": round(float(off_hi), 4), "watt_segments": int(len(f)), "rows": int(len(lat))}
+    print(json.dumps(cnt))
+    write_manifest("b4_v62_front", out, inputs=[V["inputs"]["watt2026_zip"], V["inputs"]["pb2002"]], outputs=[fo],
+                   params={k: V["inputs"][k] for k in ("watt2026_zip", "pb2002")}, counts=cnt)
+
+
 def cmd_plate(a):
     from scipy.interpolate import griddata
     from scipy.ndimage import distance_transform_edt
@@ -78,9 +116,26 @@ def cmd_plate(a):
     gs = xr.open_dataset(V["inputs"]["globsed"])
     sed = gs["z"].interp(lon=xr.DataArray(lon, dims=("x", "y")), lat=xr.DataArray(lat, dims=("x", "y"))).values / 1e3
     sed = np.where(np.isfinite(sed), sed, 0.0)
+    # forearc = offshore, inside the slab footprint and landward of the deformation front (cmd_front): McCrory's grid
+    # also covers the incoming plate west of the front (its surface there is the top of the oceanic crust, 1.4-2.2 km
+    # below the seafloor), which stays oceanic (seafloor + GlobSed sediment)
+    import pandas as pd
+    fr = pd.read_csv(Path(a.out) / "deformation_front.csv")
+    east = lon >= np.interp(lat, fr.lat.values, fr.lon_df.values)
+    # a column whose slab top lies deeper than front_sed_max_km below the seafloor is landward of the front whatever the
+    # trace says (the trace is extrapolated south of 41.04 N and north of 47.86 N and has gaps): the incoming plate
+    # carries at most that much sediment at the front
+    deep = (slab - (-surf)) > V["front_sed_max_km"]
+    fore = off & np.isfinite(slab) & (east | deep)
     dom = np.zeros(off.shape, np.int8)
-    dom[off & np.isfinite(slab)] = 2
-    dom[off & ~np.isfinite(slab)] = 1
+    dom[fore] = 2
+    dom[off & ~fore] = 1
+    # sediment of the oceanic domain: McCrory's surface - seafloor where the slab grid covers the incoming plate (west
+    # of the front, 1.4-2.8 km near the front, as the 1.8-3.5 km measured there: Han+ 2016, 2018), GlobSed elsewhere
+    # (GlobSed gives 0.6-1.3 km just west of the front)
+    sed_mc = slab - (-surf)
+    use_mc = (dom == 1) & np.isfinite(sed_mc) & (sed_mc > 0)
+    sed = np.where(use_mc, sed_mc, sed)
     dist = distance_transform_edt(off) * 1.0                          # km to the nearest non-offshore column
     w = np.clip(dist / V["coast_taper_km"], 0.0, 1.0) * off
     south = (lat < mfz_lat(lon)) & (lon > V["south_lon_min"])        # the margin only (Mendocino Ridge stays oceanic)
@@ -105,10 +160,12 @@ def cmd_plate(a):
     f.with_suffix(".tmp.nc").rename(f)
     cnt = {"columns": int(off.size), "offshore": int(off.sum()), "oceanic": int((dom == 1).sum()),
            "forearc": int((dom == 2).sum()), "w_dom_gt0": int((w > 0).sum()), "south_kept": int((south & (w > 0)).sum()),
+           "oceanic_sed_from_mccrory": int(use_mc.sum()), "forearc_by_depth_only": int((off & np.isfinite(slab) & deep & ~east).sum()),
            "seconds": round(time.time() - t0)}
     print(json.dumps(cnt))
     write_manifest("b4_v62_plate", out, inputs=[V["inputs"]["mccrory_grid"], V["inputs"]["globsed"],
-                                                V["inputs"]["boundaries_v2"]], outputs=[f], params=V, counts=cnt)
+                                                V["inputs"]["boundaries_v2"], Path(a.out) / "deformation_front.csv"],
+                   outputs=[f], params=V, counts=cnt)
 
 
 def variant_rule(name, plate_path):
@@ -231,6 +288,8 @@ def main():
     sp = ap.add_subparsers(dest="cmd", required=True)
     p = sp.add_parser("plate")
     p.add_argument("--out", default=V["staging"])
+    fr = sp.add_parser("front")
+    fr.add_argument("--out", default=V["staging"])
     b = sp.add_parser("build")
     b.add_argument("version")
     b.add_argument("--variant", default="nominal")
@@ -238,7 +297,7 @@ def main():
     b.add_argument("--plate", default=str(Path(V["staging"]) / "plate_v0.4.3.nc"))
     b.add_argument("--nll", action="store_true")
     a = ap.parse_args()
-    {"plate": cmd_plate, "build": cmd_build}[a.cmd](a)
+    {"plate": cmd_plate, "build": cmd_build, "front": cmd_front}[a.cmd](a)
 
 
 if __name__ == "__main__":

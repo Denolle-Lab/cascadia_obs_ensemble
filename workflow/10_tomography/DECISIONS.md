@@ -1201,3 +1201,67 @@ learned the hard way (D-B001-D-B119, memory) encoded as checks, and an evaluatio
 failures, synthetic regions with planted truth, and a transfer test on a second region). Built on a branch in a worktree;
 nothing merges without the PI. The open items of 2026-11-30 (offshore model fix, v6.2 relocation, registered tests from
 D-B119) are not decided by this entry.
+
+### D-B121 Paper: "Earthquakes cascade at cold boundaries and are driven at hot ones", Science Advances, with the staged plan S0-S8 (adopted, 2026-12-05 10:50, PI)
+PI, after the proposal of 2026-12-05 (one catalog, every boundary type of one plate; the Q1 split explained by what drives
+the sequences): "I like the idea of this paper title 'earthquakes cascade at cold boundaries and are driven at hot ones.' go
+on v6.2, write rules for the catalog tests, record the plan for the entire thing (DD relocation per family, waveform pull,
+mechanisms, stress drop, Vp/Vs)". Target journal Science Advances (named in the PI's question; closes the D-B119 open
+choice). Hypotheses: cold boundaries (GP, MFZ, MTJ, GS) release slip in stress-transfer cascades; hot boundaries (AX, JR, EN,
+EXR, GR, BL, SOV, MSH; D-B115 groups) in sequences forced from outside the earthquakes (fluid pressure, aseismic slip,
+dikes); on the ridges, dike-driven swarms are told from diffusive ones by migration. Plan: workflow/12_cascade_driven/PLAN.md
+on branch science/cascade-driven: S0 catalog v6.2 (D-B122), S1 catalog tests (D-B123), S2 waveform double-difference per
+family, S3 one waveform pull, S4 focal mechanisms (relative polarities from cross-correlation sign + regional moment tensors
+for M >= 3.5), S5 coda moments and spectral-ratio stress drops, S6 in-situ and time-lapse Vp/Vs (families, repeaters; no
+time-lapse tomography), S7 static stress triggering, S8 paper. Only S0, the S1 rules and the reports hub (D-B124) are go;
+S2-S7 are recorded and each needs a PI go. Depth becomes a supporting result, claimed only in validated subsets; the Q2
+depth-limit headline (D-B115) is no longer the lead and waits for v6.2. Known when adopted (cannot confirm the hypotheses):
+Q1 split 18-29 % vs 0.7-2.8 %; v6.1 families 1,003 MA / 913 multiplets / 209 swarms (86 with >= 20 events); migration in 3
+of 47 resolvable swarms; share of events with a station closer than the focal depth Axial 96 %, Blanco 7 %, Gorda 16 %,
+JdF plate 4 %; Q1 in-situ Vp/Vs 27 valid families.
+
+### D-B122 Catalog v6.2: fix the offshore velocity model where it is unresolved and relocate (adopted, 2026-12-05 10:50, PI)
+PI: "go on v6.2". Root cause from D-B119 study 2 (reports/scoping_ridge_styles.html; verified in v0.4.2.nc): offshore the
+model is the unresolved starting model with no oceanic Moho (Gorda plate Vp 7.13/7.25/7.29 km/s at 12/15/18 km bsl), and
+events seen by one near OBS plus far stations trade depth against mantle velocity (a 7.9 km/s mantle moves the Gorda Ridge
+south axis from 15.2 to 4.2 km below seafloor and Gorda plate set-E events from 18.5 to 7.9 km bsl at equal misfit). Do:
+oceanic crust and mantle in the cells the resolution mask leaves unresolved, from published refraction and plate structure
+with provenance (proposed model name v0.4.3); rebuild the NonLinLoc grids; relocate all events with the v6.1 recipe (D-B103)
+unless a test shows a change is needed; magnitudes on the v6.2 hypocentres (D-B102); clustering rerun; a station-jackknife
+criterion for depth-reliable events; acceptance (no event above the surface, Axial tier A-B within 2 km of the seafloor,
+Gorda Ridge axis D90, offsets from moment-tensor centroids, misfit, depth against nearest-station distance, independent
+catalogs) as a hub report. An impossible depth is a computation error to trace, never clamped or moved. Technical choices
+are proposed by the executing session in its notes (reserved numbers D-B130-D-B139) and adopted by the PI. No registration
+and no Zenodo upload before the PI reviews the acceptance report. Supersedes nothing; D-B110 "catalog fixes wait for v6.2"
+now has its v6.2.
+
+### D-B123 Catalog tests of cascade against driven: rules first, synthetic power, real data after PI approval (adopted, 2026-12-05 10:50, PI)
+PI: "write rules for the catalog tests". Tests (PLAN.md S1): T1 forced fraction from a non-stationary ETAS (time-varying
+background) per boundary group and segment; T2 foreshock excess over ETAS simulations, transforms first (McGuire et al.
+2005 design); T3 effective stress drop of sequences (total moment over cluster volume, Fischer & Hainzl 2017) against the
+single-event scale, with the magnitude-to-moment conversion and its uncertainty fixed in the rules; T4 magnitude-time
+structure (Båth difference, timing of the largest event, moment fraction before it). b per segment is descriptive only (seen
+in Q1). Groups as D-B115. Primary catalog v6.2, v6.1 as sensitivity. RULES (workflow/12_cascade_driven/
+RULES_catalog_tests.md) written, adversarially reviewed and committed before any statistic on real data; synthetic ETAS
+catalogs with planted forcing give power and false-positive rates; the real-data run waits for v6.2 (G0) and PI approval of
+the RULES. Reserved numbers for proposed decisions: D-B140-D-B149.
+
+### D-B124 Reports hub: a name for every report, science first, b-value per segment instead of Mc per segment (adopted, 2026-12-05 10:50, PI)
+PI: "fix the reports and label them with some names. The reports also have wonderful figures, but probably too much of
+engineering testing instead of trying to extract the more important information from it (e.g., the Mc plot for each
+segment is not important, but the b-value for each segment is more interesting)." Do: a descriptive name for every report;
+the hub grouped into the paper storyline, science results, catalog and model building, and superseded pages; each science
+report opens with what was learned (numbers read from its own tables) and its one or two most informative figures, with
+engineering checks moved below; b-value per segment with uncertainties shown where Mc per segment is shown now (Mc stays
+in the methods part); a science digest page with the most informative figures across reports. Links: GitHub serves /reports
+with a 301 to /reports/, so the links work in browsers; a base href is added so clients that do not follow the redirect
+also resolve them. No reported number changes; superseded pages stay, labelled. gh-pages is public; pushes go under the
+publish lock (/wd1/mdenolle_data/tomo_v1/publish.lock). Reserved numbers: D-B150-D-B154.
+
+### D-B125 Remote execution while the PI is away: three background sessions, one per stream (adopted, 2026-12-05 10:50, PI)
+PI: "You will need to proceed with remote work as I will close my laptop in one hour." Three background Claude Code sessions
+on the server (claude --bg, auto permission mode, daemon detached from the editor), one each for D-B122 (v6.2), D-B123
+(rules) and D-B124 (hub), briefs in workflow/12_cascade_driven/briefs/ on science/cascade-driven. Each works in its own
+worktree and branch, keeps a STATUS file, commits and pushes at milestones, writes proposed decisions in its reserved range,
+never merges to main, never uploads to Zenodo, never computes a confirmatory statistic on real data before committed RULES
+and PI approval. The PI attaches with `claude attach <id>` (ids in workflow/12_cascade_driven/STATUS.md).

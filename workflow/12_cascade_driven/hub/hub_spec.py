@@ -62,7 +62,8 @@ GROUPS = [
 ]
 
 # rows of pages added by other sessions after BASE: which group they go in (D-B125 briefs)
-FOREIGN_GROUP = {"cascade_rules.html": ("story", 2), "v62_acceptance.html": ("building", 1)}
+FOREIGN_GROUP = {"cascade_rules.html": ("story", 2), "v62_acceptance.html": ("building", 1),
+                 "seismo_agents.html": ("building", 90)}   # D-B120 agentify page (264a49ba), before the site rows
 
 STATUS_LEGEND = [
     ("current", "latest result or product"),

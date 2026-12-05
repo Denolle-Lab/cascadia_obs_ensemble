@@ -1,0 +1,10 @@
+group,type,n_fam,n_ge5,n_ge10,n_ge20,n_ge50
+cold,mainshock-aftershock,221,36,16,6,4
+cold,multiplet,113,0,0,0,0
+cold,swarm,13,13,2,0,0
+hot,mainshock-aftershock,472,73,24,10,3
+hot,multiplet,533,0,0,0,0
+hot,swarm,160,160,50,22,6
+neither,mainshock-aftershock,274,42,15,9,5
+neither,multiplet,205,0,0,0,0
+neither,swarm,32,32,15,3,0

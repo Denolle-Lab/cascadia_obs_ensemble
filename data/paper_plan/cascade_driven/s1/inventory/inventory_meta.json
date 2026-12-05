@@ -1,0 +1,27 @@
+{
+ "tag": "v61",
+ "catalog": "/wd1/mdenolle_data/catalog_v6/v6.1/cascadia_catalog_v6.1.csv",
+ "catalog_md5": "1cd909b59cb8493bc823ad60a07fbcde",
+ "segments": "/wd1/mdenolle_data/paper_plan/v6.1/events_segments_v61.parquet",
+ "segments_md5": "cc5e6918962fe73be3e91ae72da92f9d",
+ "families_md5": "63834d48877603628f5d571ef2709b7b",
+ "seed": 2026120501,
+ "n_E0": 135317,
+ "run_s": 2.9,
+ "written": "2026-12-05 11:39:11 PST",
+ "not_read": [
+  "dM",
+  "M2",
+  "frac_before_largest",
+  "t_largest_days",
+  "extent_km",
+  "S1_no_dominant",
+  "S2_late_peak",
+  "S3_chain",
+  "mig_*",
+  "D90_m2s",
+  "D50_m2s",
+  "parent_id",
+  "log_eta"
+ ]
+}

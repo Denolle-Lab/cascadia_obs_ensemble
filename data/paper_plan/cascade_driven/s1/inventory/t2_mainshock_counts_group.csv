@@ -1,0 +1,13 @@
+group,M_thr,n_ge,n_isolated
+cold,3.0,378,244
+cold,3.5,146,105
+cold,4.0,59,49
+cold,4.5,33,28
+hot,3.0,385,226
+hot,3.5,109,80
+hot,4.0,46,39
+hot,4.5,34,32
+neither,3.0,236,191
+neither,3.5,83,69
+neither,4.0,30,24
+neither,4.5,22,17

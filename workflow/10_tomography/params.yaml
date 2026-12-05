@@ -1308,6 +1308,18 @@ v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.
   front_dist_blend_km: 60.0        # exact distance at the front, smoothstep to the smoothed distance over this range (front tie-in unchanged)
   forearc_skip_ramp_km: 30.0       # proposed D-B155 front transition: crust.forearc_skip_km applied in full only this far east of the front (0 at the front), where the slab top reaches ~10 km bsl, the depth D-B133 gives for the layer-3-only crust
   south_sf_km: [2.5, 3.5]          # south of the Mendocino transform: w_dom x ramp of seafloor depth (km bsl), 0 at 2.5 km (margin), 1 at 3.5 km (Pacific abyssal plain)
+  plate_candidates:                # candidate plate files, `b4_v62_model.py plate --candidate NAME` -> plate_v0.4.3_NAME.nc; no arm or product uses one until the PI chooses
+    bounded:                       # hub recommendation to the PI (2026-12-05 15:3x, not a decision): the front excess does not cross the JdF/Gorda - Pacific boundary and tapers over 50 km on the Gorda segment; Explorer as it is
+      sections: [MFZ, GR, BL, JRS, JRN, PB2002NOSR, PB2002NOTF]   # boundaries_v2 traces (D-B117), non-alternative LineStrings
+      pb2002_max_lat: 49.5         # PB2002 pieces only south of this: Endeavour (48.42-48.87 N) and the Sovanco transform (to 130.5 W, 49.48 N); the Explorer ridge is not a barrier (Explorer as it is)
+      connectors: [[[-128.88, 48.39], [-129.07, 48.42]]]   # gap between the JRN trace's north end and PB2002 Endeavour (14 km)
+      close_west_from: [-130.5, 49.48]    # Sovanco west end -> due west beyond the lattice
+      close_east_from: [-124.742, 40.313] # adopted triple junction (MFZ connector end) -> due east beyond the lattice (south of it: Pacific / northern California margin)
+      pacific_seed: [-131.0, 44.0]
+      check_points: [[-131.0, 44.0, pacific], [-128.0, 41.0, pacific], [-125.0, 40.0, pacific], [-130.5, 47.0, pacific], [-129.5, 48.6, pacific],
+                     [-126.0, 42.0, plate], [-126.0, 44.5, plate], [-129.0, 46.0, plate], [-128.0, 48.5, plate], [-129.0, 50.0, plate], [-124.9, 40.6, plate]]
+      ramp_km: 20.0                # the excess goes to 0 at the boundary by a smoothstep over this distance (as sed_front_smooth_km); within this distance of the front the full excess is kept (front tie-in)
+      gorda: {lat_north: 42.99, transition_deg: 0.5, taper_km: 50.0}   # front columns south of the Blanco's east end (GR/BL corner, 42.99 N) taper over 50 km (the Gorda plate is ~150 km wide; 200 km comes from central Cascadia lines), linear to sed_taper_km over 42.74-43.24 N; the taper length is kernel-averaged like the excess
   nominal:                         # every number and its source: notes/v62_model.md table T1 (rows R1-R48 of model_inputs/literature/PROVENANCE.csv)
     sediment: {velocity: model, vp_top: 1.7, vp_grad: 0.6, vp_max: 4.0, vpvs_exp: [6.672, 7.299, 2.728, 0.09], vs_min: 0.1}   # velocity model (proposed D-B155 implementation, 2026-12-05): above the plate top the model's own values (v0.4.2), not the sediment curve: v6.1 seafloor S terms are ~0 whatever the sediment thickness (median +0.04 s where sed > 1 km), the curve would add 1.93 s; the curve parameters (Vp: Horning+ 2016 R38; Vp/Vs: Zhu+ 2020 eq. 3 R42) are kept for velocity: plate only
     crust: {crust_km: 6.0, h2a_km: 0.5, h2_km: 2.0, vp2a: [3.5, 4.8], vp2b: [4.8, 6.5], vp3: [6.6, 7.1], vpvs2a: 1.95, vpvs2b: 1.87, vpvs3: 1.85, forearc_skip_km: 2.0, top_blend: true}   # R1-R4, R12, R27-R30, R36-R37; forearc_skip_km 2.0: subducted crust = layer 3 (proposed D-B133); top_blend: the top h2a km blend from the model above (D-B155 transition)

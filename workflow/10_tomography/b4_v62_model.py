@@ -77,6 +77,62 @@ def mfz_lat(lon):
     return np.interp(lon, pts[:, 0], pts[:, 1])
 
 
+def smoothstep(x):
+    t = np.clip(x, 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def plate_side(cand, xs, ys):
+    """candidate plate files: the Pacific side of the JdF/Gorda plate boundary on the lattice.
+
+    The boundary is every non-alternative LineString of cand['sections'] in boundaries_v2 (PB2002 pieces only south
+    of cand['pb2002_max_lat']: Endeavour and the Sovanco transform), plus cand['connectors'] (gaps between traced
+    pieces) and two closing lines: due west from cand['close_west_from'] and due east from cand['close_east_from'] to
+    beyond the lattice. Rasterised on the 1 km lattice (0.5 km densified, dilated by one column so no diagonal leak),
+    the complement is labelled; the Pacific side is the component holding cand['pacific_seed'] (lon, lat).
+    Returns (barrier bool, pacific bool, labels checked at cand['check_points'])."""
+    import b4_time_grids as TG
+    from scipy.ndimage import binary_dilation, label
+    g = json.loads(Path(V["inputs"]["boundaries_v2"]).read_text())
+    lines = []
+    for f in g["features"]:
+        p = f["properties"]
+        if f["geometry"]["type"] != "LineString" or p.get("section_code") not in cand["sections"]:
+            continue
+        if "alternative" in p.get("type", ""):
+            continue
+        c = np.array(f["geometry"]["coordinates"], float)
+        if p["section_code"].startswith("PB2002") and c[:, 1].min() >= cand["pb2002_max_lat"]:
+            continue
+        lines.append(c)
+    lines += [np.array(c, float) for c in cand["connectors"]]
+    w0, e0 = cand["close_west_from"], cand["close_east_from"]
+    lines += [np.array([w0, [-150.0, w0[1]]]), np.array([e0, [-100.0, e0[1]]])]
+    bar = np.zeros((len(xs), len(ys)), bool)
+    pr = TG.proj()
+    for c in lines:
+        for (x0, y0), (x1, y1) in zip(c[:-1], c[1:]):
+            n = max(2, int(np.ceil(np.hypot(x1 - x0, y1 - y0) / 0.005)))
+            lo, la = np.linspace(x0, x1, n), np.linspace(y0, y1, n)
+            X, Y = pr(lo, la)
+            i = np.rint((X / 1e3 - xs[0]) / (xs[1] - xs[0])).astype(int)
+            j = np.rint((Y / 1e3 - ys[0]) / (ys[1] - ys[0])).astype(int)
+            ok = (i >= 0) & (i < len(xs)) & (j >= 0) & (j < len(ys))
+            bar[i[ok], j[ok]] = True
+    bar = binary_dilation(bar, np.ones((3, 3), bool))
+    lab, _ = label(~bar)
+
+    def at(lo, la):
+        X, Y = pr(lo, la)
+        return lab[int(np.rint((X / 1e3 - xs[0]) / (xs[1] - xs[0]))), int(np.rint((Y / 1e3 - ys[0]) / (ys[1] - ys[0])))]
+    pid = at(*cand["pacific_seed"])
+    assert pid > 0, "Pacific seed on the boundary"
+    chk = {f"{lo:g},{la:g}": ("pacific" if at(lo, la) == pid else "plate") for lo, la, _ in cand["check_points"]}
+    bad = [k for (lo, la, want), k in zip(cand["check_points"], chk) if chk[k] != want]
+    assert not bad, f"plate side check failed at {bad}: the boundary leaks ({chk})"
+    return bar, lab == pid, chk
+
+
 def cmd_front(a):
     """deformation front trace (lat -> lon) for the forearc domain: the frontal thrust of Watt et al. (2026, USGS data
     release 10.5066/P14HJMM9; westernmost trace per 0.02 deg of latitude, gaps linear) where it is mapped (41.0-47.9 N),
@@ -179,6 +235,12 @@ def cmd_plate(a):
     dist_f = np.where(edge, 0.0, (1.0 - bl) * dist_e + bl * dist_g)
     xe, ye = X2[edge], Y2[edge]
     s0 = V["sed_front_smooth_km"] / 2.0
+    cand = V["plate_candidates"][a.candidate] if getattr(a, "candidate", None) else None
+    if cand:                                           # taper length per front column (Gorda segment shorter)
+        gd = cand["gorda"]
+        tl = np.clip((lat[edge] - (gd["lat_north"] - gd["transition_deg"] / 2.0)) / gd["transition_deg"], 0.0, 1.0)
+        L_e = gd["taper_km"] + (V["sed_taper_km"] - gd["taper_km"]) * tl
+        L_near = np.full(off.shape, float(V["sed_taper_km"]))
     need = (dom == 1) & (dist_f < V["sed_taper_km"]) | edge
     exc_near = np.zeros(off.shape)
     qi = np.argwhere(need)
@@ -189,8 +251,32 @@ def cmd_plate(a):
         sig = s0 + 0.5 * dist_f[q[:, 0], q[:, 1]]
         w = np.exp(-0.5 * r2 / sig[:, None] ** 2)
         exc_near[q[:, 0], q[:, 1]] = (w @ exc_e) / np.maximum(w.sum(1), 1e-300)
+        if cand:
+            L_near[q[:, 0], q[:, 1]] = (w @ L_e) / np.maximum(w.sum(1), 1e-300)
     exc_s = exc_near[edge]
     taper = np.clip(1.0 - dist_f / V["sed_taper_km"], 0.0, 1.0) if edge.any() else np.zeros(off.shape)
+    cand_cnt = {}
+    if cand:
+        # candidate (not adopted): taper over the kernel-averaged length L_near; the excess goes to 0 at the JdF/Gorda -
+        # Pacific boundary (smoothstep over ramp_km on the plate side, except within ramp_km of the front, which keeps
+        # the front tie-in) and is 0 on the Pacific side
+        taper0 = taper
+        taper = np.clip(1.0 - dist_f / L_near, 0.0, 1.0)
+        bar, pac, chk = plate_side(cand, xs, ys)
+        d_b = distance_transform_edt(~bar)
+        ramp = smoothstep(d_b / cand["ramp_km"])
+        fac = np.where(pac, 0.0, 1.0 - (1.0 - ramp) * smoothstep(dist_e / cand["ramp_km"]))
+        taper = taper * fac
+        gone = (dom == 1) & (exc_near * (taper0 - taper) > 0)
+        nb_front = np.zeros(off.shape, bool)
+        for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nb_front |= np.roll(edge, sh, axis=(0, 1))
+        cand_cnt = {"candidate": a.candidate, "check_points": chk,
+                    "oceanic_excess_reduced": int(gone.sum()),
+                    "excess_removed_km_max": round(float((exc_near * (taper0 - taper))[dom == 1].max()), 3),
+                    "pacific_oceanic_with_old_excess": int(((dom == 1) & pac & (exc_near * taper0 > 0)).sum()),
+                    "front_neighbours_on_pacific_side": int((nb_front & (dom == 1) & pac).sum()),
+                    "taper_km_front_min_max": [round(float(L_e.min()), 1), round(float(L_e.max()), 1)]}
     sed = np.maximum(gl + exc_near * taper, 0.0)
     # forearc: share of crust.forearc_skip_km applied, 0 at the front -> 1 at forearc_skip_ramp_km east of it
     dist_oc = distance_transform_edt(dom != 1) if (dom == 1).any() else np.full(off.shape, np.inf)
@@ -203,7 +289,7 @@ def cmd_plate(a):
     w = np.where(south, w * w_s, w)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    f = out / "plate_v0.4.3.nc"
+    f = out / (f"plate_v0.4.3_{a.candidate}.nc" if cand else "plate_v0.4.3.nc")
     ds = xr.Dataset(
         {"domain": (("x", "y"), dom), "w_dom": (("x", "y"), w.astype("f4")),
          "sed_km": (("x", "y"), np.where(dom == 1, sed, 0.0).astype("f4")),
@@ -219,15 +305,20 @@ def cmd_plate(a):
     ds.attrs.update(about=__doc__.split("Plate file")[1][:2000], utc=time.strftime("%FT%T%z"),
                     inputs=json.dumps(V["inputs"]), coast_taper_km=V["coast_taper_km"],
                     south_sf_km=json.dumps(V["south_sf_km"]), south_lon_min=V["south_lon_min"])
+    if cand:
+        ds["sed_taper_len_km"] = (("x", "y"), np.where(dom == 1, L_near, np.nan).astype("f4"))
+        ds["pacific_side"] = (("x", "y"), pac.astype(np.int8))
+        ds.attrs.update(candidate=a.candidate, candidate_params=json.dumps(cand),
+                        candidate_status="candidate only, not adopted: no arm or product uses it")
     ds.to_netcdf(f.with_suffix(".tmp.nc"))
     f.with_suffix(".tmp.nc").rename(f)
     cnt = {"columns": int(off.size), "offshore": int(off.sum()), "oceanic": int((dom == 1).sum()),
            "forearc": int((dom == 2).sum()), "w_dom_gt0": int((w > 0).sum()), "south_kept": int((south & (w > 0)).sum()),
            "front_columns": int(edge.sum()), "front_excess_km_q05_50_95": [round(float(v), 3) for v in np.quantile(exc_s, [.05, .5, .95])],
            "oceanic_with_front_excess": int(((dom == 1) & (taper > 0)).sum()), "forearc_by_depth_only": int((off & np.isfinite(slab) & deep & ~east).sum()),
-           "seconds": round(time.time() - t0)}
+           "seconds": round(time.time() - t0), **cand_cnt}
     print(json.dumps(cnt))
-    write_manifest("b4_v62_plate", out, inputs=[V["inputs"]["mccrory_grid"], V["inputs"]["globsed"],
+    write_manifest(f"b4_v62_plate_{a.candidate}" if cand else "b4_v62_plate", out, inputs=[V["inputs"]["mccrory_grid"], V["inputs"]["globsed"],
                                                 V["inputs"]["boundaries_v2"], Path(a.out) / "deformation_front.csv"],
                    outputs=[f], params=V, counts=cnt)
 
@@ -411,6 +502,7 @@ def main():
     r.add_argument("--dry-run", action="store_true")
     p = sp.add_parser("plate")
     p.add_argument("--out", default=V["staging"])
+    p.add_argument("--candidate", help="params v62_model.plate_candidates NAME: write plate_v0.4.3_NAME.nc (candidate only)")
     fr = sp.add_parser("front")
     fr.add_argument("--out", default=V["staging"])
     b = sp.add_parser("build")

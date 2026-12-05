@@ -21,12 +21,12 @@ State at 12:06:
   (mantle 7.8 / 8.2 km/s, crust 5 / 7 km) on test sets, then the full relocation (hours), magnitudes, clustering,
   station-jackknife flag, acceptance report on the hub (reports/v62_acceptance.html). It stops before registration.
   Scratch on /wd4/mdenolle_v62, products on /wd1/mdenolle_data/catalog_v6/v6.2_staging/ (D-B126).
-- **Rules.** Counts-only inventory done (event set 135,317). Draft RULES_catalog_tests.md written, not yet committed.
-  All three reviewers (circularity, swarm/transform seismology, point-process statistics) found that T1 as drafted
-  (forced fraction from a non-stationary ETAS) has no power: the statistic is as large without forcing as with it.
-  The session is testing a replacement T1 (scan over windows of 1 h to 30 days of the rate excess against each
-  segment's own fitted cascade model, Marsan et al. 2013 style), then revises the rules, commits them, runs the
-  synthetic power study and writes run_s1.sh. No statistic on real data.
+- **Rules.** RULES_catalog_tests.md committed 04bfadd0 (12:34) after three reviews; T1 is now a scan of the rate
+  excess (windows 1 h to 30 days) against each segment's own fitted cascade model, because the first T1 had no
+  power. The first synthetic study run found two errors in the null catalogs of T2-T4 and an independence
+  assumption in T3/T4; fixed as amendment A1 (a3c997dd, 13:10). The study reran from a3c997dd at 13:10 (8,800
+  synthetic catalogs, about 6-7 h); then s1_power.py writes the power table and amendment A2 (rule 12.4). run_s1.sh
+  is written; its dry run on a fake catalog passed the primary stage (controls running); not run on real data.
 - **Hub.** Published gh-pages 3778bff6: 38 reports renamed with status labels, index regrouped, "What we learned"
   blocks on 15 pages, engineering folded on 10, b per segment in place of Mc per segment, digest, rendered plan.
   Code on reports/curation (c46caa70).

@@ -105,15 +105,17 @@ def main():
                 "n_ge_McC": "events >= Mc_C", "n_ms_iso_Mcs": "mainshocks (Mc_s run)",
                 "n_ms_iso_McC": "mainshocks (Mc_C run)", "sigma_loc_med_McC": "location error (km)"}
         P = P[[c for c in cols if c in P]].rename(columns=cols)
+        fm = {"Mc_s": lambda v: f"{v:.2f}", "location error (km)": lambda v: f"{v:.2f}"}
+        fm.update({c: (lambda v: f"{int(v):,}") for c in P.columns if c.startswith(("events", "mainshocks"))})
         parts.append("<h2>What can be tested on v6.1 (counts only)</h2>"
-                     + table(P, left=("segment", "role")) +
+                     + table(P, fmt=fm, left=("segment", "role")) +
                      '<p class="muted">Uniform Mc_C = 2.15 for all segments (no group contrast confounded by '
                      'completeness). T1 runs at Mc_C with BL, GR against GP, MFZ, MTJ, GS. T2 has only one hot '
                      'segment with enough mainshocks (BL), so it cannot decide for the hot group. v6.2 counts '
                      'replace these.</p>')
     parts.append("<h2>What changed after the rules were committed (amendment A1)</h2>"
                  "<p>The first 152 synthetic replicates showed T2-T4 calling pure-cascade catalogs driven far too "
-                 "often (T2 41 %, T4 16 % at p &lt; 0.05; T1 was fine at 4 %). I stopped the study and found two "
+                 "often (T2 41 %, T4 16 % at p &lt; 0.05; T1 was fine at 4 %). The study was stopped; the cause was two "
                  "errors in how the simulated null catalogs were made, plus one variance assumption:</p><ol>"
                  "<li>Code: the short-term incompleteness window after an M &ge; 4.5 event started at the event "
                  "itself, so the event was dropped from the targets. Null catalogs then never held an M &ge; 4.5 "
@@ -193,6 +195,8 @@ def main():
     parts.append("<h2>The real-data run (after your approval and G0 for v6.2)</h2>"
                  "<pre>cd ~/wt_cascade/workflow/12_cascade_driven\n"
                  "bash run_s1.sh /wd1/mdenolle_data/catalog_v6/v6.2/cascadia_catalog_v6.2.csv</pre>"
+                 '<p class="muted">(The v6.2 file name is the expected one; use the registered file and its '
+                 'MD5SUMS entry.)</p>'
                  '<p class="muted">The runner refuses to start with uncommitted changes or a catalog whose md5 is '
                  'not in the MD5SUMS file next to it; it records the commit and the md5 of the rules and the test '
                  'code, runs the known-answer and calibration checks before any p-value is written, then the '

@@ -1246,3 +1246,27 @@ v62_jackknife:
   dz_min_km: 2.0      # stable if |dz_jk| <= max(dz_min_km, k_sig * sig_z)
   k_sig: 2.0
   min_phases: 5       # NLLoc minimum (D-B066): fewer arrivals left without the nearest station -> not_tested
+
+# catalog v6.2 acceptance report (b4_v62_acceptance.py; brief v62 step 6, D-B122)
+v62_accept:
+  ref_catalog: /wd1/mdenolle_data/catalog_v6/v6.1/cascadia_catalog_v6.1.csv   # registered v6.1 (md5 1cd909b5)
+  ref_label: v6.1
+  segments: /wd1/mdenolle_data/paper_plan/ridge_styles/work/depth/cat_seg.parquet   # seg per ID (ridge-styles, v6.1 epicentres)
+  gorda_axis_ids:                # Gorda Ridge axis, Q2 depth-reliable set E (scoping_ridge_styles section 7; 244 events)
+    all: /wd1/mdenolle_data/paper_plan/ridge_styles/work/depth/ids_grE.txt
+    north: /wd1/mdenolle_data/paper_plan/ridge_styles/work/depth/ids_grE_N.txt
+    south: /wd1/mdenolle_data/paper_plan/ridge_styles/work/depth/ids_grE_S.txt
+  axial: {region: Axial, tiers: [A, B], within_km: 2.0, target: 0.85, ref_value: 0.727}   # D-B085
+  dist_bins_km: [0, 5, 10, 20, 40, 80, 1000]
+  match: {dt_s: 3.0, dmax_km: 30.0}                                   # external catalogs: same event
+  external:                      # depth comparisons; independent = not built on our OBS station geometry
+    - {name: "ComCat/ANSS", file: /home/mdenolle/cascadia_obs_ensemble/data/magnitude_v4/anss_2010-16.csv, kind: anss,
+       independent: true, basis: "regional land networks (ANSS ComCat 2010-2016); offshore depths often fixed or poorly constrained"}
+    - {name: "Gong & Lee 2025", file: /wd1/mdenolle_data/external_geo/pbv2_gong2025_mtj/growclust_catalog.txt, kind: gong,
+       independent: true, basis: "land stations, GrowClust relative relocation, Mendocino triple junction (DOI 10.5281/zenodo.16996036)"}
+    - {name: "Liu et al. 2026 (2016 seq.)", file: /wd1/mdenolle_data/external_geo/pbv2_liu2026_mendocino_otf/Dataset_S2.dat, kind: liu,
+       independent: true, basis: "Mendocino transform 2016 sequence (DOI 10.5281/zenodo.18974108); station set not checked here"}
+    - {name: "Niksejel & Zhang 2026", file: /wd1/mdenolle_data/external_geo/pbv2_niksejel2026_offcasc/cascadia_catalog_Niksejel_Zhang_2026.csv, kind: niksejel,
+       independent: false, basis: "offshore Cascadia from the same Cascadia Initiative OBS (7D) geometry as ours (DOI 10.5281/zenodo.19003903): not independent"}
+    - {name: "Zhou et al. 2024", file: /wd1/mdenolle_data/external_geo/pbv2_zhou2024_blanco/Blanco_EQ_2012to2013.csv, kind: zhou,
+       independent: false, basis: "Blanco 2012-2013 OBS (X9), which our catalog also uses (DOI 10.5281/zenodo.12569791): not independent"}

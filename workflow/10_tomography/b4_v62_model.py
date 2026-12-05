@@ -19,7 +19,7 @@ Plate file (dims x, y = the 1 km D-B005 lattice column centres, Lambert km, as b
 * sed_km (proposed D-B155 implementation, 2026-12-05): oceanic domain only, one field with no edge at any grid limit:
   GlobSed v3 (Straume et al. 2019; m -> km, bilinear) plus the excess measured at the front, tapered to 0 at
   sed_taper_km west of it: sed = GlobSed + E * max(0, 1 - d / sed_taper_km), d = distance to the nearest forearc
-  column at the front, E = Gaussian kernel average (width sed_front_smooth_km / 2 + d / 2) of (McCrory slab top -
+  column at the front (smoothed beyond the front: front_dist_smooth_km, front_dist_blend_km), E = Gaussian kernel average (width sed_front_smooth_km / 2 + d / 2) of (McCrory slab top -
   seafloor - GlobSed) over the front columns (the forearc columns next to an oceanic column, slab top
   0-front_sed_max_km below the seafloor); at least 0. Near the front this is
   McCrory's surface (so plate top and Moho meet the forearc slab top), 200 km west of it GlobSed, as the reflection
@@ -161,7 +161,17 @@ def cmd_plate(a):
     # plate top and Moho meet the forearc slab top), a broad along-strike average far from it, smooth everywhere (the
     # value of the nearest front column jumped where the nearest column changed; a latitude profile left 0.3-0.8 km
     # kinks at the front, e.g. 47 N)
-    dist_f = distance_transform_edt(~edge)
+    # d: distance to the nearest front column, smoothed away from the front. The plain nearest-column distance has a
+    # crease (slope break) where the nearest column switches between two parts of a curved front (e.g. 45.4-45.5 N,
+    # from the front out to 128 W), which the taper and the kernel width carried into the excess as a 0.1-0.15 km
+    # streak; d = exact distance at the front, blended (smoothstep over front_dist_blend_km) into the distance
+    # Gaussian-smoothed with front_dist_smooth_km
+    from scipy.ndimage import gaussian_filter
+    dist_e = distance_transform_edt(~edge)
+    dist_g = gaussian_filter(dist_e, V["front_dist_smooth_km"], mode="nearest")
+    tb = np.clip(dist_e / V["front_dist_blend_km"], 0.0, 1.0)
+    bl = tb * tb * (3.0 - 2.0 * tb)
+    dist_f = np.where(edge, 0.0, (1.0 - bl) * dist_e + bl * dist_g)
     xe, ye = X2[edge], Y2[edge]
     s0 = V["sed_front_smooth_km"] / 2.0
     need = (dom == 1) & (dist_f < V["sed_taper_km"]) | edge

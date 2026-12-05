@@ -1,6 +1,7 @@
 #!/bin/bash
 # Catalog v6.2 step 3 (proposed D-B137): one arm of the sensitivity test (b4_v62_sens.py docstring).
-#   ARM v042: the v6.1 grids (model v0.4.2), relocation only
+#   ARM v042: the v6.1 grids (model v0.4.2), relocation only (run 2026-12-05 12:17 with the v6.1 recipe: Loc2ssst grids)
+#   ARM v042s: the same with the D-B128 path-scaled SSST corrections (b4_v6_reloc.lss_path_scale, V6_LSS_SCALE=1)
 #   ARM nom|m78|m82|c5|c7: product v0.4.3<ARM> (b4_v62_model.py build, store /wd4/mdenolle_v62/sens/models), its fine
 #     grids for the stations of stations.txt, its wide grids for the STA:PH of wide.txt, then the relocation
 # Relocation = production code b4_v6_reloc.py on the sampled obs tiles: plan, it0, Loc2ssst 9999 (static), it1,
@@ -43,7 +44,7 @@ sys.exit(1 if bad else 0)
 EOF
 }
 
-if [ "$ARM" = v042 ]; then
+if [ "$ARM" = v042 ] || [ "$ARM" = v042s ]; then
   FINE=$V61/time_v6_v0.4.2; WIDE=$V61/wide_time_v6_v0.4.2; GMD5=$V61/grids_time_v6_v0.4.2.md5
 else
   FINE=$GR/$TIME; WIDE=$GR/wide_$TIME; GMD5=$GR/grids_$TIME.md5

@@ -96,6 +96,10 @@ CTRL = R6 / "control" / "nproc"
 CTRL_LSS = R6 / "control" / "nproc_lss"    # Loc2ssst: 'auto 1 32' = one instance while the ensemble runs (coordinator 20:00)
 LOCGAU, LOCGAU2 = S.LOCGAU, S.LOCGAU2       # D-B069
 LATERAL, BOTTOM, DEEP_Z = {10, 11, 20, 21}, 31, 78.0
+# D-B128 (PI 2026-12-05: no negative travel-time node in any grid); proposed implementation D-B138: path-scaled SSST
+# corrections (lss_path_scale). V6_LSS_SCALE=0 gives Loc2ssst's own grids (v6.0/v6.1), which the negative-node check
+# then rejects wherever they hold a node < 0.
+LSS_SCALE = os.environ.get("V6_LSS_SCALE", "1") == "1"
 ENV = dict(os.environ)
 
 
@@ -573,6 +577,99 @@ def lss_inputs(root, k, tile, tiles, counts, jobs_by_tile, pos, char, located):
     return rec
 
 
+def tt_copy(src, dst):
+    """copy of a Loc2ssst input hyp file with each arrival's delay (Tcorr, the 12th value after '>', which Loc2ssst adds
+    to the residual) raised by its predicted travel time TTpred: Loc2ssst on the copies returns, with the same event
+    and arrival selection and the same weights, A = C + P (C: the weighted mean residual, its correction; P: the
+    weighted mean predicted travel time of the same arrivals)."""
+    out, on = [], False
+    for ln in open(src, errors="replace"):
+        if ln.startswith("PHASE ID"):
+            on = True
+        elif ln.startswith("END_PHASE"):
+            on = False
+        elif on and ">" in ln:
+            head, calc = ln.rstrip("\n").split(">", 1)
+            t = calc.split()
+            t[11] = f"{float(t[11]) + float(t[0]):.5f}"
+            ln = head + ">  " + "  ".join(t) + "\n"
+        out.append(ln)
+    Path(dst).write_text("".join(out))
+
+
+def _ghdr(p):
+    a = Path(p).read_text().splitlines()[0].split()
+    return dict(n=(int(a[0]), int(a[1]), int(a[2])), o=(float(a[3]), float(a[4]), float(a[5])), d=float(a[6]))
+
+
+def _trilinear(c, gc, x, y, z):
+    """NonLinLoc ReadAbsInterpGrid3d on a regular grid (points inside it)."""
+    idx, w = [], []
+    for v, o, n in zip((x, y, z), gc["o"], gc["n"]):
+        f = (v - o) / gc["d"]
+        i = np.clip(np.floor(f - 1e-9).astype(int), 0, max(n - 2, 0))
+        idx.append(i)
+        w.append(np.clip(f - i, 0.0, 1.0) if n > 1 else np.zeros_like(f))
+    (i, j, k), (wx, wy, wz) = idx, w
+    out = 0.0
+    for di in (0, 1):
+        for dj in (0, 1):
+            for dk in (0, 1):
+                ii, jj, kk = (np.minimum(a + d, n - 1) for a, d, n in ((i, di, gc["n"][0]), (j, dj, gc["n"][1]), (k, dk, gc["n"][2])))
+                out = out + c[ii, jj, kk] * (wx if di else 1 - wx) * (wy if dj else 1 - wy) * (wz if dk else 1 - wz)
+    return out
+
+
+def lss_path_scale(d_out, d_in, key):
+    """D-B128 / proposed D-B138: rewrite Loc2ssst's corrected grid T1 = T_in + C as T_in + C * min(1, T_in / P).
+
+    C is Loc2ssst's correction at the node (the Gaussian-weighted mean residual of the located events), P the weighted
+    mean predicted travel time of the same arrivals with the same weights (from the copy run, P = T2 - T1). Where the
+    node is at least as far from the station (in travel time) as the events that measured the correction, nothing
+    changes (standard SSST). Closer to the station the correction is applied in proportion to the travel time, as a
+    correction accumulated along the path must be: it vanishes at the station, where both the true and the model
+    travel time are 0. Loc2ssst's additive form carried corrections of up to -1.98 s to nodes 0.1-5.8 km from the
+    station where T_in < |C|: 5,186 negative nodes in v6.1's g1 grids. The new time is T_in * (P + C) / P below P and
+    T_in + C above it, so it is >= 0 wherever the weighted mean observed travel time P + C of the arrivals is > 0;
+    a negative node would mean an arrival observed before its origin time and stops the pass (lss_tile_check)."""
+    f1 = d_out / f"cascadia3d.{key}.time.buf"
+    f2 = d_out / "tt" / f"cascadia3d.{key}.time.buf"
+    g = _ghdr(f1.with_suffix(".hdr"))
+    if _ghdr(f2.with_suffix(".hdr")) != g:
+        raise RuntimeError(f"{f2}: geometry differs from {f1}")
+    t1 = np.fromfile(f1, "<f4").astype("f8").reshape(g["n"])
+    t2 = np.fromfile(f2, "<f4").astype("f8").reshape(g["n"])
+    gc = _ghdr(d_out / f"cascadia3d.{key}.ssst.hdr")
+    c = np.fromfile(d_out / f"cascadia3d.{key}.ssst.buf", "<f4").astype("f8").reshape(gc["n"])
+    a = np.fromfile(d_out / "tt" / f"cascadia3d.{key}.ssst.buf", "<f4")
+    if not c.any() and not a.any():
+        # no arrival of this station-phase passed Loc2ssst's selection: C = A = 0 and Loc2ssst wrote T_in itself
+        return dict(no_arrivals=True, t_loc2ssst_min=round(float(t1.min()), 4), neg_loc2ssst=int((t1 < 0).sum()),
+                    scaled_nodes=0, change_max=0.0)
+    ax = [o + g["d"] * np.arange(n) for o, n in zip(g["o"], g["n"])]
+    X, Y, Z = np.meshgrid(*ax, indexing="ij")
+    ci = _trilinear(c, gc, X, Y, Z)
+    fin = d_in / f"cascadia3d.{key}.time.buf"
+    gi = _ghdr(fin.with_suffix(".hdr"))
+    ti = np.fromfile(fin, "<f4").astype("f8").reshape(gi["n"])
+    tin = ti if gi == g else _trilinear(ti, gi, X, Y, Z)     # T_in as Loc2ssst read it (fine: same nodes; wide: 2 km)
+    rec = dict(input_same_nodes=gi == g, interp_err_max=round(float(np.abs(t1 - (tin + ci)).max()), 6))
+    if rec["interp_err_max"] > 1e-3:
+        raise RuntimeError(f"{f1}: Loc2ssst grid differs from T_in + C by up to {rec['interp_err_max']} s")
+    if tin.min() < 0:
+        raise RuntimeError(f"{f1}: input travel time {tin.min():.5f} s < 0")
+    p = t2 - t1
+    if p.min() <= 0:
+        raise RuntimeError(f"{f1}: weighted mean predicted travel time P {p.min():.4f} s <= 0")
+    sc = np.minimum(1.0, tin / p)
+    new = tin + ci * sc
+    rec.update(t_loc2ssst_min=round(float(t1.min()), 4), neg_loc2ssst=int((t1 < 0).sum()),
+               scaled_nodes=int((sc < 1).sum()), change_max=round(float(np.abs(new - t1).max()), 4),
+               p_min=round(float(p.min()), 4), obs_mean_min=round(float((p + ci).min()), 4))
+    new.astype("<f4").tofile(f1)
+    return rec
+
+
 def lss_tile_setup(root, k, tile, tiles, counts, jobs_by_tile, pos, located):
     """g<k>/<tile>: links to the previous grids, the inputs and the control files of the Loc2ssst instances; returns the
     tasks [(name, argv, cwd, log)]."""
@@ -612,8 +709,21 @@ def lss_tile_setup(root, k, tile, tiles, counts, jobs_by_tile, pos, located):
         tasks.append((f"{tile}#{i}", ["/usr/bin/time", "-f", "maxrss_kb %M", "-o", f"ssst_{i}.time", LOC2SSST,
                                       f"ssst_{i}.in"], d_out / "work", d_out / "work" / f"ssst_{i}.log",
                       0.2 + 1.6e-5 * rec["arrivals_in"]))
+    if LSS_SCALE:                                      # D-B128: the copy run that gives P (lss_path_scale)
+        (d_out / "lsin_tt").mkdir()
+        (d_out / "tt").mkdir()
+        for f in sorted((d_out / "lsin").glob("*.hyp")):
+            tt_copy(f, d_out / "lsin_tt" / f.name)
+        base_tt = base.replace(f"LSOUT {d_out}/cascadia3d", f"LSOUT {d_out}/tt/cascadia3d") \
+                      .replace(f"LSLOCFILES {d_out}/lsin/*.hyp", f"LSLOCFILES {d_out}/lsin_tt/*.hyp")
+        assert base_tt.count("/tt/cascadia3d") == 1 and base_tt.count("lsin_tt") == 1
+        for i, st in enumerate(sets):
+            (d_out / "work" / f"ssst_tt_{i}.in").write_text(base_tt + "LSSTATIONS =" + "=".join(st) + "=\n")
+            tasks.append((f"{tile}#tt{i}", ["/usr/bin/time", "-f", "maxrss_kb %M", "-o", f"ssst_tt_{i}.time", LOC2SSST,
+                                             f"ssst_tt_{i}.in"], d_out / "work", d_out / "work" / f"ssst_tt_{i}.log",
+                          0.2 + 1.6e-5 * rec["arrivals_in"]))
     rec.update(char_dist_km=char, lsgrid_km=s, lsgrid=[gx, gy, gz], box=[x0, y0, nx, ny], station_sets=sets,
-               weight_floor=S.WEIGHT_FLOOR, lsphstat=S.LSPHSTAT, input=str(d_in))
+               weight_floor=S.WEIGHT_FLOOR, lsphstat=S.LSPHSTAT, input=str(d_in), path_scale=LSS_SCALE)
     (d_out / "setup.json").write_text(json.dumps(rec, indent=0))
     return tasks
 
@@ -628,6 +738,24 @@ def lss_tile_check(args):
     m = re.findall(r"(\d+) location files read, (\d+) accepted", logs)
     acc = int(m[0][1]) if m else 0
     new = sorted(f for f in d_out.glob("cascadia3d.*.time.buf") if not f.is_symlink())
+    scale = {}
+    if rec.get("path_scale"):                          # D-B128 / proposed D-B138
+        logs_tt = "\n".join((d_out / "work" / f"ssst_tt_{i}.log").read_text(errors="replace")
+                            for i in range(len(rec["station_sets"])))
+        errs += [ln for ln in logs_tt.splitlines() if "ERROR" in ln and "makecpt" not in ln]
+        m2 = re.findall(r"(\d+) location files read, (\d+) accepted", logs_tt)
+        if (int(m2[0][1]) if m2 else 0) != acc:
+            errs.append(f"ERROR copy run accepted {m2[0][1] if m2 else 0} events, main run {acc}")
+        if not errs and not any(rcs):
+            for f in new:
+                key = f.name[len("cascadia3d."):-len(".time.buf")]
+                try:
+                    scale[key] = lss_path_scale(d_out, Path(rec["input"]), key)
+                except (RuntimeError, FileNotFoundError) as e:
+                    errs.append(f"ERROR path scale {key}: {e}")
+            if not errs:
+                for f in (d_out / "tt").glob("cascadia3d.*.time.*"):
+                    f.unlink()                         # T_in + A grids: only P was needed (the A corrections stay)
     n_neg, tmin, grids = 0, None, {}
     for f in new:
         t = np.fromfile(f, "<f4")
@@ -636,9 +764,9 @@ def lss_tile_check(args):
         tm = float(t.min())
         tmin = tm if tmin is None else min(tmin, tm)
         c = np.fromfile(f.with_name(f.name.replace(".time.buf", ".ssst.buf")), "<f4")
-        grids[f.name[len("cascadia3d."):-len(".time.buf")]] = dict(neg_nodes=neg, corr_mean=round(float(c.mean()), 4),
-                                                                   corr_min=round(float(c.min()), 4),
-                                                                   corr_max=round(float(c.max()), 4))
+        key = f.name[len("cascadia3d."):-len(".time.buf")]
+        grids[key] = dict(neg_nodes=neg, corr_mean=round(float(c.mean()), 4), corr_min=round(float(c.min()), 4),
+                          corr_max=round(float(c.max()), 4), **({"path_scale": scale[key]} if key in scale else {}))
     links = len([f for f in d_out.glob("cascadia3d.*.time.buf") if f.is_symlink()])
     peak = []
     for i in range(len(rec["station_sets"])):
@@ -646,9 +774,13 @@ def lss_tile_check(args):
             if (d_out / "work" / f"ssst_{i}.time").exists() else None
         peak.append(round(int(m.group(1)) / 1048576, 3) if m else None)
     rec["peak_rss_gb"] = peak
+    if n_neg:                                          # D-B128: no negative travel-time node in any grid
+        errs.append(f"ERROR {n_neg} negative travel-time nodes in the corrected grids (min {tmin:.4f} s; D-B128)")
     rec.update(return_codes=rcs, error_lines=len(errs), error_examples=errs[:3], events_accepted=acc,
                corrected_grids=len(new), kept_previous=links, negative_nodes=n_neg, t_min=tmin, grids=grids,
                loc2ssst_md5=md5(LOC2SSST))
+    rec["path_scaled_grids"] = len(scale)
+    rec["neg_nodes_loc2ssst"] = sum(v["neg_loc2ssst"] for v in scale.values())
     ok = not any(rcs) and not errs
     if ok:
         (d_out / "loc2ssst.json").write_text(json.dumps(rec, indent=0))
@@ -740,6 +872,8 @@ def cmd_lss(a):
                 corrected_grids=sum(r["corrected_grids"] for r in recs),
                 kept_previous=sum(r["kept_previous"] for r in recs),
                 negative_nodes=sum(r["negative_nodes"] for r in recs),
+                path_scale=LSS_SCALE, path_scaled_grids=sum(r.get("path_scaled_grids", 0) for r in recs),
+                neg_nodes_loc2ssst_unscaled=sum(r.get("neg_nodes_loc2ssst", 0) for r in recs),
                 tiles_with_negative=sum(r["negative_nodes"] > 0 for r in recs),
                 t_min=min((r["t_min"] for r in recs if r["t_min"] is not None), default=None),
                 tiles_partial_input=sum(bool(r["tiles_partial"]) for r in recs),

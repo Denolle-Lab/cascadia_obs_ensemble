@@ -206,8 +206,8 @@ R["plate_boundaries_v61.html"] = dict(
     key_figures=[B_FIG, dict(img=7, caption="Model v0.4.2 on resolved nodes across the Blanco and Mendocino "
                              "transforms, in 5 km bins of fault-normal distance.")],
     collapse=ENG("plate_boundaries_v61.html"),
-    move_img=dict(img=6, summary="Methods: completeness (Mc) per segment, in the fingerprint mock-up (moved here "
-                  "under D-B124; b per segment is shown above it)", before="bfig"),
+    move_img=dict(img=6, summary="Methods: the fingerprint mock-up with Mc per segment (and b, family mix, depth); "
+                  "moved here under D-B124, b per segment is shown above", before="bfig"),
     wl_note='The b figure was computed for the hub on the same catalog and boundaries; its Aki-Utsu values equal the '
             'b column of the table in section 4 (intervals differ in the second decimal: 1000 instead of 500 '
             'bootstrap draws). Details: <a href="b_per_segment.html">b-value per segment</a>.',

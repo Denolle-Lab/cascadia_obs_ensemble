@@ -382,6 +382,11 @@ td.nm { width:31%; min-width:150px; } td.st { white-space:nowrap; width:1%; } td
 figure { margin:0; display:grid; gap:6px; } figure img { max-width:100%; height:auto; border:1px solid var(--line); background:#fff; }
 figcaption { font-size:.92rem; } .grid { display:grid; gap:16px; }
 .lead { font-size:1.02rem; }
+/* rows added by other sessions in the old index format keep their status tags */
+.tag { display:inline-block; font:600 .72rem/1.6 ui-monospace,Menlo,Consolas,monospace; padding:0 6px; border-radius:3px;
+  border:1px solid currentColor; white-space:nowrap; }
+.ok { color:#23806f; } .warn { color:#b8620f; } .old { color:#7d8894; }
+@media (prefers-color-scheme: dark) { .ok { color:#4cc2a9; } .warn { color:#e9943f; } .old { color:#9aa6b3; } }
 @media (max-width:640px) { td.nm { width:auto; } .hide-sm { display:none; } }
 </style>"""
 

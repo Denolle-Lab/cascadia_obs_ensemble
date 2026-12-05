@@ -1,4 +1,4 @@
-<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Structure and seismicity v5.1</title><style>
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Do v5.1 earthquakes follow the velocity structure</title><style>
 :root{--bg:#fbfbfa;--ink:#1d1d1b;--muted:#5d5c57;--rule:#d8d7d2;--card:#ffffff;--accent:#0b5cad}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1a1a19;--ink:#ecebe6;--muted:#b4b3ab;
 --rule:#3a3a37;--card:#222220;--accent:#7fb2ec}}
@@ -14,8 +14,33 @@ img{max-width:100%;background:#fff;border:1px solid var(--rule);border-radius:4p
 .cap{color:var(--muted);font-size:13px;margin:.2em 0 1.2em}
 .box{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:10px 14px;margin:1em 0}
 code{font-size:12.5px}li{margin:.25em 0}
+</style><style id="hub-style">
+.hub-banner, .hub-wl { font: 14px/1.5 "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: inherit;
+  border: 1px solid rgba(128,128,128,.38); border-radius: 6px; background: rgba(128,128,128,.07); margin: 0 0 14px;
+  padding: 10px 14px; max-width: 980px; box-sizing: border-box; }
+.hub-banner { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.hub-banner .hub-name { font-weight: 650; font-size: 1.05rem; }
+.hub-banner a { color: inherit; }
+.hub-chip { display: inline-block; font: 600 .72rem/1.6 ui-monospace, Menlo, Consolas, monospace; padding: 0 6px;
+  border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.hub-chip.cur { color: #23806f; } .hub-chip.hold { color: #b8620f; } .hub-chip.old { color: #7d8894; }
+.hub-chip.eng { color: #5468b8; } .hub-chip.plan { color: #9a5bb0; }
+@media (prefers-color-scheme: dark) { .hub-chip.cur { color: #4cc2a9; } .hub-chip.hold { color: #e9943f; }
+  .hub-chip.old { color: #9aa6b3; } .hub-chip.eng { color: #93a4ec; } .hub-chip.plan { color: #c99ae0; } }
+.hub-wl h2.hub-h { font-size: 1.05rem; margin: 2px 0 6px; border: 0; padding: 0; }
+.hub-wl ul { margin: 4px 0 8px 1.1em; padding: 0; } .hub-wl li { margin: 3px 0; }
+.hub-wl .hub-src { opacity: .75; font-size: .85em; }
+.hub-wl figure { margin: 10px 0 4px; } .hub-wl img { max-width: 100%; height: auto; border: 1px solid rgba(128,128,128,.3); }
+.hub-wl figcaption { font-size: .88em; opacity: .9; margin-top: 4px; }
+.hub-wl .hub-note { font-size: .88em; opacity: .85; margin: 6px 0 0; }
+details.hub-eng { border-left: 3px solid rgba(128,128,128,.45); padding: 2px 0 2px 10px; margin: 12px 0; }
+details.hub-eng > summary { cursor: pointer; font-weight: 600; opacity: .85; }
+details.hub-eng > summary .hub-chip { margin-right: 6px; }
 </style></head><body>
+<div class="hub-banner" data-hub="D-B124"><span class="hub-name">Do v5.1 earthquakes follow the velocity structure</span><span class="hub-chip old">superseded</span><span>2026-11-25</span> Superseded by <a href="plate_boundaries_v61.html">seismicity style and structure, segment by segment</a>.<span style="margin-left:auto"><a href="index.html">reports hub</a> &middot; <a href="digest.html">science digest</a></span></div>
 <h1>Velocity structure and seismicity, catalog v5.1</h1>
+<section class="hub-wl" data-hub="D-B124"><h2 class="hub-h">What we learned</h2><ul><li title="11.0% of the 168,406 located earthquakes (18,560) are in cells where Vp passes the checkerboard tests, and 2.9% (4,825) where Vp and Vs both pass, so Vp/Vs can be read.">Only 11.0% of the 168,406 located earthquakes lie in cells with resolved Vp, and 2.9% where Vp/Vs can be read.</li><li title="Their median Vp/Vs values are 1.727 and 1.729. The coverage-matched difference is -0.003 (95% block bootstrap [-0.042, +0.136], permutation p 0.93).">Blanco swarm and mainshock-aftershock families have the same median Vp/Vs (1.727 against 1.729).</li></ul><p class="hub-note">Every number above is quoted from this report; nothing was recomputed.</p></section>
+
 <p class='cap'>Model v0.3.1, resolved nodes only. Catalog v5.1 with the v5.1 magnitudes, the v5.1 clustering and fault surfaces v1. 2026-11-25, revised the same day after an adversarial review (b-value statement, Q1 detection limit, controls of the Blanco node-scale result, multiple-testing families) and rerun on the fixed sibling products (clusters f904659b, faults 6ebe0230; v5.1 magnitudes with production M unchanged). Private working report; not peer reviewed. Code: <code>workflow/06_analysis/v51_struct*.py</code> on branch analysis/v51-struct; input versions and checksums in input_commits.json.</p>
 <div class='box'><h3 style='margin-top:0'>Context since this analysis was built</h3><ul>
 <li>The PI adopted model v0.4.0 (v0.3.1 re-inverted with the re-timed picks, D-B082); v0.4.1 (with a surface floor in the inversion, D-B083) is being built. Catalog v6.0 (D-B079, NonLinLoc with SSST station terms) will supersede v5.1, and these v5.1 products will be redone on v6.0. Nothing here was rerun on v0.4.0, except that v0.4.0's Blanco tile (blanco_m0t, damping 200, smoothing 20) is one of the tile runs in section 6.</li>

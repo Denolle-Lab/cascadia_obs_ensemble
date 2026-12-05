@@ -1,4 +1,4 @@
-<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>v6.1 station-term depth test</title><style>
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Which station-term recipe keeps depths right</title><style>
 :root{--bg:#fcfcfb;--fg:#0b0b0b;--muted:#52514e;--line:#d9d8d4;--card:#f3f2ef;--a:#2a78d6;--b:#eb6834;--good:#0b7a3e;--bad:#b3261e}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1a1a19;--fg:#f0efec;--muted:#c3c2b7;--line:#3a3a37;--card:#242422;--a:#3987e5;--b:#d95926;--good:#4cc27e;--bad:#ef7a73}}
 :root[data-theme="dark"]{--bg:#1a1a19;--fg:#f0efec;--muted:#c3c2b7;--line:#3a3a37;--card:#242422;--a:#3987e5;--b:#d95926;--good:#4cc27e;--bad:#ef7a73}
@@ -12,7 +12,30 @@ td:first-child,th:first-child{text-align:left}tr.hl td{background:var(--card)}td
 .rule{background:var(--card);border-left:4px solid var(--a);padding:.4em 1em;margin:1em 0;font-size:.95em}
 img{max-width:100%;height:auto;background:#fff;border-radius:4px;margin:.4em 0}
 code{font-size:.9em}
+</style><style id="hub-style">
+.hub-banner, .hub-wl { font: 14px/1.5 "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: inherit;
+  border: 1px solid rgba(128,128,128,.38); border-radius: 6px; background: rgba(128,128,128,.07); margin: 0 0 14px;
+  padding: 10px 14px; max-width: 980px; box-sizing: border-box; }
+.hub-banner { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.hub-banner .hub-name { font-weight: 650; font-size: 1.05rem; }
+.hub-banner a { color: inherit; }
+.hub-chip { display: inline-block; font: 600 .72rem/1.6 ui-monospace, Menlo, Consolas, monospace; padding: 0 6px;
+  border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.hub-chip.cur { color: #23806f; } .hub-chip.hold { color: #b8620f; } .hub-chip.old { color: #7d8894; }
+.hub-chip.eng { color: #5468b8; } .hub-chip.plan { color: #9a5bb0; }
+@media (prefers-color-scheme: dark) { .hub-chip.cur { color: #4cc2a9; } .hub-chip.hold { color: #e9943f; }
+  .hub-chip.old { color: #9aa6b3; } .hub-chip.eng { color: #93a4ec; } .hub-chip.plan { color: #c99ae0; } }
+.hub-wl h2.hub-h { font-size: 1.05rem; margin: 2px 0 6px; border: 0; padding: 0; }
+.hub-wl ul { margin: 4px 0 8px 1.1em; padding: 0; } .hub-wl li { margin: 3px 0; }
+.hub-wl .hub-src { opacity: .75; font-size: .85em; }
+.hub-wl figure { margin: 10px 0 4px; } .hub-wl img { max-width: 100%; height: auto; border: 1px solid rgba(128,128,128,.3); }
+.hub-wl figcaption { font-size: .88em; opacity: .9; margin-top: 4px; }
+.hub-wl .hub-note { font-size: .88em; opacity: .85; margin: 6px 0 0; }
+details.hub-eng { border-left: 3px solid rgba(128,128,128,.45); padding: 2px 0 2px 10px; margin: 12px 0; }
+details.hub-eng > summary { cursor: pointer; font-weight: 600; opacity: .85; }
+details.hub-eng > summary .hub-chip { margin-right: 6px; }
 </style></head><body>
+<div class="hub-banner" data-hub="D-B124"><span class="hub-name">Which station-term recipe keeps depths right</span><span class="hub-chip eng">engineering</span><span>2026-11-26</span> <span>Decided (D-B103).</span><span style="margin-left:auto"><a href="index.html">reports hub</a> &middot; <a href="digest.html">science digest</a></span></div>
 <h1>Catalog v6.1: station terms scored on relative fit and absolute depth</h1>
 <p class='muted'>D-B100 follow-up. Rule written 2026-11-26 13:09 PST (RESUME.md); scored 2026-11-26 14:54:18 PST. Branch reloc/v61-depth-test; data /wd1/mdenolle_data/reloc_v61/depth_test/.</p>
 <div class='verdict'><p><b>Winner by the pre-registered rule: <code>ssst16_coh</code>.</b> This is NLL-SSST stopped at 16 km (CharDist 9999 then 16 km, two Loc2ssst passes), followed by the coherence stage. It is the only arm that passes the relative-fit gate in all four clusters and both phases. Its depth score is D = 2.02 km, against 2.35 km for the v6.0 recipe <code>ssst4_coh</code>. The v6.0 recipe is out at the Gorda Depression: held-out MAD +23 ms [+8, +39] in P (against <code>static</code>) and +49 ms [+17, +79] in S (against <code>ssst16_coh</code>). The winner does not change if the Gorda Depression is left out, or if the gate is read as &quot;interval excludes 0 and point difference above 5 %&quot;. These checks are not part of the rule.</p>

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Catalog v5.1 Interpretation</title><style>
+<title>What the v5.1 locations changed, region by region</title><style>
 :root{--bg:#ffffff;--fg:#1d1d1f;--mut:#5b5b60;--line:#d9d9de;--acc:#1f5fa8;--box:#f4f6f9;--warn:#fff4e5;--warnl:#e6a23c}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#16171a;--fg:#e8e8ea;--mut:#a0a0a8;--line:#34353a;--acc:#7fb0ef;--box:#1f2125;--warn:#2b2418;--warnl:#b07a2a}}
 :root[data-theme="dark"]{--bg:#16171a;--fg:#e8e8ea;--mut:#a0a0a8;--line:#34353a;--acc:#7fb0ef;--box:#1f2125;--warn:#2b2418;--warnl:#b07a2a}
@@ -16,8 +16,33 @@ table.t th{background:var(--box);position:sticky;top:0}table.t td:first-child,ta
 .box{background:var(--box);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin:12px 0}
 .warn{background:var(--warn);border-left:4px solid var(--warnl);padding:8px 12px;margin:12px 0}
 nav a{margin-right:10px;white-space:nowrap}code{font-size:13px}
+</style><style id="hub-style">
+.hub-banner, .hub-wl { font: 14px/1.5 "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: inherit;
+  border: 1px solid rgba(128,128,128,.38); border-radius: 6px; background: rgba(128,128,128,.07); margin: 0 0 14px;
+  padding: 10px 14px; max-width: 980px; box-sizing: border-box; }
+.hub-banner { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.hub-banner .hub-name { font-weight: 650; font-size: 1.05rem; }
+.hub-banner a { color: inherit; }
+.hub-chip { display: inline-block; font: 600 .72rem/1.6 ui-monospace, Menlo, Consolas, monospace; padding: 0 6px;
+  border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.hub-chip.cur { color: #23806f; } .hub-chip.hold { color: #b8620f; } .hub-chip.old { color: #7d8894; }
+.hub-chip.eng { color: #5468b8; } .hub-chip.plan { color: #9a5bb0; }
+@media (prefers-color-scheme: dark) { .hub-chip.cur { color: #4cc2a9; } .hub-chip.hold { color: #e9943f; }
+  .hub-chip.old { color: #9aa6b3; } .hub-chip.eng { color: #93a4ec; } .hub-chip.plan { color: #c99ae0; } }
+.hub-wl h2.hub-h { font-size: 1.05rem; margin: 2px 0 6px; border: 0; padding: 0; }
+.hub-wl ul { margin: 4px 0 8px 1.1em; padding: 0; } .hub-wl li { margin: 3px 0; }
+.hub-wl .hub-src { opacity: .75; font-size: .85em; }
+.hub-wl figure { margin: 10px 0 4px; } .hub-wl img { max-width: 100%; height: auto; border: 1px solid rgba(128,128,128,.3); }
+.hub-wl figcaption { font-size: .88em; opacity: .9; margin-top: 4px; }
+.hub-wl .hub-note { font-size: .88em; opacity: .85; margin: 6px 0 0; }
+details.hub-eng { border-left: 3px solid rgba(128,128,128,.45); padding: 2px 0 2px 10px; margin: 12px 0; }
+details.hub-eng > summary { cursor: pointer; font-weight: 600; opacity: .85; }
+details.hub-eng > summary .hub-chip { margin-right: 6px; }
 </style></head><body><main>
+<div class="hub-banner" data-hub="D-B124"><span class="hub-name">What the v5.1 locations changed, region by region</span><span class="hub-chip old">superseded</span><span>2026-11-25</span> Superseded by <a href="q1_slip_style.html">the v6.1 analyses</a>.<span style="margin-left:auto"><a href="index.html">reports hub</a> &middot; <a href="digest.html">science digest</a></span></div>
 <h1>Catalog v5.1: seismicity, fault surfaces v1 and swarms, region by region</h1>
+<section class="hub-wl" data-hub="D-B124"><h2 class="hub-h">What we learned</h2><ul><li title="Axial (81% of tier A-B within 2 km of the seafloor against 90% published; no pile-up at the">At Axial, 81% of tier A-B v5.1 events lie within 2 km of the seafloor, against 90% in the published catalog.</li><li title="Clustering. The ordering by setting holds where it is robust: the West Blanco Depression is swarm-rich (45% of events above Mc in swarms;">The West Blanco Depression is the swarm-rich part of the margin, with 45% of its events above Mc in swarms.</li><li title="resolvable. Of the 67 resolvable families, 4 pass the permutation migration test (p &lt; 0.01; about 0.7 expected by chance).">Of 67 resolvable swarm families, 4 pass the migration test at p &lt; 0.01, against about 0.7 expected by chance.</li></ul><p class="hub-note">Every number above is quoted from this report; nothing was recomputed.</p></section>
+
 <p class="mut">Cascadia OBS ensemble catalog v5.1 (NonLinLoc in model v0.3.1, 2010-2016). Piece "interp", 2026-11-25; revised the same day after an independent
 review. Private working product, not peer reviewed. Inputs: magnitudes (branch analysis/v51-mag, cd0334d6), fault surfaces v1 (analysis/v51-faults,
 6ebe0230), clustering (analysis/v51-clusters, f904659b), all three revised after their reviews; the verifiers' tables on /wd1; the waveform review

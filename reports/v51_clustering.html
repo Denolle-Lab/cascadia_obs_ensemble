@@ -1,4 +1,4 @@
-<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Catalog v5.1 clusters</title><style>
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>How catalog v5.1 earthquakes group into sequences and swarms</title><style>
 :root{--bg:#ffffff;--ink:#222;--muted:#666;--rule:#ddd;--head:#f4f4f4}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1b1b1b;--ink:#e6e6e6;--muted:#aaa;
  --rule:#444;--head:#2a2a2a} img{background:#fff}}
@@ -11,8 +11,33 @@ th,td{border:1px solid var(--rule);padding:3px 6px;text-align:right;white-space:
 th{background:var(--head)} td:first-child,th:first-child{text-align:left}
 img{max-width:100%;height:auto;border:1px solid var(--rule)}
 .muted{color:var(--muted);font-size:.92em} code{font-size:.92em}
+</style><style id="hub-style">
+.hub-banner, .hub-wl { font: 14px/1.5 "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: inherit;
+  border: 1px solid rgba(128,128,128,.38); border-radius: 6px; background: rgba(128,128,128,.07); margin: 0 0 14px;
+  padding: 10px 14px; max-width: 980px; box-sizing: border-box; }
+.hub-banner { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.hub-banner .hub-name { font-weight: 650; font-size: 1.05rem; }
+.hub-banner a { color: inherit; }
+.hub-chip { display: inline-block; font: 600 .72rem/1.6 ui-monospace, Menlo, Consolas, monospace; padding: 0 6px;
+  border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.hub-chip.cur { color: #23806f; } .hub-chip.hold { color: #b8620f; } .hub-chip.old { color: #7d8894; }
+.hub-chip.eng { color: #5468b8; } .hub-chip.plan { color: #9a5bb0; }
+@media (prefers-color-scheme: dark) { .hub-chip.cur { color: #4cc2a9; } .hub-chip.hold { color: #e9943f; }
+  .hub-chip.old { color: #9aa6b3; } .hub-chip.eng { color: #93a4ec; } .hub-chip.plan { color: #c99ae0; } }
+.hub-wl h2.hub-h { font-size: 1.05rem; margin: 2px 0 6px; border: 0; padding: 0; }
+.hub-wl ul { margin: 4px 0 8px 1.1em; padding: 0; } .hub-wl li { margin: 3px 0; }
+.hub-wl .hub-src { opacity: .75; font-size: .85em; }
+.hub-wl figure { margin: 10px 0 4px; } .hub-wl img { max-width: 100%; height: auto; border: 1px solid rgba(128,128,128,.3); }
+.hub-wl figcaption { font-size: .88em; opacity: .9; margin-top: 4px; }
+.hub-wl .hub-note { font-size: .88em; opacity: .85; margin: 6px 0 0; }
+details.hub-eng { border-left: 3px solid rgba(128,128,128,.45); padding: 2px 0 2px 10px; margin: 12px 0; }
+details.hub-eng > summary { cursor: pointer; font-weight: 600; opacity: .85; }
+details.hub-eng > summary .hub-chip { margin-right: 6px; }
 </style></head><body>
+<div class="hub-banner" data-hub="D-B124"><span class="hub-name">How catalog v5.1 earthquakes group into sequences and swarms</span><span class="hub-chip old">superseded</span><span>2026-11-25</span> Superseded by <a href="v60_clustering.html">v6.0 clustering</a>.<span style="margin-left:auto"><a href="index.html">reports hub</a> &middot; <a href="digest.html">science digest</a></span></div>
 <h1>Earthquake clusters in catalog v5.1 (nearest-neighbour method)</h1>
+<section class="hub-wl" data-hub="D-B124"><h2 class="hub-h">What we learned</h2><ul><li title="30,201 events (v4: 27,555); 62.3% of them are background singles (v4:">Above the regional Mc, 30,201 events enter the analysis and 62.3% are background singles.</li><li title="Time-shuffled catalogs reproduce 21-75% of the links (75% at Axial), and within-month shuffles more. The clustered shares mix triggering with spatial concentration and slow rate changes.">Time-shuffled catalogs reproduce 21-75% of the links, so clustered shares mix triggering with spatial concentration.</li><li title="Location errors (median h_max 2.0 km for tier A-C swarm members) are as large as most swarms, so migration and sqrt(t) fits are unresolved for most families.">Location errors (median 2.0 km for swarm members) are as large as most swarms, so migration is unresolved for most families.</li></ul><p class="hub-note">Every number above is quoted from this report; nothing was recomputed.</p></section>
+
 <p class='muted'>Cascadia catalog v5.1 (NonLinLoc in model v0.3.1), 2010-2016, with the v5.1 Route A magnitudes (piece <i>mag</i>). Method of Zaliapin &amp; Ben-Zion (2013a, 2016), same code and parameters as the catalog v4 analysis. Code: <code>workflow/06_analysis/v51_clusters_zbz.py</code>, <code>v51_swarms.py</code>, <code>v51_clusters_report.py</code>, branch <code>analysis/v51-clusters</code>, 2026-11-25. Private working product; not peer reviewed. Revised the same day after an independent review (null test, tier D errors, permutation migration test, family-level depth test, fault surfaces after their own fixes).</p>
 <p class='muted'><b>Context.</b> Catalog v5.1 is located in model v0.3.1. The PI has adopted model v0.4.0 (D-B082); v0.4.1 (surface floor in the inversion, D-B083) is being built; catalog v6.0 (D-B079, NonLinLoc with SSST station terms) will supersede v5.1 and these products will be redone on it. A waveform review of four v5.1 location problems exists: Mount St Helens deep events (P1, probably false events from a weekly artificial signal on the analog UW channels HSR, EDM and STD, 2011-05 to 2013-08), Brookings 2012 (P2, NonLinLoc took the deeper of two S-P depth minima), tensor events (P3, a median 13.7 km deeper than ComCat) and far_only events (P4, moved from near the surface in v4 to 44-64 km). The main run uses epicentres only, so P2-P4 do not change links; P1 events are in the analysis set and their families are flagged.</p>
 <h2>Summary</h2>

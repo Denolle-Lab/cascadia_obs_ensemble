@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>v0.4.2 palette sheet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Colour maps for the model figures</title>
 <style>
 :root{--bg:#fff;--fg:#1d1d1f;--mut:#5f6368;--line:#d9d9d9;--acc:#0b4f8a}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#fff;--fg:#1d1d1f}}
@@ -13,7 +13,30 @@ nav{position:sticky;top:0;background:var(--bg);padding:6px 0;border-bottom:1px s
 nav a{margin-right:10px;color:var(--acc);text-decoration:none} code{font-size:12.5px} ul{margin:4px 0}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:900px){.pair{grid-template-columns:1fr}}
 .cap{font-size:13px;margin:2px 0 8px} .tag{display:inline-block;background:#f4f4f4;border-radius:3px;padding:0 5px;font-size:12px}
-</style></head><body><style>.pgrid{display:grid;grid-template-columns:110px repeat(5,minmax(0,1fr));gap:6px 6px;align-items:center}.pgrid img{border:none;margin:0}.vh{font-size:12.5px;text-align:center;color:#444}.rh{font-size:12.5px;font-weight:600;text-align:right;padding-right:4px}.scroll{overflow-x:auto}pre{font-size:11px;white-space:pre-wrap;background:#f6f6f6;padding:8px}</style><h1>Velocity-model colour maps: palette sheet (v0.4.2)</h1><p class='mut'>Made 2026-11-26 15:51 PST by <code>workflow/08_figures/model_figures.py palette</code> (branch paper/model-figures, 7aea31dd). PI request D-B104: colour-blind friendly and beautiful, latest model only. Candidates are Crameri Scientific Colour Maps v8 (Crameri 2018; Crameri, Shephard &amp; Heron 2020), read from GMT's SCM CPTs.</p>
+</style><style id="hub-style">
+.hub-banner, .hub-wl { font: 14px/1.5 "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: inherit;
+  border: 1px solid rgba(128,128,128,.38); border-radius: 6px; background: rgba(128,128,128,.07); margin: 0 0 14px;
+  padding: 10px 14px; max-width: 980px; box-sizing: border-box; }
+.hub-banner { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.hub-banner .hub-name { font-weight: 650; font-size: 1.05rem; }
+.hub-banner a { color: inherit; }
+.hub-chip { display: inline-block; font: 600 .72rem/1.6 ui-monospace, Menlo, Consolas, monospace; padding: 0 6px;
+  border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.hub-chip.cur { color: #23806f; } .hub-chip.hold { color: #b8620f; } .hub-chip.old { color: #7d8894; }
+.hub-chip.eng { color: #5468b8; } .hub-chip.plan { color: #9a5bb0; }
+@media (prefers-color-scheme: dark) { .hub-chip.cur { color: #4cc2a9; } .hub-chip.hold { color: #e9943f; }
+  .hub-chip.old { color: #9aa6b3; } .hub-chip.eng { color: #93a4ec; } .hub-chip.plan { color: #c99ae0; } }
+.hub-wl h2.hub-h { font-size: 1.05rem; margin: 2px 0 6px; border: 0; padding: 0; }
+.hub-wl ul { margin: 4px 0 8px 1.1em; padding: 0; } .hub-wl li { margin: 3px 0; }
+.hub-wl .hub-src { opacity: .75; font-size: .85em; }
+.hub-wl figure { margin: 10px 0 4px; } .hub-wl img { max-width: 100%; height: auto; border: 1px solid rgba(128,128,128,.3); }
+.hub-wl figcaption { font-size: .88em; opacity: .9; margin-top: 4px; }
+.hub-wl .hub-note { font-size: .88em; opacity: .85; margin: 6px 0 0; }
+details.hub-eng { border-left: 3px solid rgba(128,128,128,.45); padding: 2px 0 2px 10px; margin: 12px 0; }
+details.hub-eng > summary { cursor: pointer; font-weight: 600; opacity: .85; }
+details.hub-eng > summary .hub-chip { margin-right: 6px; }
+</style></head><body><style>.pgrid{display:grid;grid-template-columns:110px repeat(5,minmax(0,1fr));gap:6px 6px;align-items:center}.pgrid img{border:none;margin:0}.vh{font-size:12.5px;text-align:center;color:#444}.rh{font-size:12.5px;font-weight:600;text-align:right;padding-right:4px}.scroll{overflow-x:auto}pre{font-size:11px;white-space:pre-wrap;background:#f6f6f6;padding:8px}</style><div class="hub-banner" data-hub="D-B124"><span class="hub-name">Colour maps for the model figures</span><span class="hub-chip eng">engineering</span><span>2026-11-26</span><span style="margin-left:auto"><a href="index.html">reports hub</a> &middot; <a href="digest.html">science digest</a></span></div>
+<h1>Velocity-model colour maps: palette sheet (v0.4.2)</h1><p class='mut'>Made 2026-11-26 15:51 PST by <code>workflow/08_figures/model_figures.py palette</code> (branch paper/model-figures, 7aea31dd). PI request D-B104: colour-blind friendly and beautiful, latest model only. Candidates are Crameri Scientific Colour Maps v8 (Crameri 2018; Crameri, Shephard &amp; Heron 2020), read from GMT's SCM CPTs.</p>
 <nav><a href='#dv'>dVp, dVs (diverging, centred on 0)</a><a href='#v'>Vp, Vs (sequential)</a><a href='#vpvs'>Vp/Vs (diverging, centred on 1.75)</a><a href='#choice'>Choice</a><a href='#atlas'>Atlas ramps</a></nav>
 <p><b>Convention kept</b>: slow and low velocity warm, fast cool; high Vp/Vs warm. <b>Views</b>: each real panel was drawn once and the whole image (colours, events, lines) was then transformed: deuteranopia, protanopia and tritanopia with the Machado, Oliveira &amp; Fernandes (2009) matrices at severity 1 (complete dichromacy, the worst case), applied in linear RGB; greyscale as the neutral grey of the same CIE luminance. Colour differences are CIEDE2000 (&Delta;E; about 1 is just noticeable, 10 is an obvious step).</p>
 <p><b>Numbers</b> (table under each variable): <i>uniformity</i> = coefficient of variation of the &Delta;E between neighbouring colours (0 = perfectly even steps); <i>length</i> = summed &Delta;E along the map, as a fraction of normal vision (how much of the map's contrast survives); <i>weakest 1/8</i> = smallest &Delta;E between two colours one eighth of the range apart (can 9 classes be told apart; lower = a flat stretch); <i>arms</i> (diverging) = smallest &Delta;E between colours equally far either side of the centre, 1/4 to 1/2 of the range out (can slow and fast anomalies of the same size be told apart); <i>dot</i> = smallest &Delta;E between the event-dot core (#151515) and the map (dots also carry a white halo). In greyscale a diverging map shows the size of an anomaly, not its sign: its two arms have equal lightness by design, so <i>arms grey</i> and <i>weakest 1/8 grey</i> are near 0 for all three.</p>

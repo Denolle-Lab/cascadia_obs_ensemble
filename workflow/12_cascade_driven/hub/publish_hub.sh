@@ -18,8 +18,9 @@ MANAGED=$($PY -c "import sys; sys.path.insert(0, '$HERE'); import hub_spec; prin
   flock -w 1800 9 || { echo "could not get the publish lock"; exit 1; }
   cd "$HUB"
   git fetch -q origin gh-pages
-  changed=$(git diff --name-only "$BASE" origin/gh-pages -- $MANAGED || true)
-  if [ -n "$changed" ]; then echo "managed pages changed by others since $BASE:"; echo "$changed"; exit 2; fi
+  # commits since BASE that touch a managed page and were not made by this script (subject "Reports hub (D-B124)...")
+  others=$(git log --format='%h %s' "$BASE"..origin/gh-pages -- $MANAGED | grep -v ' Reports hub (D-B124)' || true)
+  if [ -n "$others" ]; then echo "managed pages changed by other commits since $BASE:"; echo "$others"; exit 2; fi
   git checkout -q -f --detach origin/gh-pages
   git clean -fdq -- reports/hub_figs reports/digest.html reports/cascade_plan.html reports/b_per_segment.html
   $PY "$HERE/make_hub.py" "$HUB"

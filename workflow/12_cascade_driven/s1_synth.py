@@ -261,8 +261,9 @@ def main():
             except Exception:
                 pass
     todo = [r for r in rows if r["id"] not in done]
-    # largest catalogs first, so the tail of the run is short jobs
-    todo.sort(key=lambda r: -r["N"])
+    # fixed random order, so that interim tables cover every cell of the grid
+    order = np.random.default_rng(SEED).permutation(len(todo))
+    todo = [todo[i] for i in order]
     print(f"{len(rows)} replicates, {len(todo)} to run, {a.workers} workers", flush=True)
     t0 = time.time()
     E.lib()          # compile once before forking
@@ -273,7 +274,7 @@ def main():
             fh.write(json.dumps({kk: (vv if not isinstance(vv, (np.floating, np.integer, np.bool_)) else vv.item())
                                  for kk, vv in r.items()}, default=str) + "\n")
             fh.flush()
-            if k % 100 == 0:
+            if k % 200 == 0:
                 print(f"{k + 1}/{len(todo)} done, {time.time() - t0:.0f} s", flush=True)
     df = pd.DataFrame([json.loads(x) for x in done_f.read_text().splitlines()])
     df.to_csv(out / "replicates.csv", index=False)

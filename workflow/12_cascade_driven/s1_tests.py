@@ -59,7 +59,7 @@ class Seg:
     ex: list = field(default_factory=list)
     tmem: float = E.TMEM
     edges: list | None = None            # station-epoch edges
-    sigma_m: float = SIGMA_M_DEFAULT     # magnitude error added to null catalogs (T4 ordering)
+    sigma_m: float = SIGMA_M_DEFAULT     # catalog magnitude error (reported; not added to nulls, amendment A1)
     w_seis: float = 10.0                 # seismogenic width (km), T3
     stic: bool = True                    # short-term incompleteness intervals after M >= 4.5 events (RULES 4.1)
 
@@ -96,16 +96,19 @@ class Seg:
 
 
 STIC_M = 4.5
+STIC_EPS = 1e-7                       # days (about 9 ms): the interval opens after the event
 
 
 def stic_intervals(t, M, Mc, m_min=STIC_M):
     """Short-term incompleteness (Helmstetter et al. 2006): after an event of magnitude Mm >= m_min the catalog is
-    complete above Mm - 4.5 - 0.75 log10(dt days); the interval until that level falls to Mc is excluded."""
+    complete above Mm - 4.5 - 0.75 log10(dt days); the interval until that level falls to Mc is excluded. The interval
+    starts just after the event (amendment A1): the large event itself stays a target, so it stays in the magnitude
+    pool of the null catalogs and in its own sequence."""
     out = []
     for ti, mi in zip(t[M >= m_min], M[M >= m_min]):
         d = 10 ** ((mi - 4.5 - Mc) / 0.75)
         if d > 1e-4:
-            out.append((float(ti), float(ti + d)))
+            out.append((float(ti) + STIC_EPS, float(ti + d)))
     return out
 
 
@@ -211,10 +214,12 @@ def place(sim, rng, bg, hist, herr_pool, dscale=1.0, q=Q_KERNEL):
     return ox, oy
 
 
-def null_seg(seg: Seg, par, rng, space=True, bg_w=None, dscale=1.0, q=Q_KERNEL, mag_noise=True):
+def null_seg(seg: Seg, par, rng, space=True, bg_w=None, dscale=1.0, q=Q_KERNEL, mag_noise=False):
     """One simulated catalog of the segment under a fitted model par (K, alpha, c, p, mu_e). History and trigger-only
-    events of the real segment are kept fixed; magnitudes are resampled from the segment's targets; with mag_noise
-    the returned magnitudes carry N(0, sigma_m^2) (events that fall below Mc are dropped)."""
+    events of the real segment are kept fixed; magnitudes are resampled from the segment's targets. No magnitude
+    error is added (amendment A1): the resampled magnitudes already carry the catalog's error and the model was fitted
+    to them. mag_noise=True (diagnostics only) adds N(0, sigma_m^2) and drops events that fall below Mc, which leaves
+    the null catalogs 16-20 % smaller than the fitted model."""
     tg = seg.is_target
     pool = seg.M[tg]
     h = ~tg & (seg.t < seg.T0)                     # history only; trigger-only events inside W are re-simulated
@@ -290,14 +295,14 @@ def scan(seg: Seg, par, durs=DURS, top=20):
     return dict(Smax=float(R[0, 0]), windows=wins)
 
 
-def t1(seg: Seg, rng, bmax=B1_MAX, hseq=H_SEQ, st=None, keep_refits=True):
+def t1(seg: Seg, rng, bmax=B1_MAX, hseq=H_SEQ, st=None, keep_refits=True, durs=DURS):
     """T1 with the refitted parametric-bootstrap null and sequential Monte Carlo stopping.
     Returns (result dict, fit, list of null refits)."""
     cat = seg.cat()
     st = E.fit_stationary(cat) if st is None else st
     if st is None:
         return dict(Smax=np.nan, p=np.nan, z=np.nan, testable=False), None, []
-    S = scan(seg, st)
+    S = scan(seg, st, durs)
     null, refits = [], []
     n_cap = n_fail = 0
     exceed = 0
@@ -316,7 +321,7 @@ def t1(seg: Seg, rng, bmax=B1_MAX, hseq=H_SEQ, st=None, keep_refits=True):
             continue
         if keep_refits:
             refits.append(fb)
-        sb = scan(s, fb)["Smax"]
+        sb = scan(s, fb, durs)["Smax"]
         null.append(sb)
         exceed += sb >= S["Smax"] - 1e-12
         if hseq and exceed >= hseq:
@@ -456,20 +461,29 @@ def t3_seq(seg: Seg, members, conv=CONV):
 
 
 def _percentiles(vals, cls, pool_vals, pool_cls, widen=True):
-    """Percentile of each value among pool values of the same class (mid-rank); NaN when fewer than POOL_MIN."""
+    """Percentile of each value among pool values of the same class (mid-rank); NaN when fewer than POOL_MIN.
+    A class with fewer than POOL_MIN pool values is widened to the neighbouring classes."""
+    vals, cls = np.asarray(vals, float), np.asarray(cls, float)
+    pool_vals, pool_cls = np.asarray(pool_vals, float), np.asarray(pool_cls, float)
     out = np.full(len(vals), np.nan)
-    for i, (v, c) in enumerate(zip(vals, cls)):
+    for c in np.unique(cls):
         sel = pool_cls == c
         if sel.sum() < POOL_MIN and widen:
             sel = np.abs(pool_cls - c) <= 1
         if sel.sum() < POOL_MIN:
             continue
-        pv = pool_vals[sel]
-        out[i] = (np.sum(pv < v) + 0.5 * np.sum(pv == v)) / len(pv)
+        srt = np.sort(pool_vals[sel])
+        i = np.where(cls == c)[0]
+        lt = np.searchsorted(srt, vals[i], side="left")
+        le = np.searchsorted(srt, vals[i], side="right")
+        out[i] = (lt + 0.5 * (le - lt)) / len(srt)
     return out
 
 
-def _seq_test(obs_rows, pool_rows, vcol, ccol, upper, nseq_min):
+SEQ_INFLATE = True                    # variance of z from the null catalogs (see _seq_test), amendment A1
+
+
+def _seq_test(obs_rows, pool_rows, vcol, ccol, upper, nseq_min, groups=None):
     """Each observed sequence gets its mid-rank percentile u among the null sequences of its class. Under the null the
     u have mean 1/2 and the variance v0 of the pool's own percentiles (1/12 without ties), so
     z = mean(s (u - 1/2)) / sqrt(v0 / n) is standard normal, s = +1 when the driven direction is large values."""
@@ -486,8 +500,22 @@ def _seq_test(obs_rows, pool_rows, vcol, ccol, upper, nseq_min):
     v0 = float(np.nanvar(u0)) if np.isfinite(u0).sum() > 10 else 1.0 / 12.0
     T = float(np.nanmean(sgn * (u - 0.5)))
     z = T / np.sqrt(max(v0, 1e-6) / n_sc)
-    return dict(T=T, z=float(z), p=float(norm.sf(z)), p_mid=float(norm.sf(z)), n_scored=n_sc,
-                n_pool=len(pool_rows), v0=v0)
+    # Sequences of one catalog share its realisation, so their percentiles are not independent. groups gives the null
+    # catalog of each pool row: each null catalog gets the same z against the pool, and phi = var(z_b) over the null
+    # catalogs with >= 2 scored sequences estimates the inflation; z is divided by sqrt(max(phi, 1)).
+    phi = np.nan
+    if groups is not None and len(groups) == len(pool_rows):
+        ub = _percentiles(pv, pc, pv, pc)
+        zb = []
+        for gk in np.unique(groups):
+            sel = (groups == gk) & np.isfinite(ub)
+            if sel.sum() >= 2:
+                zb.append(np.mean(sgn * (ub[sel] - 0.5)) / np.sqrt(max(v0, 1e-6) / sel.sum()))
+        if len(zb) >= 20:
+            phi = float(np.var(zb, ddof=1))
+    zz = z / np.sqrt(max(phi, 1.0)) if (SEQ_INFLATE and np.isfinite(phi)) else z
+    return dict(T=T, z=float(zz), z_raw=float(z), phi=phi, p=float(norm.sf(zz)), p_mid=float(norm.sf(zz)),
+                n_scored=n_sc, n_pool=len(pool_rows), v0=v0)
 
 
 N_REFIT2 = 50                         # refits that carry the parameter uncertainty of the T2-T4 null
@@ -520,12 +548,14 @@ def calm_fit(seg: Seg, st, r1, rng, n_refit=N_REFIT2, refits1=None):
 
 
 def t234(seg: Seg, st, refits, rng, b=B2, bg_w=None, dscale=1.0, q=Q_KERNEL, eta_shift=0.0, df=CL.DF,
-         gap=M_GAP, windows=T2_WINDOWS, mag_noise=True):
+         gap=M_GAP, windows=T2_WINDOWS, mag_noise=False, conv=CONV, obs_members=None):
     """T2, T3 and T4 on one set of b null catalogs (RULES 4.3, 6, 7, 8). st, refits: the calm fit (calm_fit)."""
     obs2 = t2_stat(seg, gap, windows)
     mem, thr = seq_members(seg, NMIN_T4, eta_shift=eta_shift, df=df)
-    obs4 = t4_seq(seg, mem)
-    obs3 = t3_seq(seg, mem)
+    if obs_members is not None:          # control K6: given sequences (v6.x families) for the observed catalog
+        mem = [m for m in obs_members if len(m) >= NMIN_T4]
+    obs4 = t4_seq(seg, mem, conv)
+    obs3 = t3_seq(seg, mem, conv)
     pars = refits if refits else [st]
     n2, n3, n4 = [], [], []
     n_cap = 0
@@ -537,8 +567,8 @@ def t234(seg: Seg, st, refits, rng, b=B2, bg_w=None, dscale=1.0, q=Q_KERNEL, eta
             continue
         n2.append(t2_stat(s, gap, windows))
         mb, _ = seq_members(s, NMIN_T4, thr=thr, eta_shift=0.0, df=df)
-        n4.append(t4_seq(s, mb))
-        n3.append(t3_seq(s, mb))
+        n4.append(t4_seq(s, mb, conv))
+        n3.append(t3_seq(s, mb, conv))
     capped = n_cap > CAP_FRAC * b
     # T2
     o2 = dict(obs2)
@@ -550,8 +580,9 @@ def t234(seg: Seg, st, refits, rng, b=B2, bg_w=None, dscale=1.0, q=Q_KERNEL, eta
     o2["z"] = zscore(o2["p_mid"], max(o2["B"], 1))
     # T4: tau (late largest = driven, upper), with f_M (upper) and Bath difference (lower) as secondary
     pool4 = np.vstack([r for r in n4 if len(r)]) if any(len(r) for r in n4) else np.zeros((0, 4))
+    g4 = np.concatenate([np.full(len(r), k) for k, r in enumerate(n4) if len(r)]) if len(pool4) else None
     o4 = dict(n_seq=len(obs4), gmm_threshold=thr, n_null_seq=len(pool4))
-    r4 = _seq_test(obs4, pool4, 1, 0, True, NSEQ_T4)
+    r4 = _seq_test(obs4, pool4, 1, 0, True, NSEQ_T4, g4)
     o4.update(r4)
     o4["testable"] = r4["n_scored"] >= NSEQ_T4
     if o4["testable"]:
@@ -562,10 +593,11 @@ def t234(seg: Seg, st, refits, rng, b=B2, bg_w=None, dscale=1.0, q=Q_KERNEL, eta
     o4["undetermined"] = bool(o4["testable"] and capped)
     # T3: low effective stress drop for the sequence's cumulative Mw = driven (lower tail), classes = Mw bins
     pool3 = np.vstack([r for r in n3 if len(r)]) if any(len(r) for r in n3) else np.zeros((0, 3))
+    g3 = np.concatenate([np.full(len(r), k) for k, r in enumerate(n3) if len(r)]) if len(pool3) else None
     o3 = dict(n_seq=len(obs3), n_resolved=int(obs3[:, 2].sum()) if len(obs3) else 0, n_null_seq=len(pool3))
     o3rows = np.c_[np.floor(obs3[:, 0] / MW_BIN), obs3[:, 1]] if len(obs3) else np.zeros((0, 2))
     p3rows = np.c_[np.floor(pool3[:, 0] / MW_BIN), pool3[:, 1]] if len(pool3) else np.zeros((0, 2))
-    r3 = _seq_test(o3rows, p3rows, 1, 0, False, NSEQ_T3)
+    r3 = _seq_test(o3rows, p3rows, 1, 0, False, NSEQ_T3, g3)
     o3.update(r3)
     o3["testable"] = r3["n_scored"] >= NSEQ_T3
     o3["undetermined"] = bool(o3["testable"] and capped)

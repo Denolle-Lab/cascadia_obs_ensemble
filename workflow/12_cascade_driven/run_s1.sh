@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# S1 (D-B123): run the registered catalog tests T1-T4 on one catalog (RULES_catalog_tests.md, section 13).
+#
+#   bash run_s1.sh CATALOG.csv [OUT_DIR] [extra s1_run.py options, e.g. --stage primary --workers 64]
+#   bash run_s1.sh --dry-run FAKE.csv OUT_DIR      (fake catalogs from s1_fake_catalog.py only)
+#
+# Not to be run on catalog v6.1 or v6.2 before the PI approves the rules (D-B140-D-B149) and v6.2 passes G0.
+# Checks, in order: the working tree of workflow/12_cascade_driven has no uncommitted change; the catalog md5 equals
+# the entry in the MD5SUMS file next to the catalog (not needed for --dry-run); the synthetic study outputs exist.
+# Then runs s1_run.py, which records the commit, the md5 of the rules and of s1_tests.py, and resumes from its cache.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PIXI=/home/mdenolle/cascadia_obs_ensemble/.pixi/envs/default
+PY="$PIXI/bin/python"
+DRY=0
+if [[ "${1:-}" == "--dry-run" ]]; then DRY=1; shift; fi
+CAT="${1:?usage: run_s1.sh [--dry-run] CATALOG.csv [OUT_DIR] [s1_run.py options]}"; shift
+CAT="$(readlink -f "$CAT")"
+TAG="$(basename "$CAT" .csv)"
+OUT="${1:-/wd1/mdenolle_data/paper_plan/cascade_driven/s1/run_${TAG}}"; [[ $# -gt 0 ]] && shift
+if [[ -n "$(git -C "$HERE" status --porcelain -- "$HERE")" ]]; then
+  echo "refusing to run: uncommitted changes in $HERE"; git -C "$HERE" status --short -- "$HERE"; exit 1
+fi
+MD5="$(md5sum "$CAT" | cut -d' ' -f1)"
+if [[ $DRY -eq 0 ]]; then
+  REG="$(dirname "$CAT")/MD5SUMS"
+  [[ -f "$REG" ]] || { echo "refusing to run: no MD5SUMS next to $CAT"; exit 1; }
+  WANT="$(awk -v f="$(basename "$CAT")" '$2 == f || $2 == "*"f || $2 ~ "/"f"$" {print $1}' "$REG" | head -1)"
+  [[ "$WANT" == "$MD5" ]] || { echo "refusing to run: md5 $MD5 is not the registered $WANT"; exit 1; }
+  SYN=/wd1/mdenolle_data/paper_plan/cascade_driven/s1/synthetic
+  [[ -f "$SYN/amendments.json" ]] || { echo "refusing to run: synthetic study outputs missing ($SYN)"; exit 1; }
+  EXTRA=()
+else
+  case "$TAG" in fake*|*fake*) ;; *) echo "--dry-run is for fake catalogs (file name must contain 'fake')"; exit 1;; esac
+  EXTRA=(--dry-run)
+fi
+mkdir -p "$OUT"
+echo "commit $(git -C "$HERE" rev-parse HEAD) catalog $CAT md5 $MD5 out $OUT started $(date '+%Y-%m-%d %H:%M %Z')" \
+  | tee -a "$OUT/run_s1.log"
+cd "$HERE"
+LD_LIBRARY_PATH="$PIXI/lib" nice -n 10 "$PY" s1_run.py --catalog "$CAT" --md5 "$MD5" --out "$OUT" ${EXTRA[@]+"${EXTRA[@]}"} "$@" \
+  2>&1 | tee -a "$OUT/run_s1.log"

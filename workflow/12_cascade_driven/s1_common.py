@@ -64,8 +64,9 @@ def role(seg):
     return "none"
 
 
-def load_events(csv, ml_only=False, tiers=("A", "B", "C")) -> pd.DataFrame:
-    """Event set E0 (RULES 3.2) with segments. ml_only: control K3 (ML column instead of M)."""
+def load_events(csv, ml_only=False, tiers=("A", "B", "C"), keep_nomag=False) -> pd.DataFrame:
+    """Event set E0 (RULES 3.2) with segments. ml_only: control K3 (ML column instead of M). keep_nomag: control K16
+    (events without a magnitude are kept with M = NaN; make_seg adds them as triggers at Mc)."""
     head = pd.read_csv(csv, nrows=0).columns
     cols = [c for c in COLS + ["review_not_earthquake"] if c in head]
     c = pd.read_csv(csv, usecols=cols, low_memory=False)
@@ -77,7 +78,8 @@ def load_events(csv, ml_only=False, tiers=("A", "B", "C")) -> pd.DataFrame:
     if ml_only:
         c["M"] = c.ML
         c["M_type"] = "ML"
-    c = c[np.isfinite(c.M)].copy()
+    if not keep_nomag:
+        c = c[np.isfinite(c.M)].copy()
     c["t"] = pd.to_datetime(c.time, utc=True, format="ISO8601")
     c["tday"] = (c.t - EPOCH).dt.total_seconds() / 86400.0
     c = PB.assign_segments(c.reset_index(drop=True))
@@ -191,13 +193,24 @@ def project(lon, lat, lon0, lat0):
 
 
 def make_seg(E: pd.DataFrame, seg, Mc, k9=False, ex=None, tmem=None, ep_tab=None, gap_tab=None,
-             err_scale=1.0) -> TS.Seg:
+             err_scale=1.0, stic=True, nomag_trig=False, no_gaps=False) -> TS.Seg:
     """One segment at one Mc: 365-day history, targets in W_s, recording gaps and extra intervals ex excluded, station
-    epochs, location error sigma_loc x err_scale, magnitude error = median M_unc of the targets."""
+    epochs, location error sigma_loc x err_scale, magnitude error = median M_unc of the targets.
+    stic=False: control K12. nomag_trig: control K16 (events without magnitude become triggers at Mc, never targets).
+    no_gaps: control K18 (no recording gaps, one station epoch)."""
     T0, T1 = window(seg, k9)
     gx, edges = epochs_and_gaps(seg, ep_tab, gap_tab, k9)
-    g = E[(E.seg == seg) & (E.tday >= T0 - HIST_DAYS) & (E.tday < T1) & (E.M >= Mc - 1e-9)]
-    tg = g.tday.values >= T0
+    if no_gaps:
+        gx, edges = [], [T0, T1]
+    E = E[(E.seg == seg) & (E.tday >= T0 - HIST_DAYS) & (E.tday < T1)].copy()
+    nomag = ~np.isfinite(E.M.values.astype(float))
+    if nomag_trig:
+        E.loc[nomag, "M"] = Mc
+    else:
+        E = E[~nomag]
+    g = E[E.M.values.astype(float) >= Mc - 1e-9]
+    nm = nomag[np.isin(E.index, g.index)] if nomag_trig else np.zeros(len(g), bool)
+    tg = (g.tday.values >= T0) & ~nm
     lon0 = float(g.lon[tg].median()) if tg.any() else float(g.lon.median())
     lat0 = float(g.lat[tg].median()) if tg.any() else float(g.lat.median())
     x, y = project(g.lon.values, g.lat.values, lon0, lat0)
@@ -208,7 +221,7 @@ def make_seg(E: pd.DataFrame, seg, Mc, k9=False, ex=None, tmem=None, ep_tab=None
         else TS.SIGMA_M_DEFAULT
     s = TS.Seg(name=seg, t=g.tday.values, M=g.M.values.astype(float), x=x, y=y, herr=herr, is_target=tg, T0=T0, T1=T1,
                Mc=float(Mc), is_mw=g.is_mw.values, ex=TS.merge_intervals(gx + list(ex or [])), edges=edges,
-               sigma_m=sm, w_seis=W_SEIS.get(seg, 10.0), **kw)
+               sigma_m=sm, w_seis=W_SEIS.get(seg, 10.0), stic=stic, **kw)
     s.ids = g.ID.values
     return s
 
@@ -221,3 +234,7 @@ def day(s):
 # event of the segment's largest v6.1 family inside W_s (inventory largest_families.csv, already seen, section 15)
 # and lasts 90 days; AX covers the whole 2015 magmatic episode and GP one year after the Mw 6.8.
 K8_NAMED = {"AX": [(day("2015-01-01"), day("2015-07-01"))], "GP": [(day("2014-03-10"), day("2015-03-10"))]}
+K8_START = {"BL": "2012-10-02", "GR": "2013-05-20", "MFZ": "2015-04-23", "MTJ": "2015-01-28", "GS": "2012-02-13",
+            "JR": "2014-01-09", "EXP": "2014-04-24", "MSH": "2013-08-03"}
+for _s, _d in K8_START.items():
+    K8_NAMED[_s] = [(day(_d), day(_d) + 90.0)]

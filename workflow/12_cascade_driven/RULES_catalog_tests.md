@@ -24,6 +24,10 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
 - 12:20-12:30 station epochs and recording gaps from ocean-bottom station-days (s1_epochs.py) and the revised
   planning table (s1_planning.py), counts only.
 - 12:26 test code committed (0804c68a) and the synthetic study started from it (section 12).
+- 12:34 this file committed (04bfadd0).
+- 12:37-13:05 the first 152 study replicates showed T2-T4 rejecting pure-cascade catalogs far above 5 %. The study was
+  stopped and diagnosed on synthetic catalogs only: two errors in the null catalogs and one variance assumption
+  (amendment A1, section 17). The study is rerun with the corrected code.
 
 ## 1. Question and hypotheses in testable form
 
@@ -183,8 +187,9 @@ magnitude is lower in bursts (AX 53 %, GR 72 %, BL 81 % over all years). Events 
   compare each segment with its own null catalogs, whose magnitudes are resampled from the segment, so the conversion
   enters both sides alike; control K3 uses s = 0.60 and 0.75 and M_t = 2.5 and 4.0 (separately for ocean-bottom and
   land segments, since the break depends on attenuation).
-- Magnitude error: sigma_M = the median M_unc of the segment's target events (0.17-0.19 on v6.1). Null catalogs carry
-  the same error (section 4.3), so near-equal largest events swap order in the null as they do in the data.
+- Magnitude error: sigma_M = the median M_unc of the segment's target events (0.17-0.19 on v6.1), reported. No error
+  is added to null catalogs (amendment A1): their magnitudes are resampled from the catalog, so they already carry
+  it, and the cascade model was fitted to those magnitudes.
 
 ### 3.6 Location errors
 - Location error per horizontal coordinate (1 sigma): sigma_loc = sqrt((h_max^2 + h_min^2) / 2) / 1.515, where h_max
@@ -194,9 +199,10 @@ magnitude is lower in bursts (AX 53 %, GR 72 %, BL 81 % over all years). Events 
 
 ### 3.7 Short-term incompleteness
 After every event of magnitude Mm >= 4.5 (target or history), the catalog is taken as complete above
-Mm - 4.5 - 0.75 log10(dt in days) (Helmstetter et al. 2006); the interval until that level falls to Mc is excluded
-(events inside act as triggers only). This applies in the primary run, to the real catalog and to each null catalog
-from its own events. Control K12 removes it.
+Mm - 4.5 - 0.75 log10(dt in days) (Helmstetter et al. 2006); the interval from just after the event until that level
+falls to Mc is excluded (events inside act as triggers only). The large event itself stays a target (amendment A1).
+This applies in the primary run, to the real catalog and to each null catalog from its own events. Control K12
+removes it.
 
 ### 3.8 Triggering from outside the segment
 A temporal model per segment reads events triggered from a neighbouring segment as forcing (for example, a BL sequence
@@ -221,8 +227,8 @@ excludes those 7-day intervals.
 ### 4.2 T1 null
 Each null catalog is simulated from the segment's fit by the branching algorithm (background Poisson per epoch,
 offspring with Poisson numbers and Omori times truncated at 365 days, magnitudes drawn with replacement from the
-segment's target magnitudes, history kept fixed as triggers, magnitude error sigma_M added and events below Mc
-dropped), then refitted and scanned by the same code (parametric bootstrap with refit). A null catalog that reaches
+segment's target magnitudes, history kept fixed as triggers, no magnitude error added (amendment A1)), then
+refitted and scanned by the same code (parametric bootstrap with refit). A null catalog that reaches
 10 times the observed number of events is capped and counted; more than 5 % capped makes the segment UNDETERMINED.
 
 ### 4.3 T2-T4 null (calm fit)
@@ -310,9 +316,10 @@ output table.
 - Comparison: each observed sequence gets its mid-rank percentile u among the null sequences (pooled over the B2 null
   catalogs, same processing) in its bin of cumulative Mw (0.5-unit bins, widened to the two neighbouring bins when
   fewer than 20 null sequences); sequences with fewer than 20 null sequences are not scored.
-  Statistic: T = mean (0.5 - u) over the scored sequences; under the null the u are uniform, so
-  z = T / sqrt(v0 / n) is standard normal, with v0 the variance of the pool's own percentiles; p = 1 - Phi(z). Lower
-  stress drop than cascades of the same moment = driven.
+  Statistic: T = mean (0.5 - u) over the scored sequences; z = T / sqrt(phi v0 / n), with v0 the variance of the
+  pool's own percentiles and phi = max(1, variance of the same z computed for each null catalog with >= 2 scored
+  sequences against the pool), because sequences of one catalog are not independent (amendment A1); p = 1 - Phi(z).
+  Lower stress drop than cascades of the same moment = driven.
 - Testable: >= 3 scored sequences.
 - T3 can support H-driven only. It never enters H-cascade support, CASCADE-CONSISTENT or SEPARATES: with sequences of
   M 2-4 and errors of 0.5-1 km, a cascade-like result says little.
@@ -454,7 +461,8 @@ T2-T4 are consequences of forcing that cascades can also produce in part, and de
 
 ## 12. Synthetic study (power and false-positive rates; done before any real-data run)
 
-### 12.1 Catalogs (frozen at commit 0804c68a, s1_synth.py)
+### 12.1 Catalogs (s1_synth.py; scenarios and parameters frozen at commit 0804c68a; the study is run with the code
+of amendment A1, section 17)
 - Space-time ETAS on a straight 300-km segment (background uniform along it, Gaussian across-strike spread of 3 km),
   1,340-day window with four station epochs (days 335, 700, 1,065), 365-day burn-in as history. Simulated from Mc - 0.5
   and observed with a magnitude error of 0.2 and a location error h per coordinate, then cut at Mc = 2.0.
@@ -568,14 +576,33 @@ No other change. Scenarios and parameters are frozen at commit 0804c68a.
   catalogs; the v6.x swarm labels are not used by any test.
 - D-B144 T3 against the segment's own null sequences in bins of cumulative Mw, supporting H-driven only.
 - D-B145 Decision table, falsification rules, labels and permitted claims of section 10.
-- D-B146 ML to Mw conversion (3.5) and magnitude errors in the null.
+- D-B146 ML to Mw conversion (3.5); no magnitude error added to null catalogs (amendment A1).
 - D-B147 AX and MSH are not hot-group evidence; AX is the T1 known-answer check; EXP and JP are the out-group check.
 - D-B148 CASCADE-CONSISTENT is an equivalence call at f_ref = 0.05 (9.1); any cold raw p < 0.05 blocks H-cascade;
   K8 is co-primary for H-cascade.
 - D-B149 T2-T4 null from the calm fit with parameter uncertainty (4.3); T2 as min-p over three windows (6).
 
 ## 17. Amendments
-(none yet)
+### A1 (2026-12-05, before any real-data run): two errors in the null catalogs and the T3/T4 variance
+Found on synthetic catalogs only, in the first 152 replicates of the study started from 0804c68a (stopped; outputs
+kept in s1/synthetic/aborted_0804c68a/, not used). On pure-cascade catalogs (S0) at N = 2,000, T2 rejected 41 % at
+p < 0.05, T3 about 12 % and T4 16 %; T1 rejected 4 %.
+1. Code error (3.7 as implemented): the short-term-incompleteness interval started at the time of the M >= 4.5 event,
+   so the event itself was not a target. Null magnitudes are drawn from the targets, so null catalogs never held an
+   M >= 4.5 event and made about 10 % fewer events than the catalog even with the true cascade parameters, and
+   observed sequences lost their largest event (T4 and T3 leaned toward "driven"). Fix: the interval opens 1e-7 day
+   after the event.
+2. Rule error (3.5 and 4.2 as written): the null added a magnitude error to magnitudes resampled from the catalog,
+   which already carry one, and dropped events that fell below Mc, so null catalogs held 16-20 % fewer events than the
+   fitted model. Fix: no added magnitude error.
+3. T3 and T4 z (sections 7, 8): the z formula treated the sequences of one catalog as independent; with the two fixes,
+   T4 z still had a standard deviation of 1.3 on S0 catalogs at N = 1,000. Fix: the variance is multiplied by phi, the
+   variance of z over the null catalogs (at least 1), section 7.
+Checks on synthetic catalogs (S0, N = 1,000, 48-64 seeds): with fixes 1 and 2, null catalogs hold 1.00 times the
+observed number of events (0.80-0.90 before); T2 rejects 0.03-0.08, T3 0.03-0.07, T4 0.04-0.08. Catalogs simulated
+from Mc - 0.5 (events below Mc that trigger but are not seen) made little difference once fix 2 was in.
+Segments whose status changes: none is known yet (no real-data statistic exists); all of T2-T4 change for every
+segment. The full synthetic study is rerun with this code; its amendments under 12.4, if any, follow as A2.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

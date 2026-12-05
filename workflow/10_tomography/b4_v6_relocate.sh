@@ -92,7 +92,7 @@ export LD_LIBRARY_PATH=$ENV/lib
 MENV=${MENV:-/home/mdenolle/wt_tomo_res/.pixi/envs/models}       # existing pixi env "models" (a new worktree has none)
 MPY="env LD_LIBRARY_PATH=$MENV/lib $MENV/bin/python"
 W=$CODE/workflow/10_tomography
-STORE=/wd1/mdenolle_data/tomo_v1/models/cascadia_obs_tomo
+STORE=${MODEL_STORE:-/wd1/mdenolle_data/tomo_v1/models}/cascadia_obs_tomo   # v6.2: MODEL_STORE = staging store
 GTSRCE=/wd1/mdenolle_data/reloc_v5/model_vpvs176/stations_GTSRCE.in
 OBS=${OBS:-$R6/obs_tiles_v6}
 FLOOR=$(cd $W && $PY -c "from manifest import load_params; print(load_params()['b4']['surface']['floor']['file'])")

@@ -45,3 +45,23 @@ for seg, r in g.sort_values("near", ascending=False).iterrows():
     lines.append(f"  {seg:5s} n {int(r.n):6d}  share {r.near:.2f}")
 OUT.write_text("\n".join(lines) + "\n")
 print("\n".join(lines))
+
+# depth-free station geometry: median epicentral distance to the nearest picked station, per segment (tier A-C, unflagged)
+c2 = pd.read_csv(CAT, usecols=["ID", "loc_source", "tier", "event_flag", "dist_min"], low_memory=False)
+e2 = c2[(c2.loc_source != "none") & c2.tier.isin(["A", "B", "C"]) & c2.event_flag.isna()].merge(s, on="ID", how="inner")
+g2 = e2.groupby("seg").dist_min.agg(["size", "median"])
+extra = ["median epicentral distance to the nearest picked station (km), tier A-C, unflagged:"]
+for seg, r in g2.sort_values("median").iterrows():
+    extra.append(f"  {seg:5s} n {int(r['size']):6d}  median {r['median']:.1f} km")
+
+# share of each segment's Q1 event-set events (above the regional Mc) in its largest family
+q = pd.read_parquet(SEG)
+q = q[q.event_set == True] if q.event_set.dtype == bool else q[q.event_set.astype(str).str.lower().isin(["true", "1"])]
+extra.append("Q1 event set (v6.1, above regional Mc): events per segment, largest family size and share (family_id -1 = background, excluded):")
+for seg, d in q.groupby("seg"):
+    fam = d.family_id[d.family_id >= 0]          # -1 = background (no family)
+    big = int(fam.value_counts().iloc[0]) if len(fam) else 0
+    extra.append(f"  {seg:5s} n {len(d):6d}  largest family {big:5d}  share {big / len(d):.2f}  without it {len(d) - big:6d}")
+with OUT.open("a") as fh:
+    fh.write("\n".join(extra) + "\n")
+print("\n".join(extra))

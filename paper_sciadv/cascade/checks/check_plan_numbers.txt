@@ -33,3 +33,47 @@ share with dist_over_depth < 1 (nearest picked station closer than focal depth),
   EXR   n    198  share 0.01
   JR    n   1492  share 0.01
   SOV   n     86  share 0.00
+median epicentral distance to the nearest picked station (km), tier A-C, unflagged:
+  AX    n  21171  median 0.8 km
+  MSH   n   7915  median 2.4 km
+  MTJ   n  10474  median 11.5 km
+  NAPA  n   4305  median 12.4 km
+  PU    n  11348  median 14.2 km
+  OC    n   7498  median 15.4 km
+  GS    n  11946  median 17.7 km
+  CAS   n   5045  median 18.6 km
+  SIF   n   1307  median 22.1 km
+  FA    n   1882  median 22.8 km
+  GR    n   3860  median 23.0 km
+  BL    n  36523  median 23.6 km
+  EN    n     81  median 29.3 km
+  IS    n   1150  median 30.8 km
+  GP    n   4710  median 32.2 km
+  JR    n   1492  median 34.9 km
+  JP    n    316  median 43.6 km
+  MFZ   n   3253  median 44.4 km
+  EXP   n    873  median 70.7 km
+  EXR   n    198  median 82.2 km
+  SOV   n     86  median 98.5 km
+Q1 event set (v6.1, above regional Mc): events per segment, largest family size and share (family_id -1 = background, excluded):
+  AX    n   2506  largest family   464  share 0.19  without it   2042
+  BL    n   8571  largest family   631  share 0.07  without it   7940
+  CAS   n   1017  largest family    44  share 0.04  without it    973
+  EN    n     20  largest family     5  share 0.25  without it     15
+  EXP   n    391  largest family   104  share 0.27  without it    287
+  EXR   n     61  largest family     9  share 0.15  without it     52
+  FA    n    171  largest family     6  share 0.04  without it    165
+  GP    n   1785  largest family  1093  share 0.61  without it    692
+  GR    n    537  largest family    33  share 0.06  without it    504
+  GS    n   1663  largest family   179  share 0.11  without it   1484
+  IS    n    486  largest family   122  share 0.25  without it    364
+  JP    n    170  largest family    49  share 0.29  without it    121
+  JR    n    360  largest family    16  share 0.04  without it    344
+  MFZ   n    802  largest family    39  share 0.05  without it    763
+  MSH   n    243  largest family    27  share 0.11  without it    216
+  MTJ   n   2313  largest family   171  share 0.07  without it   2142
+  NAPA  n    918  largest family    21  share 0.02  without it    897
+  OC    n    701  largest family    14  share 0.02  without it    687
+  PU    n   2805  largest family    42  share 0.01  without it   2763
+  SIF   n    384  largest family     6  share 0.02  without it    378
+  SOV   n     44  largest family     2  share 0.05  without it     42

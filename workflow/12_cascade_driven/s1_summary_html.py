@@ -81,7 +81,8 @@ def main():
     parts.append('<div class="box"><b>Status.</b> The rules are written, reviewed by three fresh reviewers and '
                  'committed. No test statistic has been computed on real data. The runner is ready and was dry-run '
                  'on a fake catalog only. The real-data run waits for your approval of the proposed decisions '
-                 'D-B140 to D-B149 and amendments A1-A2, and for catalog v6.2 to pass its G0 gate. '
+                 'D-B140 to D-B149 and amendments A1-A2, and for catalog v6.2 to pass its G0 gate. You adopted D-B127 '
+                 '(14:40): each control runs its own calibration check, about 20 h of computing. '
                  + (f"Synthetic study: done ({n_done} replicates)." if done else
                     f"Synthetic study: running, {n_done} of {TOTAL} replicates so far; the tables below are interim "
                     f"and will change.")
@@ -166,6 +167,10 @@ def main():
                      '<p class="muted">A cold segment is cascade-consistent in a test when its p is at least '
                      'max(0.10, q95): the 95th percentile of p in synthetic catalogs with 5 % forcing. Blank = no '
                      'threshold, so the segment can never be cascade-consistent in that test.</p>')
+    no_q95 = True
+    if (tab / "q95_ref_segments.csv").exists():
+        qq = pd.read_csv(tab / "q95_ref_segments.csv")
+        no_q95 = not np.isfinite(qq[["q95_T1", "q95_T2"]].to_numpy(dtype=float)).any()
     G = tab / "group_oc.csv"
     if G.exists():
         g = pd.read_csv(G)
@@ -173,16 +178,40 @@ def main():
                      + table(g, fmt={"share": lambda v: f"{v:.2f}"}, left=("design", "verdict")) +
                      '<p class="muted">Each draw assembles synthetic results at the v6.1 planning sizes '
                      '(BL, GR hot; GP, MFZ, MTJ, GS cold; AX forced as the known answer) and runs the decision '
-                     'code. &ldquo;Hot forced, cold null&rdquo; is the world the paper hopes for.</p>')
+                     'code. &ldquo;Hot forced, cold null&rdquo; is the world the paper hopes for.</p>'
+                     + ('<p class="muted"><b>No equivalence threshold exists yet</b> (q95_ref blank), so no cold '
+                        'segment can be called cascade-consistent and SEPARATES cannot occur in this table.</p>'
+                        if no_q95 else ''))
     A = tab / "amendments.json"
     if A.exists():
         am = json.loads(A.read_text())
-        parts.append("<h2>What the study changes in the rules (amendment A2, rule 12.4)</h2><ul>"
-                     f"<li>Calibrated p-values: {html.escape(str(am.get('calibrated') or 'none'))}</li>"
-                     f"<li>Tests that become descriptive (power &lt; 0.5 at 20 % forcing at every planning size): "
-                     f"{html.escape(', '.join(am.get('descriptive') or []) or 'none')}</li>"
-                     f"<li>Tests that do not count as a second test (too dependent on T1): "
-                     f"{html.escape(', '.join(am.get('dependent') or []) or 'none')}</li></ul>")
+        cal = am.get("calibrated") or []
+        cal_s = "; ".join(f"{t} ({sc} {v}, N {n})" for t, sc, v, n in cal) or "none"
+        pc = am.get("plan_cells", {})
+        pc_s = "; ".join(f"{t}: {', '.join(str(x) for x in pc[t])}" for t in sorted(pc)) or "n/a"
+        dc = am.get("dependence_counts_both_over_T1", {})
+        dc_s = "; ".join(f"{k}: {v}" for k, v in dc.items() if not v.endswith("/0")) or "none"
+        bp = am.get("best_power_f02", {})
+        bp_s = ", ".join(f"{t} {v:.2f}" if isinstance(v, (int, float)) and np.isfinite(v) else f"{t} n/a"
+                         for t, v in sorted(bp.items()))
+        sens = am.get("sensitivity_event_cells_uniform", {})
+        sens_cal = "; ".join(f"{t} ({sc} {v}, N {n})" for t, sc, v, n in (sens.get("calibrated") or [])) or "none"
+        parts.append("<h2>What the study changes in the rules (amendment A2, rule 12.4)</h2>"
+                     + ("" if done else '<p class="muted">Interim: these lists will change when the study is '
+                        'finished.</p>') + "<ul>"
+                     f"<li>Calibrated p-values (false alarms above 0.05 + 2 SE at a planning size): "
+                     f"{html.escape(cal_s)}</li>"
+                     f"<li>Descriptive tests (power below 0.5 at 20 % forcing at every planning size): "
+                     f"{html.escape(', '.join(am.get('descriptive') or []) or 'none')}. Best power at a planning "
+                     f"size: {html.escape(bp_s)}.</li>"
+                     f"<li>Tests that do not count as a second test (called driven with T1 in more than half of "
+                     f"the catalogs where T1 gave a false alarm, under S4 or S5): "
+                     f"{html.escape(', '.join(am.get('dependent') or []) or 'none')}. Counts (both / T1): "
+                     f"{html.escape(dc_s)}. Few catalogs, so this call is noisy.</li>"
+                     f"<li>Planning sizes, as synthetic N cells: {html.escape(pc_s)} (T1 events at the uniform Mc; "
+                     f"T2 mainshocks; T3, T4 events at the segment Mc). With every test on the event cells of the "
+                     f"uniform run instead, calibrated: {html.escape(sens_cal)}; descriptive: "
+                     f"{html.escape(', '.join(sens.get('descriptive') or []) or 'none')}.</li></ul>")
     parts.append("<h2>Decisions for you (proposed, D-B140 to D-B149)</h2><ul>"
                  "<li>D-B140 one uniform Mc for both groups; primary run per test chosen by a fixed count rule.</li>"
                  "<li>D-B141 windows, station epochs and recording gaps (the 2012 and 2013 OBS gaps excluded).</li>"

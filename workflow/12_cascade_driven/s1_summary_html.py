@@ -204,7 +204,8 @@ def main():
                  '<p class="muted">The runner refuses to start with uncommitted changes or a catalog whose md5 is '
                  'not in the MD5SUMS file next to it; it records the commit and the md5 of the rules and the test '
                  'code, runs the known-answer and calibration checks before any p-value is written, then the '
-                 'primary runs, the decision table and the 34 control runs.</p>')
+                 'primary runs, the decision table and the 34 control runs, each with its own calibration check '
+                 '(about a day of computing on 48 cores).</p>')
     page = (f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>S1 catalog-test rules</title>"
             f"<style>{CSS}</style></head><body>" + "".join(parts) + "</body></html>")
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)

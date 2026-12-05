@@ -1297,3 +1297,17 @@ D-B121 storyline, written in the repo on its own branch (paper/cascade-driven) w
 marked as known (with source report and number) or pending (stage and decision that will supply it). It is not pushed to
 the Overleaf repository (Denolle-Lab/Offshore-Cascadia-Ensemble-Catalog) until the PI has read it: colleagues edit there.
 References only through DOIs (extra_dois.txt and build_bib.py).
+
+### D-B155 Model v0.4.3: one consistent sediment field and a transition at the deformation front; full v6.2 relocation waits for the PI's look at the corrected model (adopted, 2026-12-05 14:50, PI)
+PI on the v0.4.3 quick-look figures (catalog_v6/v6.2_staging/quicklook_v043/): "the 5km slice looks very wrong"; after the
+diagnosis (v043_5km_diagnosis.png): "no, that's it, go ahead with the fix". Two faults in the oceanic rule (D-B131/D-B132
+as proposed): (1) incoming-plate sediment came from the McCrory et al. 2012 slab grid inside its footprint (1.5-2 km far
+from the front, 1.4-3.5 km near it) and from GlobSed v3 outside (0.5-1 km), which leaves a straight step at the grid's
+western limit (about 49.8N 128.2W to 40.4N 125.2W) and no westward thinning; (2) 3-3.5 km of sediment at the front
+(2.5-3 km/s at 5 km bsl) meets the v0.4.2 prism (4.5-5 km/s) in one cell. Fix: one sediment field (measured thickness at
+the front, tapered westward to GlobSed over a documented length, or a reflection-based map), no edge at any grid limit,
+and a documented transition across the frontal zone; check that the OBS S delay now carried by the sediment is not also
+applied as a static or station term derived in v0.4.2 (D-B020, P-6). Quick-look figures of the corrected model (5 km bsl,
+1/3/6 km below the seafloor, sediment map, 44 N and 47 N sections) go to quicklook_v043/; the full relocation starts only
+after the PI has looked at them. Not errors: slow values south of the Mendocino transform (deep Pacific seafloor) and
+bathymetry-following patchiness in depth-below-sea-level slices.

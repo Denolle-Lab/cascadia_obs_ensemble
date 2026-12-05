@@ -5,8 +5,8 @@ clamp(budget / groups, MIN, MAX). The control files are the ones b4_time_grids.p
 (a number per file), so running jobs are never killed: the pools only start fewer new ones.
 
   setsid nohup python b4_v62_throttle.py --group a1,a2@DONE_A --group b1 [--cap 98] [--min 2] [--max 24] > log 2>&1 &
-A group stops being managed (and counted) once its done file (after '@') exists; the script exits when every group has
-stopped or the file --stop exists.
+A group is managed (and counted in the split) once its start file (after '^') exists and until its done file (after
+'@') exists: --group f1,f2^START@DONE. The script exits when every group is done or the file --stop exists.
 """
 import argparse
 import subprocess
@@ -39,13 +39,20 @@ def main():
     ap.add_argument("--period", type=float, default=60.0)
     ap.add_argument("--stop", default="/wd4/mdenolle_v62/STOP_THROTTLE")
     a = ap.parse_args()
-    groups = [([Path(f) for f in g.split("@")[0].split(",")], Path(g.split("@")[1]) if "@" in g else None)
-              for g in a.group]
+    def parse(g):
+        g, done = (g.split("@") + [None])[:2]
+        g, start = (g.split("^") + [None])[:2]
+        return [Path(f) for f in g.split(",")], Path(start) if start else None, Path(done) if done else None
+    groups = [parse(g) for g in a.group]
     last = None
     while not Path(a.stop).exists():
-        live = [fs for fs, done in groups if done is None or not done.exists()]
-        if not live:
+        if all(done is not None and done.exists() for _, _, done in groups):
             break
+        live = [fs for fs, start, done in groups
+                if (start is None or start.exists()) and (done is None or not done.exists())]
+        if not live:
+            time.sleep(a.period)
+            continue
         oth = others_cores()
         budget = a.cap - oth
         each = int(max(a.min, min(a.max, budget // len(live))))

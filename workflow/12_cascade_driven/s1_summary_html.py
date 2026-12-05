@@ -2,7 +2,8 @@
 """S1 (D-B123): short HTML summary of the registered catalog-test rules and the synthetic study, for the PI.
 
 Reads the outputs of s1_power.py (in the synthetic study directory) and the planning table; writes one self-contained
-page. Run: python s1_summary_html.py [--syn DIR] [--out FILE] [--commit SHA]
+page. Run: python s1_summary_html.py [--syn DIR] [--tables DIR] [--out FILE] [--commit SHA]
+--tables: where the s1_power.py outputs are (default: the study directory; an interim directory while it runs).
 """
 from __future__ import annotations
 
@@ -59,10 +60,12 @@ def pow_cls(c, v):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--syn", default=str(SYN))
+    ap.add_argument("--tables", default="")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--commit", default="")
     a = ap.parse_args()
     syn = Path(a.syn)
+    tab = Path(a.tables) if a.tables else syn
     stamp = time.strftime("%Y-%m-%d %H:%M %Z")
     n_done = 0
     f = syn / "replicates_partial.jsonl"
@@ -80,7 +83,8 @@ def main():
                  'on a fake catalog only. The real-data run waits for your approval of the proposed decisions '
                  'D-B140 to D-B149 and amendments A1-A2, and for catalog v6.2 to pass its G0 gate. '
                  + (f"Synthetic study: done ({n_done} replicates)." if done else
-                    f"Synthetic study: running, {n_done} of {TOTAL} replicates so far; tables below are interim.")
+                    f"Synthetic study: running, {n_done} of {TOTAL} replicates so far; the tables below are interim "
+                    f"and will change.")
                  + "</div>")
     parts.append("<h2>What is tested</h2><p>Each segment is compared with its own cascade model (a temporal ETAS "
                  "fitted to the segment, background constant within each station epoch). Four tests, each in the "
@@ -128,7 +132,7 @@ def main():
                  "<p>After the fixes, null catalogs match the observed number of events (ratio 1.00) and T2-T4 "
                  "reject 3-8 % of pure-cascade catalogs in checks of 48-64 catalogs. All of this was found and "
                  "fixed on synthetic catalogs; no real data were touched. The study was then rerun.</p>")
-    F = syn / "fpr_table.csv"
+    F = tab / "fpr_table.csv"
     if F.exists():
         Ft = pd.read_csv(F)
         piv = Ft.pivot_table(index=["scen", "variant", "N"], columns="test", values="rej05").reset_index()
@@ -141,7 +145,7 @@ def main():
                      'detection steps between station epochs. Green &le; 0.08, yellow &le; 0.12, red above. A test '
                      'above 0.05 + 2 standard errors at a planning size gets calibrated p-values there (rule '
                      '12.4).</p>')
-    Pw = syn / "power_table.csv"
+    Pw = tab / "power_table.csv"
     if Pw.exists():
         Pt = pd.read_csv(Pw)
         pm = Pt[Pt.variant == "base"].groupby(["test", "f", "N"]).rej05.mean().reset_index()
@@ -154,7 +158,7 @@ def main():
                      '<p class="muted">f = forced share of background events; N = events above Mc. T2-T4 shares '
                      'are among catalogs where the test was testable. Planning sizes: BL about 2,000 events at '
                      'Mc_C, the others 250-480.</p>')
-    Q = syn / "q95_ref_segments.csv"
+    Q = tab / "q95_ref_segments.csv"
     if Q.exists():
         parts.append("<h2>Equivalence thresholds for &ldquo;cascade-consistent&rdquo; at the planning sizes</h2>"
                      + table(pd.read_csv(Q), fmt={c: (lambda v: f"{v:.3f}") for c in ("q95_T1", "q95_T2")},
@@ -162,7 +166,7 @@ def main():
                      '<p class="muted">A cold segment is cascade-consistent in a test when its p is at least '
                      'max(0.10, q95): the 95th percentile of p in synthetic catalogs with 5 % forcing. Blank = no '
                      'threshold, so the segment can never be cascade-consistent in that test.</p>')
-    G = syn / "group_oc.csv"
+    G = tab / "group_oc.csv"
     if G.exists():
         g = pd.read_csv(G)
         parts.append("<h2>The whole decision table on simulated groups of segments</h2>"
@@ -170,7 +174,7 @@ def main():
                      '<p class="muted">Each draw assembles synthetic results at the v6.1 planning sizes '
                      '(BL, GR hot; GP, MFZ, MTJ, GS cold; AX forced as the known answer) and runs the decision '
                      'code. &ldquo;Hot forced, cold null&rdquo; is the world the paper hopes for.</p>')
-    A = syn / "amendments.json"
+    A = tab / "amendments.json"
     if A.exists():
         am = json.loads(A.read_text())
         parts.append("<h2>What the study changes in the rules (amendment A2, rule 12.4)</h2><ul>"

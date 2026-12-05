@@ -28,7 +28,9 @@ if [[ $DRY -eq 0 ]]; then
   WANT="$(awk -v f="$(basename "$CAT")" '$2 == f || $2 == "*"f || $2 ~ "/"f"$" {print $1}' "$REG" | head -1)"
   [[ "$WANT" == "$MD5" ]] || { echo "refusing to run: md5 $MD5 is not the registered $WANT"; exit 1; }
   SYN=/wd1/mdenolle_data/paper_plan/cascade_driven/s1/synthetic
-  [[ -f "$SYN/amendments.json" ]] || { echo "refusing to run: synthetic study outputs missing ($SYN)"; exit 1; }
+  [[ -f "$SYN/run_meta.json" ]] || { echo "refusing to run: synthetic study not finished ($SYN/run_meta.json)"; exit 1; }
+  [[ -f "$SYN/amendments.json" && "$SYN/amendments.json" -nt "$SYN/run_meta.json" ]] \
+    || { echo "refusing to run: run s1_power.py on the finished study first ($SYN/amendments.json)"; exit 1; }
   EXTRA=()
 else
   case "$TAG" in fake*|*fake*) ;; *) echo "--dry-run is for fake catalogs (file name must contain 'fake')"; exit 1;; esac

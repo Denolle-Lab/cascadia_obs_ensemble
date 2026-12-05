@@ -6,6 +6,7 @@ workflow/12_cascade_driven/notes/v62_model.md).
   python b4_v62_model.py build VERSION [--variant NAME] [--store DIR] [--nll]
       product DIR/cascadia_obs_tomo/v<VERSION>.nc (+ provenance json); --nll also writes v<VERSION>_nll/model.<P|S>.mod.buf
       (the 1 km NonLinLoc fields of b4_time_grids.build_field, the chain's identity reference)
+  python b4_v62_model.py register VERSION [--dry-run]           # PI only: staged product -> model store + registry
 
 Plate file (dims x, y = the 1 km D-B005 lattice column centres, Lambert km, as b4_time_grids.build_field at dx 1):
 * seafloor: b4_surface.surface_m (D-B068 merged surface) at the column centres; offshore: b4_time_grids.offshore_mask
@@ -283,9 +284,61 @@ def cmd_build(a):
                    params={"rule": rule_prm, "v62_model": V}, counts=cnt)
 
 
+def cmd_register(a):
+    """PI only (the registry is append-only): copy the staged product VERSION (netCDF, plate file, NonLinLoc fields)
+    from the staging store into the model store, write its Zarr copy, check the read-back and register it with
+    b2_model_export.register. --dry-run checks the staged files and prints the plan without writing anything."""
+    import shutil
+    import b2_model_export as EX
+    name, stem = X["name"], f"v{a.version}"
+    src, dst = Path(a.store) / name, Path(X["store"]) / name
+    need = [src / f"{stem}.nc", src / f"{stem}_plate.nc", src / f"{stem}_nll" / "model.P.mod.buf",
+            src / f"{stem}_nll" / "model.S.mod.buf", src / f"{stem}_nll" / "reference.json"]
+    miss = [str(p) for p in need if not p.exists()]
+    if miss:
+        raise SystemExit(f"staged files missing: {miss}")
+    ds = xr.open_dataset(src / f"{stem}.nc")
+    rule = json.loads(ds.attrs[OR.RULE_ATTR])
+    if OR.sha256(src / rule["plate_file"]) != rule["plate_sha256"]:
+        raise SystemExit(f"{src / rule['plate_file']}: sha256 differs from the product's oceanic_rule")
+    for k in ("provenance_run", "provenance_git_commit"):
+        if k not in ds.attrs:
+            raise SystemExit(f"{stem}.nc has no attribute {k} (needed by the registry row)")
+    there = [str(p) for p in (dst / f"{stem}.nc", dst / f"{stem}.zarr", dst / f"{stem}_nll", dst / f"{stem}_plate.nc")
+             if p.exists()]
+    if there:
+        raise SystemExit(f"already in the model store (versions are immutable): {there}")
+    desc = a.description or ds.attrs.get("title", stem)
+    plan = dict(copy=[str(src / f"{stem}.nc"), str(src / f"{stem}_plate.nc"), str(src / f"{stem}_nll")], to=str(dst),
+                zarr=str(dst / f"{stem}.zarr"), status=a.status, description=desc)
+    if a.dry_run:
+        print(json.dumps(dict(dry_run=True, **plan), indent=1))
+        return
+    ds.close()
+    for f in (f"{stem}.nc", f"{stem}_plate.nc"):
+        shutil.copy2(src / f, dst / f)
+    shutil.copytree(src / f"{stem}_nll", dst / f"{stem}_nll")
+    ds = xr.open_dataset(dst / f"{stem}.nc")
+    ds.to_zarr(dst / f"{stem}.zarr", consolidated=True, mode="w-")
+    back = xr.open_zarr(dst / f"{stem}.zarr", consolidated=True)
+    for v in ("Vp", "Vs", "Vp_tomography", "Vs_tomography"):
+        if not np.array_equal(back[v].values, ds[v].values, equal_nan=True):
+            raise SystemExit(f"read-back of {dst / f'{stem}.zarr'} differs in {v}: NOT registered (remove the copies)")
+    files = {"zarr": dst / f"{stem}.zarr", "netcdf": dst / f"{stem}.nc", "plate": dst / f"{stem}_plate.nc",
+             "nll_P": dst / f"{stem}_nll" / "model.P.mod.buf", "nll_S": dst / f"{stem}_nll" / "model.S.mod.buf"}
+    pj = EX.register(ds, a.version, desc, files, a.status)
+    print("registered", pj)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
+    r = sp.add_parser("register")
+    r.add_argument("version")
+    r.add_argument("--store", default=V["store"], help="staging store holding the product")
+    r.add_argument("--status", default="candidate")
+    r.add_argument("--description", default=None)
+    r.add_argument("--dry-run", action="store_true")
     p = sp.add_parser("plate")
     p.add_argument("--out", default=V["staging"])
     fr = sp.add_parser("front")
@@ -297,7 +350,7 @@ def main():
     b.add_argument("--plate", default=str(Path(V["staging"]) / "plate_v0.4.3.nc"))
     b.add_argument("--nll", action="store_true")
     a = ap.parse_args()
-    {"plate": cmd_plate, "build": cmd_build, "front": cmd_front}[a.cmd](a)
+    {"plate": cmd_plate, "build": cmd_build, "front": cmd_front, "register": cmd_register}[a.cmd](a)
 
 
 if __name__ == "__main__":

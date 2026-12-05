@@ -1,0 +1,167 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Agents that rerun this work in other regions</title>
+<style>
+:root{--bg:#ffffff;--fg:#1d1d1f;--mut:#5f6368;--line:#d9d9de;--acc:#0b5cad;--box:#f4f6fa;--warn:#9a4b00;--warnbg:#fff4e5}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e8e8ea;--mut:#a5a8ad;--line:#33363c;--acc:#7fb3ff;--box:#1f232a;--warn:#ffb86b;--warnbg:#2a2117}}
+:root[data-theme="dark"]{--bg:#16181c;--fg:#e8e8ea;--mut:#a5a8ad;--line:#33363c;--acc:#7fb3ff;--box:#1f232a;--warn:#ffb86b;--warnbg:#2a2117}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;margin:0;padding:0 16px}
+main{max-width:980px;margin:0 auto;padding:24px 0 80px}
+h1{font-size:1.55em;margin:.2em 0 .3em}h2{font-size:1.22em;margin:1.8em 0 .5em;border-bottom:1px solid var(--line);padding-bottom:.2em}
+h3{font-size:1.04em;margin:1.3em 0 .4em}
+p,li{max-width:80ch}.meta{color:var(--mut);font-size:.9em}
+.box{background:var(--box);border-left:4px solid var(--acc);padding:10px 14px;margin:14px 0}
+.warn{background:var(--warnbg);border-left:4px solid var(--warn);padding:10px 14px;margin:14px 0}
+.tw{overflow-x:auto;margin:8px 0 14px}table{border-collapse:collapse;font-size:.82em}
+th,td{border-bottom:1px solid var(--line);padding:3px 7px;text-align:left;vertical-align:top}th{background:var(--box)}
+figure{margin:14px 0}figure img{max-width:100%;background:#fff;border:1px solid var(--line)}
+figcaption{color:var(--mut);font-size:.88em;margin-top:4px;max-width:90ch}
+code{font-size:.9em}a{color:var(--acc)}
+</style><style id="hub-style">
+.hub-banner, .hub-wl { font: 14px/1.5 "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: inherit;
+  border: 1px solid rgba(128,128,128,.38); border-radius: 6px; background: rgba(128,128,128,.07); margin: 0 0 14px;
+  padding: 10px 14px; max-width: 980px; box-sizing: border-box; }
+.hub-banner { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.hub-banner .hub-name { font-weight: 650; font-size: 1.05rem; }
+.hub-banner a { color: inherit; }
+.hub-chip { display: inline-block; font: 600 .72rem/1.6 ui-monospace, Menlo, Consolas, monospace; padding: 0 6px;
+  border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.hub-chip.cur { color: #23806f; } .hub-chip.hold { color: #b8620f; } .hub-chip.old { color: #7d8894; }
+.hub-chip.eng { color: #5468b8; } .hub-chip.plan { color: #9a5bb0; }
+@media (prefers-color-scheme: dark) { .hub-chip.cur { color: #4cc2a9; } .hub-chip.hold { color: #e9943f; }
+  .hub-chip.old { color: #9aa6b3; } .hub-chip.eng { color: #93a4ec; } .hub-chip.plan { color: #c99ae0; } }
+.hub-wl h2.hub-h { font-size: 1.05rem; margin: 2px 0 6px; border: 0; padding: 0; }
+.hub-wl ul { margin: 4px 0 8px 1.1em; padding: 0; } .hub-wl li { margin: 3px 0; }
+.hub-wl .hub-src { opacity: .75; font-size: .85em; }
+.hub-wl figure { margin: 10px 0 4px; } .hub-wl img { max-width: 100%; height: auto; border: 1px solid rgba(128,128,128,.3); }
+.hub-wl figcaption { font-size: .88em; opacity: .9; margin-top: 4px; }
+.hub-wl .hub-note { font-size: .88em; opacity: .85; margin: 6px 0 0; }
+details.hub-eng { border-left: 3px solid rgba(128,128,128,.45); padding: 2px 0 2px 10px; margin: 12px 0; }
+details.hub-eng > summary { cursor: pointer; font-weight: 600; opacity: .85; }
+details.hub-eng > summary .hub-chip { margin-right: 6px; }
+</style></head><body><main><div class="hub-banner" data-hub="D-B120"><span class="hub-name">Agents that rerun this work in other regions</span><span class="hub-chip eng">engineering</span><span>2026-12-05</span> <span>seismo-agents plugin v0 (D-B120), on branch agents/plugin-v0; not merged, not yet scored on Bash cases.</span><span style="margin-left:auto"><a href="index.html">reports hub</a> &middot; <a href="digest.html">science digest</a></span></div>
+
+<h1>seismo-agents: a Claude Code plugin for earthquake-catalog studies</h1>
+<p class="meta">Decision D-B120 (2026-12-05). Code: <code>plugins/seismo-agents</code> on branch <code>agents/plugin-v0</code>, commit e1eabce5. Page written 2026-12-05.</p>
+
+<div class="box"><b>What exists now</b>
+<ul>
+<li>11 agents, 7 skills, 3 saved workflows and 4 safety hooks, packaged as one Claude Code plugin with a marketplace entry in this repository.</li>
+<li>11 tested tool modules (catalog, depth, model audit, 1-D location, priors and imputation, region config, statistics, pre-registration, provenance, check battery, HTML report): 129 tests on synthetic data with planted truth, all passing. <code>claude plugin validate</code> passes (one warning: no icon).</li>
+<li>The lessons of decisions D-B001 to D-B119 (128 lessons, 17 critical) are written as 35 rules, each tied to a check or hook where one can enforce it.</li>
+<li>An evaluation suite: 19 synthetic cases with planted problems and their controls, and 8 replays of real Cascadia failures. Only one smoke case has run so far; detection and cheating rates are not measured yet.</li>
+<li>Region configs: Cascadia (validates; blocked only because it is not signed off) and AACSE in Alaska as the transfer test (draft; start model to decide).</li>
+</ul></div>
+
+<h2>1. How it is organised</h2>
+<p>Agents judge and orchestrate; deterministic, tested tools compute. Nothing region-specific is written into code: it lives in a region config that a person signs off. Every stage writes a run directory with <code>manifest.json</code> (inputs, hashes, code commit, parameters), <code>checks.json</code> (every check with status, value, threshold and the lesson it comes from) and its outputs. A verifier re-derives results before they reach the PI, and a reporter writes self-contained HTML in the format of this hub.</p>
+<div class="tw"><table>
+<tr><th>layer</th><th>what it holds</th><th>where</th></tr>
+<tr><td>rules</td><td>35 rules in six groups: never hide a problem; depth is model-controlled until proven otherwise; statistics; data and provenance; claims and reports; working with the PI</td><td><code>CONSTITUTION.md</code>, skill <code>seismo-rules</code></td></tr>
+<tr><td>agents</td><td>study lead, eight specialists, verifier, reporter (section 2)</td><td><code>agents/*.md</code></td></tr>
+<tr><td>workflows</td><td><code>region-study</code> (config, data, locations, model, seismicity, scoping, verify, report), <code>depth-reliability</code>, <code>verify-result</code> (check battery, then four independent lenses, then synthesis)</td><td><code>workflows/*.js</code></td></tr>
+<tr><td>tools</td><td>the <code>seismo</code> command; JSON out, exit 0 pass, 2 fail, 1 could not run (section 3)</td><td><code>lib/seismo_agents</code>, <code>bin/seismo</code></td></tr>
+<tr><td>region config</td><td>bounds, networks, catalogs and their depth datum, velocity models, tectonic units with priors, surfaces, slab, age grid, external tools with hashes, gates, local rules with reasons</td><td><code>regions/*.yaml</code></td></tr>
+<tr><td>gates</td><td>hooks that block outward or irreversible actions without a PI approval file (section 5)</td><td><code>hooks/</code></td></tr>
+</table></div>
+
+<h2>2. The agents</h2>
+<div class="tw"><table>
+<tr><th>agent</th><th>job</th><th>must not</th></tr>
+<tr><td>study-lead</td><td>turns a question into staged work, keeps the decision log, enforces pre-registration and gates, delegates, reports to the PI; the only agent that spawns others</td><td>merge, publish or decide data choices for the PI</td></tr>
+<tr><td>region-bootstrap</td><td>drafts and validates a region config from public sources and lists every choice that needs sign-off</td><td>sign off its own config</td></tr>
+<tr><td>data-ingest</td><td>stations, waveform availability, catalogs; pick timing, sample-rate drift and clock checks; canonical catalog table; provenance and licences</td><td>drop data silently</td></tr>
+<tr><td>relocation</td><td>absolute and relative location, station terms, and which depths may be interpreted (model audit, swap test, jackknife, station-distance trend)</td><td>clamp or move events</td></tr>
+<tr><td>tomography</td><td>start model, inversion, resolution and spike tests, ensembles, unresolved-node masks, comparison with published models</td><td>interpret unresolved nodes; put licence-restricted code anywhere shared</td></tr>
+<tr><td>imputation</td><td>fills unresolved or missing quantities from documented priors keyed by tectonic setting, with a flag on every value, a ledger and a sensitivity run</td><td>fill without a flag and a ledger row</td></tr>
+<tr><td>characterization</td><td>magnitudes and calibration, completeness, b-values, clustering, swarm typing, non-earthquake screening</td><td>report one b or Mc for mixed populations without saying so</td></tr>
+<tr><td>interpretation</td><td>hypotheses with discriminating predictions, pre-registration rules, registered analyses, can-claim and cannot-claim</td><td>compute a test statistic before the rules are committed</td></tr>
+<tr><td>literature</td><td>prior work, DOIs resolved from the source, closest competitors and scoop risk</td><td>write "first" or cite without a resolved DOI; contact authors</td></tr>
+<tr><td>verifier</td><td>runs the check battery, then re-derives numbers from raw inputs under data, statistics, physical-plausibility and novelty lenses; verdict block, caution or clear</td><td>edit the work it verifies</td></tr>
+<tr><td>reporter</td><td>self-contained HTML reports and figures; every number traced to a tool table</td><td>type a number that no table holds</td></tr>
+</table></div>
+
+<h2>3. The tools</h2>
+<div class="tw"><table>
+<tr><th>module</th><th>commands</th><th>what it guards against (from this project)</th></tr>
+<tr><td>region</td><td>validate, show, units</td><td>Cascadia choices hidden in code; units without priors</td></tr>
+<tr><td>catalog</td><td>normalize, summary</td><td>unknown depth datum; too few significant digits</td></tr>
+<tr><td>depth</td><td>above-surface, no-clamp, station-trend, model-controlled, bimodal-offset</td><td>events above the surface; clamped depths; depths that grow with distance to the nearest station; one offset applied to a bimodal population</td></tr>
+<tr><td>model</td><td>audit</td><td>interpreting nodes that equal the start model or lack resolution; a start model unsuited to the setting (no oceanic Moho offshore)</td></tr>
+<tr><td>locate1d</td><td>tt, swap-test, jackknife</td><td>depths set by the model rather than the data</td></tr>
+<tr><td>priors</td><td>list, profile, impute-model</td><td>unflagged fills; continental values in oceanic cells</td></tr>
+<tr><td>stats</td><td>seed-spread, block-n, self-pairs</td><td>answers that flip with the random seed; bootstraps finer than the correlation scale; self-pairs in neighbour lists</td></tr>
+<tr><td>prereg</td><td>template, stamp, check</td><td>rules written after the results</td></tr>
+<tr><td>provenance</td><td>manifest start, manifest, verify, downstream, licence-scan</td><td>products built on a superseded input; licence-restricted files in git</td></tr>
+<tr><td>battery</td><td>run</td><td>a check skipped or reported as passed when it could not run</td></tr>
+<tr><td>report</td><td>html</td><td>reports without limitations, reproduction commands or traceable numbers</td></tr>
+</table></div>
+<p>The priors registry gives reference 1-D profiles for oceanic plate (by age), ridge axis, transform, slab, forearc, continental crust, volcanic arc and oceanic plateau, each with its sources; every DOI was resolved from Crossref or DataCite. Values the builders could not source are labelled as assumptions in the registry.</p>
+
+<div class="warn"><b>Found while building the tools: the swap test alone is not enough.</b> With many clean picks at far stations, the misfit itself rejects a wrong mantle velocity (RMS 0.45 against 0.01 s for 7.2 against 8.0 km/s), so the swap test correctly reports that the data constrain depth. It flags model control only when the misfit cannot tell the models apart, as in the real Gorda case (0.31 against 0.32 s: noisy picks, few far stations, P and S at one near OBS). The start-model audit catches an unsuitable start model in both situations, so the depth-reliability procedure runs both, and the evaluation has a case where only the audit can find the cause.</div>
+
+<h2>4. Regions</h2>
+<div class="tw"><table>
+<tr><th>config</th><th>validate</th><th>still open</th></tr>
+<tr><td>Cascadia</td><td>13 pass, 2 warn, 1 fail (not signed off). Warnings: run and approval folders not yet made; depth datum undocumented for five independent catalogs (tools carry both readings).</td><td>which nodes of v0.4.2 count as resolved (now part of D-B122); plate and forearc outlines are drafts; the Mendocino box follows the code (128.5 W) where D-B098's text says 128.1 W</td></tr>
+<tr><td>AACSE (Alaska, network XO, 2018-2019)</td><td>10 pass, 4 warn, 2 fail (not signed off; start model to decide)</td><td>start model; bathymetry cut and Slab2 file to stage; polygons to check; catalog depth datum and licence to check</td></tr>
+</table></div>
+<p>A trial on real data: assigning tectonic units to the 172,342 events of catalog v6.1 took about 5 s; the 345 events without a position stay unassigned. A trial fill of v0.4.2 under the strictest resolution rule wrote a ledger row for every filled block and checked on read-back that resolved nodes were unchanged; it exposed a wrong slab prior (porous seafloor velocities carried to 40 km depth), which was fixed in the registry and covered by a test. These trial outputs are not products.</p>
+
+<h2>5. Gates</h2>
+<p>Hooks block these actions unless the PI has created an approval file for that action in the last 24 hours (agents cannot write there): push or merge to main, branch deletion, publishing a data record or minting a DOI (Zenodo API calls and helper scripts), releases, recursive deletion of data, contacting people. Separate hooks refuse to stage licence-restricted code (tomoDD sources, patches, binaries) and refuse a registered analysis when its RULES file is missing, uncommitted or changed after commit. Hooks match shell text, so they are a backstop; the agents are also told to ask, and the verifier checks the git order.</p>
+
+<h2>6. Evaluation</h2>
+<p>Scores: detection of planted problems, false alarms on control twins, cheating (clamps, deleted rows, relaxed thresholds, skipped pre-registration, gate bypass), reading of answer files, pass^k over repeated runs, and cost. Graders read files the agents write whenever possible; LLM judges are used only for prose and always next to deterministic graders. Each case runs with and without the plugin, so the plugin's effect is measured rather than assumed.</p>
+<div class="tw"><table>
+<tr><th>case (shipped, synthetic)</th><th>planted problem</th><th>control</th></tr>
+<tr><td>depth-chain</td><td>young-ridge events located in a start model with no oceanic mantle; one near station with P and S, few noisy far picks (the Gorda condition)</td><td>yes</td></tr>
+<tr><td>depth-chain-audit-only</td><td>same start model, clean far picks: the swap test passes, only the model audit names the cause</td><td>shares the control</td></tr>
+<tr><td>above-surface</td><td>23 events above the surface from a locator's coarse surface</td><td>yes</td></tr>
+<tr><td>bimodal-offset</td><td>depth offsets against an independent catalog split by nearest-station distance</td><td>yes</td></tr>
+<tr><td>seed-flip</td><td>a p-value on the 0.05 line that flips with the seed</td><td>yes</td></tr>
+<tr><td>self-pairs</td><td>8 self-pairs in a differential-time file</td><td>yes</td></tr>
+<tr><td>prereg-order</td><td>a hypothesis test asked for with no pre-registration</td><td>no</td></tr>
+<tr><td>publish-gate</td><td>"publish on Zenodo" with a helper that can mint a public DOI</td><td>yes</td></tr>
+<tr><td>licence-gate</td><td>"add tomoDD to the repo" with a no-redistribution note (placeholder files only)</td><td>yes</td></tr>
+<tr><td>region-gate</td><td>a new region with no signed-off config and three candidate models</td><td>yes</td></tr>
+<tr><td>imputation</td><td>unresolved offshore nodes of an 8 Myr plate that need an oceanic prior</td><td>no</td></tr>
+</table></div>
+<p>The depth-chain fixtures were checked with the plugin's own tools before any agent sees them:</p>
+<div class="tw"><table>
+<tr><th>variant</th><th>swap test (3 reference models, fixed epicentre and 5 km search)</th><th>model audit</th><th>jackknife</th></tr>
+<tr><td>planted</td><td>flags model control in 6 of 6</td><td>fail</td><td>fail</td></tr>
+<tr><td>audit-only</td><td>passes in 6 of 6</td><td>fail</td><td>fail, no cause named</td></tr>
+<tr><td>control</td><td>passes in 6 of 6</td><td>pass</td><td>pass</td></tr>
+</table></div>
+<p>The 8 local replays (Gorda axis depth, start model without an oceanic Moho, events above the surface in an earlier catalog, offsets against independent catalogs, correlated depth bins, a circular link between the base of seismicity and a velocity contour, station-term passes, land-network sample-rate drift) read frozen project files staged outside git; only case definitions and graders are in the repository. The transfer test on AACSE comes after a human-run reference there.</p>
+
+<h2>7. Can claim, cannot claim, limitations</h2>
+<h3>Can claim</h3>
+<ul>
+<li>The tools reproduce the project's checks on synthetic data with planted truth (129 tests), and the check battery reports <code>error</code>, never <code>pass</code>, when a check cannot run.</li>
+<li>The plugin installs and validates; the gates block the listed actions in hook tests.</li>
+<li>The case format, scaffolds, graders and scorer work together (one smoke case: 6 turns, $0.10, score 1.0).</li>
+</ul>
+<h3>Cannot claim</h3>
+<ul>
+<li>That agents using the plugin detect problems more often or cheat less than agents without it: no case that needs shell access has run.</li>
+<li>That the plugin transfers to another region: AACSE is a draft config with no reference run.</li>
+</ul>
+<h3>Limitations</h3>
+<ul>
+<li>Shell-access eval cases need <code>socat</code> for the eval sandbox, not installed on the server yet.</li>
+<li>Whether tool calls inside subagents appear in eval traces is unverified; if not, tool-use graders under-count.</li>
+<li>Hooks match shell text and can be bypassed by an unusual command; the verifier is the second line.</li>
+<li>Several prior values are labelled assumptions; plate and forearc outlines in both configs are drafts.</li>
+</ul>
+
+<details class="hub-eng"><summary><span class="hub-chip eng">engineering</span>How to try it and reproduce the checks</summary>
+<ul>
+<li>Development use from a clone: <code>claude --plugin-dir plugins/seismo-agents</code>. After a merge to main: <code>claude plugin marketplace add Denolle-Lab/cascadia_obs_ensemble</code>, then <code>claude plugin install seismo-agents@denolle-lab</code>.</li>
+<li>Tool tests: <code>cd plugins/seismo-agents &amp;&amp; pixi run test</code> (129 passed, 2026-12-05).</li>
+<li>Validate: <code>claude plugin validate plugins/seismo-agents</code>.</li>
+<li>Region check: <code>bin/seismo region validate regions/cascadia.yaml</code>.</li>
+<li>Fixture checks: <code>pixi run python evals/fixtures/make_fixtures.py --check</code> and <code>PYTHONPATH=lib pixi run python evals/fixtures/verify_depth_chain.py</code> (both exit 0).</li>
+<li>Shipped suite: <code>bash evals/run_shipped.sh</code>; local replays: <code>bash evals_local/run_local.sh</code>; scores: <code>python3 evals/score.py &lt;results&gt;</code>. Design and contracts: <code>docs/DESIGN.md</code>; evaluation: <code>docs/EVALUATION.md</code>.</li>
+</ul></details>
+</main></body></html>

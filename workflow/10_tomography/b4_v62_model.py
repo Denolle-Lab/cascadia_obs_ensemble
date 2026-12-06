@@ -530,6 +530,8 @@ def cmd_build(a):
     if a.nll:
         import os
         os.environ["MODEL_STORE"] = str(Path(a.store))
+        TG.STORE = Path(a.store)                       # b4_time_grids read MODEL_STORE at import (before this line):
+                                                       # open_model and the plate file came from params' store otherwise
         nll = store / f"v{a.version}_nll"
         work = nll / "work"
         work.mkdir(parents=True, exist_ok=True)

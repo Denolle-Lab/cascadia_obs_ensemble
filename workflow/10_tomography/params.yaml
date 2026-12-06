@@ -1374,6 +1374,8 @@ v62_sens:                          # catalog v6.2 step 3 (proposed D-B137): v0.4
   mt_all_tiers: true               # every MT-matched event of a set's segments/region joins the set (any tier)
   arms: [v042, v042s, Anom, Bnom, C, Am78, Am82, Ac5, Ac7, Bm78, Bm82, Bc5, Bc7, nom, m78, m82, c5, c7]   # C = composite (D-B157 arm C); v042 = the v6.1 grids (model v0.4.2) with the v6.1 recipe; v042s = the same grids with the D-B128 recipe (path-scaled SSST); the others b4_v62_model.py variants (D-B128 recipe)
   composite: {C: [CMEN, CJ1, CNCG, CP4, CK3, CO0]}   # D-B157 arm C: scored as one arm, the union of the six network-model arms (disjoint events, b4_v62_sens_c.py)
+  report_dir: /wd1/mdenolle_data/catalog_v6/v6.2_staging/sens_arms   # b4_v62_sens_report.py: HTML of the scores for the PI (staging, not published)
+  report_arms: [v042, v042s, Anom, Bnom, C, Am78, Am82, Ac5, Ac7, Bm78, Bm82, Bc5, Bc7]   # arms shown in the report, in this order (those scored)
   baseline: v042s                  # D-B137 amendment (2026-12-05 15:27): the baseline of the decision rule runs the same recipe as the variants
   schedule: [9999, 16]             # D-B103 (v6.1): it0 -> static (CharDist 9999) -> it1 -> SSST 16 km -> it2; no coherence (needs every CC partner)
 

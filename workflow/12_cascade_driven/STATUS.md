@@ -56,12 +56,13 @@ State at 12:06:
   (mantle 7.8 / 8.2 km/s, crust 5 / 7 km) on test sets, then the full relocation (hours), magnitudes, clustering,
   station-jackknife flag, acceptance report on the hub (reports/v62_acceptance.html). It stops before registration.
   Scratch on /wd4/mdenolle_v62, products on /wd1/mdenolle_data/catalog_v6/v6.2_staging/ (D-B126).
-- **Rules.** RULES_catalog_tests.md committed 04bfadd0 (12:34) after three reviews; T1 is now a scan of the rate
-  excess (windows 1 h to 60 days) against each segment's own fitted cascade model, because the first T1 had no
-  power. The first synthetic study run found two errors in the null catalogs of T2-T4 and an independence
-  assumption in T3/T4; fixed as amendment A1 (a3c997dd, 13:10). The study reran from a3c997dd at 13:10 (8,800
-  synthetic catalogs, about 6-7 h); then s1_power.py writes the power table and amendment A2 (rule 12.4). run_s1.sh
-  is written; its dry run on a fake catalog passed the primary stage (controls running); not run on real data.
+- **Rules.** DONE 20:10. RULES_catalog_tests.md committed 04bfadd0 (12:34) after three reviews; amendment A1
+  (a3c997dd: two errors in the null catalogs, T3/T4 variance) and A2 (253c00f0: outcome of the 8,800-catalog
+  synthetic study). T1 (rate-burst scan, windows 1 h to 60 days) finds 20 % forcing from 400 events up; T3 and T4 are
+  too weak and become descriptive; no calibrated p-values. At v6.1 sizes H-cascade cannot be supported (a cold
+  segment needs p >= 0.87-0.95), so the best reachable verdict is SUPPORTS H-DRIVEN ONLY. run_s1.sh dry-run on a fake
+  catalog only; each control runs its own calibration check (D-B127). Page reports/cascade_rules.html (gh-pages
+  b02b2965); full status and open questions at the end of status_rules.md.
 - **Hub.** Published gh-pages 3778bff6: 38 reports renamed with status labels, index regrouped, "What we learned"
   blocks on 15 pages, engineering folded on 10, b per segment in place of Mc per segment, digest, rendered plan.
   Code on reports/curation (c46caa70).
@@ -98,8 +99,9 @@ sessions use the shell for /wd1; start from the main repo folder so project memo
    questions, exact registration commands). Accept, then register v6.2 and upload to the private Zenodo draft
    23084158; or send it back.
 2. **Catalog-test rules.** Read reports/cascade_rules.html (plain summary and power table) and
-   RULES_catalog_tests.md. Approve, then run `workflow/12_cascade_driven/run_s1.sh <v6.2 catalog>` (v6.1 as
-   sensitivity). The T1 replacement is the main thing to check.
+   RULES_catalog_tests.md (A1, A2 in section 17). Approve, then run `workflow/12_cascade_driven/run_s1.sh <v6.2
+   catalog>` (v6.1 as sensitivity, control K7). Main things to check: the T1 replacement, and whether to accept that
+   the cold-side claim cannot be supported at these sizes (A2) or change the design first.
 3. **Proposed decisions** to adopt or reject: D-B130-D-B139 (v6.2 note on reloc/v62,
    workflow/12_cascade_driven/notes/), D-B140-D-B149 (in the rules file), D-B150-D-B154 (reports/curation,
    workflow/12_cascade_driven/hub/notes_hub_decisions.md). Adopted ones go into DECISIONS.md on tomo/tiles.

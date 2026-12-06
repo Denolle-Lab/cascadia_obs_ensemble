@@ -38,6 +38,27 @@ Pacific-plate boundary, so nothing steps at a ridge. Regional columns use the pu
 within a layer, as Hypoinverse uses them). Below their Moho, they keep the published mantle down to 10 km under it,
 then taper back to v0.4.2 over 10 km, as column A does.
 
+## Checks (2026-12-06, `v0.5.0/`)
+
+One-way vertical P time from the seafloor to 10 km below it, in s, from the columns the travel-time fields carry:
+
+| Site | v0.4.2 | Column A | v0.5.0 | Published local model |
+|---|---|---|---|---|
+| Axial | 1.62 | 1.66 | 1.68 | 1.68 (Wilcock 2016) |
+| Endeavour | 1.52 | 1.61 | 1.52 | 1.52 (Weekly 2013), 1.61 (Wilcock 2002) |
+| Blanco west | 1.61 | 1.70 | 1.58 | 1.58 (Liu 2025), 1.64 (Ren 2023), 1.67 (Christeson 2010) |
+| Blanco east | 1.52 | 1.71 | 1.58 | 1.58 (Liu 2025), 1.64 (Ren 2023), 1.60 (Christeson 2010) |
+| Nootka, seaward | 1.51 | 2.10 | 2.12 | 2.06-2.08 (Au & Clowes 1984), 2.48 (SeaJade start model) |
+| Explorer | 1.51 | 2.24 | 2.28 | 2.06 (Au & Clowes 1984), 2.42 (SeaJade) |
+| Gorda plate | 1.51 | 1.75 | 1.76 | none local (network models 1.3-2.1) |
+| JdF plate | 1.56 | 1.88 | 1.88 | 1.99-2.02 (Stone 2018 trench, Morton 2023) |
+| Oregon shelf (forearc) | 2.14 | 2.14 | 2.14 | unchanged |
+
+- Moho below the seafloor: 11.1 km at Nootka and 11.3 km at Explorer (column A 8.1 and 8.3; Hutchinson 2019: 10-12 km);
+  7.4 at Axial, 6.6 at Endeavour, 7.0 on the Blanco.
+- The build's plate-top velocity-inversion check passes (0 steps in P and S).
+- Column A rebuilt with this code matches the original to 5e-7 km/s.
+
 ## Choices to review
 
 1. **Blanco: Kuna/Liu rather than Ren 2023.** Ren's VELEST model (also Lange 2026's) is slower at 1.5-7 km (vertical
@@ -55,6 +76,14 @@ then taper back to v0.4.2 over 10 km, as column A does.
    change column A in the forearc, where the "sediment" is the whole wedge, so it is left as is.
 5. **Resolved nodes keep v0.4.2,** as in column A. Under Blanco these are about 130-160 nodes at 10-14 km below the
    seafloor.
+6. **tomoDD cannot read the slow seafloor layer from the product nodes as they are.** The D-B158 pilot found that
+   column A's sediment, sampled on tomoDD's 2 km nodes and copied into the water nodes above, made S times 7-9 s too
+   long at 29 of 86 Blanco and 15 of 81 Nootka-Explorer OBS (pilot proposal P2). Read straight down each column, the
+   product nodes miss the exact S time by -1.5 to +0.8 s (median -0.44 s; `v0.5.0/node_grid_v050.png`). v0.5.0 replaces
+   the 0.2-0.3 km/s seafloor Vs with the published 1.56 km/s on the Blanco (0.84-0.87 at Axial and Endeavour), where
+   most of the bad stations were. Elsewhere it keeps column A's sediment. Before tomoDD runs on v0.5.0, the inputs need
+   the P2 fix: node values averaged in slowness over each node's depth cell, or the sediment moved into station delays.
+   The NonLinLoc fields are not affected: their cells average slowness over 0.1 km sub-samples.
 
 ## Files
 

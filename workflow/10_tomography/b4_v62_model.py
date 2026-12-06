@@ -303,6 +303,33 @@ def cmd_plate(a):
     else:
         south = (lat < mfz_lat(lon)) & (lon > V["south_lon_min"])    # the margin only (Mendocino Ridge stays oceanic)
         w = np.where(south, w * w_s, w)
+    ex = V.get("explorer_line") or {}
+    exw = None
+    if ex.get("lonlat"):
+        # D-B157 (arm B): weight of the Explorer plate side of the Nootka fault zone line (params explorer_line, sourced
+        # trace, vertices SW -> NE). Signed distance to the line extended 500 km along its end segments; positive on the
+        # left (north-west) side; smoothstep over ramp_km centred on the line. Used only by rules with
+        # domain.explorer = exclude (oceanic_rule.Rule.columns); the other fields of the plate are unchanged.
+        lx, ly = (np.asarray(v, "f8") / 1e3 for v in TG.proj()(*np.asarray(ex["lonlat"], "f8").T))
+        assert lx[-1] > lx[0], "explorer_line vertices must run SW -> NE"
+        for e0, e1 in ((0, 1), (-1, -2)):                          # extend both ends along the end segments
+            dx_, dy_ = lx[e0] - lx[e1], ly[e0] - ly[e1]
+            n_ = np.hypot(dx_, dy_)
+            ext = (lx[e0] + 500 * dx_ / n_, ly[e0] + 500 * dy_ / n_)
+            lx, ly = (np.r_[ext[0], lx], np.r_[ext[1], ly]) if e0 == 0 else (np.r_[lx, ext[0]], np.r_[ly, ext[1]])
+        X, Y = np.meshgrid(xs, ys, indexing="ij")
+        best = np.full(X.shape, np.inf)
+        sgn = np.zeros(X.shape)
+        for k in range(len(lx) - 1):
+            ax_, ay_, bx_, by_ = lx[k], ly[k], lx[k + 1], ly[k + 1]
+            vx, vy = bx_ - ax_, by_ - ay_
+            t = np.clip(((X - ax_) * vx + (Y - ay_) * vy) / (vx * vx + vy * vy), 0.0, 1.0)
+            dd = np.hypot(X - (ax_ + t * vx), Y - (ay_ + t * vy))
+            cr = vx * (Y - ay_) - vy * (X - ax_)                       # > 0: left of SW -> NE = Explorer side
+            upd = dd < best
+            best = np.where(upd, dd, best)
+            sgn = np.where(upd, np.sign(cr), sgn)
+        exw = smoothstep(sgn * best / float(ex.get("ramp_km", 20.0)) + 0.5)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     f = out / (f"plate_v0.4.3_{cname}.nc" if cname else "plate_v0.4.3.nc")
@@ -321,6 +348,9 @@ def cmd_plate(a):
     ds.attrs.update(about=__doc__.split("Plate file")[1][:2000], utc=time.strftime("%FT%T%z"),
                     inputs=json.dumps(V["inputs"]), coast_taper_km=V["coast_taper_km"],
                     south_sf_km=json.dumps(V["south_sf_km"]), south_lon_min=V["south_lon_min"])
+    if exw is not None:
+        ds["explorer_w"] = (("x", "y"), exw.astype("f4"))
+        ds.attrs.update(explorer_line=json.dumps(ex))
     if cand:
         ds["sed_taper_len_km"] = (("x", "y"), np.where(dom == 1, L_near, np.nan).astype("f4"))
         ds["pacific_side"] = (("x", "y"), pac.astype(np.int8))

@@ -91,6 +91,10 @@ class Rule:
             self.f["forearc_skip_w"] = p["forearc_skip_w"].values.astype("f8")
         if (prm.get("column") or {}).get("mode") == "smooth" and "front_dist_km" in p:   # column A: crust-top trend
             self.f["front_dist_km"] = p["front_dist_km"].values.astype("f8")
+        if (prm.get("domain") or {}).get("explorer") == "exclude":   # D-B157 arm B: Explorer plate left out of the rule
+            if "explorer_w" not in p:
+                raise SystemExit(f"{self.path}: domain.explorer = exclude needs the plate field explorer_w (params explorer_line)")
+            self.f["explorer_w"] = p["explorer_w"].values.astype("f8")
         p.close()
 
     @classmethod
@@ -145,6 +149,8 @@ class Rule:
             for di, dj, w in corners:
                 v = v + w * a[i + di, j + dj]
             res[k] = v
+        if "explorer_w" in res:                         # D-B157 arm B: w_dom fades to 0 on the Explorer side of the Nootka line
+            res["w_dom"] = res["w_dom"] * (1.0 - np.clip(res["explorer_w"], 0.0, 1.0))
         res["w_dom"] = np.where(out_, 0.0, res["w_dom"])
         res["domain"] = np.where(out_, 0, res["domain"])
         return res

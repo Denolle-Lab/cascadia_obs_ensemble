@@ -87,10 +87,43 @@ def main():
                  'on a fake catalog only. The real-data run waits for your approval of the proposed decisions '
                  'D-B140 to D-B149 and amendments A1-A2, and for catalog v6.2 to pass its G0 gate. You adopted D-B127 '
                  '(14:40): each control runs its own calibration check, about 20 h of computing. '
-                 + (f"Synthetic study: done ({n_done} replicates)." if done else
+                 + (f"Synthetic study: done ({n_done:,} replicates); its outcomes are amendment A2 in the rules." if done else
                     f"Synthetic study: running, {n_done} of {TOTAL} replicates so far; the tables below are interim "
                     f"(from the first {n_tab:,}, a random subset) and will change.")
                  + "</div>")
+    if done and (tab / "amendments.json").exists() and (tab / "group_oc.csv").exists():
+        am = json.loads((tab / "amendments.json").read_text())
+        g = pd.read_csv(tab / "group_oc.csv")
+        sh = lambda d, v: float(g[(g.design == d) & (g.verdict == v)].share.sum())
+        hp = sh("hot forced, cold null", "SUPPORTS H-DRIVEN ONLY")
+        sep = sh("hot forced, cold null", "SEPARATES") + sh("hot forced, cold null", "SUPPORTS BOTH")
+        af = sh("all forced", "SUPPORTS H-DRIVEN ONLY")
+        qs = pd.read_csv(tab / "q95_ref_segments.csv")
+        qc = qs[qs.role == "cold"].q95_T1.dropna()
+        bp = am.get("best_power_f02", {})
+        desc = am.get("descriptive") or []
+        parts.append(
+            "<h2>What the synthetic study says</h2><ul>"
+            f"<li><b>T1 (rate bursts) works.</b> It finds 20 % forcing in 99-100 % of catalogs from 400 events up "
+            f"(70 % at 200) and calls pure cascades driven in 6-7 % of catalogs, within the allowed range around "
+            f"the nominal 5 %.</li>"
+            f"<li><b>T3 and T4 are too weak to decide anything</b> (best power at a planning size "
+            f"{bp.get('T3', float('nan')):.2f} and {bp.get('T4', float('nan')):.2f}), so under rule 12.4 they become "
+            f"descriptive: computed and reported, not in the decision table ({', '.join(desc) or 'none'}).</li>"
+            f"<li><b>T2 (foreshocks) stays</b> (power {bp.get('T2', float('nan')):.2f} at Blanco&rsquo;s size, less "
+            f"below), but on v6.1 counts only Blanco has enough mainshocks, so T2 cannot decide for the hot group. "
+            f"On v6.1 the decision rests on T1.</li>"
+            f"<li><b>The cold side cannot be shown to cascade at v6.1 sizes.</b> A cold segment counts as "
+            f"cascade-consistent only if its p is at least {qc.min():.2f}-{qc.max():.2f} (its 250-460 events cannot "
+            f"exclude 5 % forcing). In the world the paper hopes for (hot forced, cold pure cascades) the rules "
+            f"give SUPPORTS H-DRIVEN ONLY in {100 * hp:.0f} % of simulated draws and SEPARATES or SUPPORTS BOTH in "
+            f"{100 * sep:.1f} %. When every segment is forced they also give SUPPORTS H-DRIVEN ONLY ({100 * af:.0f} "
+            f"%). So the best reachable claim is &ldquo;the hot boundaries show rate bursts beyond cascades&rdquo;, "
+            f"not &ldquo;cold boundaries cascade&rdquo;. This is now written into the rules (A2), as rule 12.3 "
+            f"requires.</li>"
+            "<li><b>No test needs calibrated p-values</b> at the v6.1 planning sizes, and no test is too dependent on "
+            "T1. T1 does call 12-14 % of catalogs driven at 1,000 events under a misfit Omori law or detection "
+            "steps; no v6.1 segment is that size for T1 (see the open questions if v6.2 moves one there).</li></ul>")
     parts.append("<h2>What is tested</h2><p>Each segment is compared with its own cascade model (a temporal ETAS "
                  "fitted to the segment, background constant within each station epoch). Four tests, each in the "
                  "direction &ldquo;driven&rdquo; (more than cascades explain):</p><ul>"
@@ -216,6 +249,30 @@ def main():
                      f"T2 mainshocks; T3, T4 events at the segment Mc). With every test on the event cells of the "
                      f"uniform run instead, calibrated: {html.escape(sens_cal)}; descriptive: "
                      f"{html.escape(', '.join(sens.get('descriptive') or []) or 'none')}.</li></ul>")
+    if done:
+        parts.append(
+            "<h2>Open questions for you</h2><ol>"
+            "<li><b>Approve the rules</b>: D-B140 to D-B149 and amendments A1 and A2. Fix 3 of A1 (T3/T4 variance "
+            "taken from the null catalogs) and the four definitions of A2 were made after the rules were committed; "
+            "A2 says that the size mapping was settled after an interim look at 1,809 replicates (the outcome is the "
+            "same under the earlier mapping).</li>"
+            "<li><b>The cold-side claim.</b> At v6.1 sizes the rules cannot support &ldquo;cold boundaries "
+            "cascade&rdquo;. Either accept that the best result is &ldquo;hot boundaries show rate bursts beyond "
+            "cascades&rdquo;, or change the design before any real-data run (for example a 10-20 % forced share as "
+            "the equivalence margin, or one equivalence test on the cold group as a whole). Any change is a new "
+            "amendment and needs part of the study rerun. My recommendation: decide this before the v6.2 counts "
+            "exist.</li>"
+            "<li><b>T1 at 1,000-1,999 events.</b> T1 calls 12-14 % of catalogs driven at 1,000 events under a "
+            "misfit Omori law (S4) or detection steps (S7). No v6.1 segment is that size for T1, so rule 12.4 "
+            "calibrates nothing there. If v6.2 moves a segment into that range, should the runner calibrate any "
+            "segment that lands in a flagged cell? That is a one-line change, but it is a rule change.</li>"
+            "<li><b>The dependence rule</b> (12.3) rests on few catalogs (T2 and T4 joined a T1 false alarm in 1 of "
+            "7 and 1 of 14). No test is dependent now; the rule is noisy at this study size.</li>"
+            "<li><b>Minor.</b> Control K6 on v6.2 needs the v6.2 family file (<code>--families</code>; the default "
+            "is v6.1&rsquo;s). Control K3 applies its conversion variants to all segments at once, not to "
+            "ocean-bottom and land segments separately as section 11 says; the conversion only enters T3 and T4, "
+            "now descriptive, so no verdict can change. The real-data command takes the registered v6.2 file and "
+            "needs its MD5SUMS entry next to it.</li></ol>")
     parts.append("<h2>Decisions for you (proposed, D-B140 to D-B149)</h2><ul>"
                  "<li>D-B140 one uniform Mc for both groups; primary run per test chosen by a fixed count rule.</li>"
                  "<li>D-B141 windows, station epochs and recording gaps (the 2012 and 2013 OBS gaps excluded).</li>"

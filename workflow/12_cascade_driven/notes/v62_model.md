@@ -280,6 +280,16 @@ Stage 1 (D-B157 arms, scored 2026-12-06 01:58 PST; report v6.2_staging/sens_arms
   v6.1 included; A leaves them there (median depth 32.0 -> 31.3 km) while it moves the small events up (22.1 -> 15.8
   km). C brings them to 17 km at a median RMS of 0.226 s instead of 0.132 s.
 
+Stage 2 (Am78, Am82, Ac5, Ac7 on column A, scored 2026-12-06 09:28 PST):
+
+* All four pass the gates (0 above the surface, Puget control unchanged).
+* MT score (SE): Am78 13.94 km (2.0), Ac7 14.24 (1.6), Ac5 15.15 (1.6), Am82 17.12 (2.0); v042s 13.94 (2.0). Exact:
+  Am78 13.938, v042s 13.936.
+* Rule: Am78 lowest, tied within one SE with Ac7, Ac5 and Anom; the literature order picks Anom. No variant beats
+  v042s, so by rule 4 no v0.4.3 is built (none was). Axial tier A-B within 2 km: 81.5-81.9 % on every column-A arm.
+* Proposed (for the PI): the rule gives no v0.4.3. Options and the launch commands are in the status file
+  (paper_plan/cascade_driven/status_v62.md, section "For the PI"). The full relocation waits for the PI.
+
 ## D-B139 (proposed): station-jackknife depth criterion
 
 Defined before any v6.2 location exists. For every located event of v6.2, relocate once without its nearest station

@@ -266,7 +266,8 @@ def build_field(ds, dx, work, mask=None):
         ktop = station_rock_top(dx, (nx, ny, nz))
         off = offshore_mask(surf, lon, lat, dx) if SC else None
         sc_cells = {"field": 0, "rock_field": 0, "offshore_columns": int(off.sum()) if SC else 0}
-        rule = _oceanic_rule(ds)                       # catalog v6.2 (oceanic_rule.py); None for every product to v0.4.2
+        n1d = network_1d(ds)                           # D-B157 arm C: network 1D model (no D-B073 rule, no oceanic rule)
+        rule = None if n1d else _oceanic_rule(ds)      # catalog v6.2 (oceanic_rule.py); None for every product to v0.4.2
         if rule is not None:
             ocol = rule.columns(X2, Y2)
             osel = ocol["w_dom"] > 0                    # columns the rule can touch
@@ -308,6 +309,8 @@ def build_field(ds, dx, work, mask=None):
                 use = inside & (zt >= m["z"][0]) & (zt <= m["z"][-1])  # rock rule at every cell (pointwise lookups)
                 if use.any():
                     v[use] = mod_velocity(mm, "P", lon[use], lat[use], np.full(use.sum(), zt), clamp_surface=False)
+                if n1d:                                # D-B157 arm C: the network 1D model at every rock cell
+                    v = v_network_1d(n1d, ph, zt + surf if n1d["datum"] == "surface" else np.full(v.shape, zt))
                 if rule is not None and osel.any():    # oceanic plate column (oceanic_rule.py), before the D-B073 rule
                     sub = {kk: vv[osel] for kk, vv in ocol.items()}
                     inb = inside[osel] & (zt >= m["z"][0]) & (zt <= m["z"][-1])
@@ -324,19 +327,26 @@ def build_field(ds, dx, work, mask=None):
                                                              {kk: vv[cw] for kk, vv in sub.items()}, res[cw],
                                                              max(1, int(np.ceil(dx / CELL_SUB))))
                             oc_cells["cells_averaged"] += int(cw.sum())
+                    rk_o = rock[osel]                  # rock cells of the rule's columns (fluid cells become water/air)
                     if prev is not None:               # plate-top inversion check on the cells (PI 2026-12-05)
+                        # only steps between two rock cells, as the product-node check (rock nodes only): the
+                        # rock-continued value of a fluid cell above the seafloor is the rule's average over the top
+                        # cell height below the seafloor, which is not in the field (water there) and, for a steep
+                        # column (D-B157 arm A), is faster than the partial seafloor cell below it (2026-12-05 16:4x)
                         from oceanic_rule import inversion_count
-                        c_, w_ = inversion_count(np.stack([prev[2], vb]), np.stack([prev[1], v[osel]]),
+                        both = prev[3] & rk_o
+                        c_, w_ = inversion_count(np.stack([np.where(both, prev[2], np.nan), np.where(both, vb, np.nan)]),
+                                                 np.stack([np.where(both, prev[1], np.nan), np.where(both, v[osel], np.nan)]),
                                                  [prev[0], zt], top_o, hb_o, INV_TOL, 0.0)
                         oc_cells["inversion_steps"] += c_
                         oc_cells["inversion_worst"] = max(oc_cells["inversion_worst"], w_)
-                    prev = (zt, v[osel].copy(), vb.copy())
+                    prev = (zt, v[osel].copy(), vb.copy(), rk_o)
                     v[osel] = vb
                     if SC and ph == "S" and (rule.prm.get("column") or {}).get("shallow_cap") == "weighted":
                         w_sc = np.zeros(v.shape)               # D-B157 (A): the D-B073 cap acts on the model's share only
                         w_sc[osel] = wb
                     oc_cells["cells_w_gt0"] += int((wb > 0).sum()); oc_cells["cells_w_eq1"] += int((wb >= 0.999).sum())
-                if SC and ph == "S" and zt > 0:       # shallow oceanic crust (SC): Vs = min(Vs, Vp / vpvs)
+                if SC and not n1d and ph == "S" and zt > 0:   # shallow oceanic crust (SC): Vs = min(Vs, Vp / vpvs)
                     top = off & (zt + surf <= SC["thickness_km"])         # zt - seafloor depth (= -surf) <= thickness
                     if top.any():
                         pf = out.get("rock_P", out["P"])                   # P of the same cells (rock everywhere if built)
@@ -614,6 +624,23 @@ def pool_map(fn, jobs, nproc, ctrl=None, mem_min_gb=0.0, est_gb=0.0, label="jobs
             done, _ = wait(list(pend), timeout=10, return_when=FIRST_COMPLETED)
             for f in done:
                 yield pend.pop(f), f.result()
+
+
+def network_1d(ds):
+    """D-B157 arm C: a network 1D location model carried by the product (attrs network_1d, JSON: name, depth_km, vp,
+    vs, datum 'sea_level' or 'surface', source), or None. The field then takes v(depth below the datum) at every rock
+    cell, piecewise linear between the table depths (Hypoinverse gradient layers), the deepest value continued below
+    (half-space), the top value above the datum; no D-B073 rule and no oceanic rule (the network model as it is)."""
+    if "network_1d" not in ds.attrs:
+        return None
+    n = json.loads(ds.attrs["network_1d"])
+    n["_z"] = np.asarray(n["depth_km"], "f8")
+    assert np.all(np.diff(n["_z"]) >= 0) and n["datum"] in ("sea_level", "surface"), n
+    return n
+
+
+def v_network_1d(n, ph, depth_below_datum):
+    return np.interp(np.clip(depth_below_datum, 0.0, None), n["_z"], np.asarray(n["vp" if ph == "P" else "vs"], "f8"))
 
 
 def _oceanic_rule(ds):

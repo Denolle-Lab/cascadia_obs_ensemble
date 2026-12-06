@@ -165,8 +165,9 @@ class DeepModel:
     linearly in true depth into ak135 over blend_km (D-B067)."""
 
     def __init__(self, version):
-        from b4_time_grids import dB005, open_model
+        from b4_time_grids import dB005, open_model, network_1d
         ds = open_model(version)[0]                   # Vp_tomography / Vs_tomography of a D-B076 product
+        self.n1d = network_1d(ds)                     # D-B157 arm C: the network 1D model everywhere (half-space below)
         self.m = dict(lon=ds.longitude.values, lat=ds.latitude.values, z=ds.depth.values)
         self.mm = {ph: dict(self.m, vp=ds[v].values.transpose(2, 1, 0), vs=ds[v].values.transpose(2, 1, 0))
                    for ph, v in (("P", "Vp"), ("S", "Vs"))}
@@ -184,6 +185,9 @@ class DeepModel:
         """Velocity (km/s, true) at Lambert x, y (km) / lon, lat of one depth zt (true, km, > 80) layer of points."""
         assert zt > self.z_db, zt
         w = float(np.clip((zt - self.z_db) / (self.z_ak - self.z_db), 0.0, 1.0))
+        if self.n1d:                                  # D-B157 arm C (sea-level depth at these depths: > 80 km)
+            from b4_time_grids import v_network_1d
+            return np.full(x.shape, float(v_network_1d(self.n1d, ph, zt))), w
         flat = np.full(x.size, zt)
         vb = {q: (1 - w) * self.bg[q](x.ravel(), y.ravel(), flat).reshape(x.shape)      # D-B005 at 80 km (clamped)
               + w * float(np.interp(zt, self.ak[0], self.ak[1][q])) for q in "PS"}

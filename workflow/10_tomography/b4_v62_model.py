@@ -303,8 +303,13 @@ def cmd_plate(a):
     else:
         south = (lat < mfz_lat(lon)) & (lon > V["south_lon_min"])    # the margin only (Mendocino Ridge stays oceanic)
         w = np.where(south, w * w_s, w)
-    ex = V.get("explorer_line") or {}
+    ex = dict(V.get("explorer_line") or {})
     exw = None
+    if ex.get("file"):                                                 # sourced trace kept in the private staging area
+        import hashlib
+        fb = Path(ex["file"]).read_bytes()
+        assert hashlib.md5(fb).hexdigest() == ex["md5"], f"{ex['file']}: md5 differs from params explorer_line.md5"
+        ex["lonlat"] = json.loads(fb)["features"][0]["geometry"]["coordinates"]
     if ex.get("lonlat"):
         # D-B157 (arm B): weight of the Explorer plate side of the Nootka fault zone line (params explorer_line, sourced
         # trace, vertices SW -> NE). Signed distance to the line extended 500 km along its end segments; positive on the

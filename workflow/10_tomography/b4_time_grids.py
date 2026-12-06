@@ -330,10 +330,10 @@ def build_field(ds, dx, work, mask=None):
                             oc_cells["cells_averaged"] += int(cw.sum())
                     rk_o = rock[osel]                  # rock cells of the rule's columns (fluid cells become water/air)
                     if prev is not None:               # plate-top inversion check on the cells (PI 2026-12-05)
-                        # only steps between two rock cells, as the product-node check (rock nodes only): the
-                        # rock-continued value of a fluid cell above the seafloor is the rule's average over the top
-                        # cell height below the seafloor, which is not in the field (water there) and, for a steep
-                        # column (D-B157 arm A), is faster than the partial seafloor cell below it (2026-12-05 16:4x)
+                        # only steps between two rock cells, as the product-node check (rock nodes only): a fluid
+                        # cell's rock-continued value is not in the field (water there). Station-column cells above
+                        # the seafloor are rock and checked; they take the column's seafloor value (blend_cell, fix
+                        # 2026-12-05 17:4x)
                         from oceanic_rule import inversion_count
                         both = prev[3] & rk_o
                         c_, w_ = inversion_count(np.stack([np.where(both, prev[2], np.nan), np.where(both, vb, np.nan)]),

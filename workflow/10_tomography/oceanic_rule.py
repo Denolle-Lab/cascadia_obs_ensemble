@@ -340,16 +340,18 @@ class Rule:
     def blend_cell(self, v_model, phase, zt_top, zt_bot, seafloor_km, col, resolved, n_sub, chunk=4_000_000):
         """Cell value of the blend for the travel-time fields (module docstring): 1 / mean(1 / v) over n_sub midpoints
         of the part of the cell [zt_top, zt_bot] (true depths, km bsl) below the seafloor; a cell wholly above the
-        seafloor takes [seafloor, seafloor + (zt_bot - zt_top)]. v_model (the model's rock value at the cell centre),
+        seafloor takes the value at the seafloor (rock-continued, as blend and plate_velocity at a point). Until
+        2026-12-05 17:4x it took the mean over [seafloor, seafloor + cell height], deeper than the part-wet cell below
+        it: in a station column (wet cells made rock) a steep column then fell with depth (D-B157 arm A, 0.5 km field,
+        4 cells, worst 0.34 km/s). v_model (the model's rock value at the cell centre),
         seafloor_km, resolved and the col fields are per column, as in blend. Returns (v, w), w the mean weight."""
         v_model = np.asarray(v_model, "f8")
         n = v_model.shape[0]
         sf = np.broadcast_to(np.asarray(seafloor_km, "f8"), (n,))
         r = 1.0 - np.clip(np.broadcast_to(np.asarray(resolved, "f8"), (n,)), 0.0, 1.0)
-        h = zt_bot - zt_top
         wet = zt_bot <= sf                                 # wholly at or above the seafloor
         a = np.where(wet, sf, np.maximum(zt_top, sf))
-        b = np.where(wet, sf + h, zt_bot)
+        b = np.where(wet, sf, zt_bot)                     # wholly wet: every midpoint at the seafloor
         u = (np.arange(n_sub) + 0.5) / n_sub
         out_v, out_w = np.empty(n), np.empty(n)
         step = max(1, chunk // n_sub)

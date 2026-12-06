@@ -401,11 +401,43 @@ are scored by the D-B137 rule against v042s. Settings the PI did not answer, set
   Sovanco transform, and the Pacific side there is already out (D-B156). Other traces seen and not used: Hasterok et
   al. 2022 (GPL-3, no source given, 30 degrees off the mapped faults); PB2002 and Mueller et al. 2019 have no Explorer
   plate. Plate rebuilt 16:38 with the field explorer_w; every other field identical to the 16:33 plate.
-* C: the network 1D models as the networks use them, one model per event by node region (as Hypoinverse), PNSN for
-  Washington and Oregon offshore, NCSN for the Gorda, Mendocino and triple-junction sets. Sourcing and datum in
-  progress; a model that cannot be sourced is reported, not invented. Code: `b4_time_grids.network_1d` (product attrs
-  network_1d: the 1D table at every rock cell by depth below the datum, half-space below, no D-B073 rule, no oceanic
-  rule) and the runner copy `b4_v62_sens_c.sh` (per-arm stations, wide list and obs tiles).
+* B fix (implementation note, 16:5x): the 16:45 B grids stopped on 25 rock cells where the velocity fell with depth
+  near the plate top (worst 1.28 km/s beyond v0.4.2's own change). All 25 sit on the Gorda and Juan de Fuca plates
+  under 0.12-0.20 km of sediment, where v0.4.2 (the unresolved start model) has 5.8-6.4 km/s at the seafloor. The
+  16:05 amendment ramp was still scaled by sediment thickness (sed / h2a, from the first D-B155 build), so under thin
+  sediment the slow layer 2A came back under those fast seafloor values: the very step the amendment removed. With
+  `crust.top_blend_strength: full` the ramp starts at the model's value at the plate top under any sediment, as the
+  amendment text says. Bnom rebuilt (node check 0 steps) and restarted 16:51; the failing cells are kept in
+  grids_old_Bnom_1645_thinsed/work_time_sens/field_1.P.inversions.csv. Consequence: under a bare seafloor B keeps
+  v0.4.2's seafloor value and never shows layer 2A; A is the arm with a slow upper crust.
+* C: the ANSS network 1D models as the networks run them in Hypoinverse (`b4_v62_sens_c.py`, params `v62_sens_c`).
+  - Sources (private staging model_inputs/network_1d, md5 manifest). NCSN: NCEDC Hypoinverse package
+    hypoinv-standalone-20230210.zip, file multmod5a.hyp (NC processing v06: crt, psm and nod commands, POS 1.778,
+    default model 1 = NCG) and the CRT files. MEN: tops 0 / 4.2 / 22 / 24 km, Vp 3.50 / 5.05 / 6.90 / 7.90 km/s,
+    linear between tops, constant below; NCG: 0 / 3.5 / 23 / 27 km, 2.70 / 5.70 / 6.80 / 8.05 km/s. PNSN: Stone et al.
+    2018 (JGR 123, doi:10.1002/2017JB014966) supporting tables ds03 (layers) and ds04 / ds05 (nod commands); the PNSN
+    land and JdF models there are "the same as those used by the PNSN"; homogeneous layers (CRH); Vp/Vs 1.78, "the
+    same ratio used by the PNSN". J1 (JdF): 6.5 km/s to 5 km, 8.0 below. The repository's data/vel_pnsn_*.csv hold the
+    same tops and velocities but turn them into gradients and use Vs = Vp/1.732; arm C reads the published tables.
+  - Datum: the model surface (merged surface: seafloor offshore, topography on land). Hypoinverse CRH/CRT depths are
+    relative to the model surface and stations sit on it (hyp1.40, p. 13); a sea-level datum would put OBS stations
+    2-3 km into the model, which the network never does.
+  - Vs: Vp / 1.78 for PNSN; for NCSN, Vp / POSM of the model's psm command (MEN 1.716, NCG 1.714). NCSN computes S
+    times as POSM x P time + POSB; the constant POSB (MEN 0.557 s, NCG 0.378 s) is not a velocity and is left to the
+    S station terms.
+  - Network per event: NCSN for GR, GP, MFZ and MTJ (PI) and for the 113 OF events inside NC's ComCat authoritative
+    polygon (40.5-41 N off Cape Mendocino); PNSN for the rest.
+  - Model per event: Hypoinverse's node weights at the v6.1 epicentre (inner circle: that model alone; else up to 3
+    outer-circle hits with a cosine taper, normalised above 1, default model below 1). Hypoinverse mixes the travel
+    times of the weighted models; here each event takes the model with the largest weight (one grid set per model).
+    804 of 5,433 events sit in transition rings, 342 of them with a largest weight below 0.75 (assign.csv keeps all
+    weights). Result: MEN 2,253 events, J1 1,730 (all AX and BL), NCG 725, P4 623 (PU and 202 OF), K3 51, O0 51.
+  - Not in the sources, so stand-ins (open questions for the PI): PNSN's default model outside all node circles (Stone
+    et al. used one of their own offshore models as default; here the nearest node circle's model, so Axial takes
+    J1); PNSN's production node layout (the ds04 / ds05 nodes are Stone et al.'s arrangement of the PNSN models; J1
+    radii differ between ds04, 161 / 14 km, and ds05, 151 / 24 km; ds04 kept). No station delays (the networks' del
+    files) are used: the SSST terms of the recipe play that part, as in the other arms.
+  - Launched 16:56 as six arms CMEN, CJ1, CNCG, CP4, CK3, CO0 (`b4_v62_sens_c.sh`); C is scored on the union.
 * Staging (hub): A-nom, B-nom and C first; m78, m82, c5 and c7 then on the winning column only.
 
 ## D-B128 (adopted by the PI, 2026-12-05 14:40): no negative travel-time node; implementation (proposed)

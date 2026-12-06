@@ -1362,3 +1362,21 @@ GrowClust last): tiles Nootka-Explorer and Blanco; start hypocentres from v4B; a
 each iteration against Hutchinson 2023 (seaward and landward of the front), Lange 2026, Ren 2023 and the MT centroids. The full
 redo (proposal REDO_PLAN_ian_genie_v2.md) waits for the pilot scores. In parallel: a literature synthesis of why v0.4.x is
 wrong offshore, region by region. Nothing published; v4B stays out of git and Zenodo.
+
+### D-B159 Build the corrected offshore start model v0.5.0 (adopted, 2026-12-06 10:56 PST, PI)
+
+The PI asked to build the corrected offshore start model and to version everything, after the synthesis of why v0.4.x
+puts offshore events too deep (paper_plan/cascade_driven/why_model/README.md). Offshore, v0.4.2 is its own start model,
+and the depth errors follow its sources. Where the start model used published local 1D models (Axial, Endeavour, western
+Blanco), depths agree with local catalogs. Where it used CRESCENT Vs converted with Brocher's rule and Vp/Vs >= 1.76
+(eastern Blanco, Gorda, JdF plate), or the generic young-ocean 1D (Nootka, Explorer), it has a fast top and no oceanic
+Moho, and v6.1 is 14-33 km too deep. Built on branch model/start-v050 (from reloc/v62): v0.4.2 onshore, in the forearc
+wedge and at resolved nodes; elsewhere offshore, column A of v0.4.3 with:
+(a) the published local location models measured from the seafloor at Axial (Wilcock 2016), Endeavour (Weekly 2013)
+and the whole Blanco transform (Kuna 2020 as used by Liu 2025);
+(b) a 9 km crust at Nootka-Explorer (Moho ~13 km bsl; Hutchinson 2019, 2023; Au & Clowes 1984);
+(c) mantle Vp 7.7 km/s under Gorda (Beaudoin 1994);
+(d) Vp/Vs 2.1 at 0.5 km into the basement (median of the published values).
+The implementation choices (footprints, the Kuna/Liu over Ren choice at Blanco, 9 km, 7.7, 2.1) are set by the session
+for PI review, listed in workflow/10_tomography/start_model/README.md on that branch. The product is staged, not
+registered (registration is the PI's step). The name v0.5.0 is a placeholder.

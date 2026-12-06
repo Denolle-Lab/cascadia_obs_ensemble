@@ -215,8 +215,23 @@ def cmd_stations(a):
 
 
 # ----------------------------------------------------------------------------------------------------------- score
+COMPOSITE = P.get("composite") or {}                  # D-B157 arm C: one arm scored as the union of its model arms
+
+
+def arm_has(arm, k):
+    """pass it<k> of an arm has run (a composite arm: every member has)."""
+    return all((ROOT / "arms" / m / f"it{k}" / "run.json").exists() for m in COMPOSITE.get(arm, [arm]))
+
+
 def read_pass(arm, k):
-    """located rows of pass it<k> of an arm (a2_parse_hyp fields), true depth and depth below the merged surface."""
+    """located rows of pass it<k> of an arm (a2_parse_hyp fields), true depth and depth below the merged surface.
+    A composite arm (params v62_sens.composite) concatenates its members (disjoint event sets)."""
+    if arm in COMPOSITE:
+        parts = [read_pass(m, k).assign(member=m) for m in COMPOSITE[arm]]
+        d = pd.concat([x for x in parts if len(x)])
+        if d.index.duplicated().any():
+            raise SystemExit(f"composite arm {arm}: {int(d.index.duplicated().sum())} events in two members")
+        return d
     import a2_parse_hyp as PH
     import b4_catalog as BC
     rd = ROOT / "arms" / arm / f"it{k}"
@@ -247,12 +262,12 @@ def cmd_score(a):
     out.mkdir(exist_ok=True)
     ev = pd.read_csv(ROOT / "sets" / "events.csv").set_index("ID")
     ev = ev[ev.in_obs]
-    arms = [x for x in P["arms"] if (ROOT / "arms" / x / "it0" / "run.json").exists()]
+    arms = [x for x in P["arms"] if arm_has(x, 0)]
     passes = {0: "it0", 1: "static", 2: "ssst16"}
     rows, per_event = [], []
     for arm in arms:
         for k, lab in passes.items():
-            if not (ROOT / "arms" / arm / f"it{k}" / "run.json").exists():
+            if not arm_has(arm, k):
                 continue
             d = read_pass(arm, k)
             j = ev.join(d[["lat", "lon", "depth", "bsf", "rms", "nphs", "gap", "sig_z", "ell_len3"]], rsuffix="_new",

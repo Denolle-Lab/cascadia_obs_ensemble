@@ -4,6 +4,26 @@ Last update: 2026-12-05 12:06 PST, when the PI left the laptop. Three background
 the server (D-B125). Plan: PLAN.md. Decisions: D-B121-D-B126 (tomo/tiles 263c672a). A copy of this note is at
 /wd1/mdenolle_data/paper_plan/cascade_driven/HANDOFF_2026-12-05.md; this file in git is the reference.
 
+## 0a. Update 2026-12-05 16:35 PST (model v0.4.3 decisions; depth test running)
+
+- **Decisions since 14:52** (tomo/tiles): D-B156 15:50 (cc4c2bc0): the trench-sediment excess stops at plate boundaries
+  and tapers over 50 km on the Gorda segment. D-B157 16:26 (d68a87d4): the PI chose to test both oceanic columns, plus a
+  1D arm. The columns are (A) one smooth survey column from the seafloor to the mantle, matching Horning et al. 2016,
+  and (B) v0.4.2 above the plate top with the crust graded from it. The 1D arm (C) uses the ANSS network 1D models
+  (PNSN, NCSN). Hub-set and switchable: the 125.3 W margin ramp widened to 60 km; B leaves Explorer north of the Nootka
+  fault out of the rule.
+- **D-B128 done** (reloc/v62 8a474bfc, 013fdc8b): SSST corrections are scaled by min(1, T/P). Negative nodes go from
+  1,331 to 0, with no cost to the locations (median |dz| 0.11 km, RMS 0.107 vs 0.108 s). Arm v042s is the D-B137
+  baseline.
+- **Depth finding (16:3x, verified by the hub):** on 67 offshore MT events, median |ComCat - MT centroid| is 3.5 km.
+  The same median for v0.4.2 + D-B128 is 18.9 km, and it is 18.9 km too deep (58 of 67 too deep). The USGS-only subset
+  (n 17) gives 3.1 against 22.4 km. Table: comcat_vs_mt.csv, to be copied to v6.2 staging.
+- **Schedule (v62 estimate, 16:33):** A scored about 21:30. B about 22:00, once a sourced Nootka line is in. C about
+  22:30-23:30, if the PNSN and NCSN models are sourced. Then the m78/m82/c5/c7 variants on the winning column, about
+  02:00-03:00. The **full relocation stays on HOLD** until the PI has seen the scores; after an OK it needs about 10 h
+  (grids, relocation, magnitudes, clustering, jackknife, acceptance).
+- Figures for the PI: quicklook_v043/ folders adopted_bounded_1553 and columns_1609.
+
 ## 0. Update 2026-12-05 14:52 PST (PI back online)
 
 - PI decisions: D-B127 (S1 controls each run their own calibration check, about 20 h accepted), D-B128 (no negative

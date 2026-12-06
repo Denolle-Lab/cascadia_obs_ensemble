@@ -294,6 +294,7 @@ def build_field(ds, dx, work, mask=None):
                 top_o = np.where(ocol["domain"][osel] == 1, top_o, np.nan)   # oceanic domain (inversion_count)
                 hb_o = float(rule.prm["crust"].get("top_blend_km", rule.prm["crust"]["h2a_km"]))
                 prev = None                            # (true depth, model value, blended value) of the slice above
+                inv_rows = []
             rk = out.get(f"rock_{ph}")
             ar = np.memmap(work / f"{rk.name}.partial", mode="w+", dtype="<f4", shape=(nx, ny, nz)) if rk else None
         else:
@@ -340,6 +341,15 @@ def build_field(ds, dx, work, mask=None):
                                                  [prev[0], zt], top_o, hb_o, INV_TOL, 0.0)
                         oc_cells["inversion_steps"] += c_
                         oc_cells["inversion_worst"] = max(oc_cells["inversion_worst"], w_)
+                        if c_ and len(inv_rows) < 2000:     # where (written next to the field when the check fails)
+                            dn_, dm_ = vb - prev[2], v[osel] - prev[1]
+                            near_ = (zt >= top_o) & (prev[0] <= top_o + hb_o) & np.isfinite(top_o)
+                            for q in np.where(both & near_ & (dn_ < -INV_TOL) & (dn_ < dm_ - INV_TOL))[0][:200]:
+                                inv_rows.append(dict(phase=ph, lon=float(lon[osel][q]), lat=float(lat[osel][q]),
+                                                     seafloor=float(-surf[osel][q]), plate_top=float(top_o[q]),
+                                                     z0=float(prev[0]), z1=float(zt), v0=float(prev[2][q]), v1=float(vb[q]),
+                                                     m0=float(prev[1][q]), m1=float(v[osel][q]), w1=float(wb[q]),
+                                                     w_dom=float(sub["w_dom"][q]), domain=int(sub["domain"][q])))
                     prev = (zt, v[osel].copy(), vb.copy(), rk_o)
                     v[osel] = vb
                     if SC and ph == "S" and (rule.prm.get("column") or {}).get("shallow_cap") == "weighted":
@@ -389,6 +399,10 @@ def build_field(ds, dx, work, mask=None):
                  "fluid_velocity_km_s": fv[ph]}, indent=1))
             del bg
         if mask == "merged" and rule is not None and oc_cells["inversion_steps"]:
+            import csv
+            with open(work / f"field_{dx:g}.{ph}.inversions.csv", "w", newline="") as fh:
+                wr = csv.DictWriter(fh, fieldnames=list(inv_rows[0]))
+                wr.writeheader(); wr.writerows(inv_rows)
             raise SystemExit(f"field {dx:g} km {ph}: {oc_cells['inversion_steps']} cell steps where the oceanic rule makes "
                              f"the velocity fall with depth near the plate top (worst {oc_cells['inversion_worst']:.3f} km/s "
                              f"beyond the model's own; tolerance {INV_TOL} km/s): fix the rule, not the field")

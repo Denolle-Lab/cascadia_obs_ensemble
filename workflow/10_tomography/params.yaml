@@ -1331,7 +1331,7 @@ v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.
   inversion_tol: 0.1               # check (oceanic_rule.inversion_count): a fall of Vp or Vs with depth near the plate top larger than this beyond the model's own fails the build (km/s per depth step)
   variants:                        # one factor at a time from nominal (step 3 sensitivity; brief: mantle 7.8 / 8.0 / 8.2, crust from the literature range)
     nominal: {}
-    Bnom: {crust.top_blend_km: 2.0, domain.explorer: exclude}   # D-B157 arm B (PI 16:26): v0.4.2 above the plate top, crust graded over 2 km, Explorer plate north of the Nootka line left out (option 2)
+    Bnom: {crust.top_blend_km: 2.0, crust.top_blend_strength: full, domain.explorer: exclude}   # D-B157 arm B (PI 16:26): v0.4.2 above the plate top, crust graded over 2 km, Explorer plate north of the Nootka line left out (option 2); top_blend_strength full (16:5x fix): the ramp starts at the model's value under any sediment (the 16:45 grids failed on 25 rock-cell falls under 0.12-0.20 km of sediment, worst 1.28 km/s)
     Anom: {column.mode: smooth, column.shallow_cap: weighted}   # D-B157 arm A (PI 16:26): smooth column; the D-B073 Vs cap acts on the model's share only, (1 - w_S)
     colA: {column.mode: smooth}    # PI 16:03 option A: one smooth column from the seafloor (no v0.4.2 above the plate top)
     colB: {crust.top_blend_km: 2.0}   # PI 16:03 option B: v0.4.2 above the plate top, crust ramped from it to the law at 2 km (hub 15:59)

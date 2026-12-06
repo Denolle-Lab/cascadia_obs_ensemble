@@ -34,7 +34,10 @@ in every rock cell,
     at the model's own value at the plate top and reaches the law at top_blend_km. There is no slow layer 2A/2B under
     v0.4.2's faster sediment-zone values: with the 0.5 km blend of the first D-B155 build, Vp fell by about 1.1 km/s
     across the plate top, which showed as a line in the 5 km slice where the plate top crosses 5 km. Without
-    top_blend_km the top h2a km blend linearly to the layer column (the first D-B155 build);
+    top_blend_km the top h2a km blend linearly to the layer column (the first D-B155 build). The ramp's strength
+    still follows the sediment (sed / h2a), so under thin sediment the slow layer 2A came back under v0.4.2's faster
+    seafloor values; crust.top_blend_strength = full (D-B157 arm B, 2026-12-05) gives the ramp full strength in both
+    domains, as the amendment describes;
   - mantle below plate_top + crust_km: Vp = vp + grad (d - crust_km), Vs = Vp / vpvs.
 * w_layer: 1 down to lid_km below the Moho, then linear to 0 over taper_km (back to the model below the oceanic lid);
   in the forearc 0 above the slab top.
@@ -228,6 +231,10 @@ class Rule:
             ha = c["h2a_km"]                            # value (strength 1 under >= h2a km of sediment or wedge, 0 on a
             sed = np.where(dom == 1, np.maximum(col["sed_km"], 0.0), 0.0)   # bare seafloor)
             st = np.where(dom == 1, np.clip(sed / ha, 0.0, 1.0), np.where(dom == 2, 1.0, 0.0))
+            if c.get("top_blend_strength") == "full":    # D-B157 arm B fix (2026-12-05 16:5x): the ramp starts at the
+                st = np.where(dom == 0, 0.0, 1.0)       # model's value at the plate top whatever the sediment; scaled by
+                                                        # sed / h2a, thin sediment brought back the slow layer 2A under
+                                                        # v0.4.2's faster seafloor values (25 rock-cell falls, worst 1.28)
             h = c.get("top_blend_km", ha)
             if "top_blend_km" in c:                     # D-B155 amendment (PI 16:05): ramp to the law at h, no slow layer
                 dl = np.broadcast_to(np.asarray(h + (sh if skip else 0.0), "f8"), np.shape(dc))   # law depth (skip incl.)

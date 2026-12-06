@@ -367,6 +367,47 @@ the oceanic domain only: in the forearc, the subducted crust under the fast fore
 steps in a first, wider version). `V62_INV_CHECK=report` builds a failing product for comparison and records the
 failure in its rule_prm. It is never used for grids.
 
+On the cells, only steps between two rock cells count (fix 2026-12-05 16:40, ebcbad49), as on the product nodes. The
+first version also compared the cell above the seafloor, whose rock-continued value is the rule's average over the
+top cell height below the seafloor (that cell is water in the field), with the partial seafloor cell below it. For a
+steep column this looked like a fall: arm A stopped on 103,235 such steps (worst 1.535 km/s) and arm B on 23,813
+(worst 1.28 km/s, thin sediment, layer 2A at the seafloor). A diagnostic on 5,384 product columns at 1 km depth steps
+with rock-continued values found no step in A.
+
+## D-B157 (PI 2026-12-05 16:26, via the hub): three arms, A, B and C, against v042s
+
+The PI asked to test both columns and the ANSS network 1D models: "Test both A and B. I think A is going to look
+better. You should also consider that the 1D velocity model from the PNSN or ANSS should be closer to the reality than
+what we are coming up with. We should check that." All arms run on the same sets and tiles with the D-B128 recipe and
+are scored by the D-B137 rule against v042s. Settings the PI did not answer, set by the hub and switchable: the
+125.3 W ramp widened to 60 km (`south_lon_ramp_km`), and Explorer option 2 for B.
+
+* First look (sent 16:3x): on the 67 offshore MT events that have a ComCat hypocentre (data/focal/comcat_mt.csv),
+  median |ComCat depth - MT centroid| is 3.47 km (bootstrap SE 0.71), against 18.91 km for v042s on the same events.
+  The 16 USGS moment tensors, independent of the network locations, give the same picture (ComCat 2.95-4.70 km,
+  v042s 18.6-22.8 km).
+* A-nom (`variants.Anom`): column A; the D-B073 Vs cap acts on v0.4.2's share only, Vs = w_S Vs + (1 - w_S)
+  min(Vs, Vp/2.1) (`column.shallow_cap: weighted`, both on product nodes and cells). Capped nodes fall from 5,522
+  (colA) to 1,324.
+* B-nom (`variants.Bnom`): column B, with the Explorer plate left out (`domain.explorer: exclude`): w_dom fades to 0
+  over 20 km across the Nootka fault zone line and is 0 north-west of it, so v0.4.2 stays there (it already has mantle
+  speeds at 9 km). Line: Ocean Networks Canada, ArcGIS Online layer "Fault Line" (item
+  eb1b9e917d9c4319b667021bc152d596, 2023-03-02), feature "Nootka Fault Zone": a centreline of three vertices digitized
+  from NRCan earthquake locations and fault traces mapped by M. Riedel (pers. comm. 2015). Its NE leg strikes 34
+  degrees, as in Rohr et al. 2018 (G3, doi:10.1029/2018GC007851) and Hutchinson et al. 2023 (33.3 +/- 0.4 degrees).
+  ONC gives no open licence, so the vertices are kept in the private staging file
+  model_inputs/nootka_onc/nootka_line_sw_ne.geojson (md5 checked by params `explorer_line`), not in this repository.
+  The line is extended 500 km along its end segments for the side test; its SW end stops about 30 km short of the
+  Sovanco transform, and the Pacific side there is already out (D-B156). Other traces seen and not used: Hasterok et
+  al. 2022 (GPL-3, no source given, 30 degrees off the mapped faults); PB2002 and Mueller et al. 2019 have no Explorer
+  plate. Plate rebuilt 16:38 with the field explorer_w; every other field identical to the 16:33 plate.
+* C: the network 1D models as the networks use them, one model per event by node region (as Hypoinverse), PNSN for
+  Washington and Oregon offshore, NCSN for the Gorda, Mendocino and triple-junction sets. Sourcing and datum in
+  progress; a model that cannot be sourced is reported, not invented. Code: `b4_time_grids.network_1d` (product attrs
+  network_1d: the 1D table at every rock cell by depth below the datum, half-space below, no D-B073 rule, no oceanic
+  rule) and the runner copy `b4_v62_sens_c.sh` (per-arm stations, wide list and obs tiles).
+* Staging (hub): A-nom, B-nom and C first; m78, m82, c5 and c7 then on the winning column only.
+
 ## D-B128 (adopted by the PI, 2026-12-05 14:40): no negative travel-time node; implementation (proposed)
 
 The PI's decision: every v6.2 grid (raw and corrected, P and S, every SSST step) has no negative node; trace the

@@ -55,7 +55,8 @@ md5 of its fields) and the md5 of this script; a rerun into a folder stamped for
 parameters or other code, a fine build that is incomplete, or a fine field that changed since the stamp, is refused.
 Needs from the fine build: reloc_v5/<TIME_NAME>/b4_time_grids_<TIME_NAME>.manifest.json (counts ok = station_phases),
 work_<TIME_NAME>/params.json (= the manifest's params; "version"), field_1.<P|S>.buf (971 x 1434 x 86) and
-field_0.5.P.buf (1941 x 2867 x 171), and the fine grids (their headers give each source position).
+field_0.5.P.buf (1941 x 2867 x 171), and the fine grids (their headers give each source position): every station of
+stations_GTSRCE.in, or every station a subset build was asked for (its manifest's --stations; v6.2 sensitivity arms).
 Cost (test, 11 processes on a loaded machine): 95-148 s per station-phase (median 114 s), ~2 GB memory per process,
 0.8 GB transient disk per running job, 89.3 MB per grid (1,392 station-phases: 124 GB), fields 1.6 GB.
 
@@ -131,6 +132,9 @@ def fine_identity(time_name, root=RELOC):
     # that wrote the manifest, so a resumed complete build reads as incomplete and a partial test build as complete):
     # every station of stations_GTSRCE.in, P and S, needs a .hdr and a .buf of exactly nx*ny*nz floats
     stas = [l.split()[1] for l in (NLL_MODEL / "stations_GTSRCE.in").read_text().splitlines() if l.startswith("GTSRCE")]
+    av = m.get("argv") or []
+    if "--stations" in av:   # a subset build (catalog v6.2 sensitivity arms, b4_v62_sens*.sh): complete = every station
+        stas = [s for s in av[av.index("--stations") + 1].split(",") if s]   # it was asked for (2026-12-05 19:1x)
     missing = []
     for sta in stas:
         for ph in ("P", "S"):

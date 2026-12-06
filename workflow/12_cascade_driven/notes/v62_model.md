@@ -426,6 +426,18 @@ Test (v042 arm, tile t15_14, static pass):
 The local pass (16 km) refits the corrections around the events afterwards. Arm v042s (v0.4.2, new recipe) measures
 the net effect on locations against arm v042 (v6.1 recipe).
 
+Result (arm v042s done 16:21, scored 16:25; /wd4/mdenolle_v62/sens/score/, log logs/score_v042s_1623.log):
+* Negative travel-time nodes: 0 at g0 and 0 at g1 (v042: 1,331 and 903). Minimum corrected time 0.0196 s.
+* Located: 5,431 of 5,433 in both arms.
+* Final pass (ssst16), the same 5,431 events: median depth change 0.00 km, median |dz| 0.11 km, p90 0.59 km; median
+  horizontal shift 0.09 km, p90 0.32 km. Median RMS 0.107 s in v042 and 0.108 s in v042s.
+* 66 events (1.2 %) move more than 5 km in depth: 33 up and 33 down, nearly all with 5 to 10 phases and a depth
+  error (sig_z) of 4.5 to 17 km. These are events whose depth sits between two minima and flips with a small change in
+  the times, not a bias of the recipe.
+* Moment-tensor centroid check (110 events): median |z - z_mt| 13.94 km in v042s, 14.01 km in v042. The deep bias
+  offshore is the same in both; it is the v0.4.2 model (D-B122), not the station terms.
+* So the D-B128 recipe removes the negative nodes at no cost to the locations. v042s is the D-B137 baseline.
+
 Not used. Clamping T at 0. A larger time step or a minimum station distance. A reference time below P (for example
 the nearest event's travel time): it changes less at the events, but it is not positive by construction where the mean
 correction exceeds the nearest event's travel time, as at Axial.

@@ -1366,6 +1366,22 @@ v62_sens:                          # catalog v6.2 step 3 (proposed D-B137): v0.4
   baseline: v042s                  # D-B137 amendment (2026-12-05 15:27): the baseline of the decision rule runs the same recipe as the variants
   schedule: [9999, 16]             # D-B103 (v6.1): it0 -> static (CharDist 9999) -> it1 -> SSST 16 km -> it2; no coherence (needs every CC partner)
 
+v62_sens_c:                        # D-B157 arm C (PI 2026-12-05 16:26): ANSS network 1D location models as the networks use them (b4_v62_sens_c.py, b4_v62_sens_c.sh)
+  sources: /wd1/mdenolle_data/catalog_v6/v6.2_staging/model_inputs/network_1d   # README.md: URLs; manifest.json: md5 (private staging)
+  datum: surface                   # Hypoinverse CRH/CRT depths are relative to the model surface, stations sit on it (hyp1.40 p. 13); the merged surface here
+  ncsn:
+    nodes: ncsn/multmod5a.hyp      # NC processing v06 (crt / psm / nod commands; POS 1.778), NCEDC hypoinv-standalone-20230210.zip
+    default: 1                     # mul t 1: the ncg gradient model outside all node circles
+    sets: [GR, GP, MFZ, MTJ]       # PI 16:26: NCSN for the Gorda, Mendocino and MTJ sets
+    authoritative: docs/nc_geom.json   # and every event inside NC's ComCat authoritative polygon (geoserve regions, 2026-12-05)
+  pnsn:
+    table: pnsn_stone2018/jgrb52524-sup-0004-2017jb014966-ds03.csv   # Stone et al. 2018 ds03: layer tops and Vp (CRH homogeneous layers)
+    nodes: [pnsn_stone2018/jgrb52524-sup-0005-2017JB014966-ds04.txt, pnsn_stone2018/jgrb52524-sup-0006-2017JB014966-ds05.txt]   # nod commands of the PNSN models only; first file wins for a repeated node (J1: ds04 161/14 km, ds05 151/24 km)
+    models: {2: [P4, PNSN_Washington], 3: [J1, PNSN_JdF], 4: [K3, PNSN_SOregon], 5: [O0, PNSN_NOregon]}   # model number in ds04/ds05 -> code, ds03 label
+    vpvs: 1.78                     # Stone et al. 2018: "the same ratio used by the PNSN"
+    default: nearest               # PNSN's default model is not in the sources: the model of the nearest node circle stands in
+  assign: dominant                 # one grid set per model: each event takes the model with the largest Hypoinverse weight at its v6.1 epicentre (Hypoinverse mixes up to 3)
+
 # catalog v6.2, proposed D-B139 (workflow/12_cascade_driven/notes/v62_model.md): station-jackknife depth flag
 v62_jackknife:
   dz_min_km: 2.0      # stable if |dz_jk| <= max(dz_min_km, k_sig * sig_z)

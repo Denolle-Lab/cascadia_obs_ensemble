@@ -426,7 +426,7 @@ Test (v042 arm, tile t15_14, static pass):
 The local pass (16 km) refits the corrections around the events afterwards. Arm v042s (v0.4.2, new recipe) measures
 the net effect on locations against arm v042 (v6.1 recipe).
 
-Result (arm v042s done 16:21, scored 16:25; /wd4/mdenolle_v62/sens/score/, log logs/score_v042s_1623.log):
+Result (arm v042s done 16:21, scored 16:23; /wd4/mdenolle_v62/sens/score/, log logs/score_v042s_1623.log):
 * Negative travel-time nodes: 0 at g0 and 0 at g1 (v042: 1,331 and 903). Minimum corrected time 0.0196 s.
 * Located: 5,431 of 5,433 in both arms.
 * Final pass (ssst16), the same 5,431 events: median depth change 0.00 km, median |dz| 0.11 km, p90 0.59 km; median

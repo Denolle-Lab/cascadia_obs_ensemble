@@ -83,7 +83,7 @@ One-way vertical P time from the seafloor to 10 km below it, in s, from the colu
    the 0.2-0.3 km/s seafloor Vs with the published 1.56 km/s on the Blanco (0.84-0.87 at Axial and Endeavour), where
    most of the bad stations were. Elsewhere it keeps column A's sediment. Before tomoDD runs on v0.5.0, the inputs need
    the P2 fix: node values averaged in slowness over each node's depth cell, or the sediment moved into station delays.
-   The NonLinLoc fields are not affected: their cells average slowness over 0.1 km sub-samples.
+   The NonLinLoc fields are not affected: their cells average slowness over 0.025 km sub-samples (b4.oceanic_cell_sub_km).
 
 ## Files
 

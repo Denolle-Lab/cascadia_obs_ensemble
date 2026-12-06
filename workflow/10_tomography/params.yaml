@@ -1351,7 +1351,34 @@ v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.
     Bm82: {crust.top_blend_km: 2.0, crust.top_blend_strength: full, domain.explorer: exclude, mantle.vp: 8.2}
     Bc5: {crust.top_blend_km: 2.0, crust.top_blend_strength: full, domain.explorer: exclude, crust.crust_km: 5.0}
     Bc7: {crust.top_blend_km: 2.0, crust.top_blend_strength: full, domain.explorer: exclude, crust.crust_km: 7.0}
+    # D-B159 (PI 2026-12-06 10:56): the corrected offshore start model v0.5.0 (name a placeholder until registration).
+    # Column A plus: published local columns (regional.from -> start_model_v050), per-column crust (Nootka-Explorer)
+    # and mantle Vp (Gorda) from the start-model plate file, Vp/Vs 2.1 at the top of the basement. Reasons and sources:
+    # start_model/README.md.
+    S050: {column.mode: smooth, column.shallow_cap: weighted, crust.vpvs2a: 2.1, crust.crust_from_plate: true, mantle.vp_field: true, regional.from: start_model_v050}
   sources: {}                      # filled from the literature table (DOI, URL, quote) in notes/v62_model.md
+start_model_v050:                  # D-B159 (PI 2026-12-06 10:56): corrected offshore start model; b5_start_model.py (plate fields, checks, figures), build with b4_v62_model.py build 0.5.0 --variant S050; README start_model/README.md
+  base_plate: /wd1/mdenolle_data/model_v050_staging/inputs/v0.4.3Anom_plate.nc     # column A plate (D-B157 arm A), copied from /wd4/mdenolle_v62/sens/models/cascadia_obs_tomo/ (built 2026-12-06 00:33 UTC)
+  base_plate_sha256: 6dd9d889afdc46d6766b511df42613014f89efbdf616e7068e11cce03f581c98
+  staging: /wd1/mdenolle_data/model_v050_staging                    # inputs/, plate file, qc/; products copied to models/ after the build (not registered: PI only)
+  scratch: /wd4/mdenolle_model05                                     # build store with the NonLinLoc fields (b4_v62_model.py build --nll)
+  columns_csv: [start_model/literature/axial_endeavour_models.csv, start_model/literature/blanco_models.csv, start_model/literature/nootka_explorer_models.csv]   # copies of paper_plan/cascade_driven/depth_lit/*_models.csv (2026-12-06; md5 in start_model/README.md)
+  moho_vp: 7.5                       # Moho of a regional column = top of the first layer with Vp >= 7.5 (the 7.5 km/s contour, Hutchinson+ 2023)
+  regions:                           # published 1-D location models, bsf, verified rows only; footprint weight 1 inside r_full_km, smoothstep to 0 at r_zero_km
+    axial: {paper_key: wilcock2016_axial_HI, center: [-130.01, 45.95], r_full_km: 10.0, r_zero_km: 30.0}    # Wilcock+ 2016 Hypoinverse model (MGDS 23844), the model of the cabled-array catalog; caldera centre
+    endeavour: {paper_key: weekly2013_endeavour, center: [-129.10, 47.95], r_full_km: 15.0, r_zero_km: 35.0}  # Weekly+ 2013 (Keck OBS network 2003-2006), central Endeavour segment
+    blanco: {paper_key: liu2025, trace: BL, r_full_km: 15.0, r_zero_km: 40.0}   # Kuna 2020 model as used by Liu+ 2025 for the whole transform (Hypoinverse); distance to the adopted Blanco traces (boundaries v2, BL transform LineStrings): east and west alike
+  side_ramp_km: 30.0                 # crust and mantle changes below fade to 0 at the Pacific-plate boundary of the plate file (pacific_side) over this distance (no step at a ridge)
+  nootka_explorer:                   # thicker crust: Moho 12-14 km bsl seaward of the front (Hutchinson+ 2019), ~13 km in the Nootka fault zone, Explorer crust possibly to 15 km (Hutchinson+ 2023); mantle top 11.0 km bsf on refraction line EX3 (Au & Clowes 1984)
+    crust_km: 9.0                    # 13 km bsl Moho - 2.5 km seafloor - 1.5 km sediment near the front (computed here); column A has 6.0 (Moho 9.5-10 km bsl here)
+    lat_zero: 48.3                   # weight 0 south of this latitude, smoothstep to 1 at lat_full (covers the SeaJade area 48.6-49.7 N; Endeavour, 47.95 N, stays at 6 km)
+    lat_full: 48.7
+    lon_zero: -130.3                 # and only where the studies measured it: weight 0 west of 130.3 W, smoothstep to 1 at 129.8 W (SeaJade 127-129.8 W; Au & Clowes 1984 lines in the Nootka fault zone); the plate file puts the Pacific plate west of the Explorer ridge on the plate side north of 49.5 N (D-B156), so pacific_side alone would thicken it too
+    lon_full: -129.8
+  gorda:                             # slow Gorda mantle: "Mantle velocities of 7.7 km/s" (Beaudoin, Magee & Benz 1994, subducting Gorda crust); low mantle velocity in the Gorda basin (Shor+ 1968, abstract); Moho jump 7.0 -> 7.7 in the Beaudoin-based test models of Gong & McGuire 2021
+    mantle_vp: 7.7
+    lat_full: 42.74                  # weight 1 south of this latitude, smoothstep to 0 at lat_zero (the Blanco's east end, 42.99 N +- 0.25, as plate_bounds.gorda)
+    lat_zero: 43.24
 v62_sens:                          # catalog v6.2 step 3 (proposed D-B137): v0.4.2 vs v0.4.3 variants on sampled events of the test regions (b4_v62_sens.py, b4_v62_sens.sh)
   root: /wd4/mdenolle_v62/sens     # scratch on /wd4 (D-B126, PI 2026-12-05 11:56: grids and work files on /wd4, products on /wd1 staging)
   cat: /wd1/mdenolle_data/paper_plan/ridge_styles/work/depth/cat_seg.parquet   # catalog v6.1 rows + ridge-styles segment (seg), bsf

@@ -98,6 +98,15 @@ class Rule:
             if "explorer_w" not in p:
                 raise SystemExit(f"{self.path}: domain.explorer = exclude needs the plate field explorer_w (params explorer_line)")
             self.f["explorer_w"] = p["explorer_w"].values.astype("f8")
+        if (prm.get("mantle") or {}).get("vp_field"):    # start model v0.5.0 (D-B159): mantle Vp per column (Gorda 7.7)
+            if "mantle_vp" not in p:
+                raise SystemExit(f"{self.path}: mantle.vp_field needs the plate field mantle_vp (b5_start_model.py plate)")
+            self.f["mantle_vp"] = p["mantle_vp"].values.astype("f8")
+        for r in (prm.get("regional") or {}).get("regions", []):   # D-B159: published local columns
+            k = f"reg_w_{r['name']}"
+            if k not in p:
+                raise SystemExit(f"{self.path}: regional column {r['name']} needs the plate field {k} (b5_start_model.py plate)")
+            self.f[k] = p[k].values.astype("f8")
         p.close()
 
     @classmethod
@@ -279,9 +288,10 @@ class Rule:
         fd = col.get("front_dist_km", 0.0)
         v_ct = np.maximum(C["top_vp_front"] - (C["top_vp_front"] - C["top_vp_far"]) * np.clip(fd / C["top_far_km"], 0.0, 1.0), v_sb)
         mg = C["moho_grad_km"]
+        mv = col["mantle_vp"] if "mantle_vp" in col else m["vp"]   # D-B159: per-column mantle Vp when the plate has it
         z0 = np.zeros(np.shape(dc))
         kx = [z0, z0 + C["top_tz_km"], z0 + cr["h2_km"], z0 + hcv, z0 + hcv + mg]
-        kv = [v_sb, v_ct, cr["vp2b"][1], cr["vp3"][1], m["vp"] + m.get("grad", 0.0) * mg]
+        kv = [v_sb, v_ct, cr["vp2b"][1], cr["vp3"][1], mv + m.get("grad", 0.0) * mg]
         kg = [g_sb, cr["vpvs2a"], cr["vpvs2b"], cr["vpvs3"], m["vpvs"]]
 
         def pl(x, xs, ys):
@@ -297,7 +307,7 @@ class Rule:
 
         vp_c = pl(dc, kx, kv)
         g_c = pl(dc, kx, kg)
-        vp_c = np.where(d > hc + mg, m["vp"] + m.get("grad", 0.0) * np.maximum(d - hc, 0.0), vp_c)
+        vp_c = np.where(d > hc + mg, mv + m.get("grad", 0.0) * np.maximum(d - hc, 0.0), vp_c)
         g_c = np.where(d > hc + mg, m["vpvs"], g_c)
         vp_s = law(d_sf)
         vs_s = np.maximum(vp_s / zhu(d_sf), self.prm["sediment"]["vs_min"])
@@ -311,7 +321,45 @@ class Rule:
         wedge = 1.0 - tw * tw * (3.0 - 2.0 * tw)          # 1 at the front -> 0 at forearc_skip_ramp_km east
         wl = np.where((dom == 2) & above, wl * wedge, wl)
         wl = np.where(dom == 0, 0.0, wl)
+        return self.regional(vp, vs, wl, d_sf, col)
+
+    def regional(self, vp, vs, wl, d_sf, col):
+        """Start model v0.5.0 (D-B159): published local 1-D location models, measured from the seafloor, replace the
+        column inside their footprint. regional.regions (embedded by regional_columns): name, z_top_bsf (layer tops,
+        km below the seafloor), vp, vs (layer values, constant within a layer, as in the Hypoinverse models the
+        papers located with), moho_bsf (top of the first layer with Vp >= regional.moho_vp). The plate field
+        reg_w_<name> (0-1, b5_start_model.py plate) is the footprint weight; oceanic domain only:
+            v = (1 - w_r) v_column + w_r v_region,   w_layer = (1 - w_r) w_layer + w_r w_layer_region,
+        w_layer_region = 1 down to lid_km below the region's Moho, then linear to 0 over taper_km (as the column).
+        d_sf: depth below the seafloor (rock-continued above it, >= 0)."""
+        regs = (self.prm.get("regional") or {}).get("regions") or []
+        if not regs:
+            return vp, vs, wl
+        m = self.prm["mantle"]
+        shp = np.broadcast_shapes(np.shape(vp), np.shape(d_sf))
+        d_sf = np.broadcast_to(d_sf, shp)
+        dom1 = np.broadcast_to(np.asarray(col["domain"]) == 1, shp)
+        for r in regs:
+            w = np.where(dom1, np.clip(np.broadcast_to(np.asarray(col[f"reg_w_{r['name']}"], "f8"), shp), 0.0, 1.0), 0.0)
+            if not np.any(w > 0):
+                continue
+            zt = np.asarray(r["z_top_bsf"], "f8")
+            k = np.clip(np.searchsorted(zt, d_sf, side="right") - 1, 0, len(zt) - 1)
+            vpr, vsr = np.asarray(r["vp"], "f8")[k], np.asarray(r["vs"], "f8")[k]
+            wlr = np.clip(1.0 - (d_sf - r["moho_bsf"] - m["lid_km"]) / m["taper_km"], 0.0, 1.0)
+            vp = (1.0 - w) * vp + w * vpr
+            vs = (1.0 - w) * vs + w * vsr
+            wl = (1.0 - w) * wl + w * wlr
         return vp, vs, wl
+
+    def moho_depth(self, seafloor_km, col):
+        """Moho depth of the plate column (km bsl): plate_top + crust_km, blended with seafloor + moho_bsf of the
+        regional columns (D-B159)."""
+        mo = self.plate_top(seafloor_km, col) + col["crust_km"]
+        for r in (self.prm.get("regional") or {}).get("regions") or []:
+            w = np.where(np.asarray(col["domain"]) == 1, np.clip(col[f"reg_w_{r['name']}"], 0.0, 1.0), 0.0)
+            mo = (1.0 - w) * mo + w * (seafloor_km + r["moho_bsf"])
+        return mo
 
     def crust_guard(self, zt, seafloor_km, col):
         """Mask of points where crust.top_guard applies (proposed fix for option B, 2026-12-05 16:2x): oceanic domain,
@@ -369,6 +417,40 @@ class Rule:
             out_v[s] = 1.0 / np.mean(1.0 / v, axis=1)
             out_w[s] = w.mean(axis=1)
         return out_v, out_w
+
+
+def regional_columns(csv_paths, regions, moho_vp):
+    """D-B159: the published layer tables of the regional columns, embedded in the rule JSON (so the product and its
+    travel-time fields carry the numbers, not a path). csv_paths: the literature model tables (columns paper_key, doi,
+    layer_top_km, vp_kms, vs_kms, vpvs, datum, source_location, verified); regions: {name: {paper_key: ...}}. A
+    region's rows must be one block, datum bsf, verified yes, layer tops strictly increasing from 0, every layer with
+    Vp and Vs (or Vp/Vs). moho_bsf = top of the first layer with Vp >= moho_vp."""
+    import csv
+    rows = []
+    for p in csv_paths:
+        with open(p, newline="") as f:
+            rows += [dict(r, _file=Path(p).name) for r in csv.DictReader(f)]
+    out = []
+    for name, cfg in regions.items():
+        key = cfg["paper_key"]
+        rr = [r for r in rows if r["paper_key"] == key]
+        if not rr:
+            raise SystemExit(f"regional column {name}: paper_key {key} not in {csv_paths}")
+        bad = {r["datum"] for r in rr} - {"bsf"} or {r["verified"] for r in rr} - {"yes"}
+        if bad:
+            raise SystemExit(f"regional column {name} ({key}): datum must be bsf and verified yes, found {bad}")
+        z = [float(r["layer_top_km"]) for r in rr]
+        if z[0] != 0.0 or any(b <= a for a, b in zip(z, z[1:])):
+            raise SystemExit(f"regional column {name} ({key}): layer tops not one increasing block from 0: {z}")
+        vp = [float(r["vp_kms"]) for r in rr]
+        vs = [float(r["vs_kms"]) if r["vs_kms"] not in ("", "-") else float(r["vp_kms"]) / float(r["vpvs"]) for r in rr]
+        mo = [zz for zz, v in zip(z, vp) if v >= moho_vp]
+        if not mo:
+            raise SystemExit(f"regional column {name} ({key}): no layer with Vp >= {moho_vp}")
+        out.append({"name": name, "paper_key": key, "doi": rr[0]["doi"], "file": rr[0]["_file"],
+                    "source_location": rr[0]["source_location"], "z_top_bsf": z, "vp": vp, "vs": vs,
+                    "moho_bsf": mo[0]})
+    return out
 
 
 def inversion_count(v_new, v_model, z, top, h, tol, dz):

@@ -379,7 +379,13 @@ def variant_rule(name, plate_path):
     r = json.loads(json.dumps(V["nominal"]))
     for k, v in (V["variants"].get(name) or {}).items():
         sect, key = k.split(".")
-        r[sect][key] = v
+        r.setdefault(sect, {})[key] = v
+    if (r.get("regional") or {}).get("from"):          # D-B159: published regional columns, numbers embedded
+        S = P[r["regional"]["from"]]
+        r["regional"]["moho_vp"] = S["moho_vp"]
+        r["regional"]["regions"] = OR.regional_columns([HERE / c for c in S["columns_csv"]],
+                                                       {k: {"paper_key": v["paper_key"]} for k, v in S["regions"].items()},
+                                                       S["moho_vp"])
     r["variant"] = name
     r["plate_file"] = Path(plate_path).name
     r["plate_sha256"] = OR.sha256(plate_path)
@@ -396,7 +402,8 @@ def cmd_build(a):
     # the plate file of this product: crust_km filled, written next to the product
     pf = store / f"v{a.version}_plate.nc"
     p = xr.open_dataset(plate_src).load()
-    p["crust_km"] = (("x", "y"), np.full(p.domain.shape, float(rule_prm["crust"]["crust_km"]), "f4"))
+    if not rule_prm["crust"].get("crust_from_plate"):   # D-B159: the start-model plate carries its own crust_km field
+        p["crust_km"] = (("x", "y"), np.full(p.domain.shape, float(rule_prm["crust"]["crust_km"]), "f4"))
     p.attrs["variant"] = a.variant
     p.to_netcdf(pf.with_suffix(".tmp.nc"))
     pf.with_suffix(".tmp.nc").rename(pf)
@@ -475,7 +482,7 @@ def cmd_build(a):
     ds["oceanic_weight_s"] = (("depth", "latitude", "longitude"), wS)
     top = np.where(col["domain"] == 2, col["plate_top_slab_km"], sf + np.where(col["domain"] == 1, col["sed_km"], 0))
     ds["plate_top"] = (("latitude", "longitude"), np.where(col["domain"] > 0, top, np.nan).astype("f4"))
-    ds["moho_depth"] = (("latitude", "longitude"), np.where(col["domain"] > 0, top + col["crust_km"], np.nan).astype("f4"))
+    ds["moho_depth"] = (("latitude", "longitude"), np.where(col["domain"] > 0, rule.moho_depth(sf, col), np.nan).astype("f4"))
     ds["ocean_domain"] = (("latitude", "longitude"), col["domain"].astype(np.int8))
     for v, ln, u, s in (("oceanic_weight_p", "weight of the oceanic plate column in Vp", "1", "oceanic_rule.py"),
                         ("oceanic_weight_s", "weight of the oceanic plate column in Vs", "1", "oceanic_rule.py"),
@@ -488,6 +495,16 @@ def cmd_build(a):
                                  "plate column, v = (1 - w) v + w v_plate (oceanic_rule.py; D-B130-D-B133 proposed)")
     title = (f"cascadia_obs_tomo v{a.version}: v{V['base_version']} with an oceanic crust and uppermost mantle where "
              f"v{V['base_version']} is unresolved offshore (variant {a.variant}; D-B122, proposed D-B130-D-B133)")
+    if rule_prm.get("regional"):                       # D-B159 start model
+        title += ("; published local columns (" + ", ".join(r["name"] for r in rule_prm["regional"]["regions"])
+                  + "), per-column crust thickness and mantle Vp (offshore start model, D-B159)")
+        ds.attrs["summary"] = ("Offshore start model (D-B159, PI 2026-12-06): v0.4.2 onshore, in the forearc wedge and at "
+                               "resolved nodes; elsewhere offshore column A of v0.4.3 (seafloor-referenced sediment, crust "
+                               "and mantle) with the published local location models at Axial (Wilcock+ 2016), Endeavour "
+                               "(Weekly+ 2013) and the Blanco transform (Kuna 2020 as used by Liu+ 2025), a 9 km crust at "
+                               "Nootka-Explorer (Moho ~13 km bsl, Hutchinson+ 2019, 2023), mantle Vp 7.7 km/s under Gorda "
+                               "and Vp/Vs 2.1 0.5 km into the basement. Design and sources: workflow/10_tomography/"
+                               "start_model/README.md. A prior from published surveys, not an inversion result offshore.")
     ds.attrs.update(title=title, id=f"{X['name']}.v{a.version}", version=f"v{a.version}", data_revision=f"r{a.version}",
                     history=ds.attrs.get("history", "") + f"\n{time.strftime('%FT%T%z')} b4_v62_model.py build {a.version} "
                     f"--variant {a.variant}", base_version=V["base_version"],

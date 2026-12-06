@@ -449,6 +449,17 @@ are scored by the D-B137 rule against v042s. Settings the PI did not answer, set
     files) are used: the SSST terms of the recipe play that part, as in the other arms.
   - Launched 16:56 as six arms CMEN, CJ1, CNCG, CP4, CK3, CO0 (`b4_v62_sens_c.sh`); C is scored on the union.
 * Staging (hub): A-nom, B-nom and C first; m78, m82, c5 and c7 then on the winning column only.
+* Wide grids, checked and not changed (implementation note, 2026-12-06 00:34). In some station-phases, the gap D
+  between the fine grid and the raw wide time R is large: KTR.NC P 0.67 s, B020.PB P 2.10 s, PA05.C8 P 2.56 s.
+  Production v6.1 has the same values (KTR.NC 0.6727 in both). In v6.1, D_median exceeds 0.5 s in 439 of 1,392 grids
+  and its p95 is 1.95 s. The cause is the raw run's source cell. Coastal stations sit within 0.04 km of sea level,
+  just under the air cells (0.3 km/s), so the 2 km cell [z' -1, 1] around them averages air and rock (about 1.76 s/km).
+  T2 then starts about 1.8 s late while T1 does not, and the Richardson step R = T1 + k (T1 - T2) makes R about 2 s
+  early. The fine grids are right (0.1-0.2 s at the node next to the source). The continuity correction C cancels the
+  constant part, which is what it was designed for. What remains is the spread within one grid (p95 - p05 of
+  0.15-0.23 s for these stations), inside the design's tested range of -0.25 to +0.39 s. The arms keep the v6.1
+  recipe so that they compare with v042s. For later builds, the root-cause fix is to run the raw 1 and 2 km
+  Grid2Time with the source cell rock-continued, as the fine build does (open item for the PI).
 
 ## D-B128 (adopted by the PI, 2026-12-05 14:40): no negative travel-time node; implementation (proposed)
 

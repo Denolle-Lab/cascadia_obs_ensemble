@@ -410,6 +410,16 @@ are scored by the D-B137 rule against v042s. Settings the PI did not answer, set
   amendment text says. Bnom rebuilt (node check 0 steps) and restarted 16:51; the failing cells are kept in
   grids_old_Bnom_1645_thinsed/work_time_sens/field_1.P.inversions.csv. Consequence: under a bare seafloor B keeps
   v0.4.2's seafloor value and never shows layer 2A; A is the arm with a slow upper crust.
+* Cell fix (implementation note, 17:4x): A's 0.5 km P field stopped on 4 cells (worst 0.34 km/s). All 4 are in
+  station columns: the station patch makes the cells from the station's cell down rock, including one wholly above
+  the merged seafloor (Gorda Ridge OBS column at 42.59 N 126.89 W; 44.31 N 129.95 W). `Rule.blend_cell` gave such a
+  cell the mean over one cell height below the seafloor, deeper than the part-wet cell under it, which averages only
+  the top 0.1-0.3 km; in A's steep sediment column the upper cell was faster. A wholly wet cell now takes the column's
+  value at the seafloor, the rock-continued value that `blend` and `plate_velocity` already use at a point (the
+  4 cells then rise with depth, 1.70 -> 2.02-2.40 km/s). A restarted 17:43 (commit 2ae644d3). B's fields (16:51) were
+  built before this fix; in B the column above the plate top is the model's own (weight 0) and the ramp starts at
+  the model's value, so the change touches only wet station cells and rock-continued water values over bare seafloor,
+  by at most about 0.1 km/s; B was not rebuilt. C has no rule.
 * C: the ANSS network 1D models as the networks run them in Hypoinverse (`b4_v62_sens_c.py`, params `v62_sens_c`).
   - Sources (private staging model_inputs/network_1d, md5 manifest). NCSN: NCEDC Hypoinverse package
     hypoinv-standalone-20230210.zip, file multmod5a.hyp (NC processing v06: crt, psm and nod commands, POS 1.778,

@@ -1331,6 +1331,8 @@ v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.
     nominal: {}
     colA: {column.mode: smooth}    # PI 16:03 option A: one smooth column from the seafloor (no v0.4.2 above the plate top)
     colB: {crust.top_blend_km: 2.0}   # PI 16:03 option B: v0.4.2 above the plate top, crust ramped from it to the law at 2 km (hub 15:59)
+    colB2: {crust.top_guard: true, crust.top_blend_km: 2.0}   # test (16:2x), not proposed: B with oceanic crust = max(law, model at the point) everywhere (oceanic_rule.Rule.crust_guard); changes 1028 Vp / 7110 Vs nodes, up to +2.1 km/s, mostly at bare-seafloor ridges
+    colB3: {crust.top_guard: sediment, crust.top_blend_km: 2.0}   # test (16:2x): the same guard only under >= h2a_km of sediment, where B ramps from the model; passes the node check; changes 282 Vp / 344 Vs nodes by > 0.2 km/s, about 80 % north of 49 N (Explorer plate: v0.4.2 start model has Vp 7.5-7.8 at 9 km)
     m78: {mantle.vp: 7.8}
     m82: {mantle.vp: 8.2}
     c5: {crust.crust_km: 5.0}

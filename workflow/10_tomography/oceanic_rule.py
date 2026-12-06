@@ -300,11 +300,28 @@ class Rule:
         wl = np.where(dom == 0, 0.0, wl)
         return vp, vs, wl
 
+    def crust_guard(self, zt, seafloor_km, col):
+        """Mask of points where crust.top_guard applies (proposed fix for option B, 2026-12-05 16:2x): oceanic domain,
+        between the plate top and the Moho. There the plate value is max(plate law, model at the same point), so the
+        rule never makes the oceanic crust slower than the model. Without it, option B fell by 0.257 km/s beyond the
+        model at one S node (50.0 N, 128.5 W), where unresolved v0.4.2 at the plate top is faster than the law at 2 km.
+        The forearc is left out on purpose: the subducted crust there is a real low-velocity layer."""
+        if not self.prm["crust"].get("top_guard"):
+            return None
+        d = np.maximum(zt, seafloor_km) - self.plate_top(seafloor_km, col)
+        g = (col["domain"] == 1) & (d >= 0) & (d < col["crust_km"])
+        if self.prm["crust"].get("top_guard") == "sediment":   # only where B ramps from the model (sediment >= h2a)
+            g = g & (np.asarray(col["sed_km"]) >= self.prm["crust"]["h2a_km"])
+        return g
+
     def blend(self, v_model, phase, zt, seafloor_km, col, resolved):
         """v_model blended with the plate column: returns (v, w)."""
         vp, vs, wl = self.plate_velocity(zt, seafloor_km, col)
         w = col["w_dom"] * wl * (1.0 - np.clip(resolved, 0.0, 1.0))
         vpl = vp if phase == "P" else vs
+        g = self.crust_guard(zt, seafloor_km, col)
+        if g is not None:
+            vpl = np.where(g, np.maximum(vpl, v_model), vpl)
         return (1.0 - w) * v_model + w * vpl, w
 
     def blend_cell(self, v_model, phase, zt_top, zt_bot, seafloor_km, col, resolved, n_sub, chunk=4_000_000):
@@ -329,7 +346,11 @@ class Rule:
             c = {k: np.asarray(v)[s, None] for k, v in col.items()}
             vp, vs, wl = self.plate_velocity(z, sf[s, None], c)
             w = c["w_dom"] * wl * r[s, None]
-            v = (1.0 - w) * v_model[s, None] + w * (vp if phase == "P" else vs)
+            vpl = vp if phase == "P" else vs
+            g = self.crust_guard(z, sf[s, None], c)
+            if g is not None:
+                vpl = np.where(g, np.maximum(vpl, v_model[s, None]), vpl)
+            v = (1.0 - w) * v_model[s, None] + w * vpl
             out_v[s] = 1.0 / np.mean(1.0 / v, axis=1)
             out_w[s] = w.mean(axis=1)
         return out_v, out_w

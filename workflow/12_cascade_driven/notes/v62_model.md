@@ -339,8 +339,14 @@ the full comparison: `/wd1/mdenolle_data/catalog_v6/v6.2_staging/quicklook_v043/
 * Evidence for B: v6.1 static terms show no trend with sediment thickness (slopes +0.02 s/km P, -0.06 s/km S; A
   relative to B predicts about 0.15 and 0.4 s/km). Limit: a delay shared by the stations around an offshore cluster
   goes into origin times and depths and cannot show in the terms.
-* Proposed (pending the PI): B as nominal, with the fix "plate crust never slower than v0.4.2 at the plate top down to
-  where the law catches up", and A as one more arm scored by the D-B137 rule. If the PI picks A: skip the D-B073 Vs
+* Root cause of B's failing node (traced 16:20): it sits on the Explorer plate, where unresolved v0.4.2 is the start
+  model and that start model already has mantle speeds at 9 km (Vp 7.5-7.8, Vs 4.4-4.5). The plate law puts the Moho at
+  about 11 km there and so replaces that with crust. A guard (`crust.top_guard`, `oceanic_rule.Rule.crust_guard`: plate
+  value max(law, model) in the oceanic crust) was tested on products only. Everywhere (colB2): too broad, 7,110 Vs
+  nodes changed, up to +2.1 km/s at bare ridges. Under sediment only (colB3): passes, 282 Vp and 344 Vs nodes changed
+  by > 0.2 km/s, about 80 % north of 49 N. v6.1 has 426 events in the Explorer area (0.25 %).
+* Proposed (pending the PI): B as nominal with the Explorer plate north of the Nootka fault left out of the rule
+  (v0.4.2 there already has a mantle), and A as one more arm scored by the D-B137 rule. If the PI picks A: skip the D-B073 Vs
   cap where the A column has weight, since A has its own Vp/Vs law and the cap adds a Vs step at 2.5 km below the
   seafloor where the sediment is thinner than 2.5 km.
 

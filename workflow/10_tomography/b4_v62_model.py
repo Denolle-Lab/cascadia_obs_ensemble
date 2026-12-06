@@ -36,6 +36,7 @@ Plate file (dims x, y = the 1 km D-B005 lattice column centres, Lambert km, as b
   Pacific abyssal plain kept).
 """
 import argparse
+import os
 import json
 import sys
 import time
@@ -286,10 +287,22 @@ def cmd_plate(a):
     skip_w = np.where(dom == 2, np.clip(dist_oc / V["forearc_skip_ramp_km"], 0.0, 1.0), 0.0)
     dist = distance_transform_edt(off) * 1.0                          # km to the nearest non-offshore column
     w = np.clip(dist / V["coast_taper_km"], 0.0, 1.0) * off
-    south = (lat < mfz_lat(lon)) & (lon > V["south_lon_min"])        # the margin only (Mendocino Ridge stays oceanic)
     s0, s1 = V["south_sf_km"]
     w_s = np.clip((-surf - s0) / (s1 - s0), 0.0, 1.0)
-    w = np.where(south, w * w_s, w)
+    rk = V.get("south_lon_ramp_km", 0.0)
+    if getattr(a, "no_south_ramp", False):
+        rk = 0.0
+    if rk > 0:
+        # PI 2026-12-05 16:0x (hub, switch the PI may refuse): the seafloor-depth ramp of the margin starts across a
+        # smoothstep of width south_lon_ramp_km centred on south_lon_min instead of at that longitude (w_dom stepped
+        # from 1 to 0 there on the Mendocino Ridge crest; Vp 8.0 -> v0.4.2 below 10 km at 40.25 N)
+        xe = (lon - V["south_lon_min"]) * 111.32 * np.cos(np.deg2rad(lat))     # km east of the cut
+        rs = smoothstep(xe / rk + 0.5)
+        south = lat < mfz_lat(lon)
+        w = np.where(south, w * (1.0 - rs + rs * w_s), w)
+    else:
+        south = (lat < mfz_lat(lon)) & (lon > V["south_lon_min"])    # the margin only (Mendocino Ridge stays oceanic)
+        w = np.where(south, w * w_s, w)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     f = out / (f"plate_v0.4.3_{cname}.nc" if cname else "plate_v0.4.3.nc")
@@ -376,6 +389,41 @@ def cmd_build(a):
         Vp[k] = np.where(rock, vp, Vp[k])
         Vs[k] = np.where(rock, vs, Vs[k])
         wP[k], wS[k] = np.where(rock, w1, 0), np.where(rock, w2, 0)
+    # check (PI 2026-12-05): no fall of Vp or Vs with depth near the plate top made by the rule (model inversions allowed)
+    top_n = rule.plate_top(sf, col)
+    hb = float(rule_prm["crust"].get("top_blend_km", rule_prm["crust"]["h2a_km"]))
+    dz_n = 0.0                                                       # steps that touch [top, top + hb] only
+    inv = {}
+    rockall = med == 0
+    for ph, new, old in (("P", Vp, vp_t), ("S", Vs, vs_t)):
+        nn = np.where(rockall, new, np.nan)
+        oo = np.where(rockall, old, np.nan)
+        cnt, worst = OR.inversion_count(np.nan_to_num(nn, nan=1e9), np.nan_to_num(oo, nan=1e9), dep,
+                                        np.where((col["w_dom"] > 0) & (col["domain"] == 1), top_n, np.nan)[None], hb,
+                                        V["inversion_tol"], dz_n)
+        inv[ph] = {"steps": cnt, "worst_km_s": round(worst, 3)}
+    print("plate-top inversion check (product nodes):", json.dumps(inv), flush=True)
+    if any(v["steps"] for v in inv.values()):
+        import pandas as pd                            # where: one row per failing step, next to the product
+        rows = []
+        zc = dep[:, None, None]
+        for ph, new, old, ww in (("P", Vp, vp_t, wP), ("S", Vs, vs_t, wS)):
+            dn, dm = np.diff(new, axis=0), np.diff(old, axis=0)
+            near = (zc[1:] >= top_n[None] - dz_n) & (zc[:-1] <= top_n[None] + hb + dz_n) & (col["w_dom"][None] > 0) \
+                & (col["domain"][None] == 1) \
+                & rockall[1:] & rockall[:-1]
+            bad = near & (dn < -V["inversion_tol"]) & (dn < dm - V["inversion_tol"])
+            for k, i, j in np.argwhere(bad):
+                rows.append(dict(phase=ph, lon=lon[j], lat=lat[i], z0=dep[k], z1=dep[k + 1], plate_top=top_n[i, j],
+                                 domain=int(col["domain"][i, j]), v0=new[k, i, j], v1=new[k + 1, i, j], m0=old[k, i, j],
+                                 m1=old[k + 1, i, j], w0=ww[k, i, j], w1=ww[k + 1, i, j],
+                                 res0=float(ds[f"resolution_{ph.lower()}"].values[k, i, j] > 0),
+                                 res1=float(ds[f"resolution_{ph.lower()}"].values[k + 1, i, j] > 0)))
+        pd.DataFrame(rows).to_csv(store / f"v{a.version}_inversions.csv", index=False, float_format="%.4f")
+        if __import__("os").environ.get("V62_INV_CHECK") != "report":   # comparison products for the PI only (never for grids)
+            raise SystemExit(f"plate-top velocity inversion at product nodes: {inv} (tolerance {V['inversion_tol']} km/s)")
+        print(f"WARNING: built anyway (V62_INV_CHECK=report, comparison product): {inv}", flush=True)
+        rule_prm["inversion_check"] = dict(inv, status="FAILED, built for comparison only (V62_INV_CHECK=report)")
     sc = ds.attrs.get("shallow_crust_vpvs")
     if sc:                                                             # D-B073 at the nodes, as v0.4.2 (b2_model_v041)
         area = ((med == 0) & (ds.offshore.values[None] == 1) & (dep[:, None, None] >= 0)
@@ -506,6 +554,7 @@ def main():
     p = sp.add_parser("plate")
     p.add_argument("--out", default=V["staging"])
     p.add_argument("--candidate", help="params v62_model.plate_candidates NAME: write plate_v0.4.3_NAME.nc (candidate only)")
+    p.add_argument("--no-south-ramp", action="store_true", help="hard cut at south_lon_min (comparison builds only)")
     fr = sp.add_parser("front")
     fr.add_argument("--out", default=V["staging"])
     b = sp.add_parser("build")

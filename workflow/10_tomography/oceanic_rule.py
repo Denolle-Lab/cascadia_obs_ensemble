@@ -27,9 +27,14 @@ in every rock cell,
     forearc the subducted crust starts crust.forearc_skip_km down the layers (2.0 = layer 3 throughout: no porous
     layer 2 velocities at 10-40 km depth; the hydrated low-velocity layer at the slab top is not modelled), times the
     plate file's forearc_skip_w (0 at the front, 1 at forearc_skip_ramp_km east of it: no crust step at the front);
-  - crust.top_blend (D-B155): the top h2a km below plate_top blend linearly from the model value above to the plate
-    column (w_layer d / h2a), with full strength under >= h2a km of sediment or wedge and none on a bare seafloor,
-    so a 0.5 km layer 2A (3.5-4.8 km/s) is not left as a slow sliver under v0.4.2's 5-6 km/s sediment-zone values;
+  - crust.top_blend (D-B155): the top of the crust blends from the model value above to the plate column, with full
+    strength under >= h2a km of sediment or wedge and none on a bare seafloor. With crust.top_blend_km (PI 2026-12-05
+    16:05, D-B155 amendment) the top top_blend_km below plate_top is a ramp: the plate value there is the crust law at
+    top_blend_km (Vp 6.6, Vs 6.6 / 1.85 for the nominal crust) and w_layer = d / top_blend_km, so the velocity starts
+    at the model's own value at the plate top and reaches the law at top_blend_km. There is no slow layer 2A/2B under
+    v0.4.2's faster sediment-zone values: with the 0.5 km blend of the first D-B155 build, Vp fell by about 1.1 km/s
+    across the plate top, which showed as a line in the 5 km slice where the plate top crosses 5 km. Without
+    top_blend_km the top h2a km blend linearly to the layer column (the first D-B155 build);
   - mantle below plate_top + crust_km: Vp = vp + grad (d - crust_km), Vs = Vp / vpvs.
 * w_layer: 1 down to lid_km below the Moho, then linear to 0 over taper_km (back to the model below the oceanic lid);
   in the forearc 0 above the slab top.
@@ -84,6 +89,8 @@ class Rule:
         self.f = {k: p[k].values.astype("f8") for k in ("domain", "w_dom", "sed_km", "plate_top_slab_km", "crust_km")}
         if "forearc_skip_w" in p:                     # front transition of the forearc skip (plate files from D-B155 on)
             self.f["forearc_skip_w"] = p["forearc_skip_w"].values.astype("f8")
+        if (prm.get("column") or {}).get("mode") == "smooth" and "front_dist_km" in p:   # column A: crust-top trend
+            self.f["front_dist_km"] = p["front_dist_km"].values.astype("f8")
         p.close()
 
     @classmethod
@@ -180,6 +187,8 @@ class Rule:
     def plate_velocity(self, zt, seafloor_km, col):
         """(Vp, Vs, w_layer) of the plate column at true depth zt (km bsl; scalar or array) for columns `col`
         (columns()) with seafloor depth seafloor_km (km bsl, positive down)."""
+        if (self.prm.get("column") or {}).get("mode") == "smooth":
+            return self.smooth_column(zt, seafloor_km, col)
         m = self.prm["mantle"]
         dom = col["domain"]
         top = self.plate_top(seafloor_km, col)
@@ -209,11 +218,85 @@ class Rule:
         wl = np.where(dom == 2, np.where(d >= 0, wl, 0.0), wl)   # forearc: the wedge above the slab top is kept
         if self.prm["sediment"].get("velocity", "plate") == "model":   # D-B155: the sediment keeps the model's values
             wl = np.where((dom == 1) & (d < 0), 0.0, wl)
-        if c.get("top_blend"):                          # D-B155: the top h2a km of the crust blends from the overlying
-            h = c["h2a_km"]                             # model value to the plate column (strength 1 under >= h2a km of
-            sed = np.where(dom == 1, np.maximum(col["sed_km"], 0.0), 0.0)   # sediment or wedge, 0 on bare seafloor)
-            st = np.where(dom == 1, np.clip(sed / h, 0.0, 1.0), np.where(dom == 2, 1.0, 0.0))
+        if c.get("top_blend"):                          # D-B155: the top of the crust blends from the overlying model
+            ha = c["h2a_km"]                            # value (strength 1 under >= h2a km of sediment or wedge, 0 on a
+            sed = np.where(dom == 1, np.maximum(col["sed_km"], 0.0), 0.0)   # bare seafloor)
+            st = np.where(dom == 1, np.clip(sed / ha, 0.0, 1.0), np.where(dom == 2, 1.0, 0.0))
+            h = c.get("top_blend_km", ha)
+            if "top_blend_km" in c:                     # D-B155 amendment (PI 16:05): ramp to the law at h, no slow layer
+                dl = np.broadcast_to(np.asarray(h + (sh if skip else 0.0), "f8"), np.shape(dc))   # law depth (skip incl.)
+                vp_h = self.crust_vp(dl, hcv)
+                vs_h = vp_h / self.crust_vpvs(dl)
+                ramp = (d >= 0) & (d < h) & ~in_mantle
+                vp = np.where(ramp, st * vp_h + (1.0 - st) * vp, vp)
+                vs = np.where(ramp, st * vs_h + (1.0 - st) * vs, vs)
             wl = wl * np.where(d >= 0, 1.0 - st * (1.0 - np.clip(d / h, 0.0, 1.0)), 1.0)
+        wl = np.where(dom == 0, 0.0, wl)
+        return vp, vs, wl
+
+    def smooth_column(self, zt, seafloor_km, col):
+        """Column A (PI 2026-12-05 16:03, option for the PI to choose; params column.mode = smooth): one continuous
+        Vp(z), Vs(z) from the seafloor to the mantle, piecewise linear between control values, no layer interface.
+        Control values (column.*, crust.*, mantle.*):
+          above the plate top: the sediment law Vp = min(sed_vp_top + sed_vp_grad d_sf, sed_vp_max) (Horning+ 2016),
+            Vs = Vp / gamma(d_sf) (Zhu+ 2020); in the forearc the same law in the wedge, with weight 1 at the front
+            fading to 0 (v0.4.2) by forearc_skip_ramp_km east of it (smoothstep of forearc_skip_w);
+          plate top (dc = 0): the sediment law's value at the plate top (so no step);
+          dc = top_tz_km: crust-top value max(law, top_vp_front - (top_vp_front - top_vp_far) min(1, d_front / top_far_km))
+            (Horning+ 2016: 4.3 km/s beneath the trench, 3.1 km/s 360 km west), Vp/Vs vpvs2a;
+          dc = h2_km: vp2b[1], Vp/Vs vpvs2b; dc = Moho: vp3[1], vpvs3; Moho + moho_grad_km: mantle vp, mantle vpvs;
+          below: mantle vp + grad. dc = depth below the plate top plus the forearc skip (subducted crust starts lower
+          in the column, as in the layered rule). Returns (Vp, Vs, w_layer)."""
+        C, cr, m = self.prm["column"], self.prm["crust"], self.prm["mantle"]
+        dom = col["domain"]
+        top = self.plate_top(seafloor_km, col)
+        hc = col["crust_km"]
+        zc = np.maximum(zt, seafloor_km)
+        d_sf = zc - seafloor_km
+        d = zc - top
+        th = np.maximum(top - seafloor_km, 0.0)            # sediment (oceanic) or wedge (forearc) thickness
+        skip = cr.get("forearc_skip_km", 0.0)
+        sh = np.where(dom == 2, skip * col.get("forearc_skip_w", 1.0), 0.0) if skip else 0.0
+        dc = np.maximum(d, 0.0) + sh
+        hcv = hc + sh
+        law = lambda x: np.minimum(C["sed_vp_top"] + C["sed_vp_grad"] * x, C["sed_vp_max"])   # noqa: E731
+        a, b, c_, e = self.prm["sediment"]["vpvs_exp"]
+        zhu = lambda x: a * np.exp(-b * x) + c_ * np.exp(-e * x)                              # noqa: E731
+        v_sb, g_sb = law(th), zhu(th)
+        fd = col.get("front_dist_km", 0.0)
+        v_ct = np.maximum(C["top_vp_front"] - (C["top_vp_front"] - C["top_vp_far"]) * np.clip(fd / C["top_far_km"], 0.0, 1.0), v_sb)
+        mg = C["moho_grad_km"]
+        z0 = np.zeros(np.shape(dc))
+        kx = [z0, z0 + C["top_tz_km"], z0 + cr["h2_km"], z0 + hcv, z0 + hcv + mg]
+        kv = [v_sb, v_ct, cr["vp2b"][1], cr["vp3"][1], m["vp"] + m.get("grad", 0.0) * mg]
+        kg = [g_sb, cr["vpvs2a"], cr["vpvs2b"], cr["vpvs3"], m["vpvs"]]
+
+        def pl(x, xs, ys):
+            out = np.broadcast_to(np.asarray(ys[0], "f8"), np.shape(x)).copy()
+            for i in range(len(xs) - 1):
+                x0, x1 = np.broadcast_to(xs[i], np.shape(x)), np.broadcast_to(xs[i + 1], np.shape(x))
+                y0, y1 = (np.broadcast_to(np.asarray(v, "f8"), np.shape(x)) for v in (ys[i], ys[i + 1]))
+                seg = (x > x0) & (x <= x1)
+                t = np.where(x1 > x0, (x - x0) / np.where(x1 > x0, x1 - x0, 1.0), 1.0)
+                out = np.where(seg, y0 + (y1 - y0) * t, out)
+            last = x > np.broadcast_to(xs[-1], np.shape(x))
+            return np.where(last, np.broadcast_to(np.asarray(ys[-1], "f8"), np.shape(x)), out)
+
+        vp_c = pl(dc, kx, kv)
+        g_c = pl(dc, kx, kg)
+        vp_c = np.where(d > hc + mg, m["vp"] + m.get("grad", 0.0) * np.maximum(d - hc, 0.0), vp_c)
+        g_c = np.where(d > hc + mg, m["vpvs"], g_c)
+        vp_s = law(d_sf)
+        vs_s = np.maximum(vp_s / zhu(d_sf), self.prm["sediment"]["vs_min"])
+        above = d < 0
+        vp = np.where(above, vp_s, vp_c)
+        vs = np.where(above, vs_s, vp_c / g_c)
+        below = d - hc - m["lid_km"]
+        wl = np.clip(1.0 - below / m["taper_km"], 0.0, 1.0)
+        fw = col.get("forearc_skip_w", 1.0)
+        tw = np.clip(fw, 0.0, 1.0)
+        wedge = 1.0 - tw * tw * (3.0 - 2.0 * tw)          # 1 at the front -> 0 at forearc_skip_ramp_km east
+        wl = np.where((dom == 2) & above, wl * wedge, wl)
         wl = np.where(dom == 0, 0.0, wl)
         return vp, vs, wl
 
@@ -250,6 +333,23 @@ class Rule:
             out_v[s] = 1.0 / np.mean(1.0 / v, axis=1)
             out_w[s] = w.mean(axis=1)
         return out_v, out_w
+
+
+def inversion_count(v_new, v_model, z, top, h, tol, dz):
+    """Plate-top check (PI 2026-12-05): steps between consecutive depth samples (axis 0 = depth, z the sample depths,
+    km bsl) that touch the plate-top zone [top - dz, top + h + dz] and where the blended velocity falls with depth by
+    more than tol beyond what the model itself does there: dv_new < -tol and dv_new < dv_model - tol. Returns (count,
+    worst excess fall, km/s). Model inversions are allowed; inversions made by the rule are not. Callers pass top = NaN
+    outside the oceanic domain: in the forearc the subducted crust under v0.4.2's faster overriding plate (6.9-7.8 km/s
+    at 7-25 km off Vancouver Island and Washington) is the expected low-velocity slab crust, not a construction step."""
+    z = np.asarray(z, "f8").reshape((-1,) + (1,) * (np.ndim(v_new) - 1))
+    a, b = z[:-1], z[1:]
+    near = (b >= top - dz) & (a <= top + h + dz) & np.isfinite(top)
+    dn = np.diff(v_new, axis=0)
+    dm = np.diff(v_model, axis=0)
+    bad = near & (dn < -tol) & (dn < dm - tol)
+    worst = float(np.max(np.where(bad, dm - dn, 0.0))) if bad.any() else 0.0
+    return int(bad.sum()), worst
 
 
 def resolved_axes(ds):

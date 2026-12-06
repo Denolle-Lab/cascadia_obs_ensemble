@@ -135,6 +135,7 @@ if SC:
 # Oceanic rule cells (catalog v6.2, proposed D-B135 amendment): sub-sample spacing of the cell average of the rule's
 # slowness (oceanic_rule.Rule.blend_cell); 0 = the value at the cell centre (the v0.4.3 sensitivity builds before 2026-12-05 14:30)
 CELL_SUB = float((P.get("b4") or {}).get("oceanic_cell_sub_km") or 0.0)
+INV_TOL = float((P.get("v62_model") or {}).get("inversion_tol", 0.1))   # plate-top inversion check of the cells (PI 2026-12-05)
 
 
 def offshore_mask(surf_km, lon, lat, dx):
@@ -286,7 +287,12 @@ def build_field(ds, dx, work, mask=None):
             bg = dB005(ph, rock=True)
             cnt = {"rock": 0, "water": 0, "air": 0, "station_rock_above_surface": 0, "model": 0, "d_b005_rock": 0}
             if rule is not None:
-                oc_cells = {"columns": int(osel.sum()), "cells_w_gt0": 0, "cells_w_eq1": 0, "cells_averaged": 0}
+                oc_cells = {"columns": int(osel.sum()), "cells_w_gt0": 0, "cells_w_eq1": 0, "cells_averaged": 0,
+                            "inversion_steps": 0, "inversion_worst": 0.0}
+                top_o = rule.plate_top(-surf[osel], {kk: vv[osel] for kk, vv in ocol.items()})
+                top_o = np.where(ocol["domain"][osel] == 1, top_o, np.nan)   # oceanic domain (inversion_count)
+                hb_o = float(rule.prm["crust"].get("top_blend_km", rule.prm["crust"]["h2a_km"]))
+                prev = None                            # (true depth, model value, blended value) of the slice above
             rk = out.get(f"rock_{ph}")
             ar = np.memmap(work / f"{rk.name}.partial", mode="w+", dtype="<f4", shape=(nx, ny, nz)) if rk else None
         else:
@@ -317,6 +323,13 @@ def build_field(ds, dx, work, mask=None):
                                                              {kk: vv[cw] for kk, vv in sub.items()}, res[cw],
                                                              max(1, int(np.ceil(dx / CELL_SUB))))
                             oc_cells["cells_averaged"] += int(cw.sum())
+                    if prev is not None:               # plate-top inversion check on the cells (PI 2026-12-05)
+                        from oceanic_rule import inversion_count
+                        c_, w_ = inversion_count(np.stack([prev[2], vb]), np.stack([prev[1], v[osel]]),
+                                                 [prev[0], zt], top_o, hb_o, INV_TOL, 0.0)
+                        oc_cells["inversion_steps"] += c_
+                        oc_cells["inversion_worst"] = max(oc_cells["inversion_worst"], w_)
+                    prev = (zt, v[osel].copy(), vb.copy())
                     v[osel] = vb
                     oc_cells["cells_w_gt0"] += int((wb > 0).sum()); oc_cells["cells_w_eq1"] += int((wb >= 0.999).sum())
                 if SC and ph == "S" and zt > 0:       # shallow oceanic crust (SC): Vs = min(Vs, Vp / vpvs)
@@ -359,6 +372,10 @@ def build_field(ds, dx, work, mask=None):
                  "oceanic_rule": (dict(rule.prm, cells=oc_cells, cell_sub_km=CELL_SUB) if rule is not None else None),
                  "fluid_velocity_km_s": fv[ph]}, indent=1))
             del bg
+        if mask == "merged" and rule is not None and oc_cells["inversion_steps"]:
+            raise SystemExit(f"field {dx:g} km {ph}: {oc_cells['inversion_steps']} cell steps where the oceanic rule makes "
+                             f"the velocity fall with depth near the plate top (worst {oc_cells['inversion_worst']:.3f} km/s "
+                             f"beyond the model's own; tolerance {INV_TOL} km/s): fix the rule, not the field")
         if f.exists():                                 # a direct call must not replace a field of another build
             raise SystemExit(f"{f} exists: refusing to replace it (new TIME_NAME, or remove the work folder)")
         tmp.rename(f)

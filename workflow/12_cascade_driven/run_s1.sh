@@ -2,6 +2,7 @@
 # S1 (D-B123): run the registered catalog tests T1-T4 on one catalog (RULES_catalog_tests.md, section 13).
 #
 #   bash run_s1.sh CATALOG.csv [OUT_DIR] [extra s1_run.py options, e.g. --stage primary --workers 64]
+#   (OUT_DIR defaults to s1/run_<catalog name>; e.g. bash run_s1.sh CATALOG.csv --families FAMILIES.csv.gz)
 #   bash run_s1.sh --dry-run FAKE.csv OUT_DIR      (fake catalogs from s1_fake_catalog.py only)
 #
 # Not to be run on catalog v6.1 or v6.2 before the PI approves the rules (D-B140-D-B149) and v6.2 passes G0.
@@ -17,7 +18,8 @@ if [[ "${1:-}" == "--dry-run" ]]; then DRY=1; shift; fi
 CAT="${1:?usage: run_s1.sh [--dry-run] CATALOG.csv [OUT_DIR] [s1_run.py options]}"; shift
 CAT="$(readlink -f "$CAT")"
 TAG="$(basename "$CAT" .csv)"
-OUT="${1:-/wd1/mdenolle_data/paper_plan/cascade_driven/s1/run_${TAG}}"; [[ $# -gt 0 ]] && shift
+OUT="/wd1/mdenolle_data/paper_plan/cascade_driven/s1/run_${TAG}"
+if [[ $# -gt 0 && "$1" != --* ]]; then OUT="$1"; shift; fi      # OUT_DIR is optional; options start with --
 if [[ -n "$(git -C "$HERE" status --porcelain -- "$HERE")" ]]; then
   echo "refusing to run: uncommitted changes in $HERE"; git -C "$HERE" status --short -- "$HERE"; exit 1
 fi

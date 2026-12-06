@@ -1,0 +1,49 @@
+model,phase,median_s,p90_s,max_s,share_gt_1s,n_columns,site,error_s
+column A (v0.4.3 A),P,-0.037,0.027,0.085,0.0,6791.0,,
+column A (v0.4.3 A),P,,,,,,Axial,-0.167
+column A (v0.4.3 A),P,,,,,,Endeavour,-0.057
+column A (v0.4.3 A),P,,,,,,Blanco west,0.025
+column A (v0.4.3 A),P,,,,,,Blanco ridge (east),0.014
+column A (v0.4.3 A),P,,,,,,Gorda Ridge,-0.139
+column A (v0.4.3 A),P,,,,,,Gorda plate,-0.258
+column A (v0.4.3 A),P,,,,,,Mendocino TF,0.023
+column A (v0.4.3 A),P,,,,,,Explorer,-0.073
+column A (v0.4.3 A),P,,,,,,Nootka (seaward),-0.096
+column A (v0.4.3 A),P,,,,,,JdF plate,-0.036
+column A (v0.4.3 A),P,,,,,,Forearc OR shelf,0.0
+column A (v0.4.3 A),S,-0.453,0.032,0.805,0.0,6791.0,,
+column A (v0.4.3 A),S,,,,,,Axial,-1.11
+column A (v0.4.3 A),S,,,,,,Endeavour,-0.866
+column A (v0.4.3 A),S,,,,,,Blanco west,-0.112
+column A (v0.4.3 A),S,,,,,,Blanco ridge (east),-0.326
+column A (v0.4.3 A),S,,,,,,Gorda Ridge,-1.055
+column A (v0.4.3 A),S,,,,,,Gorda plate,-1.268
+column A (v0.4.3 A),S,,,,,,Mendocino TF,-0.406
+column A (v0.4.3 A),S,,,,,,Explorer,-0.75
+column A (v0.4.3 A),S,,,,,,Nootka (seaward),-0.629
+column A (v0.4.3 A),S,,,,,,JdF plate,-0.344
+column A (v0.4.3 A),S,,,,,,Forearc OR shelf,-0.065
+v0.5.0 start model,P,-0.036,0.026,0.098,0.0,6791.0,,
+v0.5.0 start model,P,,,,,,Axial,-0.125
+v0.5.0 start model,P,,,,,,Endeavour,-0.077
+v0.5.0 start model,P,,,,,,Blanco west,-0.018
+v0.5.0 start model,P,,,,,,Blanco ridge (east),0.003
+v0.5.0 start model,P,,,,,,Gorda Ridge,-0.139
+v0.5.0 start model,P,,,,,,Gorda plate,-0.259
+v0.5.0 start model,P,,,,,,Mendocino TF,0.023
+v0.5.0 start model,P,,,,,,Explorer,-0.064
+v0.5.0 start model,P,,,,,,Nootka (seaward),-0.089
+v0.5.0 start model,P,,,,,,JdF plate,-0.036
+v0.5.0 start model,P,,,,,,Forearc OR shelf,0.0
+v0.5.0 start model,S,-0.441,0.016,0.835,0.0,6791.0,,
+v0.5.0 start model,S,,,,,,Axial,-0.372
+v0.5.0 start model,S,,,,,,Endeavour,-0.326
+v0.5.0 start model,S,,,,,,Blanco west,-0.141
+v0.5.0 start model,S,,,,,,Blanco ridge (east),-0.063
+v0.5.0 start model,S,,,,,,Gorda Ridge,-1.077
+v0.5.0 start model,S,,,,,,Gorda plate,-1.276
+v0.5.0 start model,S,,,,,,Mendocino TF,-0.433
+v0.5.0 start model,S,,,,,,Explorer,-0.698
+v0.5.0 start model,S,,,,,,Nootka (seaward),-0.561
+v0.5.0 start model,S,,,,,,JdF plate,-0.344
+v0.5.0 start model,S,,,,,,Forearc OR shelf,-0.065

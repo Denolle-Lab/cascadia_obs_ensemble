@@ -1,0 +1,124 @@
+{
+ "name": "b5_start_plate_v0.5.0",
+ "script": "/home/mdenolle/wt_model05/workflow/10_tomography/b5_start_model.py",
+ "argv": [
+  "plate"
+ ],
+ "utc": "2026-12-06T19:12:14.781659+00:00",
+ "git_commit": "d36a961793b5bef35e3ac5c62011d8524113f1e6",
+ "git_dirty": false,
+ "params_md5": "86b12e0599014d5d320b9a710193046d",
+ "params": {
+  "start_model_v050": {
+   "base_plate": "/wd1/mdenolle_data/model_v050_staging/inputs/v0.4.3Anom_plate.nc",
+   "base_plate_sha256": "6dd9d889afdc46d6766b511df42613014f89efbdf616e7068e11cce03f581c98",
+   "staging": "/wd1/mdenolle_data/model_v050_staging",
+   "scratch": "/wd4/mdenolle_model05",
+   "columns_csv": [
+    "start_model/literature/axial_endeavour_models.csv",
+    "start_model/literature/blanco_models.csv",
+    "start_model/literature/nootka_explorer_models.csv"
+   ],
+   "moho_vp": 7.5,
+   "regions": {
+    "axial": {
+     "paper_key": "wilcock2016_axial_HI",
+     "center": [
+      -130.01,
+      45.95
+     ],
+     "r_full_km": 10.0,
+     "r_zero_km": 30.0
+    },
+    "endeavour": {
+     "paper_key": "weekly2013_endeavour",
+     "center": [
+      -129.1,
+      47.95
+     ],
+     "r_full_km": 15.0,
+     "r_zero_km": 35.0
+    },
+    "blanco": {
+     "paper_key": "liu2025",
+     "trace": "BL",
+     "r_full_km": 15.0,
+     "r_zero_km": 40.0
+    }
+   },
+   "side_ramp_km": 30.0,
+   "nootka_explorer": {
+    "crust_km": 9.0,
+    "lat_zero": 48.3,
+    "lat_full": 48.7,
+    "lon_zero": -130.3,
+    "lon_full": -129.8
+   },
+   "gorda": {
+    "mantle_vp": 7.7,
+    "lat_full": 42.74,
+    "lat_zero": 43.24
+   }
+  },
+  "nominal_crust_km": 6.0,
+  "nominal_mantle_vp": 8.0
+ },
+ "inputs": [
+  {
+   "path": "/wd1/mdenolle_data/model_v050_staging/inputs/v0.4.3Anom_plate.nc",
+   "size": 71058871,
+   "mtime": "2026-12-06T00:33:36.125237+00:00",
+   "md5": "caa1b8e88841e9d6aed433d9b457905c"
+  },
+  {
+   "path": "/wd1/mdenolle_data/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson",
+   "size": 101683,
+   "mtime": "2026-11-28T03:18:17.406981+00:00",
+   "md5": "76fe60fadbff01ae5fdd50ac6df7f81c"
+  }
+ ],
+ "outputs": [
+  {
+   "path": "/wd1/mdenolle_data/model_v050_staging/plate_v0.5.0.nc",
+   "size": 110054682,
+   "mtime": "2026-12-06T19:12:14.689890+00:00",
+   "md5": "448744f9811a3e7b7df8f0fbb668a279"
+  }
+ ],
+ "counts": {
+  "columns_oceanic": 738200,
+  "nootka_explorer_w_gt0": 80266,
+  "nootka_explorer_w_eq1": 54175,
+  "gorda_w_gt0": 75646,
+  "gorda_w_eq1": 50417,
+  "axial_w_gt0": 2825,
+  "endeavour_w_gt0": 3851,
+  "blanco_w_gt0": 33635,
+  "axial_w_eq1": 338,
+  "endeavour_w_eq1": 741,
+  "blanco_w_eq1": 11898,
+  "overlap_columns": 0,
+  "regions": {
+   "axial": {
+    "center_km": [
+     -325.515,
+     113.797
+    ]
+   },
+   "endeavour": {
+    "center_km": [
+     -246.155,
+     332.284
+    ]
+   },
+   "blanco": {
+    "trace": "BL",
+    "linestrings": 4,
+    "length_km": 352.4
+   }
+  },
+  "sha256": "5a585397ee79a7d3d63b8425c0a08a9a3f7f5a314dec58f2a764aea070bd4ee1",
+  "seconds": 3
+ },
+ "notes": null
+}

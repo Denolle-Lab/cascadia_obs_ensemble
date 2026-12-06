@@ -1,0 +1,17 @@
+{
+ "version": "0.5.0",
+ "md5": {
+  "P": "65d66d0bd3be464c72c448aed48f3491",
+  "S": "4915c6844422028b9cf45d1483e2c672"
+ },
+ "shape": [
+  971,
+  1434,
+  86
+ ],
+ "model_vars": [
+  "Vp_tomography",
+  "Vs_tomography"
+ ],
+ "utc": "2026-12-06T11:18:36-0800"
+}

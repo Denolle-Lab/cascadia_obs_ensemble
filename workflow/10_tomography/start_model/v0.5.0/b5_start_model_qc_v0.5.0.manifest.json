@@ -1,0 +1,186 @@
+{
+ "name": "b5_start_model_qc_v0.5.0",
+ "script": "/home/mdenolle/wt_model05/workflow/10_tomography/b5_start_model.py",
+ "argv": [
+  "qc"
+ ],
+ "utc": "2026-12-06T19:14:42.420689+00:00",
+ "git_commit": "d36a961793b5bef35e3ac5c62011d8524113f1e6",
+ "git_dirty": true,
+ "params_md5": "86b12e0599014d5d320b9a710193046d",
+ "params": {
+  "sites": {
+   "Axial": [
+    45.95,
+    -130.0
+   ],
+   "Endeavour": [
+    47.95,
+    -129.1
+   ],
+   "Blanco west": [
+    44.05,
+    -129.4
+   ],
+   "Blanco ridge (east)": [
+    43.3,
+    -127.2
+   ],
+   "Gorda Ridge": [
+    42.0,
+    -127.1
+   ],
+   "Gorda plate": [
+    41.0,
+    -125.8
+   ],
+   "Mendocino TF": [
+    40.35,
+    -125.6
+   ],
+   "Explorer": [
+    49.6,
+    -128.6
+   ],
+   "Nootka (seaward)": [
+    49.3,
+    -127.7
+   ],
+   "JdF plate": [
+    46.5,
+    -128.0
+   ],
+   "Forearc OR shelf": [
+    44.6,
+    -124.6
+   ]
+  },
+  "panels": [
+   [
+    "Axial",
+    [
+     "wilcock2016_axial_HI"
+    ]
+   ],
+   [
+    "Endeavour",
+    [
+     "weekly2013_endeavour",
+     "wilcock2002_endeavour"
+    ]
+   ],
+   [
+    "Blanco west",
+    [
+     "liu2025",
+     "ren2023",
+     "christeson2010_BL309"
+    ]
+   ],
+   [
+    "Blanco ridge (east)",
+    [
+     "liu2025",
+     "ren2023",
+     "christeson2010_BL302"
+    ]
+   ],
+   [
+    "Nootka (seaward)",
+    [
+     "hutchinson2023_seajade_start",
+     "au1984_EX3",
+     "au1984_EX2"
+    ]
+   ],
+   [
+    "Explorer",
+    [
+     "hutchinson2023_seajade_start",
+     "au1984_EX3"
+    ]
+   ],
+   [
+    "Gorda plate",
+    [
+     "Stone2018_PNSN_JdF",
+     "Dicke1998_GIL7",
+     "NCSN_MEN_Castillo1993"
+    ]
+   ],
+   [
+    "JdF plate",
+    [
+     "morton2023_JdF",
+     "Stone2018_Oregon_Trench"
+    ]
+   ]
+  ]
+ },
+ "inputs": [
+  {
+   "path": "/wd4/mdenolle_model05/store/cascadia_obs_tomo/v0.5.0.nc",
+   "size": 6060129,
+   "mtime": "2026-12-06T19:12:16.777876+00:00",
+   "md5": "be80869491ef328d2b764e93130f367b"
+  },
+  {
+   "path": "/wd1/mdenolle_data/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc",
+   "size": 4168724,
+   "mtime": "2026-11-26T15:16:50.411547+00:00",
+   "md5": "6cd65a101c12e827b00b7c13b0e32e2f"
+  },
+  {
+   "path": "/wd4/mdenolle_v62/sens/models/cascadia_obs_tomo/v0.4.3Anom.nc",
+   "size": 6051276,
+   "mtime": "2026-12-06T00:33:36.693235+00:00",
+   "md5": "aa04c7aa36cda84b68119e72bd909cbd"
+  }
+ ],
+ "outputs": [
+  {
+   "path": "/wd1/mdenolle_data/model_v050_staging/qc/columns_v050.png",
+   "size": 372153,
+   "mtime": "2026-12-06T19:14:40.293932+00:00",
+   "md5": "cc2233e5247809a0ae03de190e51f1ee"
+  },
+  {
+   "path": "/wd1/mdenolle_data/model_v050_staging/qc/columns_v050.csv",
+   "size": 434258,
+   "mtime": "2026-12-06T19:14:39.405938+00:00",
+   "md5": "bf1f5b2dc0eac62895c491c715c108c1"
+  },
+  {
+   "path": "/wd1/mdenolle_data/model_v050_staging/qc/vertical_times_v050.csv",
+   "size": 3433,
+   "mtime": "2026-12-06T19:14:39.406938+00:00",
+   "md5": "c188d6e4fb61b7cf69ac5e8f24981f3f"
+  },
+  {
+   "path": "/wd1/mdenolle_data/model_v050_staging/qc/maps_v050.png",
+   "size": 213493,
+   "mtime": "2026-12-06T19:14:42.088921+00:00",
+   "md5": "70932c12cd26d62d673ffd3a9ffafeb3"
+  },
+  {
+   "path": "/wd1/mdenolle_data/model_v050_staging/qc/qc_v050.json",
+   "size": 1350,
+   "mtime": "2026-12-06T19:14:42.419919+00:00",
+   "md5": "915210ce6635f110c8daf6b91e904064"
+  },
+  {
+   "path": "/wd1/mdenolle_data/model_v050_staging/qc/node_grid_check_v050.csv",
+   "size": 2295,
+   "mtime": "2026-12-06T19:14:42.208920+00:00",
+   "md5": "e30d3d40fd990640d42e4351a9fac0be"
+  },
+  {
+   "path": "/wd1/mdenolle_data/model_v050_staging/qc/node_grid_v050.png",
+   "size": 102620,
+   "mtime": "2026-12-06T19:14:42.403919+00:00",
+   "md5": "2d35c201c6a24d0c24da01df0b0393b3"
+  }
+ ],
+ "counts": {},
+ "notes": null
+}

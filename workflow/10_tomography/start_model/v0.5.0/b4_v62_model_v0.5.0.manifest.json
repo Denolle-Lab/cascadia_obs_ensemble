@@ -1,0 +1,685 @@
+{
+ "name": "b4_v62_model_v0.5.0",
+ "script": "/home/mdenolle/wt_model05/workflow/10_tomography/b4_v62_model.py",
+ "argv": [
+  "build",
+  "0.5.0",
+  "--variant",
+  "S050",
+  "--plate",
+  "/wd1/mdenolle_data/model_v050_staging/plate_v0.5.0.nc",
+  "--store",
+  "/wd4/mdenolle_model05/store",
+  "--nll"
+ ],
+ "utc": "2026-12-06T19:18:36.623609+00:00",
+ "git_commit": "4efacf16c2a90f0f955743117e1627ae1e01096f",
+ "git_dirty": false,
+ "params_md5": "86b12e0599014d5d320b9a710193046d",
+ "params": {
+  "rule": {
+   "sediment": {
+    "velocity": "model",
+    "vp_top": 1.7,
+    "vp_grad": 0.6,
+    "vp_max": 4.0,
+    "vpvs_exp": [
+     6.672,
+     7.299,
+     2.728,
+     0.09
+    ],
+    "vs_min": 0.1
+   },
+   "crust": {
+    "crust_km": 6.0,
+    "h2a_km": 0.5,
+    "h2_km": 2.0,
+    "vp2a": [
+     3.5,
+     4.8
+    ],
+    "vp2b": [
+     4.8,
+     6.5
+    ],
+    "vp3": [
+     6.6,
+     7.1
+    ],
+    "vpvs2a": 2.1,
+    "vpvs2b": 1.87,
+    "vpvs3": 1.85,
+    "forearc_skip_km": 2.0,
+    "top_blend": true,
+    "crust_from_plate": true
+   },
+   "mantle": {
+    "vp": 8.0,
+    "grad": 0.0,
+    "vpvs": 1.75,
+    "lid_km": 10.0,
+    "taper_km": 10.0,
+    "vp_field": true
+   },
+   "domain": {
+    "explorer": "keep"
+   },
+   "column": {
+    "mode": "smooth",
+    "sed_vp_top": 1.7,
+    "sed_vp_grad": 0.6,
+    "sed_vp_max": 4.0,
+    "top_vp_front": 4.3,
+    "top_vp_far": 3.1,
+    "top_far_km": 360.0,
+    "top_tz_km": 0.5,
+    "moho_grad_km": 1.0,
+    "shallow_cap": "weighted"
+   },
+   "regional": {
+    "from": "start_model_v050",
+    "moho_vp": 7.5,
+    "regions": [
+     {
+      "name": "axial",
+      "paper_key": "wilcock2016_axial_HI",
+      "doi": "10.1126/science.aah5563",
+      "file": "axial_endeavour_models.csv",
+      "source_location": "MGDS dataset 23844 file Axial_HI_vel.dat (Hypoinverse model); README (MGDS 23852) col 1 = depth below seafloor of top of layer",
+      "z_top_bsf": [
+       0.0,
+       0.2,
+       0.4,
+       0.6,
+       0.8,
+       1.0,
+       1.2,
+       1.4,
+       1.6,
+       1.8,
+       2.0,
+       2.2,
+       2.4,
+       2.6,
+       2.8,
+       3.0,
+       3.2,
+       3.4,
+       3.6,
+       3.8,
+       4.0,
+       4.2,
+       4.4,
+       4.6,
+       4.8,
+       5.0,
+       5.2,
+       5.4,
+       5.6,
+       5.8,
+       6.0,
+       6.2,
+       6.4,
+       6.6,
+       6.8,
+       7.0,
+       7.2,
+       7.4,
+       7.6
+      ],
+      "vp": [
+       2.075,
+       3.003,
+       3.493,
+       4.274,
+       4.89,
+       5.152,
+       5.343,
+       5.42,
+       5.466,
+       5.511,
+       5.557,
+       5.602,
+       5.648,
+       5.693,
+       5.751,
+       5.814,
+       5.877,
+       5.94,
+       6.003,
+       6.066,
+       6.129,
+       6.192,
+       6.255,
+       6.318,
+       6.381,
+       6.444,
+       6.507,
+       6.57,
+       6.633,
+       6.696,
+       6.759,
+       6.822,
+       6.885,
+       6.948,
+       7.011,
+       7.074,
+       7.137,
+       7.592,
+       8.0
+      ],
+      "vs": [
+       0.835,
+       1.306,
+       1.587,
+       2.09,
+       2.744,
+       2.995,
+       3.106,
+       3.151,
+       3.178,
+       3.204,
+       3.231,
+       3.257,
+       3.284,
+       3.31,
+       3.344,
+       3.38,
+       3.417,
+       3.454,
+       3.49,
+       3.527,
+       3.564,
+       3.6,
+       3.637,
+       3.673,
+       3.71,
+       3.747,
+       3.783,
+       3.82,
+       3.857,
+       3.893,
+       3.93,
+       3.966,
+       4.003,
+       4.04,
+       4.076,
+       4.113,
+       4.149,
+       4.414,
+       4.651
+      ],
+      "moho_bsf": 7.4
+     },
+     {
+      "name": "endeavour",
+      "paper_key": "weekly2013_endeavour",
+      "doi": "10.1002/ggge.20105",
+      "file": "axial_endeavour_models.csv",
+      "source_location": "MGDS dataset 21737 (doi:10.1594/IEDA/321737) file 2012GC004249-text02; header: depth below seafloor to top of layer; P from Cudrak & Clowes 1993; S from Vp/Vs 3.0 above 0.4 km and 1.72 below (Weekly 2013 Fig. 2 caption)",
+      "z_top_bsf": [
+       0.0,
+       0.2,
+       0.4,
+       0.6,
+       0.8,
+       1.0,
+       1.2,
+       1.4,
+       1.6,
+       1.8,
+       2.0,
+       2.2,
+       2.4,
+       2.6,
+       2.8,
+       3.0,
+       3.2,
+       3.4,
+       3.6,
+       3.8,
+       4.0,
+       4.2,
+       4.4,
+       4.6,
+       4.8,
+       5.0,
+       5.2,
+       5.4,
+       5.6,
+       5.8,
+       6.0,
+       6.2,
+       6.4,
+       6.6
+      ],
+      "vp": [
+       2.61,
+       2.71,
+       4.7879,
+       5.0552,
+       5.2254,
+       5.6554,
+       5.9396,
+       6.0524,
+       6.1652,
+       6.278,
+       6.5002,
+       6.5505,
+       6.5854,
+       6.6202,
+       6.6551,
+       6.69,
+       6.7248,
+       6.7597,
+       6.7945,
+       6.8294,
+       6.8643,
+       6.8991,
+       6.934,
+       6.9688,
+       7.0037,
+       7.0385,
+       7.0734,
+       7.1083,
+       7.1431,
+       7.178,
+       7.2128,
+       7.2477,
+       7.2826,
+       8.2
+      ],
+      "vs": [
+       0.87,
+       0.9033,
+       2.7836,
+       2.9391,
+       3.038,
+       3.288,
+       3.4533,
+       3.5188,
+       3.5844,
+       3.65,
+       3.7792,
+       3.8084,
+       3.8287,
+       3.849,
+       3.8692,
+       3.8895,
+       3.9098,
+       3.93,
+       3.9503,
+       3.9706,
+       3.9908,
+       4.0111,
+       4.0314,
+       4.0516,
+       4.0719,
+       4.0922,
+       4.1124,
+       4.1327,
+       4.153,
+       4.1732,
+       4.1935,
+       4.2138,
+       4.234,
+       4.7674
+      ],
+      "moho_bsf": 6.6
+     },
+     {
+      "name": "blanco",
+      "paper_key": "liu2025",
+      "doi": "10.1093/gji/ggaf256",
+      "file": "blanco_models.csv",
+      "source_location": "Table S1 (thickness 1.50 km); vpvs computed; text Sect. 4.1 says Vp/Vs 2.1 for this layer (mismatch); datum not stated, taken as Kuna (bsf)",
+      "z_top_bsf": [
+       0.0,
+       1.5,
+       3.3,
+       7.0
+      ],
+      "vp": [
+       4.2,
+       6.0,
+       6.9,
+       7.87
+      ],
+      "vs": [
+       1.56,
+       3.24,
+       3.73,
+       4.55
+      ],
+      "moho_bsf": 7.0
+     }
+    ]
+   },
+   "variant": "S050",
+   "plate_file": "v0.5.0_plate.nc",
+   "plate_sha256": "5a585397ee79a7d3d63b8425c0a08a9a3f7f5a314dec58f2a764aea070bd4ee1"
+  },
+  "v62_model": {
+   "base_version": "0.4.2",
+   "staging": "/wd1/mdenolle_data/catalog_v6/v6.2_staging/model_inputs",
+   "store": "/wd1/mdenolle_data/catalog_v6/v6.2_staging/models",
+   "inputs": {
+    "mccrory_grid": "/wd1/mdenolle_data/catalog_v6/v6.2_staging/model_inputs/mccrory2012/DS633_Data/DS633_ASCII_GIS_Data/Modeled_slab_XYZ_Grid_GCS_WGS84.txt",
+    "globsed": "/wd1/mdenolle_data/external_geo/globsed_v3/extract/GlobSed-v3.nc",
+    "boundaries_v2": "/wd1/mdenolle_data/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson",
+    "watt2026_zip": "/wd1/mdenolle_data/external_geo/pbv2_usgs_watt2026_cascadia_offshore/cascadia_offshore_qfaults.zip",
+    "pb2002": "/home/mdenolle/wt_v62/data/tectonics/PB2002_boundaries.json"
+   },
+   "front_sed_max_km": 3.5,
+   "coast_taper_km": 20.0,
+   "south_lon_min": -125.3,
+   "sed_taper_km": 200.0,
+   "sed_front_smooth_km": 20.0,
+   "front_edge_tol_km": 0.5,
+   "front_dist_smooth_km": 30.0,
+   "front_dist_blend_km": 60.0,
+   "forearc_skip_ramp_km": 30.0,
+   "south_lon_ramp_km": 60.0,
+   "explorer_line": {
+    "file": "/wd1/mdenolle_data/catalog_v6/v6.2_staging/model_inputs/nootka_onc/nootka_line_sw_ne.geojson",
+    "md5": "3059ceca421fe5146964621363f8fd98",
+    "ramp_km": 20.0,
+    "source": "Ocean Networks Canada Fault Line layer, Nootka Fault Zone centreline (NRCan seismicity + M. Riedel mapped traces); vertices in the private staging file (ONC copyright, no open licence)"
+   },
+   "south_sf_km": [
+    2.5,
+    3.5
+   ],
+   "plate_candidates": {},
+   "plate_bounds": {
+    "sections": [
+     "MFZ",
+     "GR",
+     "BL",
+     "JRS",
+     "JRN",
+     "PB2002NOSR",
+     "PB2002NOTF"
+    ],
+    "pb2002_max_lat": 49.5,
+    "connectors": [
+     [
+      [
+       -128.88,
+       48.39
+      ],
+      [
+       -129.07,
+       48.42
+      ]
+     ]
+    ],
+    "close_west_from": [
+     -130.5,
+     49.48
+    ],
+    "close_east_from": [
+     -124.742,
+     40.313
+    ],
+    "pacific_seed": [
+     -131.0,
+     44.0
+    ],
+    "check_points": [
+     [
+      -131.0,
+      44.0,
+      "pacific"
+     ],
+     [
+      -128.0,
+      41.0,
+      "pacific"
+     ],
+     [
+      -125.0,
+      40.0,
+      "pacific"
+     ],
+     [
+      -130.5,
+      47.0,
+      "pacific"
+     ],
+     [
+      -129.5,
+      48.6,
+      "pacific"
+     ],
+     [
+      -126.0,
+      42.0,
+      "plate"
+     ],
+     [
+      -126.0,
+      44.5,
+      "plate"
+     ],
+     [
+      -129.0,
+      46.0,
+      "plate"
+     ],
+     [
+      -128.0,
+      48.5,
+      "plate"
+     ],
+     [
+      -129.0,
+      50.0,
+      "plate"
+     ],
+     [
+      -124.9,
+      40.6,
+      "plate"
+     ]
+    ],
+    "ramp_km": 20.0,
+    "gorda": {
+     "lat_north": 42.99,
+     "transition_deg": 0.5,
+     "taper_km": 50.0
+    }
+   },
+   "nominal": {
+    "sediment": {
+     "velocity": "model",
+     "vp_top": 1.7,
+     "vp_grad": 0.6,
+     "vp_max": 4.0,
+     "vpvs_exp": [
+      6.672,
+      7.299,
+      2.728,
+      0.09
+     ],
+     "vs_min": 0.1
+    },
+    "crust": {
+     "crust_km": 6.0,
+     "h2a_km": 0.5,
+     "h2_km": 2.0,
+     "vp2a": [
+      3.5,
+      4.8
+     ],
+     "vp2b": [
+      4.8,
+      6.5
+     ],
+     "vp3": [
+      6.6,
+      7.1
+     ],
+     "vpvs2a": 1.95,
+     "vpvs2b": 1.87,
+     "vpvs3": 1.85,
+     "forearc_skip_km": 2.0,
+     "top_blend": true
+    },
+    "mantle": {
+     "vp": 8.0,
+     "grad": 0.0,
+     "vpvs": 1.75,
+     "lid_km": 10.0,
+     "taper_km": 10.0
+    },
+    "domain": {
+     "explorer": "keep"
+    },
+    "column": {
+     "mode": "layers",
+     "sed_vp_top": 1.7,
+     "sed_vp_grad": 0.6,
+     "sed_vp_max": 4.0,
+     "top_vp_front": 4.3,
+     "top_vp_far": 3.1,
+     "top_far_km": 360.0,
+     "top_tz_km": 0.5,
+     "moho_grad_km": 1.0
+    }
+   },
+   "inversion_tol": 0.1,
+   "variants": {
+    "nominal": {},
+    "Bnom": {
+     "crust.top_blend_km": 2.0,
+     "crust.top_blend_strength": "full",
+     "domain.explorer": "exclude"
+    },
+    "Anom": {
+     "column.mode": "smooth",
+     "column.shallow_cap": "weighted"
+    },
+    "colA": {
+     "column.mode": "smooth"
+    },
+    "colB": {
+     "crust.top_blend_km": 2.0
+    },
+    "colB2": {
+     "crust.top_guard": true,
+     "crust.top_blend_km": 2.0
+    },
+    "colB3": {
+     "crust.top_guard": "sediment",
+     "crust.top_blend_km": 2.0
+    },
+    "m78": {
+     "mantle.vp": 7.8
+    },
+    "m82": {
+     "mantle.vp": 8.2
+    },
+    "c5": {
+     "crust.crust_km": 5.0
+    },
+    "c7": {
+     "crust.crust_km": 7.0
+    },
+    "Am78": {
+     "column.mode": "smooth",
+     "column.shallow_cap": "weighted",
+     "mantle.vp": 7.8
+    },
+    "Am82": {
+     "column.mode": "smooth",
+     "column.shallow_cap": "weighted",
+     "mantle.vp": 8.2
+    },
+    "Ac5": {
+     "column.mode": "smooth",
+     "column.shallow_cap": "weighted",
+     "crust.crust_km": 5.0
+    },
+    "Ac7": {
+     "column.mode": "smooth",
+     "column.shallow_cap": "weighted",
+     "crust.crust_km": 7.0
+    },
+    "Bm78": {
+     "crust.top_blend_km": 2.0,
+     "crust.top_blend_strength": "full",
+     "domain.explorer": "exclude",
+     "mantle.vp": 7.8
+    },
+    "Bm82": {
+     "crust.top_blend_km": 2.0,
+     "crust.top_blend_strength": "full",
+     "domain.explorer": "exclude",
+     "mantle.vp": 8.2
+    },
+    "Bc5": {
+     "crust.top_blend_km": 2.0,
+     "crust.top_blend_strength": "full",
+     "domain.explorer": "exclude",
+     "crust.crust_km": 5.0
+    },
+    "Bc7": {
+     "crust.top_blend_km": 2.0,
+     "crust.top_blend_strength": "full",
+     "domain.explorer": "exclude",
+     "crust.crust_km": 7.0
+    },
+    "S050": {
+     "column.mode": "smooth",
+     "column.shallow_cap": "weighted",
+     "crust.vpvs2a": 2.1,
+     "crust.crust_from_plate": true,
+     "mantle.vp_field": true,
+     "regional.from": "start_model_v050"
+    }
+   },
+   "sources": {}
+  }
+ },
+ "inputs": [
+  {
+   "path": "/wd1/mdenolle_data/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc",
+   "size": 4168724,
+   "mtime": "2026-11-26T15:16:50.411547+00:00",
+   "md5": "6cd65a101c12e827b00b7c13b0e32e2f"
+  },
+  {
+   "path": "/wd4/mdenolle_model05/store/cascadia_obs_tomo/v0.5.0_plate.nc",
+   "size": 110054682,
+   "mtime": "2026-12-06T19:12:16.259880+00:00",
+   "md5": "448744f9811a3e7b7df8f0fbb668a279"
+  }
+ ],
+ "outputs": [
+  {
+   "path": "/wd4/mdenolle_model05/store/cascadia_obs_tomo/v0.5.0.nc",
+   "size": 6060129,
+   "mtime": "2026-12-06T19:12:16.777876+00:00",
+   "md5": "be80869491ef328d2b764e93130f367b"
+  },
+  {
+   "path": "/wd4/mdenolle_model05/store/cascadia_obs_tomo/v0.5.0.provenance.json",
+   "size": 21572,
+   "mtime": "2026-12-06T19:12:16.782876+00:00",
+   "md5": "2c66961fe82bbe4ffe2a55fade158b7c"
+  }
+ ],
+ "counts": {
+  "rock_nodes": 203988,
+  "w_p_gt0": 60409,
+  "w_p_eq1": 40694,
+  "w_s_gt0": 60503,
+  "nll_md5": {
+   "P": "65d66d0bd3be464c72c448aed48f3491",
+   "S": "4915c6844422028b9cf45d1483e2c672"
+  }
+ },
+ "notes": null
+}

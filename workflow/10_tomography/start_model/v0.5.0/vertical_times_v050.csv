@@ -1,0 +1,53 @@
+site,model,seafloor_bsl,tP_0_10,tS_0_10,tP_0_20,tS_0_20,moho_bsf
+Axial,v0.4.2,1.526,1.617,2.928,2.915,5.114,
+Endeavour,v0.4.2,2.321,1.522,2.72,2.836,4.89,
+Blanco west,v0.4.2,2.561,1.611,3.141,2.901,5.361,
+Blanco ridge (east),v0.4.2,2.718,1.522,2.806,2.814,4.975,
+Gorda Ridge,v0.4.2,3.294,1.473,2.722,2.894,5.068,
+Gorda plate,v0.4.2,3.115,1.506,2.861,2.863,5.202,
+Mendocino TF,v0.4.2,2.278,1.607,2.974,3.007,5.38,
+Explorer,v0.4.2,2.344,1.51,2.813,2.826,5.067,
+Nootka (seaward),v0.4.2,2.088,1.507,2.813,2.787,5.049,
+JdF plate,v0.4.2,2.754,1.559,2.905,2.868,5.219,
+Forearc OR shelf,v0.4.2,0.209,2.145,3.946,3.763,6.788,
+Axial,column A (v0.4.3 A),1.526,1.657,3.851,2.909,6.038,6.07
+Endeavour,column A (v0.4.3 A),2.321,1.607,3.728,2.863,5.915,6.04
+Blanco west,column A (v0.4.3 A),2.561,1.705,3.901,2.981,6.11,6.2
+Blanco ridge (east),column A (v0.4.3 A),2.718,1.709,3.904,2.981,6.068,6.31
+Gorda Ridge,column A (v0.4.3 A),3.294,1.596,3.731,2.86,5.931,6.02
+Gorda plate,column A (v0.4.3 A),3.115,1.746,4.008,3.0,6.2,6.47
+Mendocino TF,column A (v0.4.3 A),2.278,1.824,4.124,3.082,6.324,6.72
+Explorer,column A (v0.4.3 A),2.344,2.24,5.331,3.491,7.519,8.33
+Nootka (seaward),column A (v0.4.3 A),2.088,2.1,4.458,3.35,6.646,8.07
+JdF plate,column A (v0.4.3 A),2.754,1.882,4.373,3.134,6.564,6.8
+Forearc OR shelf,column A (v0.4.3 A),0.209,2.145,3.946,3.746,6.834,20.34
+Axial,v0.5.0 start model,1.526,1.679,3.046,2.93,5.197,7.4
+Endeavour,v0.5.0 start model,2.321,1.519,2.805,2.744,4.907,6.6
+Blanco west,v0.5.0 start model,2.561,1.575,3.168,2.858,5.384,7.0
+Blanco ridge (east),v0.5.0 start model,2.718,1.575,3.169,2.854,5.337,7.0
+Gorda Ridge,v0.5.0 start model,3.294,1.597,3.77,2.865,5.976,6.02
+Gorda plate,v0.5.0 start model,3.115,1.761,4.069,3.061,6.341,6.47
+Mendocino TF,v0.5.0 start model,2.278,1.824,4.156,3.082,6.356,6.72
+Explorer,v0.5.0 start model,2.344,2.276,5.447,3.557,7.716,11.33
+Nootka (seaward),v0.5.0 start model,2.088,2.124,4.535,3.417,6.834,11.07
+JdF plate,v0.5.0 start model,2.754,1.882,4.409,3.134,6.601,6.8
+Forearc OR shelf,v0.5.0 start model,0.209,2.145,3.946,3.746,6.834,20.34
+Axial,published wilcock2016_axial_HI (bsf),1.526,1.679,3.046,,,7.4
+Endeavour,published weekly2013_endeavour (bsf),2.321,1.519,2.805,,,6.6
+Endeavour,published wilcock2002_endeavour (bsf),2.321,1.608,2.943,,,6.6
+Blanco west,published liu2025 (bsf),2.561,1.575,3.167,,,7.0
+Blanco west,published ren2023 (bsf),2.561,1.642,3.137,,,7.0
+Blanco west,published christeson2010_BL309 (bsf),2.561,1.669,,,,6.7
+Blanco ridge (east),published liu2025 (bsf),2.718,1.575,3.167,,,7.0
+Blanco ridge (east),published ren2023 (bsf),2.718,1.642,3.137,,,7.0
+Blanco ridge (east),published christeson2010_BL302 (bsf),2.718,1.6,,,,6.6
+Nootka (seaward),published hutchinson2023_seajade_start (bsl),2.088,2.477,4.285,3.783,6.545,12.91
+Nootka (seaward),published au1984_EX3 (bsf),2.088,2.056,4.818,,,9.3
+Nootka (seaward),published au1984_EX2 (bsf),2.088,2.08,4.645,,,6.4
+Explorer,published hutchinson2023_seajade_start (bsl),2.344,2.418,4.184,3.722,6.439,12.66
+Explorer,published au1984_EX3 (bsf),2.344,2.056,4.818,,,9.3
+Gorda plate,published Stone2018_PNSN_JdF (elev),3.115,1.305,2.323,,,1.88
+Gorda plate,published Dicke1998_GIL7 (elev),3.115,1.673,3.021,3.187,5.7,21.88
+Gorda plate,published NCSN_MEN_Castillo1993 (elev),3.115,2.077,,3.998,,20.88
+JdF plate,published morton2023_JdF (unkn),2.754,2.02,,,,7.8
+JdF plate,published Stone2018_Oregon_Trench (elev),2.754,1.993,3.547,,,10.05

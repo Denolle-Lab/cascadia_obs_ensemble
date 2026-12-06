@@ -299,6 +299,7 @@ def build_field(ds, dx, work, mask=None):
             bgS = dB005("S") if ph == "S" else None
         for k, zf in enumerate(zs):                   # zf = flattened depth of the cell centre
             zt = RE * (1 - np.exp(-zf / RE))          # true depth
+            w_sc = None                               # D-B157 (A): plate weight of the S cells, set by the rule below
             if mask == "merged":
                 # fluid: centre above the merged surface, except station source columns from the station's cell down
                 above = -zt > surf
@@ -331,6 +332,9 @@ def build_field(ds, dx, work, mask=None):
                         oc_cells["inversion_worst"] = max(oc_cells["inversion_worst"], w_)
                     prev = (zt, v[osel].copy(), vb.copy())
                     v[osel] = vb
+                    if SC and ph == "S" and (rule.prm.get("column") or {}).get("shallow_cap") == "weighted":
+                        w_sc = np.zeros(v.shape)               # D-B157 (A): the D-B073 cap acts on the model's share only
+                        w_sc[osel] = wb
                     oc_cells["cells_w_gt0"] += int((wb > 0).sum()); oc_cells["cells_w_eq1"] += int((wb >= 0.999).sum())
                 if SC and ph == "S" and zt > 0:       # shallow oceanic crust (SC): Vs = min(Vs, Vp / vpvs)
                     top = off & (zt + surf <= SC["thickness_km"])         # zt - seafloor depth (= -surf) <= thickness
@@ -340,8 +344,10 @@ def build_field(ds, dx, work, mask=None):
                                               dtype="f8") * np.exp(zf / RE))
                         top &= vp >= 1.6
                         new = np.minimum(v, vp / SC["vpvs"])
-                        sc_cells["rock_field"] += int((top & (new < v)).sum())
-                        sc_cells["field"] += int((top & rock & (new < v)).sum())
+                        if w_sc is not None:
+                            new = w_sc * v + (1.0 - w_sc) * new
+                        sc_cells["rock_field"] += int((top & (new < v - 1e-6)).sum())
+                        sc_cells["field"] += int((top & rock & (new < v - 1e-6)).sum())
                         v = np.where(top, new, v)
                 if ar is not None:                    # rock everywhere: the fluid-node continuation of job()
                     ar[:, :, k] = (dx / (v * np.exp(zf / RE))).astype("<f4")

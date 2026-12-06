@@ -429,7 +429,9 @@ def cmd_build(a):
         area = ((med == 0) & (ds.offshore.values[None] == 1) & (dep[:, None, None] >= 0)
                 & (dep[:, None, None] + ds.surface_elevation.values[None] <= float(ds.attrs["shallow_crust_thickness_km"])))
         new = np.minimum(Vs, Vp / float(sc))
-        ds["shallow_crust_node"].values[:] = (area & (new < Vs)).astype(np.int8)
+        if (rule_prm.get("column") or {}).get("shallow_cap") == "weighted":   # D-B157 (A): A keeps its own Vp/Vs law;
+            new = wS * Vs + (1.0 - wS) * new                                  # the cap acts on the model's share only
+        ds["shallow_crust_node"].values[:] = (area & (new < Vs - 1e-6)).astype(np.int8)
         Vs = np.where(area, new, Vs)
     ds["Vp"].values[:] = Vp.astype("f4")
     ds["Vs"].values[:] = Vs.astype("f4")

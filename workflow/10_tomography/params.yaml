@@ -1307,7 +1307,7 @@ v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.
   front_dist_smooth_km: 30.0       # proposed D-B155 implementation: Gaussian width that smooths the distance to the front used by the taper and the kernel width (removes the crease where the nearest front column switches, e.g. 45.4-45.5 N)
   front_dist_blend_km: 60.0        # exact distance at the front, smoothstep to the smoothed distance over this range (front tie-in unchanged)
   forearc_skip_ramp_km: 30.0       # proposed D-B155 front transition: crust.forearc_skip_km applied in full only this far east of the front (0 at the front), where the slab top reaches ~10 km bsl, the depth D-B133 gives for the layer-3-only crust
-  south_lon_ramp_km: 30.0          # PI 2026-12-05 16:0x via hub (a switch the PI may refuse; 0 = the hard cut): south of the Mendocino transform the margin's seafloor-depth ramp phases in over a 30 km smoothstep centred on south_lon_min (the hard cut stepped w_dom 1 -> 0 on the Mendocino Ridge crest)
+  south_lon_ramp_km: 60.0          # D-B157 (hub 16:26, setting the PI did not answer; switchable): widened from 30 km. PI 2026-12-05 16:0x via hub (a switch the PI may refuse; 0 = the hard cut): south of the Mendocino transform the margin's seafloor-depth ramp phases in over a 30 km smoothstep centred on south_lon_min (the hard cut stepped w_dom 1 -> 0 on the Mendocino Ridge crest)
   south_sf_km: [2.5, 3.5]          # south of the Mendocino transform: w_dom x ramp of seafloor depth (km bsl), 0 at 2.5 km (margin), 1 at 3.5 km (Pacific abyssal plain)
   plate_candidates: {}             # candidate plate files, `b4_v62_model.py plate --candidate NAME` -> plate_v0.4.3_NAME.nc; no arm or product uses one until the PI chooses
   plate_bounds:                    # D-B156 (PI 2026-12-05 15:50, adopting candidate "bounded", d949dcca): the front excess does not cross the JdF/Gorda - Pacific boundary and tapers over 50 km on the Gorda segment; Explorer as it is
@@ -1329,6 +1329,7 @@ v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.
   inversion_tol: 0.1               # check (oceanic_rule.inversion_count): a fall of Vp or Vs with depth near the plate top larger than this beyond the model's own fails the build (km/s per depth step)
   variants:                        # one factor at a time from nominal (step 3 sensitivity; brief: mantle 7.8 / 8.0 / 8.2, crust from the literature range)
     nominal: {}
+    Anom: {column.mode: smooth, column.shallow_cap: weighted}   # D-B157 arm A (PI 16:26): smooth column; the D-B073 Vs cap acts on the model's share only, (1 - w_S)
     colA: {column.mode: smooth}    # PI 16:03 option A: one smooth column from the seafloor (no v0.4.2 above the plate top)
     colB: {crust.top_blend_km: 2.0}   # PI 16:03 option B: v0.4.2 above the plate top, crust ramped from it to the law at 2 km (hub 15:59)
     colB2: {crust.top_guard: true, crust.top_blend_km: 2.0}   # test (16:2x), not proposed: B with oceanic crust = max(law, model at the point) everywhere (oceanic_rule.Rule.crust_guard); changes 1028 Vp / 7110 Vs nodes, up to +2.1 km/s, mostly at bare-seafloor ridges
@@ -1358,7 +1359,7 @@ v62_sens:                          # catalog v6.2 step 3 (proposed D-B137): v0.4
     OF:  {region: [Offshore forearc], tiers: [A, B, C], n: 400, tiles: 8, what: offshore forearc (the rule's forearc domain)}
     PU:  {seg: [PU],  tiers: [A, B],    n: 400,  tiles: 8,  what: onshore control (Puget Lowland)}
   mt_all_tiers: true               # every MT-matched event of a set's segments/region joins the set (any tier)
-  arms: [v042, v042s, nom, m78, m82, c5, c7]   # v042 = the v6.1 grids (model v0.4.2) with the v6.1 recipe; v042s = the same grids with the D-B128 recipe (path-scaled SSST); the others b4_v62_model.py variants (D-B128 recipe)
+  arms: [v042, v042s, Anom, Bnom, nom, m78, m82, c5, c7]   # v042 = the v6.1 grids (model v0.4.2) with the v6.1 recipe; v042s = the same grids with the D-B128 recipe (path-scaled SSST); the others b4_v62_model.py variants (D-B128 recipe)
   baseline: v042s                  # D-B137 amendment (2026-12-05 15:27): the baseline of the decision rule runs the same recipe as the variants
   schedule: [9999, 16]             # D-B103 (v6.1): it0 -> static (CharDist 9999) -> it1 -> SSST 16 km -> it2; no coherence (needs every CC partner)
 

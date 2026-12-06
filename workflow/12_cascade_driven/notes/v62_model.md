@@ -320,6 +320,47 @@ Seen in the D-B156 quick-looks, not new and not changed: south of the Mendocino 
 (seafloor 1.6-1.8 km) w_dom drops from 1 to 0 across that longitude, and below 10 km Vp steps from 8.0 to v0.4.2.
 It is reported to the PI with two possible fixes: ramp the cut, or apply the seafloor-depth ramp along the whole ridge.
 
+## Oceanic column, options A and B (PI request via the hub, 2026-12-05 16:03): D-B132 amendment, PI to choose
+
+The PI saw a 5 km discontinuity in front of the deformation front in the D-B156 quick-looks and asked for two
+columns to choose from (products and quick-looks only, no grids, no arms). Code: commit b3b1f4e4. Quick-looks and
+the full comparison: `/wd1/mdenolle_data/catalog_v6/v6.2_staging/quicklook_v043/columns_1609/README.md`.
+
+* A (`variants.colA`, `column.mode: smooth`, `oceanic_rule.Rule.smooth_column`): one piecewise-linear Vp(z) from the
+  seafloor to the mantle with no layer interface, through the Horning+ 2016 control values (1.7 km/s at the seafloor,
+  1.7 + 0.6 d in the sediment up to 4.0, crust top 4.3 beneath the trench to 3.1 at 360 km west, 6.5 at 2 km into the
+  crust, 7.1 at the Moho, 8.0 one kilometre below it). Vp/Vs follows Zhu+ 2020 in the sediment, then 1.95, 1.87, 1.85,
+  1.75. Passes the plate-top inversion check.
+* B (`variants.colB`, `crust.top_blend_km: 2.0`): v0.4.2 above the plate top (D-B155), the crust ramped from v0.4.2
+  to the crust law at 2 km. Fails the check at one node (S, 50.0 N, 128.5 W, 0.257 km/s), where v0.4.2 at the plate
+  top is faster than the law at 2 km. Built for the PI only, with `V62_INV_CHECK=report`.
+* A adds, at the 162 oceanic OBS, a vertical delay over B of +0.43 s P and +1.71 s S on about 1 km of sediment, and
+  +0.74 s P and +2.52 s S on about 3 km.
+* Evidence for B: v6.1 static terms show no trend with sediment thickness (slopes +0.02 s/km P, -0.06 s/km S; A
+  relative to B predicts about 0.15 and 0.4 s/km). Limit: a delay shared by the stations around an offshore cluster
+  goes into origin times and depths and cannot show in the terms.
+* Proposed (pending the PI): B as nominal, with the fix "plate crust never slower than v0.4.2 at the plate top down to
+  where the law catches up", and A as one more arm scored by the D-B137 rule. If the PI picks A: skip the D-B073 Vs
+  cap where the A column has weight, since A has its own Vp/Vs law and the cap adds a Vs step at 2.5 km below the
+  seafloor where the sediment is thinner than 2.5 km.
+
+## 125.3 W margin cut ramped (PI via the hub, 15:59): D-B131 amendment, switched on, the PI may refuse
+
+South of the Mendocino transform, w_dom now phases in over a 30 km smoothstep centred on 125.3 W
+(`v62_model.south_lon_ramp_km: 30`; 0 restores the hard cut; `b4_v62_model.py plate --no-south-ramp`). At 40.25 N,
+w_dom is 0.86, 0.70, 0.50, 0.31 and 0.11 at 125.40, 125.35, 125.30, 125.25 and 125.20 W, where it was 1, 1, 1, 0, 0.
+`plate_v0.4.3.nc` was rebuilt with it at 16:06. The plate without it is kept as `plate_v0.4.3_bounded_noramp_1552.nc`.
+
+## Plate-top inversion check (D-B128 family, proposed)
+
+A rule-made fall of Vp or Vs with depth near the plate top stops the build. `oceanic_rule.inversion_count` counts the
+depth steps that touch [plate top, plate top + top blend] where the new velocity falls by more than
+`v62_model.inversion_tol` (0.1 km/s) and by more than the model's own change. It runs on the product nodes
+(b4_v62_model.py) and on every NonLinLoc cell column (b4_time_grids.py, before the grid file is written). It runs in
+the oceanic domain only: in the forearc, the subducted crust under the fast forearc is a real low-velocity layer (26
+steps in a first, wider version). `V62_INV_CHECK=report` builds a failing product for comparison and records the
+failure in its rule_prm. It is never used for grids.
+
 ## D-B128 (adopted by the PI, 2026-12-05 14:40): no negative travel-time node; implementation (proposed)
 
 The PI's decision: every v6.2 grid (raw and corrected, P and S, every SSST step) has no negative node; trace the

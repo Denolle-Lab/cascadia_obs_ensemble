@@ -1347,3 +1347,18 @@ documented. Settings the PI did not answer, set by the hub for these test arms a
 widened from 30 to 60 km; in B, the Explorer plate north of the Nootka fault left out of the oceanic rule (v0.4.2
 already has mantle speeds at 9 km there). The ComCat depths of the MT-matched events against the MT centroids are
 reported alongside as a free check of the 1D locations. The full v6.2 relocation waits for the arm scores and the PI.
+
+### D-B158 Start from Ian McBrearty's catalog v4B; pilot tomoDD from v4B locations in two tiles, three arms (adopted, 2026-12-06 10:39 PST, PI)
+
+Ian McBrearty's second catalog (v4B: GENIE association, station terms, GraphDD relocation; data/catalog_v4B/, unpublished)
+keeps v4's detections and relocates them. Compared with v4 and v6.1 on the same events (local report
+data/catalog_v4B/compare/catalog_v4_v4B_v61_comparison.html, chain_steps.csv): v4B depths sit near the independent offshore
+references (MT centroids +5.9 km against +17.1 for v6.1; Hutchinson 2023 Nootka seaward +0.5 against +33.4; Lange 2026 Blanco
+-0.1 against +1.1), while onshore v6.1 is closer to ComCat. In our chain the first NonLinLoc 3D relocation (Track A, before
+tomography) made most of the offshore deepening and the v0.4.x models added to it. PI judgement: the cause is the velocity
+model, not the NonLinLoc method. Pilot, before any change to the B-track sequence (tomography, NonLinLoc on all events,
+GrowClust last): tiles Nootka-Explorer and Blanco; start hypocentres from v4B; arms (1) tomoDD relocation only in v0.4.2,
+(2) relocation only in the slow-sediment oceanic model (v0.4.3 column A nominal), (3) joint inversion from column A; score
+each iteration against Hutchinson 2023 (seaward and landward of the front), Lange 2026, Ren 2023 and the MT centroids. The full
+redo (proposal REDO_PLAN_ian_genie_v2.md) waits for the pilot scores. In parallel: a literature synthesis of why v0.4.x is
+wrong offshore, region by region. Nothing published; v4B stays out of git and Zenodo.

@@ -9,7 +9,8 @@ in full for v0.4.2.
 Outputs (<out>): columns_v050.png (Vp and Vp/Vs against the published local models, 8 regions), columns_v050.csv,
 vertical_times_v050.csv (one-way vertical P and S time from the seafloor to 10 km below it, per site and model),
 maps_v050.png (Moho depth below the seafloor and the change of vertical P and S time against v0.4.2 and column A),
-qc_v050.json (counts, sha256 of the inputs).
+node_grid_check_v050.csv and node_grid_v050.png (vertical-time error of the 2-3 km product nodes as tomoDD reads them,
+against the exact column: pilot D-B158 finding 5), qc_v050.json (counts, sha256 of the inputs).
 """
 import json
 from pathlib import Path
@@ -273,12 +274,62 @@ def run(a):
     fig.savefig(out / "maps_v050.png")
     plt.close(fig)
 
+    # ---- node-grid check (pilot D-B158 finding 5): tomoDD interpolates the product nodes linearly in depth, with the
+    # first rock node copied upward (rock continuation). Vertical time seafloor -> 10 km bsf on those nodes against the
+    # exact column (the travel-time fields carry the exact column; tomoDD MOD files carry nodes).
+    dep = ds.depth.values
+    ng = {}
+    for m in models[1:]:
+        d2 = m.ds
+        med = d2.medium.values == 0
+        sfn = -d2.surface_elevation.values
+        for ph, var in (("P", "Vp"), ("S", "Vs")):
+            v = np.where(med, d2[var].values, np.nan)                    # rock nodes only
+            first = np.argmax(med, axis=0)                               # first rock node (top down)
+            vt = np.take_along_axis(v, first[None], 0)[0]
+            v = np.where(np.arange(len(dep))[:, None, None] < first[None], vt[None], v)
+            zq = sfn[None] + zg[:, None, None]                           # fine depths below each column's seafloor
+            vi = np.empty(zq.shape)
+            for i in range(zq.shape[1]):
+                for j in range(zq.shape[2]):
+                    vi[:, i, j] = np.interp(zq[:, i, j], dep, v[:, i, j])
+            t_nodes = np.sum(DZ / vi, axis=0)
+            t_fine = grid(tt[m.label][0 if ph == "P" else 1])
+            ng[(m.label, ph)] = np.where(offm, t_nodes - t_fine, np.nan)
+    rows = []
+    for (lab, ph), e in ng.items():
+        e2 = e[np.isfinite(e)]
+        rows.append(dict(model=lab, phase=ph, median_s=np.median(e2), p90_s=np.percentile(e2, 90),
+                         max_s=e2.max(), share_gt_1s=(e2 > 1).mean(), n_columns=e2.size))
+        for site, (la_, lo2) in SITES.items():
+            i, j = np.abs(lat - la_).argmin(), np.abs(lon - lo2).argmin()
+            rows.append(dict(model=lab, phase=ph, site=site, error_s=e[i, j]))
+    NG = pd.DataFrame(rows)
+    NG.round(3).to_csv(out / "node_grid_check_v050.csv", index=False)
+    fig, axs = plt.subplots(1, 2, figsize=(9.5, 6.4))
+    for ax, lab in zip(axs, [m.label for m in models[1:]]):
+        cmap = plt.get_cmap("RdBu_r").copy()
+        cmap.set_bad("#f4f4f4")
+        im = ax.pcolormesh(lon, lat, np.ma.masked_invalid(ng[(lab, "S")]), cmap=cmap, vmin=-3, vmax=3, shading="nearest")
+        ax.set_title(f"S time error on the 2 km nodes (s)\n{lab}", fontsize=9)
+        ax.set_xlim(-131.75, -123.5)
+        ax.set_ylim(39.5, 50.6)
+        ax.set_aspect(1 / np.cos(np.radians(45)))
+        fig.colorbar(im, ax=ax, shrink=0.7, extend="both")
+    fig.text(0.01, 0.0, "Vertical S time seafloor -> 10 km below it, on the product nodes (linear in depth, first rock node "
+             "copied upward, as tomoDD) minus the exact column. Positive = nodes too slow.", fontsize=7.5, color="#666666")
+    fig.tight_layout()
+    fig.savefig(out / "node_grid_v050.png")
+    plt.close(fig)
+    print(NG[NG.site.isna()].round(2).to_string(index=False))
+
     q = {"product": str(a.product), "product_sha256": OR.sha256(a.product), "base_sha256": OR.sha256(base),
          "columnA": str(colA), "columnA_sha256": OR.sha256(colA),
          "vertical_times": T[T.model.str.startswith(("v0.", "column"))].pivot(index="site", columns="model", values="tP_0_10").round(3).to_dict()}
     (out / "qc_v050.json").write_text(json.dumps(q, indent=1))
     write_manifest("b5_start_model_qc_v0.5.0", out, inputs=[a.product, base, colA],
                    outputs=[out / f for f in ("columns_v050.png", "columns_v050.csv", "vertical_times_v050.csv",
-                                              "maps_v050.png", "qc_v050.json")], params={"sites": SITES, "panels": PANELS})
+                                              "maps_v050.png", "qc_v050.json", "node_grid_check_v050.csv",
+                                              "node_grid_v050.png")], params={"sites": SITES, "panels": PANELS})
     pd.set_option("display.width", 200)
     print(T.pivot_table(index="site", columns="model", values=["tP_0_10"], aggfunc="first").round(2).to_string())

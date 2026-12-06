@@ -1328,3 +1328,22 @@ slab ends at the Mendocino triple junction one step is unavoidable: it is placed
 step up to 2.7 km within 20 km of the trench, 125.1-125.3 W), not at the front (plate top up to 2.7 km above the slab).
 The v0.4.3 variant products and the sensitivity arms' grids are rebuilt on this plate (about 4-5 h). The full v6.2
 relocation still waits for the PI's look at the model figures on this plate (D-B155 hold stands).
+
+### D-B157 Model v0.4.3: test both oceanic columns (A smooth survey column, B v0.4.2 above the plate top) and a PNSN/ANSS 1D arm; full v6.2 relocation still held (adopted, 2026-12-05 16:26, PI)
+PI: "Test both A and B. I think A is going to look better. You should also consider that the 1D velocity model from
+the PNSN or ANSS should be closer to the reality than what we are coming up with. We should check that." Context: the
+D-B156 product (15:52) had a velocity inversion at the plate top (v0.4.2 above, 5.6-6.0 km/s; layer 2A below, 3.5
+km/s) that made the 5 km line seaward of the front; refraction surveys show no such inversion (Horning et al. 2016:
+crust top 3.1 to 4.3 +- 0.8 km/s beneath the trench under sediment 1.7 km/s + 0.6/s). Options built on products only
+(quicklook_v043/columns_1609/, reloc/v62 b3b1f4e4, 95ada86b): (A) one smooth Vp(z), Vs(z) from the seafloor to the
+mantle through the survey control values, no layer interface; (B) v0.4.2 above the plate top, crust graded from it
+over 2 km (a location model). A adds a vertical delay at the OBS over B (median of 162 OBS: P +0.29 s, S +1.30 s; 3 km
+of sediment: P +0.74, S +2.52 s) that v6.1 station terms do not show as a trend with sediment thickness; a delay shared
+around a cluster would move origin times and depths instead, so the arms decide. Arms on the same sets, tiles and
+D-B128 recipe, scored by the D-B137 rule (primary: median |z - z_mt| over offshore MT centroids; baseline v042s): A
+(D-B073 Vs cap skipped where A has weight, since A has its own Vp/Vs law); B; and C, the ANSS network 1D location
+models of each region (PNSN for Washington and Oregon, NCSN for northern California), with source and depth datum
+documented. Settings the PI did not answer, set by the hub for these test arms and switchable: the 125.3 W margin ramp
+widened from 30 to 60 km; in B, the Explorer plate north of the Nootka fault left out of the oceanic rule (v0.4.2
+already has mantle speeds at 9 km there). The ComCat depths of the MT-matched events against the MT centroids are
+reported alongside as a free check of the 1D locations. The full v6.2 relocation waits for the arm scores and the PI.

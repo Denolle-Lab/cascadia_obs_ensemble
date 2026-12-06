@@ -266,6 +266,20 @@ The difference v042s - v042 measures the recipe change alone.
 
 Filled in after the scores (D-B137 rule).
 
+Stage 1 (D-B157 arms, scored 2026-12-06 01:58 PST; report v6.2_staging/sens_arms/index.html):
+
+* Gates: A and B pass (0 events above the surface, Puget control unchanged); C fails the onshore gate (Puget median
+  |dz| 0.74 km) because its network models replace the onshore model too.
+* Offshore MT centroid score, median |z - z_MT| (bootstrap SE): v042s 13.9 km (2.0), A 15.4 (1.6), B 16.1 (2.5),
+  C 7.3 (1.5). Offshore median RMS: v042s 0.121 s, A 0.126, B 0.126, C 0.139.
+* Rule: A ranks first (tied with B within one SE; literature order). Neither beats v042s, so rule 4 gives no v0.4.3
+  from stage 1. Stage 2 (Am78, Am82, Ac5, Ac7) started 01:59; the rule is applied again on all column-A arms.
+* Outside the rule: Axial tier A-B within 2 km of the seafloor v042s 72.0 %, A 81.5 %, B 56.5 %, C 25.7 %. Gorda
+  Ridge axis median depth below the seafloor 15.7, 5.9, 1.9 and 20.1 km.
+* The MT-matched events (110 offshore, median 54 phases) sit about 14 km below their MT centroids in every 3D arm,
+  v6.1 included; A leaves them there (median depth 32.0 -> 31.3 km) while it moves the small events up (22.1 -> 15.8
+  km). C brings them to 17 km at a median RMS of 0.226 s instead of 0.132 s.
+
 ## D-B139 (proposed): station-jackknife depth criterion
 
 Defined before any v6.2 location exists. For every located event of v6.2, relocate once without its nearest station

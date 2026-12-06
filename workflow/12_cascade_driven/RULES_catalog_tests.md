@@ -28,6 +28,12 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
 - 12:37-13:05 the first 152 study replicates showed T2-T4 rejecting pure-cascade catalogs far above 5 %. The study was
   stopped and diagnosed on synthetic catalogs only: two errors in the null catalogs and one variance assumption
   (amendment A1, section 17). The study is rerun with the corrected code.
+- 13:10-19:41 study rerun with the A1 code (8,800 replicates). 13:11-14:08 runner dry run on a fake catalog; fixed:
+  each control runs its own calibration check (7f499082; the PI accepted the compute time, D-B127, 14:40).
+- 14:31-14:55 interim look at 1,809-2,076 replicates; fixed: planning sizes per test in the test's own unit
+  (28f38047), calibration only at the segment's own size and the same calibration code in runner and group table
+  (520ca6c5, 81b16f3a).
+- 20:07 s1_power.py on the full study; 20:08 amendment A2 (section 17).
 
 ## 1. Question and hypotheses in testable form
 
@@ -603,6 +609,52 @@ observed number of events (0.80-0.90 before); T2 rejects 0.03-0.08, T3 0.03-0.07
 from Mc - 0.5 (events below Mc that trigger but are not seen) made little difference once fix 2 was in.
 Segments whose status changes: none is known yet (no real-data statistic exists); all of T2-T4 change for every
 segment. The full synthetic study is rerun with this code; its amendments under 12.4, if any, follow as A2.
+
+### A2 (2026-12-05 20:08, before any real-data run): what the synthetic study changes (12.4) and shows (12.3)
+Study: the 8,800 replicates of 12.1 with the code of A1 (a3c997dd; simulation and test code unchanged since), run
+13:10-19:41, no failed replicate. Tables from s1_power.py (code 81b16f3a) in
+/wd1/mdenolle_data/paper_plan/cascade_driven/s1/synthetic/: fpr_table.csv, power_table.csv, q95_ref.csv,
+q95_ref_segments.csv, dependence.csv, group_oc.csv, amendments.json, power_summary.md.
+
+Four points that 12.3 and 12.4 left open, fixed here:
+1. Planning sizes of a test (v6.1 planning table, AX excluded), as synthetic N cells, in the test's own run and unit:
+   T1 events at the uniform Mc (cells 200, 400, 2,000); T2 mainshocks at the segment Mc, the cell whose median
+   mainshock count is nearest below the segment's (200, 1,000, 2,000); T3 and T4 events at the segment Mc (400, 700,
+   1,000, 2,000), because no count of scored sequences exists before the real run. This is the mapping of q95_ref
+   (9.1). It was settled at 14:41 after an interim look at 1,809 replicates; before that, every test used the T1 cells.
+   Under that earlier mapping the outcomes below are the same (no calibrated test; T3 and T4 descriptive).
+2. Power at a planning size: the mean over S1, S2 and S3 of the share of testable replicates with p < 0.05 (base
+   variant, f = 0.2).
+3. A calibrated p (12.4) is applied to a real segment only when the segment's own cell, mapped as in point 1, is a
+   flagged cell. The runner and the group table of 12.3 use the same function (s1_power.calibrate_p).
+4. Dependence (12.3) is counted per S4 and S5 variant, sizes pooled.
+
+Outcomes:
+- False alarms: no test is above 0.05 + 2 SE at a planning size, so no test uses calibrated p-values. Above the limit
+  elsewhere: T1 at N = 1,000 under S4 (0.12 of 98 catalogs) and S7 (0.14 of 100); 1,000 events is not a T1 planning
+  size on v6.1. Everywhere else 0-0.09, except T3 at h = 2.5 km, N = 1,000: 2 of 19 testable catalogs (0.105),
+  within 0.05 + 2 SE on so few catalogs (T3 is descriptive in any case).
+- Descriptive (12.4): T3 (best power at a planning size 0.07) and T4 (0.25). Both are computed and reported for every
+  segment and leave the decision table of section 10. The others: T1 0.70 at 200 events, 0.99 at 400, 1.00 above;
+  T2 0.52 at 2,000 events (only BL is that large), 0.08-0.38 below.
+- Second test (12.3): no test is dependent on T1. Among catalogs where T1 gave a false alarm, T2 also did in 1 of 14
+  (S4) and 1 of 7 (S5, alpha 1.0), T4 in 1 of 7 (S5, alpha 1.0). These counts are small.
+- q95_ref at the planning sizes (9.1): T1 GP 0.87, MFZ 0.95, MTJ 0.87, GS 0.95 (hot and known: BL 0.01, GR 0.87, AX
+  0.95); T2 BL 0.86, MTJ 0.93, GS 0.93, none for GR, GP, MFZ, AX (too few mainshocks). T3 and T4 are descriptive.
+- Group operating characteristics (12.3), 2,000 draws per design at the v6.1 planning sizes: with BL and GR forced
+  (20 %) and the cold segments pure cascades, the verdict is SUPPORTS H-DRIVEN ONLY in 96.8 % of draws, NEITHER
+  3.2 %, SUPPORTS BOTH 0.1 %, SEPARATES 0 %. P(SEPARATES or SUPPORTS BOTH | hot forced, cold null) = 0.001, below
+  0.5, so 12.3 requires this statement: at the v6.1 sizes the cold segments are too small for the equivalence call
+  (each needs p >= 0.87-0.95 to be CASCADE-CONSISTENT), H-cascade cannot be supported, and the best reachable verdict
+  is SUPPORTS H-DRIVEN ONLY. The same verdict comes out when every segment is forced (81 %; MIXED 16 %), so a
+  SUPPORTS H-DRIVEN ONLY verdict cannot tell "cold boundaries cascade" from "every boundary is driven". All null:
+  NEITHER 99.6 %. One hot segment forced: NEITHER 78 % (BL) and 91 % (GR).
+- Also seen, no rule change: in small catalogs T1 power drops when forcing is heavy (N = 200: 0.70 at f = 0.2, 0.32-0.62
+  at f = 0.4); the refitted cascade model absorbs part of a strong forcing.
+
+Segments whose status changes: T3 and T4 leave the decision table for every segment and are reported only. T2 stays,
+but it is NOT TESTABLE for the hot group on v6.1 (GR has no isolated mainshock), so on v6.1 counts H-driven rests on T1
+and the permitted claims (10.5) are limited to rate bursts beyond cascades. No segment gets a calibrated p.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

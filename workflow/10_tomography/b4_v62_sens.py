@@ -298,6 +298,17 @@ def cmd_score(a):
     t.to_csv(out / "sens_table.csv", index=False)
     pe = pd.concat(per_event, ignore_index=True) if per_event else pd.DataFrame()
     pe.to_parquet(out / "sens_events.parquet", index=False)
+    if len(pe):                                      # descriptive only (not in the D-B137 rule): per set and tier
+        tt = []
+        for (s, tier, arm, lab), g in pe.groupby(["set", "tier", "arm", "pass_"]):
+            h = g[g.depth_new.notna()]
+            dz = h.depth_new - h.depth
+            tt.append(dict(set=s, tier=tier, arm=arm, pass_=lab, n=len(g), located=len(h),
+                           dz_v61_med=float(dz.median()), dz_v61_mad=float(dz.abs().median()),
+                           flips_gt10km=float((dz.abs() > 10).mean()) if len(h) else np.nan,
+                           gap_med=float(h.gap.median()), bsf_d90=d90(h.bsf_new),
+                           above_surface=int((h.bsf_new < 0).sum())))
+        pd.DataFrame(tt).to_csv(out / "tier_table.csv", index=False)
     dec = decide(pe) if len(pe) else {}
     (out / "decision.json").write_text(json.dumps(dec, indent=1))
     (out / "summary.json").write_text(json.dumps(dict(arms=arms, rows=len(t), utc=time.strftime("%FT%T%z")), indent=1))
@@ -352,7 +363,10 @@ def decide(pe, pass_="ssst16", nboot=1000, seed=6202):
     ok.sort(key=lambda a: A[a]["mt_absdz_med"])
     top = ok[0]
     tied = [a for a in ok if A[a]["mt_absdz_med"] - A[top]["mt_absdz_med"] < A[top]["mt_absdz_se"]]
-    pick = sorted(tied, key=lambda a: LIT_ORDER.index(a) if a in LIT_ORDER else 99)[0]
+    def lit(a):                                      # D-B157 column arms: Anom, Am78, ... rank as nom, m78, ...
+        b = a[1:] if a[:1] in ("A", "B") and a[1:] in LIT_ORDER else a
+        return LIT_ORDER.index(b) if b in LIT_ORDER else 99
+    pick = sorted(tied, key=lit)[0]
     beats = BASE in A and A[pick]["mt_absdz_med"] < A[BASE]["mt_absdz_med"]
     res.update(rms_ok=ok, best_by_mt=top, tied_within_se=tied, choice=pick if beats else None,
                beats_baseline=bool(beats), why=(f"lowest median |z - z_mt| {top}; tied within one bootstrap SE: {tied}; "

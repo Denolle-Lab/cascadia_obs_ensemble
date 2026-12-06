@@ -1341,6 +1341,16 @@ v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.
     m82: {mantle.vp: 8.2}
     c5: {crust.crust_km: 5.0}
     c7: {crust.crust_km: 7.0}
+    # D-B157 staging (hub 16:26): m78, m82, c5 and c7 then on the winning column only. Defined for both columns
+    # (2026-12-06 01:1x); only the winner's four are built and run.
+    Am78: {column.mode: smooth, column.shallow_cap: weighted, mantle.vp: 7.8}
+    Am82: {column.mode: smooth, column.shallow_cap: weighted, mantle.vp: 8.2}
+    Ac5: {column.mode: smooth, column.shallow_cap: weighted, crust.crust_km: 5.0}
+    Ac7: {column.mode: smooth, column.shallow_cap: weighted, crust.crust_km: 7.0}
+    Bm78: {crust.top_blend_km: 2.0, crust.top_blend_strength: full, domain.explorer: exclude, mantle.vp: 7.8}
+    Bm82: {crust.top_blend_km: 2.0, crust.top_blend_strength: full, domain.explorer: exclude, mantle.vp: 8.2}
+    Bc5: {crust.top_blend_km: 2.0, crust.top_blend_strength: full, domain.explorer: exclude, crust.crust_km: 5.0}
+    Bc7: {crust.top_blend_km: 2.0, crust.top_blend_strength: full, domain.explorer: exclude, crust.crust_km: 7.0}
   sources: {}                      # filled from the literature table (DOI, URL, quote) in notes/v62_model.md
 v62_sens:                          # catalog v6.2 step 3 (proposed D-B137): v0.4.2 vs v0.4.3 variants on sampled events of the test regions (b4_v62_sens.py, b4_v62_sens.sh)
   root: /wd4/mdenolle_v62/sens     # scratch on /wd4 (D-B126, PI 2026-12-05 11:56: grids and work files on /wd4, products on /wd1 staging)
@@ -1362,7 +1372,7 @@ v62_sens:                          # catalog v6.2 step 3 (proposed D-B137): v0.4
     OF:  {region: [Offshore forearc], tiers: [A, B, C], n: 400, tiles: 8, what: offshore forearc (the rule's forearc domain)}
     PU:  {seg: [PU],  tiers: [A, B],    n: 400,  tiles: 8,  what: onshore control (Puget Lowland)}
   mt_all_tiers: true               # every MT-matched event of a set's segments/region joins the set (any tier)
-  arms: [v042, v042s, Anom, Bnom, C, nom, m78, m82, c5, c7]   # C = composite (D-B157 arm C); v042 = the v6.1 grids (model v0.4.2) with the v6.1 recipe; v042s = the same grids with the D-B128 recipe (path-scaled SSST); the others b4_v62_model.py variants (D-B128 recipe)
+  arms: [v042, v042s, Anom, Bnom, C, Am78, Am82, Ac5, Ac7, Bm78, Bm82, Bc5, Bc7, nom, m78, m82, c5, c7]   # C = composite (D-B157 arm C); v042 = the v6.1 grids (model v0.4.2) with the v6.1 recipe; v042s = the same grids with the D-B128 recipe (path-scaled SSST); the others b4_v62_model.py variants (D-B128 recipe)
   composite: {C: [CMEN, CJ1, CNCG, CP4, CK3, CO0]}   # D-B157 arm C: scored as one arm, the union of the six network-model arms (disjoint events, b4_v62_sens_c.py)
   baseline: v042s                  # D-B137 amendment (2026-12-05 15:27): the baseline of the decision rule runs the same recipe as the variants
   schedule: [9999, 16]             # D-B103 (v6.1): it0 -> static (CharDist 9999) -> it1 -> SSST 16 km -> it2; no coherence (needs every CC partner)

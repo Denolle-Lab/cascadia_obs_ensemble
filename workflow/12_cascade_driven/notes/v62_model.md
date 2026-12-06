@@ -449,6 +449,14 @@ are scored by the D-B137 rule against v042s. Settings the PI did not answer, set
     files) are used: the SSST terms of the recipe play that part, as in the other arms.
   - Launched 16:56 as six arms CMEN, CJ1, CNCG, CP4, CK3, CO0 (`b4_v62_sens_c.sh`); C is scored on the union.
 * Staging (hub): A-nom, B-nom and C first; m78, m82, c5 and c7 then on the winning column only.
+  - Implementation (2026-12-06 01:1x): the four second-stage arms are defined in params for both columns (Am78,
+    Am82, Ac5, Ac7; Bm78, Bm82, Bc5, Bc7: the column's own settings plus one factor); only the winner's four are
+    built. In the D-B137 tie-break (rule 3, literature order), a column arm ranks as its factor: Am78 as m78, Anom
+    as nom. The scorer also writes score/tier_table.csv (per set and tier: depth change from v6.1, share of changes
+    above 10 km, median gap). That table is descriptive and outside the rule.
+  - Arm C cannot pass the rule's onshore gate. It replaces the Puget Lowland control's model too (PNSN P4), so the
+    PU events move; the gate allows 0.2 km. C is reported next to A and B on the offshore numbers and is not
+    chosen by the rule.
 * Wide grids, checked and not changed (implementation note, 2026-12-06 00:34). In some station-phases, the gap D
   between the fine grid and the raw wide time R is large: KTR.NC P 0.67 s, B020.PB P 2.10 s, PA05.C8 P 2.56 s.
   Production v6.1 has the same values (KTR.NC 0.6727 in both). In v6.1, D_median exceeds 0.5 s in 439 of 1,392 grids

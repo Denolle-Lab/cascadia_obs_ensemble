@@ -5,7 +5,9 @@ its own start model; depth errors follow the start-model source). Design and sou
   python b5_start_model.py plate                 # start-model plate file -> <staging>/plate_v0.5.0.nc (+ manifest)
   python b4_v62_model.py build 0.5.0 --variant S050 --plate <staging>/plate_v0.5.0.nc --store <scratch>/store [--nll]
   python b5_start_model.py qc [--product NC]     # columns against the published models, maps, vertical times -> <staging>/qc
-  python b5_start_model.py nodes --product NC    # tomoDD node values: slowness averaged over each node's depth cell (D-B160)
+  python b5_start_model.py nodes --product NC [--strip-sediment]   # tomoDD node values: slowness averaged over each
+                                                 # node's depth cell (D-B160); optionally without the oceanic sediment
+  python b5_start_model.py seddelay --product NC --stations station.dat --out CSV   # the stripped sediment's delays
 
 Plate file = the column A plate (v0.4.3Anom_plate.nc, sha256 checked) plus:
 * reg_w_<region>: footprint weight of each published regional column (params start_model_v050.regions): 1 within
@@ -27,6 +29,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import xarray as xr
 
 HERE = Path(__file__).resolve().parent
@@ -158,6 +161,8 @@ def cmd_nodes(a):
     rule = OR.Rule.from_dataset(ds, store=src.parent)
     if rule is None:
         raise SystemExit(f"{src}: no oceanic_rule attribute (nothing to average: the product's nodes are its model)")
+    if a.strip_sediment:
+        strip_sediment(rule)
     lat, lon, dep = ds.latitude.values, ds.longitude.values, ds.depth.values
     LO, LA = np.meshgrid(lon, lat)
     xk, yk = (v.ravel() / 1e3 for v in TG.proj()(LO, LA))
@@ -192,12 +197,15 @@ def cmd_nodes(a):
                    coords={"depth": dep, "latitude": lat, "longitude": lon})
     o["Vp"].attrs.update(long_name="P velocity of the node's depth cell (slowness mean, rock nodes)", units="km/s")
     o["Vs"].attrs.update(long_name="S velocity of the node's depth cell (slowness mean, rock nodes; D-B073 cap)", units="km/s")
-    o.attrs.update(title=f"tomoDD node values of {src.name}: cell-averaged slowness (D-B160, pilot proposal P2)",
+    o.attrs.update(title=f"tomoDD node values of {src.name}: cell-averaged slowness (D-B160, pilot proposal P2)"
+                   + ("; oceanic sediment replaced by the plate-top value (its time goes to station delays: "
+                      "b5_start_model.py seddelay)" if a.strip_sediment else ""),
+                   sediment_stripped=int(bool(a.strip_sediment)),
                    product=str(src), product_sha256=OR.sha256(src), cell_edges_km=json.dumps(edges.round(3).tolist()),
                    sub_sample_km=sub, utc=time.strftime("%FT%T%z"))
     outdir = Path(a.out)
     outdir.mkdir(parents=True, exist_ok=True)
-    f = outdir / f"{src.stem}_tomodd_nodes.nc"
+    f = outdir / f"{src.stem}_tomodd_nodes{'_nosed' if a.strip_sediment else ''}.nc"
     o.to_netcdf(f.with_suffix(".tmp.nc"))
     f.with_suffix(".tmp.nc").rename(f)
     d_p, d_s = vp - ds.Vp.values, vs - ds.Vs.values
@@ -211,12 +219,89 @@ def cmd_nodes(a):
                    params={"sub_sample_km": sub, "edges_km": edges.tolist()}, counts=cnt)
 
 
+def strip_depth_bsf(rule, seafloor_km, col):
+    """Thickness below the seafloor of the slow top that strip_sediment removes: oceanic sediment (sed_km) plus, in
+    smooth mode (column A), the crust-top transition (column.top_tz_km = 0.5 km). Over that transition column A ramps
+    Vp/Vs from the sediment law's value at the plate top (zhu(sed), about 8 under bare basement, so Vs ~0.2 km/s at the
+    basement top) to vpvs2a; on 2 km nodes the ramp is as unrepresentable as the sediment. 0 outside domain 1."""
+    tz = float((rule.prm.get("column") or {}).get("top_tz_km", 0.0)) if \
+        (rule.prm.get("column") or {}).get("mode") == "smooth" else 0.0
+    top = rule.plate_top(seafloor_km, col)
+    return np.where(np.asarray(col["domain"]) == 1, np.maximum(top - seafloor_km, 0.0) + tz, 0.0)
+
+
+def strip_sediment(rule):
+    """Pilot proposal P2, second form: in oceanic-domain columns (domain 1) the rule's value at any depth above
+    seafloor + strip_depth_bsf (sediment + column A's 0.5 km crust-top transition) becomes its value at that depth,
+    where column A reaches its crust-top value (3.1-4.3 km/s, Vp/Vs vpvs2a). The forearc wedge (domain 2) is kept: it
+    is kilometres thick and a real structure. The removed layer's travel time goes to per-station delays
+    (cmd_seddelay)."""
+    pv0 = rule.plate_velocity
+
+    def pv(zt, seafloor_km, col):
+        zr = seafloor_km + strip_depth_bsf(rule, seafloor_km, col)
+        return pv0(np.where(np.asarray(col["domain"]) == 1, np.maximum(zt, zr), zt), seafloor_km, col)
+    rule.plate_velocity = pv
+    return rule
+
+
+def cmd_seddelay(a):
+    """Per-station vertical delays for the stripped node values (strip_sediment): for each station on the seafloor of
+    an oceanic-domain column, delay = one-way vertical time through the product's exact column (D-B073 cap, 0.005 km
+    steps) minus the time through the stripped column, over the stripped thickness (strip_depth_bsf). Picks get
+    tt - delay, so the stripped model predicts them. Seafloor: the product's
+    surface at the station (the surface the nodes use); the station elevation is reported beside it. Vertical
+    incidence: in sediment of Vs 0.3-1 km/s under crust of 3-4 km/s, S rays are within 15-20 degrees of vertical."""
+    import b5_start_model_qc as QC
+    st = pd.read_csv(a.stations, sep=r"\s+", header=None, names=["code", "lat", "lon", "elev_m"])
+    M = QC.Model(a.product, Path(a.product).stem)
+    if M.rule is None:
+        raise SystemExit(f"{a.product}: no rule, no sediment")
+    Ms = QC.Model(a.product, Path(a.product).stem + "_stripped")
+    strip_sediment(Ms.rule)
+    import b4_time_grids as TG
+    xk, yk = (v / 1e3 for v in TG.proj()(st.lon.values, st.lat.values))
+    col = M.rule.columns(xk, yk)
+    sf0 = -M.ds.surface_elevation.interp(latitude=xr.DataArray(st.lat.values, dims="c"),
+                                         longitude=xr.DataArray(st.lon.values, dims="c")).values
+    sed = np.where(np.asarray(col["domain"]) == 1, np.maximum(np.asarray(col["sed_km"], "f8"), 0.0), 0.0)
+    th = strip_depth_bsf(M.rule, sf0, col)
+    ok = np.isfinite(th) & (sf0 > 0) & (st.elev_m.values < 0)
+    th, sed = np.where(ok, th, 0.0), np.where(ok, sed, 0.0)
+    dz = 0.005
+    zb = np.arange(dz / 2, max(th.max(), dz) + dz, dz)
+    vp, vs, sf = M.columns(st.lat.values, st.lon.values, zb)
+    vp2, vs2, _ = Ms.columns(st.lat.values, st.lon.values, zb)
+    inside = zb[None, :] < th[:, None]
+    rows = []
+    for ph, v, v2 in (("P", vp, vp2), ("S", vs, vs2)):
+        t_sed = np.where(inside, dz / v, 0.0).sum(1)
+        t_top = np.where(inside, dz / v2, 0.0).sum(1)
+        for i, r in st.iterrows():
+            rows.append(dict(code=r.code, lat=r.lat, lon=r.lon, elev_m=r.elev_m, seafloor_model_km=round(sf[i], 3),
+                             sed_km=round(sed[i], 3), strip_km=round(th[i], 3), phase=ph,
+                             v_seafloor=round(v[i, 0], 3), v_stripped=round(v2[i, 0], 3), t_exact_s=round(t_sed[i], 4),
+                             t_stripped_s=round(t_top[i], 4), delay_s=round(t_sed[i] - t_top[i], 4)))
+    out = pd.DataFrame(rows)
+    out.to_csv(a.out, index=False)
+    d = out[out.strip_km > 0]
+    print(json.dumps({"stations": len(st), "with_sediment": int((th > 0).sum()),
+                      "P_delay_median_max": [float(d[d.phase == "P"].delay_s.median()), float(d[d.phase == "P"].delay_s.max())],
+                      "S_delay_median_max": [float(d[d.phase == "S"].delay_s.median()), float(d[d.phase == "S"].delay_s.max())],
+                      "product_sha256": OR.sha256(Path(a.product)), "out": a.out}))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
     nd = sp.add_parser("nodes")
     nd.add_argument("--product", required=True)
     nd.add_argument("--out", default=str(Path(S["staging"]) / "tomodd_nodes"))
+    nd.add_argument("--strip-sediment", action="store_true")
+    sd = sp.add_parser("seddelay")
+    sd.add_argument("--product", required=True)
+    sd.add_argument("--stations", required=True, help="station.dat: code lat lon elevation_m")
+    sd.add_argument("--out", required=True)
     pl = sp.add_parser("plate")
     pl.add_argument("--out", default=S["staging"])
     q = sp.add_parser("qc")
@@ -228,6 +313,8 @@ def main():
         QC.run(a)
     elif a.cmd == "nodes":
         cmd_nodes(a)
+    elif a.cmd == "seddelay":
+        cmd_seddelay(a)
     else:
         cmd_plate(a)
 

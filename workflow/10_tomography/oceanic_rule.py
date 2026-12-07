@@ -27,6 +27,9 @@ in every rock cell,
     forearc the subducted crust starts crust.forearc_skip_km down the layers (2.0 = layer 3 throughout: no porous
     layer 2 velocities at 10-40 km depth; the hydrated low-velocity layer at the slab top is not modelled), times the
     plate file's forearc_skip_w (0 at the front, 1 at forearc_skip_ramp_km east of it: no crust step at the front);
+    start model v0.5.2 (D-B165, column A only): measured from the oceanic columns that face the trench front
+    (Rule.forearc_front_w), not from any oceanic column, which counted the Mendocino transform and the 50 N
+    slab-grid end as a front;
   - crust.top_blend (D-B155): the top of the crust blends from the model value above to the plate column, with full
     strength under >= h2a km of sediment or wedge and none on a bare seafloor. With crust.top_blend_km (PI 2026-12-05
     16:05, D-B155 amendment) the top top_blend_km below plate_top is a ramp: the plate value there is the crust law at
@@ -94,6 +97,20 @@ class Rule:
             self.f["forearc_skip_w"] = p["forearc_skip_w"].values.astype("f8")
         if (prm.get("column") or {}).get("mode") == "smooth" and "front_dist_km" in p:   # column A: crust-top trend
             self.f["front_dist_km"] = p["front_dist_km"].values.astype("f8")
+        C = prm.get("column") or {}
+        if ("forearc_ramp" in C or "wedge_law_bsf_km" in C) and C.get("mode") != "smooth":
+            raise SystemExit("column.forearc_ramp and column.wedge_law_bsf_km (D-B165) act in column A only (column.mode smooth)")
+        if C.get("forearc_ramp", "any_ocean") not in ("any_ocean", "front_ocean"):
+            raise SystemExit(f"column.forearc_ramp {C['forearc_ramp']!r}: any_ocean (plate forearc_skip_w) or front_ocean")
+        if C.get("forearc_ramp") == "front_ocean":    # start model v0.5.2 (D-B165, F2)
+            if "front_dist_km" not in p or "forearc_skip_w" not in p:
+                raise SystemExit(f"{self.path}: column.forearc_ramp = front_ocean needs the plate fields front_dist_km "
+                                 "and forearc_skip_w (b4_v62_model.py plate, D-B155 on)")
+            self.f["forearc_front_w"] = self.forearc_front_w(p, float(C["forearc_ramp_km"]))
+        if "wedge_law_bsf_km" in C:                   # start model v0.5.2 (D-B165, F1)
+            h0, h1 = (float(v) for v in C["wedge_law_bsf_km"])
+            if not 0.0 <= h0 < h1:
+                raise SystemExit(f"column.wedge_law_bsf_km {C['wedge_law_bsf_km']}: need 0 <= start < end")
         if (prm.get("domain") or {}).get("explorer") == "exclude":   # D-B157 arm B: Explorer plate left out of the rule
             if "explorer_w" not in p:
                 raise SystemExit(f"{self.path}: domain.explorer = exclude needs the plate field explorer_w (params explorer_line)")
@@ -108,6 +125,70 @@ class Rule:
                 raise SystemExit(f"{self.path}: regional column {r['name']} needs the plate field {k} (b5_start_model.py plate)")
             self.f[k] = p[k].values.astype("f8")
         p.close()
+
+    @staticmethod
+    def forearc_front_w(p, ramp_km):
+        """Start model v0.5.2 (D-B165, F2): the forearc transition measured from the trench front. Distance from the
+        oceanic columns that face the trench front, / ramp_km, clipped to [0, 1]; forearc columns (domain 2) only, 0
+        elsewhere. A trench-front column is a forearc column next to the oceanic domain with the slab top 0 to
+        front_sed_max_km + front_edge_tol_km below the seafloor (b4_v62_model.py cmd_plate `edge`); the plate file marks
+        it exactly, front_dist_km == 0 there and only there. A front-facing oceanic column is an oceanic column
+        (domain 1) 4-adjacent to a trench-front column.
+        Why: D-B155 asks for a transition "0 at the front", but the plate builder's forearc_skip_w is measured from the
+        nearest oceanic column of any kind (cmd_plate dist_oc). At the lateral ends of the slab grid (the Mendocino
+        transform near 40.3 N, the slab-grid end near 50 N) the nearest oceanic column lies across the plate boundary,
+        so a 9-19 km thick wedge got the frontal sediment law with weight 0.3-1.0 (v0.5.0 and v0.5.1: 47 NonLinLoc
+        cells with Vp/Vs < 1.414 off Cape Mendocino; paper_plan/cascade_driven/rebuild_mins1/v052/fix_design.md).
+        Where the nearest oceanic column faces the front the distance is the plate builder's own, and after the
+        float32 rounding the plate builder applies to forearc_skip_w the value is forearc_skip_w bit for bit
+        (112,879 of the 115,732 forearc columns of plate_v0.5.0)."""
+        from scipy.ndimage import distance_transform_edt
+        x, y = p.x.values.astype("f8"), p.y.values.astype("f8")
+        if not (np.allclose(np.diff(x), 1.0) and np.allclose(np.diff(y), 1.0)):
+            raise SystemExit("forearc_front_w: the plate lattice must have 1 km spacing (distance in lattice units)")
+        dom = p["domain"].values
+        edge = (dom == 2) & (p["front_dist_km"].values == 0)
+        bord = np.zeros(dom.shape, bool)               # np.roll wraps around the lattice border (review R7)
+        bord[0, :] = bord[-1, :] = bord[:, 0] = bord[:, -1] = True
+        if (bord & (dom == 2)).any():
+            raise SystemExit("forearc_front_w: a forearc column lies on the lattice border (np.roll would wrap)")
+        nb = np.zeros(dom.shape, bool)
+        for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)):  # as cmd_plate's nb_oc
+            nb |= np.roll(edge, sh, axis=(0, 1))
+        front_oc = (dom == 1) & nb
+        if not front_oc.any():
+            raise SystemExit("forearc_front_w: no oceanic column faces the trench front")
+        w = np.where(dom == 2, np.clip(distance_transform_edt(~front_oc) / ramp_km, 0.0, 1.0), 0.0)
+        return w.astype("f4").astype("f8")             # float32, as cmd_plate stores forearc_skip_w
+
+    def forearc_t(self, col):
+        """The forearc transition of column A at columns `col`: forearc_front_w (column.forearc_ramp = front_ocean,
+        D-B165 F2) or the plate's forearc_skip_w (every product before v0.5.2). Used for the subducted-crust skip and
+        the wedge weight of the sediment law."""
+        if (self.prm.get("column") or {}).get("forearc_ramp") == "front_ocean":
+            return col["forearc_front_w"]
+        return col.get("forearc_skip_w", 1.0)
+
+    def wedge_law_weight(self, d_sf, col):
+        """Weight of column A's sediment law in the forearc wedge (above the slab top) at depth d_sf below the
+        seafloor: (1 - smoothstep(t)) x F1, t = the forearc transition (forearc_front_w with column.forearc_ramp =
+        front_ocean, D-B165 F2; the plate's forearc_skip_w otherwise), F1 = 1 - smoothstep((d_sf - h0) / (h1 - h0)) with
+        [h0, h1] = column.wedge_law_bsf_km (D-B165; F1 = 1 without the key).
+        F1 (D-B165): the law (Horning+ 2016 Vp, Zhu+ 2020 eq. 3 Vp/Vs) was fitted in 1.8-3.1 km of Cascadia Basin
+        sediment, "up to 3.5 km at the CDF over the ~5-6.5 Myr-old Gorda plate" (Zhu+ 2020 citing Gulick+ 1998; Han+
+        2016: ~3490 m at the deformation front), so it keeps full weight to h0 = 3.5 km bsf. h1 = 5.0 km is where the
+        law's own value reaches 1.74, the lowest interval Vp/Vs Zhu+ 2020 measured at the basement (OBS 23, under 2-3 km
+        of sediment): a value match, not a depth constraint; the law has no data between 3.5 and 5.0 km bsf. Deeper
+        the wedge is the base model. Without F1 the law ran to the slab top (up to 19.5 km bsf), with Vp capped at
+        4.0 km/s and Vs not: Vp/Vs < 1.414 below 7.3 km bsf and Vs > Vp below 11.2 km bsf."""
+        C = self.prm["column"]
+        tw = np.clip(self.forearc_t(col), 0.0, 1.0)
+        w = 1.0 - tw * tw * (3.0 - 2.0 * tw)           # 1 at the front -> 0 at the ramp's end
+        if "wedge_law_bsf_km" in C:
+            h0, h1 = (float(v) for v in C["wedge_law_bsf_km"])
+            t = np.clip((d_sf - h0) / (h1 - h0), 0.0, 1.0)
+            w = w * (1.0 - t * t * (3.0 - 2.0 * t))
+        return w
 
     @classmethod
     def from_dataset(cls, ds, store=None, check=True):
@@ -219,6 +300,7 @@ class Rule:
         c = self.prm["crust"]
         skip = c.get("forearc_skip_km", c["h2a_km"] if c.get("forearc_skip_2a") else 0.0)
         if skip:                                        # subducted crust: the column starts `skip` km down the layers
+            # the layered rule keeps the plate's forearc_skip_w (column.forearc_ramp, D-B165, acts in column A only)
             sh = np.where(dom == 2, skip * col.get("forearc_skip_w", 1.0), 0.0)   # 0 at the front -> skip (plate file)
             dc, hcv = dc + sh, hc + sh
         else:
@@ -262,7 +344,10 @@ class Rule:
         Control values (column.*, crust.*, mantle.*):
           above the plate top: the sediment law Vp = min(sed_vp_top + sed_vp_grad d_sf, sed_vp_max) (Horning+ 2016),
             Vs = Vp / gamma(d_sf) (Zhu+ 2020); in the forearc the same law in the wedge, with weight 1 at the front
-            fading to 0 (v0.4.2) by forearc_skip_ramp_km east of it (smoothstep of forearc_skip_w);
+            fading to 0 (v0.4.2) by forearc_skip_ramp_km east of it (smoothstep of forearc_skip_w); start model v0.5.2
+            (D-B165; wedge_law_weight): the transition measured from the oceanic columns that face the trench front
+            (column.forearc_ramp = front_ocean, forearc_ramp_km; also for the crust skip) and the law only in the top
+            of the wedge (column.wedge_law_bsf_km: full to 3.5 km below the seafloor, 0 from 5.0 km);
           plate top (dc = 0): the sediment law's value at the plate top (so no step);
           dc = top_tz_km: crust-top value max(law, top_vp_front - (top_vp_front - top_vp_far) min(1, d_front / top_far_km))
             (Horning+ 2016: 4.3 km/s beneath the trench, 3.1 km/s 360 km west), Vp/Vs vpvs2a;
@@ -278,7 +363,7 @@ class Rule:
         d = zc - top
         th = np.maximum(top - seafloor_km, 0.0)            # sediment (oceanic) or wedge (forearc) thickness
         skip = cr.get("forearc_skip_km", 0.0)
-        sh = np.where(dom == 2, skip * col.get("forearc_skip_w", 1.0), 0.0) if skip else 0.0
+        sh = np.where(dom == 2, skip * self.forearc_t(col), 0.0) if skip else 0.0   # D-B165 F2: from the front
         dc = np.maximum(d, 0.0) + sh
         hcv = hc + sh
         law = lambda x: np.minimum(C["sed_vp_top"] + C["sed_vp_grad"] * x, C["sed_vp_max"])   # noqa: E731
@@ -316,9 +401,7 @@ class Rule:
         vs = np.where(above, vs_s, vp_c / g_c)
         below = d - hc - m["lid_km"]
         wl = np.clip(1.0 - below / m["taper_km"], 0.0, 1.0)
-        fw = col.get("forearc_skip_w", 1.0)
-        tw = np.clip(fw, 0.0, 1.0)
-        wedge = 1.0 - tw * tw * (3.0 - 2.0 * tw)          # 1 at the front -> 0 at forearc_skip_ramp_km east
+        wedge = self.wedge_law_weight(d_sf, col)       # 1 at the front -> 0 at the ramp's end (x F1 window, D-B165)
         wl = np.where((dom == 2) & above, wl * wedge, wl)
         wl = np.where(dom == 0, 0.0, wl)
         return self.regional(vp, vs, wl, d_sf, col)

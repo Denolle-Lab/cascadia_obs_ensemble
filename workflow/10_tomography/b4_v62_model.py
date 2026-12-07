@@ -496,9 +496,12 @@ def cmd_build(a):
                                  "plate column, v = (1 - w) v + w v_plate (oceanic_rule.py; D-B130-D-B133 proposed)")
     title = (f"cascadia_obs_tomo v{a.version}: v{bv} with an oceanic crust and uppermost mantle where "
              f"v{bv} is unresolved offshore (variant {a.variant}; D-B122, proposed D-B130-D-B133)")
+    d165 = (rule_prm.get("column") or {}).get("forearc_ramp") == "front_ocean"   # start model v0.5.2 (D-B165)
     if rule_prm.get("regional"):                       # D-B159 start model
         title += ("; published local columns (" + ", ".join(r["name"] for r in rule_prm["regional"]["regions"])
                   + "), per-column crust thickness and mantle Vp (offshore start model, D-B159)")
+        if d165:
+            title += "; forearc-wedge rule corrected (D-B165)"
         ds.attrs["summary"] = (f"Offshore start model (D-B159, PI 2026-12-06): v{bv} onshore, in the forearc wedge and at "
                                "resolved nodes; elsewhere offshore column A of v0.4.3 (seafloor-referenced sediment, crust "
                                "and mantle) with the published local location models at Axial (Wilcock+ 2016), Endeavour "
@@ -506,11 +509,29 @@ def cmd_build(a):
                                "Nootka-Explorer (Moho ~13 km bsl, Hutchinson+ 2019, 2023), mantle Vp 7.7 km/s under Gorda "
                                "and Vp/Vs 2.1 0.5 km into the basement. Design and sources: workflow/10_tomography/"
                                "start_model/README.md. A prior from published surveys, not an inversion result offshore.")
+        cA = rule_prm.get("column") or {}
+        if cA.get("forearc_ramp") == "front_ocean" or "wedge_law_bsf_km" in cA:   # D-B165: start model v0.5.2
+            h0, h1 = cA.get("wedge_law_bsf_km", [None, None])
+            ds.attrs["summary"] = ds.attrs["summary"].replace(
+                f"v{bv} onshore, in the forearc wedge and at resolved nodes",
+                f"v{bv} onshore, at resolved nodes and in the forearc wedge (except its frontal transition, below)")
+            ds.attrs["summary"] += (
+                f" Forearc wedge (D-B155, corrected by D-B165): v{bv}, except the D-B155 frontal transition, where column "
+                "A's sediment law (Vp Horning+ 2016, Vp/Vs Zhu+ 2020) has weight 1 at the front, falling to 0 at "
+                f"{cA.get('forearc_ramp_km')} km from the oceanic columns that face the trench front"
+                + (f", and only above {h1} km below the seafloor (full weight to {h0} km)" if h1 is not None else "")
+                + ". The subducted crust starts in layer 3 (D-B133) with the same transition from the front. The v0.5.0 "
+                "and v0.5.1 rule measured the transition from any oceanic column (so the Mendocino transform and the "
+                "50 N slab-grid end counted as a front) and used the law to the slab top (up to 19.5 km below the "
+                "seafloor): Vp/Vs below 1.414 in the wedge off Cape Mendocino. This rule also changes the subducted "
+                "crust at those two lateral ends.")
         if bv != "0.4.2":                              # D-B162: v0.5.1 = the v0.5.0 recipe on v0.4.4
-            ds.attrs["summary"] += f" v{a.version} = the v0.5.0 recipe (D-B159, D-B160) on base model v{bv} (D-B162)."
+            ds.attrs["summary"] += (f" v{a.version} = the v0.5.0 recipe (D-B159, D-B160) on base model v{bv} (D-B162)"
+                                    + (f" with the corrected forearc-wedge rule (variant {a.variant}, D-B165)."
+                                       if cA.get("forearc_ramp") == "front_ocean" else "."))
     ds.attrs.update(title=title, id=f"{X['name']}.v{a.version}", version=f"v{a.version}", data_revision=f"r{a.version}",
                     history=ds.attrs.get("history", "") + f"\n{time.strftime('%FT%T%z')} b4_v62_model.py build {a.version} "
-                    f"--variant {a.variant}", base_version=bv,
+                    f"--variant {a.variant}" + (" (D-B165: corrected forearc-wedge rule)" if d165 else ""), base_version=bv,
                     base_netcdf=str(src), base_netcdf_sha256=OR.sha256(src))
     # the registry row records provenance_run / provenance_git_commit: this build's, the base's kept under base_*
     import subprocess

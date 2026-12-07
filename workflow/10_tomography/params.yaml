@@ -1356,6 +1356,16 @@ v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.
     # and mantle Vp (Gorda) from the start-model plate file, Vp/Vs 2.1 at the top of the basement. Reasons and sources:
     # start_model/README.md.
     S050: {column.mode: smooth, column.shallow_cap: weighted, crust.vpvs2a: 2.1, crust.crust_from_plate: true, mantle.vp_field: true, regional.from: start_model_v050}
+    # D-B165 (PI 2026-12-07 13:57, "Fix wedge first"): start model v0.5.2 = S050 with the corrected forearc-wedge rule of
+    # column A (oceanic_rule.Rule.forearc_front_w, wedge_law_weight). F2: the forearc transition (sediment-law weight in
+    # the wedge and the subducted-crust skip) is measured from the oceanic columns that face the trench front
+    # (forearc_ramp front_ocean, 30 km = forearc_skip_ramp_km, D-B155 "0 at the front"), not from any oceanic column,
+    # which counted the Mendocino transform and the 50 N slab-grid end as a front; F1: in the wedge the law keeps full
+    # weight to 3.5 km below the seafloor (thickest incoming sediment at the front: Zhu+ 2020 citing Gulick+ 1998; Han+
+    # 2016 ~3490 m) and fades to 0 at 5.0 km, where the law's value equals 1.74, the lowest basement Vp/Vs Zhu+ 2020
+    # measured (OBS 23); a value match, not a depth constraint (no data at 3.5-5.0 km bsf). Below, the wedge is the base
+    # model. Design, review and checks: paper_plan/cascade_driven/rebuild_mins1/v052/ (fix_design.md, fix_design_review.md).
+    S052: {column.mode: smooth, column.shallow_cap: weighted, crust.vpvs2a: 2.1, crust.crust_from_plate: true, mantle.vp_field: true, regional.from: start_model_v050, column.forearc_ramp: front_ocean, column.forearc_ramp_km: 30.0, column.wedge_law_bsf_km: [3.5, 5.0]}
   sources: {}                      # filled from the literature table (DOI, URL, quote) in notes/v62_model.md
 start_model_v050:                  # D-B159 (PI 2026-12-06 10:56): corrected offshore start model; b5_start_model.py (plate fields, checks, figures), build with b4_v62_model.py build 0.5.0 --variant S050; README start_model/README.md
   base_plate: /wd1/mdenolle_data/model_v050_staging/inputs/v0.4.3Anom_plate.nc     # column A plate (D-B157 arm A), copied from /wd4/mdenolle_v62/sens/models/cascadia_obs_tomo/ (built 2026-12-06 00:33 UTC)

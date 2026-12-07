@@ -1,4 +1,6 @@
-"""Checks and figures of the offshore start model v0.5.0 (D-B159); called by `b5_start_model.py qc`.
+"""Checks and figures of the offshore start model v0.5.0 (D-B159) and its rebuilds (v0.5.1 on v0.4.4, D-B162; v0.5.2
+with the corrected forearc-wedge rule, D-B165); called by `b5_start_model.py qc`. The product's label, base model and
+output file tag (v050, v051, v052) come from the product's attributes (version, base_version, base_netcdf).
 
 Columns are evaluated at fine depth steps (0.1 km) with the product's own rule (oceanic_rule.Rule.blend on the
 interpolated Vp_tomography / Vs_tomography and resolution of the base model), i.e. the values the travel-time fields
@@ -139,11 +141,19 @@ def run(a):
     _style()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    base = Path(X["store"]) / X["name"] / "v0.4.2.nc"
+    # the product's own label and base model (D-B165 fix: the v0.5.1 qc labelled the product v0.5.0 and compared it
+    # with v0.4.2; a product built by b4_v62_model.py build records base_version and base_netcdf)
+    with xr.open_dataset(a.product) as _p:
+        pver = str(_p.attrs.get("version", "v0.5.0"))
+        bver, bnc = _p.attrs.get("base_version"), _p.attrs.get("base_netcdf")
+    base = Path(bnc) if bnc else Path(X["store"]) / X["name"] / "v0.4.2.nc"
+    blab = f"v{bver}" if bver else "v0.4.2"
+    plab = f"{pver} start model"
+    tag = pver.replace(".", "")                                        # v0.5.0 -> v050 (the file names to v0.5.1)
     colA = Path(S["base_plate"]).parent / "v0.4.3Anom.nc"
     if not colA.exists():
         colA = Path("/wd4/mdenolle_v62/sens/models/cascadia_obs_tomo/v0.4.3Anom.nc")
-    models = [Model(base, "v0.4.2"), Model(colA, "column A (v0.4.3 A)"), Model(a.product, "v0.5.0 start model")]
+    models = [Model(base, blab), Model(colA, "column A (v0.4.3 A)"), Model(a.product, plab)]
     z = np.arange(DZ / 2, ZMAX_BSF, DZ)
     la = np.array([v[0] for v in SITES.values()])
     lo = np.array([v[1] for v in SITES.values()])
@@ -179,13 +189,13 @@ def run(a):
                               tS_0_20=round(float(vertical_time(vpz / g[k], zmax=20.0)), 3) if ok and zz[-1] >= 15 else np.nan,
                               moho_bsf=round(float(zz[np.argmax(vp >= S["moho_vp"])]), 2) if (vp >= S["moho_vp"]).any() else np.nan))
     C = pd.concat(cols, ignore_index=True)
-    C.round(4).to_csv(out / "columns_v050.csv", index=False)
+    C.round(4).to_csv(out / f"columns_{tag}.csv", index=False)
     T = pd.DataFrame(times)
-    T.to_csv(out / "vertical_times_v050.csv", index=False)
+    T.to_csv(out / f"vertical_times_{tag}.csv", index=False)
 
     # ---- figure 1: columns against the published models
-    OURS = {"v0.4.2": dict(color="#191919", lw=1.6), "column A (v0.4.3 A)": dict(color="#9c9c9c", lw=1.3, ls="--"),
-            "v0.5.0 start model": dict(color="#1b64be", lw=2.4)}
+    OURS = {blab: dict(color="#191919", lw=1.6), "column A (v0.4.3 A)": dict(color="#9c9c9c", lw=1.3, ls="--"),
+            plab: dict(color="#1b64be", lw=2.4)}
     PUBC = [dict(color="#f47230", lw=1.4), dict(color="#00b894", lw=1.4), dict(color="#f47230", lw=1.2, ls=":")]
     fig, axs = plt.subplots(2, len(PANELS), figsize=(17, 8.6), sharey=True)
     for c, (site, keys) in enumerate(PANELS):
@@ -230,7 +240,7 @@ def run(a):
              "Published models: layer values from start_model/literature, converted to depth below the site's seafloor "
              "(bsl and elev datums shifted by it); each drawn to 3 km below its deepest layer top.", fontsize=7.5, color="#666666")
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    fig.savefig(out / "columns_v050.png")
+    fig.savefig(out / f"columns_{tag}.png")
     plt.close(fig)
 
     # ---- figure 2: maps (Moho bsf, change of vertical P and S time 0-10 km bsf)
@@ -250,12 +260,12 @@ def run(a):
         return o.reshape(LA.shape)
     mo = ds.moho_depth.values + ds.surface_elevation.values
     moA = models[1].ds.moho_depth.values + models[1].ds.surface_elevation.values
-    panels = [("Moho below seafloor, v0.5.0 (km)", np.where(offm, mo, np.nan), "viridis_r", (4, 14)),
-              ("Moho change v0.5.0 - column A (km)", np.where(offm, mo - moA, np.nan), "RdBu_r", (-5, 5)),
-              ("P time 0-10 km bsf: v0.5.0 - v0.4.2 (s)", grid(tt["v0.5.0 start model"][0] - tt["v0.4.2"][0]), "RdBu_r", (-0.6, 0.6)),
-              ("S time 0-10 km bsf: v0.5.0 - v0.4.2 (s)", grid(tt["v0.5.0 start model"][1] - tt["v0.4.2"][1]), "RdBu_r", (-1.5, 1.5)),
-              ("P time: v0.5.0 - column A (s)", grid(tt["v0.5.0 start model"][0] - tt["column A (v0.4.3 A)"][0]), "RdBu_r", (-0.3, 0.3)),
-              ("S time: v0.5.0 - column A (s)", grid(tt["v0.5.0 start model"][1] - tt["column A (v0.4.3 A)"][1]), "RdBu_r", (-0.6, 0.6))]
+    panels = [(f"Moho below seafloor, {pver} (km)", np.where(offm, mo, np.nan), "viridis_r", (4, 14)),
+              (f"Moho change {pver} - column A (km)", np.where(offm, mo - moA, np.nan), "RdBu_r", (-5, 5)),
+              (f"P time 0-10 km bsf: {pver} - {blab} (s)", grid(tt[plab][0] - tt[blab][0]), "RdBu_r", (-0.6, 0.6)),
+              (f"S time 0-10 km bsf: {pver} - {blab} (s)", grid(tt[plab][1] - tt[blab][1]), "RdBu_r", (-1.5, 1.5)),
+              (f"P time: {pver} - column A (s)", grid(tt[plab][0] - tt["column A (v0.4.3 A)"][0]), "RdBu_r", (-0.3, 0.3)),
+              (f"S time: {pver} - column A (s)", grid(tt[plab][1] - tt["column A (v0.4.3 A)"][1]), "RdBu_r", (-0.6, 0.6))]
     fig, axs = plt.subplots(2, 3, figsize=(13.5, 11))
     for ax, (ttl, v, cm, (lo_, hi_)) in zip(axs.ravel(), panels):
         cmap = plt.get_cmap(cm).copy()
@@ -271,7 +281,7 @@ def run(a):
     fig.text(0.01, 0.005, "Offshore nodes only (product grid 0.1 x 0.125 deg). Positive time change = slower = events move up "
              "when the observed times are fixed. + = sites of the column figure.", fontsize=8, color="#666666")
     fig.tight_layout()
-    fig.savefig(out / "maps_v050.png")
+    fig.savefig(out / f"maps_{tag}.png")
     plt.close(fig)
 
     # ---- node-grid check (pilot D-B158 finding 5): tomoDD interpolates the product nodes linearly in depth, with the
@@ -305,7 +315,7 @@ def run(a):
             i, j = np.abs(lat - la_).argmin(), np.abs(lon - lo2).argmin()
             rows.append(dict(model=lab, phase=ph, site=site, error_s=e[i, j]))
     NG = pd.DataFrame(rows)
-    NG.round(3).to_csv(out / "node_grid_check_v050.csv", index=False)
+    NG.round(3).to_csv(out / f"node_grid_check_{tag}.csv", index=False)
     fig, axs = plt.subplots(1, 2, figsize=(9.5, 6.4))
     for ax, lab in zip(axs, [m.label for m in models[1:]]):
         cmap = plt.get_cmap("RdBu_r").copy()
@@ -319,17 +329,20 @@ def run(a):
     fig.text(0.01, 0.0, "Vertical S time seafloor -> 10 km below it, on the product nodes (linear in depth, first rock node "
              "copied upward, as tomoDD) minus the exact column. Positive = nodes too slow.", fontsize=7.5, color="#666666")
     fig.tight_layout()
-    fig.savefig(out / "node_grid_v050.png")
+    fig.savefig(out / f"node_grid_{tag}.png")
     plt.close(fig)
     print(NG[NG.site.isna()].round(2).to_string(index=False))
 
-    q = {"product": str(a.product), "product_sha256": OR.sha256(a.product), "base_sha256": OR.sha256(base),
+    q = {"product": str(a.product), "product_label": pver, "product_sha256": OR.sha256(a.product),
+         "base": str(base), "base_label": blab, "base_sha256": OR.sha256(base),
          "columnA": str(colA), "columnA_sha256": OR.sha256(colA),
          "vertical_times": T[T.model.str.startswith(("v0.", "column"))].pivot(index="site", columns="model", values="tP_0_10").round(3).to_dict()}
-    (out / "qc_v050.json").write_text(json.dumps(q, indent=1))
-    write_manifest("b5_start_model_qc_v0.5.0", out, inputs=[a.product, base, colA],
-                   outputs=[out / f for f in ("columns_v050.png", "columns_v050.csv", "vertical_times_v050.csv",
-                                              "maps_v050.png", "qc_v050.json", "node_grid_check_v050.csv",
-                                              "node_grid_v050.png")], params={"sites": SITES, "panels": PANELS})
+    (out / f"qc_{tag}.json").write_text(json.dumps(q, indent=1))
+    write_manifest(f"b5_start_model_qc_{pver}", out, inputs=[a.product, base, colA],
+                   outputs=[out / f"{f}_{tag}.{e}" for f, e in (("columns", "png"), ("columns", "csv"),
+                                                                 ("vertical_times", "csv"), ("maps", "png"),
+                                                                 ("qc", "json"), ("node_grid_check", "csv"),
+                                                                 ("node_grid", "png"))],
+                   params={"sites": SITES, "panels": PANELS})
     pd.set_option("display.width", 200)
     print(T.pivot_table(index="site", columns="model", values=["tP_0_10"], aggfunc="first").round(2).to_string())

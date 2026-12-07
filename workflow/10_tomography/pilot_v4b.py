@@ -22,7 +22,8 @@ column A carries the slow sediment the statics were made to stand in for):
 All arms: 4 sets x 3 iterations, weighting as the production run blanco_m0g/d200_s20, frozen tomoDD-SE_e10k
 (2026-11-26), surface.dat floor, Air_dep -1000.
 
-  python pilot_v4b.py build              # inputs for every tile and arm under /wd4/mdenolle_pilot/<tile>/<arm>/
+  python pilot_v4b.py build [--arms a,b]  # inputs for every tile (and the given arms) under /wd4/mdenolle_pilot/<tile>/<arm>/
+  python pilot_v4b.py build_t [--arms 4t,5t]  # origin-time refit copies from the source arm's initial residuals
   python pilot_v4b.py run [--jobs 10]    # tomoDD runs (at most 10 at once)
   python pilot_v4b.py score              # every iteration of every arm against the references -> scores.csv
   python pilot_v4b.py fig                # figure + table for the README
@@ -59,17 +60,25 @@ REPO_MAIN = Path("/home/mdenolle/cascadia_obs_ensemble")
 MASTER = REPO_MAIN / "data/catalog_v4B/compare/master.parquet"
 LOCAL = REPO_MAIN / "data/catalog_v4B/compare/local_matches.parquet"
 MODELS = {"v042": Path("/wd1/mdenolle_data/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc"),
-          "Anom": Path("/wd4/mdenolle_v62/sens/models/cascadia_obs_tomo/v0.4.3Anom.nc")}   # read only
+          "Anom": Path("/wd4/mdenolle_v62/sens/models/cascadia_obs_tomo/v0.4.3Anom.nc"),   # read only
+          # D-B160 (pilot proposal P2): node values averaged in slowness over each node's depth cell
+          # (b5_start_model.py nodes, model/start-v050 ca479c24); same coordinates and variables as the products
+          "Anomc": Path("/wd4/mdenolle_model05/tomodd_nodes/v0.4.3Anom_tomodd_nodes.nc"),
+          "v050c": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/v0.5.0_tomodd_nodes.nc")}
 BIN = Path("/wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_e10k")
 ENSFIX = Path("/home/mdenolle/wt_ensfix/workflow/10_tomography")        # D-B083 floor writer (read only)
 TILES = {"blanco_m0g": {"floor": RUNS / "blanco_m0g/inputs/surface.dat", "b1b": "b1b_balanced_ct"},
          "ridges_north_v2": {"floor": None, "b1b": "b1b_balanced_c"}}
 ARMS = {"1s": ("v042", True, 0), "1": ("v042", False, 0),
         "2s": ("Anom", True, 0), "2": ("Anom", False, 0),
-        "3s": ("Anom", True, 1), "3": ("Anom", False, 1)}
+        "3s": ("Anom", True, 1), "3": ("Anom", False, 1),
+        # D-B160: cell-averaged nodes. 4/7 = column A (the node fix alone, against 2/3); 5/6 = start model v0.5.0
+        "4": ("Anomc", False, 0), "7": ("Anomc", False, 1),
+        "5": ("v050c", False, 0), "6": ("v050c", False, 1)}
 # variants t: v4B hypocentre kept, start origin time refit to our picks at that hypocentre in the arm's model
 # (v4B time + median initial absolute residual of the event, from tomoDD-SE.res.ini of the source arm)
-T_ARMS = {"1st": "1s", "2t": "2", "3t": "2"}      # t arm -> arm whose initial residuals give the refit (same start)
+T_ARMS = {"1st": "1s", "2t": "2", "3t": "2",      # t arm -> arm whose initial residuals give the refit (same start)
+          "4t": "4", "7t": "4", "5t": "5", "6t": "5"}
 ALL_ARMS = {**ARMS, **{k: ARMS[k[:-1]] for k in T_ARMS}}
 SETS = [(3, 1.0, 1.0, -9, -9, 10.0), (3, 1.0, 1.0, 8, -9, 10.0), (3, 1.0, 1.0, 6, 10, 1.0), (3, 1.0, 1.0, 6, 10, 0.1)]
 DAMP, SMOOTH, THRES = 200, (20, 20, 10), 0.2
@@ -182,7 +191,9 @@ def ridges_floor(inp, od):
     return od / "surface.dat", json.loads(r.stdout.strip().splitlines()[-1])
 
 
-def build():
+def build(arms=None):
+    """arms: subset of ARMS to (re)build; the other arms' directories are left as they are."""
+    arms = {k: ARMS[k] for k in (arms or ARMS)}
     OUT.mkdir(parents=True, exist_ok=True)
     summary = {}
     for tile, cfg in TILES.items():
@@ -224,7 +235,7 @@ def build():
         ev_lines = event_lines(e_w)
         e[["ID", "origin_time", "lat", "lon", "depth_bsl_km", "shift_s"]].to_csv(tdir / "events_v4b.csv", index=False)
         mods = {}
-        for model in sorted({a[0] for a in ARMS.values()}):
+        for model in sorted({a[0] for a in arms.values()}):
             mp = tdir / f"MOD_{model}"
             mods[model] = product_mod(model, lon, lat, z, center, mp)
         S = {"events_tile": len(ev), "events_v4b": len(e), "dropped_no_v4b": int(n_drop), "picks": len(p),
@@ -232,7 +243,7 @@ def build():
              "origin_shift_s_p05_p95": [float(e.shift_s.quantile(.05)), float(e.shift_s.quantile(.95))],
              "floor": str(surf), "floor_info": {k: finfo.get(k) for k in ("spacing_s", "nodes", "tomodd_header")},
              "mods": mods, "arms": {}}
-        for arm, (model, statics, joint) in ARMS.items():
+        for arm, (model, statics, joint) in arms.items():
             a = tdir / arm
             if a.exists():
                 shutil.rmtree(a)
@@ -261,12 +272,17 @@ def build():
             assert len(e) <= T["limits"]["MAXEVE"] and n_data <= T["limits"]["MAXDATA"]
             S["arms"][arm] = dict(model=model, statics=statics, joint=joint, dt_pairs=n_pairs, dt_data=n_dt,
                                   abs_data=len(q))
-        (tdir / "build.json").write_text(json.dumps(S, indent=1))
+        bj = tdir / "build.json"
+        if bj.exists():                                  # keep the records of arms not rebuilt now
+            old = json.loads(bj.read_text())
+            S["mods"] = {**old.get("mods", {}), **S["mods"]}
+            S["arms"] = {**old.get("arms", {}), **S["arms"]}
+        bj.write_text(json.dumps(S, indent=1))
         summary[tile] = S
-        status(f"built {tile}: {len(e)} events with v4B ({n_drop} dropped, no v4B partner), {len(p)} picks "
-               f"({n_neg} with travel time <= 0), dt pairs {S['arms']['1']['dt_pairs']}, "
-               f"MOD rock-continued nodes {mods['v042']['nodes_rock_continued']} (v042) / "
-               f"{mods['Anom']['nodes_rock_continued']} (Anom)")
+        a0 = next(iter(arms))
+        status(f"built {tile} arms {','.join(arms)}: {len(e)} events with v4B ({n_drop} dropped, no v4B partner), "
+               f"{len(p)} picks ({n_neg} with travel time <= 0), dt pairs {S['arms'][a0]['dt_pairs']}, "
+               "MOD rock-continued nodes " + " / ".join(f"{mods[m]['nodes_rock_continued']} ({m})" for m in mods))
     return summary
 
 
@@ -391,7 +407,7 @@ def initial_residuals(d):
     return r.rename(columns={"C1": "event_ID", "STA": "code"})[["event_ID", "code", "phase", "res_s"]]
 
 
-def build_t():
+def build_t(t_arms=None):
     """Arms 1st, 2t, 3t: copies of 1s, 2, 3 with each event's start origin time moved by the median of its initial
     absolute residuals (obs - pred at the v4B hypocentre in that model); travel times in absolute.dat and dt.ct
     shifted accordingly (tt' = tt - shift)."""
@@ -401,7 +417,7 @@ def build_t():
         tdir = OUT / tile
         e = pd.read_csv(tdir / "events_v4b.csv")
         info = json.loads((tdir / "build.json").read_text())
-        for t_arm, src in T_ARMS.items():
+        for t_arm, src in ((k, T_ARMS[k]) for k in (t_arms or T_ARMS)):
             base = t_arm[:-1]
             r = initial_residuals(tdir / src)
             sh = r.groupby("event_ID").res_s.median()
@@ -551,13 +567,24 @@ PRIMARY = {"1s": "arm 1: v0.4.2, relocation", "2": "arm 2: column A, relocation"
 REFS = ["Hutchinson 2023 seaward", "Hutchinson 2023 landward", "Lange 2026", "Ren 2023"]
 
 
-def fig(S=None):
+FIGS = {"fig_depth_vs_iteration.png": None,
+        "fig_depth_vs_iteration_cellnodes.png": {"2": "arm 2: column A, point nodes, relocation",
+                                                 "4": "arm 4: column A, cell nodes, relocation",
+                                                 "5": "arm 5: v0.5.0, cell nodes, relocation",
+                                                 "6": "arm 6: v0.5.0, cell nodes, joint Vp+Vs"}}
+
+
+def fig(S=None, name="fig_depth_vs_iteration.png"):
     sys.path.insert(0, str(REPO_MAIN / "data/catalog_v4B/compare/scripts"))
     import style                                        # noqa: E402  (compare/scripts palette)
     import matplotlib.pyplot as plt
     style.setup()
     S = pd.read_csv(REPORT / "scores.csv") if S is None else S
-    col = {"1s": style.RED, "2": style.BLUES[2], "3": style.BLUES[4]}
+    lab_of = FIGS[name] or PRIMARY
+    if FIGS[name] is None:
+        col = {"1s": style.RED, "2": style.BLUES[2], "3": style.BLUES[4]}
+    else:
+        col = {"2": style.BLUES[1], "4": style.BLUES[4], "5": style.RED, "6": style.TXT2}   # v4B/v6.1 lines keep their own
     panels = [("ridges_north_v2", "Hutchinson 2023 seaward"), ("ridges_north_v2", "Hutchinson 2023 landward"),
               ("ridges_north_v2", "Explorer: depth below seafloor"), ("blanco_m0g", "Lange 2026"),
               ("blanco_m0g", "Ren 2023"), ("blanco_m0g", "Blanco: depth below seafloor")]
@@ -573,7 +600,7 @@ def fig(S=None):
                 k = arm + suf
                 h = g[g.arm == k].sort_values("iteration")
                 if len(h):
-                    lab = PRIMARY[arm] + (" (origin times refit)" if suf else "")
+                    lab = lab_of[arm] + (" (origin times refit)" if suf else "")
                     a.plot(h.iteration, h["median"], color=c, ls=ls, lw=lw, marker="o" if not suf else None,
                            ms=2.2, label=lab)
         n = int(g[g.arm == "v4B start"].n.iloc[0]) if len(g[g.arm == "v4B start"]) else 0
@@ -592,8 +619,8 @@ def fig(S=None):
     f.legend(h, l, loc="lower center", ncol=3, fontsize=7, bbox_to_anchor=(0.5, -0.1))
     f.tight_layout()
     REPORT.mkdir(parents=True, exist_ok=True)
-    f.savefig(REPORT / "fig_depth_vs_iteration.png")
-    status(f"figure {REPORT / 'fig_depth_vs_iteration.png'}")
+    f.savefig(REPORT / name)
+    status(f"figure {REPORT / name}")
 
 
 def table(S=None):
@@ -602,7 +629,8 @@ def table(S=None):
     for tile in TILES:
         g = S[S.tile == tile]
         last = g.groupby("arm").iteration.max()
-        rows = ["v4B start", "v6.1", "1s", "2", "3", "1", "2s", "3s", "1st", "2t", "3t"]
+        rows = ["v4B start", "v6.1", "1s", "2", "3", "1", "2s", "3s", "1st", "2t", "3t",
+                "4", "4t", "7", "7t", "5", "5t", "6", "6t"]
         for arm in rows:
             if arm not in last.index:
                 continue
@@ -629,16 +657,17 @@ def table(S=None):
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
+    arms = sys.argv[sys.argv.index("--arms") + 1].split(",") if "--arms" in sys.argv else None
     if cmd == "build":
-        print(json.dumps(build(), indent=1))
+        print(json.dumps(build(arms), indent=1))
     elif cmd == "build_t":
-        build_t()
+        build_t(arms)
     elif cmd == "run":
-        arms = sys.argv[sys.argv.index("--arms") + 1].split(",") if "--arms" in sys.argv else None
         run(int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else 10, arms)
     elif cmd == "score":
         S = score()
         print(table(S).to_string())
-        fig(S)
+        for name in FIGS:
+            fig(S, name)
     else:
         raise SystemExit(__doc__)

@@ -6,6 +6,7 @@ Written next to the outputs as <name>.manifest.json and appended to <base>/manif
 """
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -19,7 +20,12 @@ PARAMS = HERE / "params.yaml"
 
 
 def load_params():
-    return yaml.safe_load(PARAMS.read_text())
+    P = yaml.safe_load(PARAMS.read_text())
+    # D-B162 prep checks: env TOMODD_RUNS points tomodd.runs at a scratch runs root (inputs replayed there, never in the
+    # production root); unset in every production run
+    if os.environ.get("TOMODD_RUNS"):
+        P["tomodd"]["runs"] = os.environ["TOMODD_RUNS"]
+    return P
 
 
 def tomodd_bin(kind, where):

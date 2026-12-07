@@ -83,11 +83,15 @@ balance:                         # D-B022 (B1b): balanced dataset of well-record
   post_max_gap_deg: 200
 
 tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first region D-B025)
-  bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_e10k      # md5 de59a74b0fac82c743cffd400559f721
-  bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_e10k   # -fcheck=bounds, one run per new grid
-  bin_syn: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_syn_O3nofs_e10k  # md5 523d5ac6f2d02f3dc43533dacc7f7fe9 (rebuilt 11-22 19:31 from src/tomoDD_opt/syn_big; first copy had MAXEVE 1650)
+  # D-B162 (PI 2026-12-07, branch tomo/mins1-rebuild): every binary of the v0.4.4 rebuild is the mins-1 copy of the
+  # 2026-11-26 freeze (RaySPDR2.f line 213 mins = 1.; SHA256SUMS in that bin/). The globals point there too, so a region
+  # without a bins block never falls back to a mins-10 build. Old globals (mins 10): bin/tomoDD-SE_O3nofs_e10k (md5
+  # de59a74b), bin/tomoDD-SE_chk_e10k, bin/tomoDD-SE_syn_O3nofs_e10k (md5 523d5ac6); runs /wd1/mdenolle_data/tomo_v1/b2_tomodd.
+  bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_e10k            # mins 1, md5 c35e08eb (D-B162)
+  bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_e10k
+  bin_syn: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_syn_e10k
   limits: {MAXEVE: 10000, MAXSTA: 200, MAXOBS: 100, MAXDATA: 3000000}   # compiled sizes of bin
-  runs: /wd1/mdenolle_data/tomo_v1/b2_tomodd
+  runs: /wd1/mdenolle_data/tomo_v1/rebuild_mins1/b2_tomodd   # D-B162 runs root (v0.4.2 runs stay in tomo_v1/b2_tomodd, read only)
   regions:
     mendocino_gorda:
       events_lat: [39.5, 43.1]
@@ -144,12 +148,12 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
       station_margin_deg: [0.5, 0.7]
       node_lon: [-128.25, -121.75, 0.125]
       node_lat: [39.0, 43.6, 0.1]
-    mendocino_gorda_c_v2:                  # D-B035: as mendocino_gorda_v2 on b1b_balanced_c
+    mendocino_gorda_c_v2: &mendocino_gorda_c_v2   # D-B035: as mendocino_gorda_v2 on b1b_balanced_c
       b1b: b1b_balanced_c
-      bins:                                # 12,191 events: MAXEVE 13000 / MAXDATA 2e6 builds, FORMAT-fixed (D-B034, D-B035)
-        bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_e13k_fmt     # md5 08bbc9b8fe47daae6db89dfaf375a25b
-        bin_syn: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_syn_O3nofs_e13k  # md5 dba037c9be83605181f71c88cac71755
-        bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_e13k_fmt  # md5 550fd6ce229592beaf75cb666233fa3c
+      bins:                                # D-B162: P-4 table rebuilt with the mins-1 e13k build (was bin/tomoDD-SE_O3nofs_e13k_fmt, md5 08bbc9b8)
+        bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_e13k
+        bin_syn: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_syn_e13k
+        bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_e13k
       limits: {MAXEVE: 13000, MAXDATA: 2000000}
       events_lat: [39.5, 43.1]
       events_lon: [-127.5, -122.5]
@@ -175,11 +179,11 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
       node_lon: [-131.35, -124.85, 0.125]
       node_lat: [42.1, 45.7, 0.1]
 
-    blanco_v2:
+    blanco_v2: &blanco_v2
       b1b: b1b_balanced_c                  # D-B035 dataset
-      bins:                                # D-B034: FORMAT-fixed builds (tomoDD-SE.f line 2324, comma added)
-        bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_e10k_fmt      # md5 361ee293b5c266bd078d037f08ba792e (src tomoDD_opt/O3nofs_fmt)
-        bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_e10k_fmt   # md5 26347cf885bd63e3b6b7aedc03400089 (chk_fmt)
+      bins:                                # D-B162: P-4 table rebuilt with the mins-1 e10k build (was bin/tomoDD-SE_O3nofs_e10k_fmt, md5 361ee293)
+        bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_e10k
+        bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_e10k
       events_lat: [42.6, 45.2]
       events_lon: [-130.6, -125.6]
       station_margin_deg: [0.5, 0.7]
@@ -202,11 +206,11 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
       node_lon: [-126.95, -120.375, 0.125]
       node_lat: [42.1, 46.9, 0.1]
 
-    oregon_v2:
+    oregon_v2: &oregon_v2
       b1b: b1b_balanced_c                  # D-B035 dataset
-      bins:                                # D-B034: FORMAT-fixed builds (tomoDD-SE.f line 2324, comma added)
-        bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_e10k_fmt      # md5 361ee293b5c266bd078d037f08ba792e (src tomoDD_opt/O3nofs_fmt)
-        bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_e10k_fmt   # md5 26347cf885bd63e3b6b7aedc03400089 (chk_fmt)
+      bins:                                # D-B162: P-4 table rebuilt with the mins-1 e10k build (was bin/tomoDD-SE_O3nofs_e10k_fmt, md5 361ee293)
+        bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_e10k
+        bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_e10k
       events_lat: [42.6, 46.4]
       events_lon: [-126.2, -121.0]
       station_margin_deg: [0.5, 0.7]
@@ -230,17 +234,17 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
         bin_syn: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_syn_O3nofs_w_fmt # md5 7e32539635ac1190e26e670fdc81fcf5 (syn_w_fmt)
         bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_w_fmt      # md5 ccbc7193712e24819ca9a560f0a6c72f (chk_w_fmt)
       limits: {MAXSTA: 260, MAXOBS: 140}
-    washington_v2:
+    washington_v2: &washington_v2
       b1b: b1b_balanced_c                  # D-B035 dataset
       events_lat: [45.8, 49.8]
       events_lon: [-126.4, -121.0]
       station_margin_deg: [0.5, 0.7]
       node_lon: [-127.15, -120.25, 0.125]
       node_lat: [45.3, 50.3, 0.1]
-      bins:                                # 225 stations, 109 per event: MAXSTA 260 / MAXOBS 140 builds, FORMAT-fixed (D-B034, D-B035)
-        bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_w_fmt         # md5 85875a89eec843eebe3e81374a4b670e (src tomoDD_opt/O3nofs_w_fmt)
-        bin_syn: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_syn_O3nofs_w_fmt # md5 7e32539635ac1190e26e670fdc81fcf5 (syn_w_fmt)
-        bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_w_fmt      # md5 ccbc7193712e24819ca9a560f0a6c72f (chk_w_fmt)
+      bins:                                # D-B162: P-4 table rebuilt with the mins-1 w build (was bin/tomoDD-SE_O3nofs_w_fmt, md5 85875a89)
+        bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_w
+        bin_syn: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_syn_w
+        bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_w
       limits: {MAXSTA: 260, MAXOBS: 140}
       forward:
         coords: ellipsoid
@@ -259,11 +263,11 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
       node_lon: [-131.75, -125.85, 0.125]
       node_lat: [43.9, 50.5, 0.1]
 
-    ridges_north_v2:
+    ridges_north_v2: &ridges_north_v2
       b1b: b1b_balanced_c                  # D-B035 dataset
-      bins:                                # D-B034: FORMAT-fixed builds (tomoDD-SE.f line 2324, comma added)
-        bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_e10k_fmt      # md5 361ee293b5c266bd078d037f08ba792e (src tomoDD_opt/O3nofs_fmt)
-        bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_e10k_fmt   # md5 26347cf885bd63e3b6b7aedc03400089 (chk_fmt)
+      bins:                                # D-B162: P-4 table rebuilt with the mins-1 e10k build (was bin/tomoDD-SE_O3nofs_e10k_fmt, md5 361ee293)
+        bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_e10k
+        bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_e10k
       events_lat: [44.4, 50.0]
       events_lon: [-131.0, -126.6]
       station_margin_deg: [0.5, 0.7]
@@ -556,9 +560,11 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
     # freeze (md5-identical main binaries; byte-identical v0.4.0 runs without surface.dat, step 1).
     margin_m0_v4: &margin_m0_v4
       <<: *margin_m0_v3
-      bins:
-        bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_m          # md5 a334ef5e0c784f8978b0b618ad8ccb7b (= bin/frozen_2026-11-25)
-        bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_chk_m
+      bins:                                # D-B162: mins-1 copy of the 2026-11-26 freeze (v0.4.2 ran frozen_2026-11-25_inv/bin/tomoDD-SE_m,
+                                           # md5 a334ef5e; the 2026-11-26 m reproduced that run byte for byte at mins 10, IDENTITY.md)
+        bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_m
+        bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_m
+        bin_syn: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_syn_m
       floor_spacing_s: 45
     mendocino_gorda_c_m0f: &mendocino_gorda_c_m0f
       <<: *mendocino_gorda_c_m0t
@@ -572,7 +578,9 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
       floor_spacing_s: 30
     oregon_m0f: &oregon_m0f
       <<: *oregon_m0t
-      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_e10k, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_chk_e10k}
+      # D-B162: mins-1 copy of the 2026-11-26 freeze (v0.4.2 ran frozen_2026-11-25_inv e10k, reproduced byte for byte by
+      # the 2026-11-26 e10k at mins 10); bin_syn for the resolution tests
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_e10k, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_e10k, bin_syn: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_syn_e10k}
       start_model: margin_m0_v4/d200_s480
       floor_spacing_s: 30
     washington_m0f: &washington_m0f
@@ -593,16 +601,28 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
     # elsewhere). Same start (margin_m0_v4/d200_s480), floor, damping, smoothing as v0.4.1. M0 and oregon are unchanged.
     mendocino_gorda_c_m0g: &mendocino_gorda_c_m0g
       <<: *mendocino_gorda_c_m0f
-      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_e13k, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_chk_e13k}
+      # D-B162: mins-1 copy of the 2026-11-26 freeze (v0.4.2: frozen_2026-11-26_inv/bin/tomoDD-SE_e13k); bin_syn for the resolution tests
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_e13k, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_e13k, bin_syn: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_syn_e13k}
     blanco_m0g: &blanco_m0g
       <<: *blanco_m0f
-      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_e10k, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_chk_e10k}
+      # D-B162: mins-1 copy of the 2026-11-26 freeze (v0.4.2: frozen_2026-11-26_inv/bin/tomoDD-SE_e10k); bin_syn for the resolution tests
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_e10k, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_e10k, bin_syn: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_syn_e10k}
     washington_m0g: &washington_m0g
       <<: *washington_m0f
-      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_w, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_chk_w}
+      # D-B162: mins-1 copy of the 2026-11-26 freeze (v0.4.2: frozen_2026-11-26_inv/bin/tomoDD-SE_w); bin_syn for the resolution tests
+      bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_w, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_chk_w, bin_syn: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin/tomoDD-SE_syn_w}
     mendocino_gorda_c_m0gnf: {<<: *mendocino_gorda_c_m0g, start_model: margin_m0_v4nf/d200_s480}
     blanco_m0gnf: {<<: *blanco_m0g, start_model: margin_m0_v4nf/d200_s480}
     washington_m0gnf: {<<: *washington_m0g, start_model: margin_m0_v4nf/d200_s480}
+    # D-B162 prep checks only (never production): the P-4 builds replayed with the exact mins-10 binaries v0.4.2 used, in a
+    # scratch runs root (TOMODD_RUNS), to prove that this code reproduces the v0.4.2 station_corr.csv / M0 inputs byte for
+    # byte; the mins-1 tables then differ from v0.4.2 only through the binary.
+    blanco_v2_r10: {<<: *blanco_v2, bins: {bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_e10k_fmt, bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_e10k_fmt}}
+    oregon_v2_r10: {<<: *oregon_v2, bins: {bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_e10k_fmt, bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_e10k_fmt}}
+    ridges_north_v2_r10: {<<: *ridges_north_v2, bins: {bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_e10k_fmt, bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_e10k_fmt}}
+    mendocino_gorda_c_v2_r10: {<<: *mendocino_gorda_c_v2, bins: {bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_e13k_fmt, bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_e13k_fmt}}
+    washington_v2_r10: {<<: *washington_v2, bins: {bin: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_O3nofs_w_fmt, bin_check: /wd1/mdenolle_data/tomo_v1/bin/tomoDD-SE_chk_w_fmt}}
+    margin_m0_v4_r10: {<<: *margin_m0_v4, bins: {bin: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_m, bin_check: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-25_inv/bin/tomoDD-SE_chk_m}}
   p1:                              # D-B028 P-1 reference times (b2_fwd_p1.py)
     richardson_k: {P: 1.33, S: 1.28}   # T = T0.5 - k (T1 - T0.5); k calibrated against TauP (notes/forward_accuracy.md)
     statics_max_dist_km: 100       # iter1 OBS S phases sampled for the P-6 statics
@@ -695,19 +715,19 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
     dws_min: 100                   # spike DWS mask: spikes at nodes with first-iteration P DWS below this are "unsampled"
                                    # (ridges_north median DWS of sampled nodes 132, Mendocino-Gorda 451); recovery also by DWS band
     regions:                       # D-B033: per-tile overrides, selected with TOMO_RES_REGION=<tile>_v2 (default: region above)
-      blanco_v2:
+      blanco_v2: &res_blanco_v2
         spike: {lon: [-130.35, -129.35, -128.35, -127.35, -126.35], lat: [42.8, 43.6, 44.4]}
         sections:
           "A: along the Blanco transform": [[43.0, -126.6], [44.4, -130.3]]
           "B: N-S at 128.0 W": [[42.6, -128.0], [45.2, -128.0]]
         highlight_box: null
-      oregon_v2:
+      oregon_v2: &res_oregon_v2
         spike: {lon: [-125.95, -124.95, -123.95, -122.95, -121.95], lat: [42.8, 43.6, 44.4, 45.2, 46.0]}
         sections:
           "A: E-W at 44.5 N": [[44.5, -126.2], [44.5, -121.0]]
           "B: N-S at 123.5 W": [[42.6, -123.5], [46.4, -123.5]]
         highlight_box: null
-      washington_v2:
+      washington_v2: &res_washington_v2
         spike: {lon: [-126.15, -125.15, -124.15, -123.15, -122.15], lat: [46.0, 46.8, 47.6, 48.4, 49.2]}
         sections:
           "A: E-W at 47.5 N": [[47.5, -126.4], [47.5, -121.0]]
@@ -722,6 +742,11 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
           "A: N-S at 130.0 W (Axial)": [[44.4, -130.0], [50.0, -130.0]]
           "B: E-W at 46.0 N": [[46.0, -131.0], [46.0, -126.6]]
         highlight_box: null
+      # D-B162: resolution tests of the v0.4.4 production tiles (res_cfg maps <x>_m0g to <x>_v2g, which does not exist, and
+      # would fall back to the Mendocino-Gorda lattice). mendocino_gorda_c_m0g uses the defaults, as mendocino_gorda_c_m0 did (A7).
+      blanco_m0g: *res_blanco_v2
+      oregon_m0f: *res_oregon_v2
+      washington_m0g: *res_washington_v2
   merge:                           # notes/merge_design.md (proposed 2026-11-23): tiles onto one volume; tile-vs-tile tests
     grid: {lon_step: 0.125, lat_step: 0.1}   # common geographic lattice (multiples of the step); depth = node_z interior
     max_depth_km: 55               # deepest depth compared (deeper nodes carry no events)
@@ -800,6 +825,18 @@ tomodd:                          # D-B026 (code/build), D-B027 (B2 setup; first 
       floor: 0.1
     product_v042nf:                # noise-floor chain of v0.4.2 (dry run only, never registered)
       choice: data/tomo_v1/b2_merge/tiles_m0g/choice_nf.csv
+      reference: margin_m0_v4nf/d200_s480
+      grid: {lon: [-131.75, -120.125, 0.125], lat: [38.9, 50.6, 0.1]}
+      taper_km: 15
+      floor: 0.1
+    product_v044:                  # v0.4.4 (D-B162): product_v042 on the mins-1 runs (same rules, same v0.3.1-tile masks)
+      choice: data/tomo_v1/b2_merge/tiles_v044/choice.csv
+      reference: margin_m0_v4/d200_s480
+      grid: {lon: [-131.75, -120.125, 0.125], lat: [38.9, 50.6, 0.1]}
+      taper_km: 15
+      floor: 0.1
+    product_v044nf:                # noise-floor chain of v0.4.4 (dry run only, never staged)
+      choice: data/tomo_v1/b2_merge/tiles_v044/choice_nf.csv
       reference: margin_m0_v4nf/d200_s480
       grid: {lon: [-131.75, -120.125, 0.125], lat: [38.9, 50.6, 0.1]}
       taper_km: 15
@@ -958,6 +995,21 @@ v042:                              # v0.4.2 (D-B099, PI 2026-11-26 06:27): v0.4.
     oregon: oregon_m0f/d200_s480
     washington: washington_m0g/d200_s480
   description: "v0.4.1 (re-timed picks, D-B081 floor in the inversion) with the self-paired catalog differential times of the mendocino_gorda_c, blanco and washington tiles removed (8 events paired with themselves, read by tomoDD as absolute times of 0 s) and those tiles re-inverted with the patched tomoDD-SE (stable sph2car/car2sph near the tile centre axis), D-B099; product as D-B076: medium (rock / water / air at the D-B068 merged surface), D-B073 shallow-crust node rule, Vp_tomography / Vs_tomography = the inversion values"
+
+v044:                              # v0.4.4 (D-B162, PI 2026-12-07 05:22): v0.4.2 with the tomoDD ray-bending floor at 1 km and P-4 rebuilt
+  out: /wd1/mdenolle_data/tomo_v1/rebuild_mins1/v044   # driver state, merge, product work, gates, report tables
+  staging: /wd1/mdenolle_data/tomo_v1/staging_v0.4.4    # model files (store layout <staging>/<models.name>/v0.4.4.*); NOT registered
+  version: 0.4.4
+  status: candidate
+  base: 0.4.2                      # the model it is compared with (report)
+  binaries: /wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/bin   # D-B162 (SHA256SUMS there)
+  stages:                          # merged stages (region/tag), the v0.4.2 stages under the D-B162 runs root
+    M0: margin_m0_v4/d200_s480
+    mendocino_gorda_c: mendocino_gorda_c_m0g/d200_s480
+    blanco: blanco_m0g/d200_s20
+    oregon: oregon_m0f/d200_s480
+    washington: washington_m0g/d200_s480
+  description: "v0.4.2 rebuilt with the tomoDD-SE ray-bending floor at 1 km (frozen_2026-12-07_mins1: RaySPDR2.f mins = 1; every earlier build stopped bending at 10 km segments and predicted travel times too slow) and the P-4 station corrections recomputed with that build (D-B162); M0 v4 and the four tiles re-inverted with v0.4.2's events, picks, weights, statics, P-1 times, floor, damping, smoothing, start rule and merge rules; product as D-B076: medium (rock / water / air at the D-B068 merged surface), D-B073 shallow-crust node rule, Vp_tomography / Vs_tomography = the inversion values"
 
 b4:                                # B4 NonLinLoc relocation in the merged model and its catalog (PI 2026-11-24)
   grid_fallback: {enabled: false, P: 0.044, S: 0.075}   # D-B052 (PI 2026-11-24): whole-grid T0.5 fallback rejected (it

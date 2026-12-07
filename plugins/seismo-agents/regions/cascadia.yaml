@@ -1,0 +1,552 @@
+# Cascadia OBS ensemble: the reference region config (seismo-agents, D-B120).
+#
+# Written 2026-12-05 from the project's files: scouting code map (agents_v0/scouting/code_map.md),
+# catalog v6.1 (README_v6.1.md, header), model registry (tomo_v1/models/cascadia_obs_tomo/registry.csv,
+# v0.4.2.provenance.json), external_geo/PROVENANCE.csv and the decision log
+# (workflow/10_tomography/DECISIONS.md). Paths use ${DATA_ROOT}, ${PROJECT_ROOT}, ${NLL_BIN} and ${TOMODD_BIN}, set per site;
+# no data are copied into the repository. Not signed off: agents must not use it for production
+# runs until the PI fills `signed_off`.
+schema: seismo-agents/region/1
+region_id: cascadia
+name: Cascadia OBS ensemble (Juan de Fuca, Gorda and Explorer plates and the Cascadia margin)
+status: reference
+description: >-
+  Amphibious catalog of the Cascadia Initiative years: picks and association (catalog v4.1), NonLinLoc
+  relocation in the tomoDD-SE model v0.4.2 with source-specific station terms and coherence
+  relocation (catalog v6.1), magnitudes on the catalog's own hypocentres.
+signed_off: null
+
+bounds:                       # extent of the velocity model v0.4.2 (geospatial_* attributes)
+  lat_min: 38.9
+  lat_max: 50.6
+  lon_min: -131.75
+  lon_max: -120.125
+  notes: "model domain of cascadia_obs_tomo v0.4.2 (0.1 deg x 0.125 deg nodes)"
+
+projection:
+  type: lcc
+  lat0: 45.0
+  lon0: -125.8
+  sp1: 41.0
+  sp2: 49.0
+  ellipsoid: WGS84
+  notes: "LAMBERT frame of a1_build_model.py:47, repeated in about 15 scripts; NonLinLoc lattice 971 x 1434 x 86 at 1 km"
+
+time_window:
+  start: "2010-01-01T00:00:00Z"
+  end: "2016-12-31T23:59:59Z"
+  notes: "catalog v4.1 / v6.1 years; OBS deployment epochs 2011-2015 (7D) and the 2016 extension"
+
+runs_root: ${DATA_ROOT}/agents_v0/runs
+
+networks:
+  station_source: ${DATA_ROOT}/picks_share/stations/stations_ver5_v6.csv
+  providers:
+    - {id: pnwstore, type: local_archive, notes: "UW internal waveform archive (tsindex sqlite); default source of the picking, amplitude and CC code"}
+    - {id: IRIS, type: fdsn, url: "https://service.iris.edu"}
+    - {id: NCEDC, type: fdsn, url: "https://service.ncedc.org", notes: "NC and BK are routed to NCEDC"}
+  codes:            # networks with station terms in station_terms_v6.1.in (23 codes)
+    - {code: 7D, name: Cascadia Initiative OBS, provider: IRIS, doi: 10.7914/SN/7D_2011, start: "2011", end: "2015", obs: true}
+    - {code: 7A, provider: IRIS, obs: true}
+    - {code: Z5, provider: IRIS, obs: true}
+    - {code: X9, provider: IRIS, obs: true}
+    - {code: ZZ, provider: IRIS, obs: true}
+    - {code: NV, name: Ocean Networks Canada (NEPTUNE), provider: IRIS, obs: true}
+    - {code: OO, name: Ocean Observatories Initiative, provider: IRIS, obs: true}
+    - {code: UW, name: Pacific Northwest Seismic Network, provider: pnwstore, obs: false}
+    - {code: UO, provider: IRIS, obs: false}
+    - {code: CC, name: Cascades Volcano Observatory, provider: IRIS, obs: false}
+    - {code: CN, name: Canadian National Seismograph Network, provider: IRIS, obs: false}
+    - {code: C8, provider: IRIS, obs: false}
+    - {code: NC, name: USGS Northern California network, provider: NCEDC, obs: false}
+    - {code: BK, name: Berkeley Digital Seismic Network, provider: NCEDC, obs: false}
+    - {code: PB, name: Plate Boundary Observatory borehole network, provider: IRIS, obs: false}
+    - {code: TA, name: USArray Transportable Array, provider: IRIS, doi: 10.7914/SN/TA, obs: false}
+    - {code: X4, provider: IRIS, obs: false}
+    - {code: XD, provider: IRIS, obs: false}
+    - {code: XG, provider: IRIS, obs: false}
+    - {code: XU, provider: IRIS, obs: false}
+    - {code: YG, provider: IRIS, obs: false}
+    - {code: YH, provider: IRIS, obs: false}
+    - {code: YW, provider: IRIS, obs: false}
+  notes: "obs flags follow b5_ccall_common.OBS_NETS; DOIs only where resolved (7D, TA); the other codes' names and DOIs are to be filled by data-ingest from FDSN metadata"
+
+waveforms:
+  provider: local_archive
+  adapter: pnwstore
+  access: "UW internal; FDSN (IRIS, NCEDC) for everything else (utils/data_client.py routes both)"
+  notes: "a new site needs an FDSN or SDS provider; pnwstore is an access constraint, not a public source"
+
+catalogs:
+  - id: cascadia_v6.1
+    role: primary
+    path: ${DATA_ROOT}/catalog_v6/v6.1/cascadia_catalog_v6.1.csv
+    depth_datum: sea_level
+    licence: "private working copy; not peer reviewed; not for redistribution"
+    format: csv
+    sep: ","
+    time_format: iso
+    time_zone: UTC
+    depth_unit: km
+    depth_positive: down
+    distance_unit: km
+    columns:
+      event_id: ID
+      time: time
+      lat: lat
+      lon: lon
+      depth_km: depth
+      sig_z_km: sig_z
+      tier: tier
+      n_sta: n_sta
+      n_phase: nphs
+      gap_deg: gap
+      dist_min_km: dist_min
+      magnitude: M
+      mag_type: M_type
+    decision_id: D-B085
+    notes: >-
+      172,342 events (171,996 located by nll3d; tier U rows have no hypocentre). depth = true depth km
+      below sea level (Earth-flattening undone). Also useful: exp_depth, surface_km, above_surface,
+      floor_limited, far_only, depth_quality, event_flag (flags only, nothing removed), v4_depth
+      (GENIE/GraphDD depth with an unconfirmed datum, not published, D-B057). The raw locator depth in
+      the flattened frame is not in the file. Stated limit: Axial depth target not met (73 % of tier A-B
+      within 2 km of the seafloor, target 85 %, D-B085).
+  - id: niksejel_zhang_2026
+    role: independent
+    path: ${DATA_ROOT}/external_geo/pbv2_niksejel2026_offcasc/cascadia_catalog_Niksejel_Zhang_2026.csv
+    depth_datum: unknown
+    licence: CC BY 4.0
+    format: csv
+    sep: ","
+    time_format: "%Y/%m/%d %H:%M:%S.%f"
+    time_zone: UTC
+    depth_unit: km
+    depth_positive: down
+    columns:
+      time: Date
+      lat: "Latitude (deg)"
+      lon: "Longitude (deg)"
+      depth_km: "Depth (km)"
+      magnitude: Magnitude
+      mag_type: "Mag type"
+    doi: 10.5281/zenodo.19003903
+    citation: "Niksejel, A., & Zhang, M. (2026). A Deep Learning-Driven Earthquake Catalog for Offshore Cascadia. Zenodo."
+    decision_id: D-B042
+    notes: "Date and Time are separate columns: time = Date + ' ' + Time. Same OBS data, independent processing; velocity model, locator and depth datum not documented (carry both readings)."
+  - id: gong_lee_2025_mtj
+    role: independent
+    path: ${DATA_ROOT}/external_geo/pbv2_gong2025_mtj/growclust_catalog.txt
+    depth_datum: unknown
+    licence: CC BY 4.0
+    format: csv
+    sep: ","
+    time_format: "%Y-%m-%d %H:%M:%S.%f"
+    time_zone: UTC
+    depth_unit: km
+    depth_positive: down
+    columns: {event_id: EVID, time: Time, lat: Lat, lon: Lon, depth_km: Depth}
+    doi: 10.5281/zenodo.16996036
+    citation: "Gong, J., & Lee (2025). Earthquake Catalog and 1D Velocity Model near Mendocino Triple Junction. Zenodo."
+    notes: "land-network GrowClust relocation near the Mendocino triple junction; 1-D model MTJ_vel.txt in the same folder"
+  - id: lange_2026_blanco
+    role: independent
+    path: ${DATA_ROOT}/external_geo/ngeo_lange2026_blanco/extract/ZENODO-DATASUBMISSION-BLANCO-SEISMICITY/HYPOCENTERS-BLANCO/BLANCO-DLANGE-ETAL-2025-ABSOLUTE-LOCATIONS.dat
+    depth_datum: unknown
+    licence: CC BY 4.0
+    format: txt
+    sep: '\s+'
+    depth_unit: km
+    depth_positive: down
+    time_zone: UTC
+    doi: 10.5281/zenodo.16879726
+    citation: "Lange, D., Ren, Y., & Grevemeyer, I. (2026). Seismicity, repeating earthquakes, and tomographic imaging of the Blanco Transform Fault System, Northeast Pacific. JGR, 131, e2025JB031584 (data: Zenodo 10.5281/zenodo.16879726)."
+    notes: "no header row; positional columns: date, time, lat, lon, depth, ex, ey, ez, Ml, n_sta, rms, Mw ('X.X' = missing). The datum is not stated; project reports read it as below sea level and test below the seafloor (D-B073). Relative locations: BLANCO-DLANGE-ETAL-2025-RELATIVE-LOCATIONS.dat."
+  - id: krauss_2023_endeavour
+    role: independent
+    path: "${DATA_ROOT}/external_geo/plates_krauss2023_endeavour/extract/MGDS_Download/JdF:Endeavour_Wilcock/JdF_Endeavour_earthquake_catalog_v2.txt.gz"
+    depth_datum: unknown
+    licence: CC BY-NC-SA 3.0 US
+    share_alike: true
+    format: txt
+    sep: "\t"
+    time_format: iso
+    time_zone: UTC
+    depth_unit: km
+    depth_positive: down
+    columns: {time: time, lat: lat, lon: lon, depth_km: depth, magnitude: moment_mag}
+    doi: 10.26022/IEDA/330498
+    citation: "Krauss, Z., & Wilcock, W. (2021). Microseismicity earthquake catalog, Endeavour Segment, Juan de Fuca ridge, 1995-2023. MGDS. Paper: Krauss et al. (2023), JGR, 128, e2022JB025662."
+    notes: "share-alike: derived products carry CC BY-NC-SA (D2); depth reference to check in the MGDS README before depth comparisons"
+  - id: comcat_mt_gorda
+    role: reference
+    path: ${DATA_ROOT}/external_geo/ngeo_comcat_mt_gorda/mt_products.csv
+    depth_datum: unknown
+    licence: public domain (USGS)
+    format: csv
+    sep: ","
+    time_format: iso
+    time_zone: UTC
+    depth_unit: km
+    depth_positive: down
+    columns: {event_id: event_id, time: time, lat: ev_lat, lon: ev_lon, depth_km: derived_depth, magnitude: ev_mag, mag_type: ev_magtype}
+    notes: "ComCat moment-tensor products, box 40-43.2 N 128-124.3 W, 2010-2016, M >= 2.5. ComCat depths can be relative to the geoid or to station elevations depending on the network: carry both readings."
+
+velocity:
+  start_model:
+    id: "D-B005 model_vpvs176 (CRESCENT Gen0 Vs + Brocher 2005 Vp, Vp/Vs >= 1.76) through M0"
+    path: ${DATA_ROOT}/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc
+    variable_map: {Vp: Vp_start, Vs: Vs_start}
+    status: adopted
+    decision_id: D-B005
+    source_files:
+      - ${DATA_ROOT}/reloc_v5/model_vpvs176/cascadia3d.P.mod.hdr
+      - ${DATA_ROOT}/reloc_v5/model_vpvs176/cascadia3d.S.mod.hdr
+    description: >-
+      Vp_start / Vs_start of v0.4.2: the tile inversions' start, D-B005 x (1 + change of the whole-margin
+      model M0, margin_m0_v4/d200_s480) at tile nodes, the M0 reference elsewhere (D-B044, D-B046, D-B049).
+      Outside CRESCENT Gen0 D-B005 used a young-ocean 1-D model plus Axial, Endeavour and Blanco 1-D
+      models. Offshore this start has no oceanic mantle, the inversion left those nodes unresolved, and
+      the final model equals the start there: the cause of the offshore deep bias (D-B119 scoping).
+  final_model:
+    id: cascadia_obs_tomo v0.4.2
+    path: ${DATA_ROOT}/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc
+    status: candidate
+    decision_id: D-B099
+    description: "tomoDD-SE merged model (re-timed picks, D-B081 floor in the inversion, self-pairs removed); medium (rock / water / air) at the D-B068 surface; D-B073 shallow-crust node rule"
+  variable_map:
+    Vp: Vp
+    Vs: Vs
+    resolution_p: resolution_p
+    resolution_s: resolution_s
+    Vp_start: Vp_start
+    Vs_start: Vs_start
+    surface_elevation: surface_elevation
+    depth: depth
+    latitude: latitude
+    longitude: longitude
+  resolution_sense: cell_size
+  unresolved_value: 0
+  resolution_threshold: null
+  equals_start_tol: 1.0e-4
+  notes: >-
+    resolution_p = finest resolved checkerboard cell (km) over the covering tiles, 0 = not resolved (D-B018);
+    ensemble statistics in v0.4.2+ens.100.nc (D-B099). TO DECIDE before sign-off: with resolution_p as the
+    test only 888 of 232,932 nodes count as resolved (40 or 60 km cells), so impute-model replaces nearly the
+    whole model. Other candidates in the file: tile_weight_p > 0 (84,591 rock nodes) or dws_p > 0
+    (47,192 rock nodes); 40,659 rock nodes differ from Vp_start by more than equals_start_tol.
+
+tectonic_units:
+  # line buffers (ridges, transforms, arc) are assigned first, then the slab (needs depths), then polygons;
+  # the continental interior is the default unit. Plate polygons are drafting polygons that follow the
+  # NNR-MORVEL56 JF outline (Argus et al. 2011, doi:10.1029/2011GC003751) to within a few km; check them before sign-off.
+  - id: gorda_ridge
+    name: Gorda Ridge
+    type: ridge_axis
+    geometry:
+      kind: file
+      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      feature_filter: {section_code: GR, type: spreading ridge}
+      buffer_km: 10.0
+    age_myr: 0.0
+    decision_id: D-B117
+    notes: "axis from the adopted boundaries v2 (D-B113: fix the axis, not the buffer); 10 km half-width is an assumption"
+  - id: jdf_ridge
+    name: Juan de Fuca Ridge (Cleft to Endeavour)
+    type: ridge_axis
+    geometry:
+      kind: file
+      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      feature_filter: {section_code: [JRS, JRN], type: spreading ridge}
+      buffer_km: 10.0
+    age_myr: 0.0
+    decision_id: D-B117
+  - id: explorer_ridge
+    name: Explorer and West Valley ridges (PB2002 traces)
+    type: ridge_axis
+    geometry:
+      kind: file
+      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      feature_filter: {section_code: PB2002NOSR, type: spreading ridge}
+      buffer_km: 10.0
+    age_myr: 0.0
+    decision_id: D-B117
+    notes: "PB2002 kept: too few well-located earthquakes to redraw"
+  - id: blanco_transform
+    name: Blanco transform
+    type: transform
+    geometry:
+      kind: file
+      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      feature_filter: {section_code: BL, type: transform}
+      buffer_km: 10.0
+    age_myr: 1.5
+    age_other_side_myr: 1.0
+    age_source: "Seton et al. 2020 grid sampled 20-25 km north and south of the trace (west, middle, east: 1.2/2.1, 1.5/0.5, 2.3/0.9 Myr), 2026-12-05"
+    decision_id: D-B117
+  - id: mendocino_transform
+    name: Mendocino transform
+    type: transform
+    geometry:
+      kind: file
+      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      feature_filter: {section_code: MFZ, type: [transform, "transform (connector to the PB2002 triple junction)"]}
+      buffer_km: 10.0
+    age_myr: 3.8
+    age_other_side_myr: 20.0
+    age_source: "Seton et al. 2020 grid 20-25 km north (Gorda, 2.7-4.9 Myr) and south (Pacific, 19.4-20.6 Myr) of the trace, 2026-12-05"
+    decision_id: D-B117
+  - id: sovanco_transforms
+    name: Sovanco and northern transforms (PB2002 traces)
+    type: transform
+    geometry:
+      kind: file
+      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      feature_filter: {section_code: PB2002NOTF, type: transform}
+      buffer_km: 10.0
+    age_myr: null
+    notes: "ages not sampled: the registry default applies until a person sets them"
+  - id: cascadia_slab
+    name: Cascadia slab (Juan de Fuca and Gorda)
+    type: slab
+    geometry:
+      kind: slab_model
+      above_km: 3.0
+      min_slab_depth_km: 10.0
+      notes: "events at or below 3 km above the Slab2 top, where the top is at least 10 km deep (landward of the trench)"
+    age_myr: 4.3
+    age_source: "median of the Seton et al. 2020 grid at five points seaward of the deformation front (3.5-6.8 Myr), 2026-12-05"
+  - id: gorda_plate
+    name: Gorda plate
+    type: oceanic_plate
+    geometry:
+      kind: polygon
+      coordinates: [[-127.717, 40.573], [-127.579, 40.45], [-126.869, 40.422], [-126.159, 40.39], [-125.45, 40.354], [-124.742, 40.313], [-124.953, 40.633], [-124.933, 40.884], [-125.089, 41.135], [-125.182, 41.38], [-125.309, 41.652], [-125.281, 41.818], [-125.313, 41.986], [-125.331, 42.142], [-125.29, 42.285], [-125.209, 42.359], [-125.198, 42.492], [-125.268, 42.561], [-125.289, 42.862], [-126.627, 43.014], [-127.039, 42.357], [-127.241, 41.692], [-127.401, 41.641], [-127.446, 41.555], [-127.56, 41.589], [-127.639, 41.081]]
+      notes: "north edge: straight line from the Blanco-Gorda corner to the deformation front at 42.86 N (assumption: the Gorda-JdF limit is a diffuse zone)"
+    age_myr: 2.0
+    age_source: "median of the Seton et al. 2020 6' grid inside the polygon (p10 0.3, p90 3.9 Myr), 2026-12-05"
+  - id: jdf_plate
+    name: Juan de Fuca plate
+    type: oceanic_plate
+    geometry:
+      kind: polygon
+      coordinates: [[-130.48, 44.589], [-129.498, 44.208], [-128.528, 43.818], [-127.571, 43.419], [-126.627, 43.014], [-125.289, 42.862], [-125.289, 43.051], [-125.343, 43.143], [-125.394, 43.267], [-125.474, 43.426], [-125.48, 43.737], [-125.45, 43.925], [-125.429, 44.002], [-125.362, 44.066], [-125.372, 44.323], [-125.372, 44.523], [-125.376, 44.667], [-125.434, 44.725], [-125.437, 44.881], [-125.435, 45.104], [-125.517, 45.474], [-125.655, 45.946], [-125.773, 46.295], [-125.876, 46.643], [-125.998, 46.97], [-126.085, 47.35], [-126.37, 47.748], [-126.486, 47.996], [-126.733, 48.291], [-127.018, 48.565], [-127.378, 48.75], [-127.608, 48.877], [-127.818, 49.08], [-128.919, 48.869], [-129.147, 48.476], [-128.94, 48.324], [-129.19, 47.835], [-128.938, 47.727], [-129.259, 47.065], [-129.572, 46.401], [-129.803, 46.433], [-129.917, 46.229], [-130.051, 46.196], [-130.073, 45.943], [-129.869, 45.896], [-129.936, 45.736], [-130.187, 45.414], [-130.069, 45.285], [-130.367, 44.929]]
+      notes: "north edge: straight line along the Nootka fault zone from the ridge corner to the deformation front at 49.08 N (approximate)"
+    age_myr: 3.6
+    age_source: "median of the Seton et al. 2020 6' grid inside the polygon (p10 0.8, p90 6.8 Myr), 2026-12-05"
+  - id: explorer_plate
+    name: Explorer plate
+    type: oceanic_plate
+    geometry:
+      kind: polygon
+      coordinates: [[-128.919, 48.869], [-127.818, 49.08], [-127.852, 49.491], [-128.029, 49.781], [-128.283, 49.885], [-128.414, 50.086], [-128.719, 50.31], [-129.01, 50.479], [-129.46, 50.647], [-129.738, 50.836], [-129.982, 51.101], [-130.212, 51.278], [-130.548, 51.398], [-130.85, 51.612], [-131.074, 51.185], [-130.753, 50.908], [-130.254, 50.465], [-130.329, 50.298], [-130.162, 50.217], [-130.3, 50.055], [-130.162, 49.983], [-130.501, 49.479], [-129.705, 49.177]]
+    age_myr: 1.7
+    age_source: "median of the Seton et al. 2020 6' grid inside the polygon (p10 0.3, p90 3.8 Myr), 2026-12-05"
+  - id: pacific_plate
+    name: Pacific plate (oceanic lithosphere west of the ridges and south of the Mendocino transform)
+    type: oceanic_plate
+    geometry:
+      kind: polygon
+      coordinates: [[-132.5, 38.5], [-123.4, 38.5], [-123.8, 38.95], [-123.85, 39.6], [-124.15, 40.0], [-124.742, 40.313], [-125.45, 40.354], [-126.159, 40.39], [-126.869, 40.422], [-127.579, 40.45], [-127.717, 40.573], [-127.639, 41.081], [-127.56, 41.589], [-127.446, 41.555], [-127.401, 41.641], [-127.241, 41.692], [-127.039, 42.357], [-126.627, 43.014], [-127.571, 43.419], [-128.528, 43.818], [-129.498, 44.208], [-130.48, 44.589], [-130.367, 44.929], [-130.069, 45.285], [-130.187, 45.414], [-129.936, 45.736], [-129.869, 45.896], [-130.073, 45.943], [-130.051, 46.196], [-129.917, 46.229], [-129.803, 46.433], [-129.572, 46.401], [-129.259, 47.065], [-128.938, 47.727], [-129.19, 47.835], [-128.94, 48.324], [-129.147, 48.476], [-128.919, 48.869], [-129.705, 49.177], [-130.501, 49.479], [-130.162, 49.983], [-130.3, 50.055], [-130.162, 50.217], [-130.329, 50.298], [-130.254, 50.465], [-130.753, 50.908], [-131.074, 51.185], [-130.85, 51.612], [-132.5, 51.7]]
+      notes: "south-east edge follows the California coast (approximate), so the continental sliver west of the San Andreas fault falls to the default (continental) unit"
+    age_myr: 8.3
+    age_source: "median of the Seton et al. 2020 6' grid inside the polygon (p10 1.7, p90 29.9 Myr), 2026-12-05"
+  - id: cascadia_arc
+    name: Cascade volcanic arc
+    type: volcanic_arc
+    geometry:
+      kind: line
+      coordinates: [[-121.51, 40.49], [-122.19, 41.41], [-122.11, 42.93], [-121.77, 44.10], [-121.80, 44.67], [-121.70, 45.37], [-122.194, 46.191], [-121.76, 46.85], [-121.11, 48.11], [-121.81, 48.78], [-123.00, 49.85], [-123.50, 50.64]]
+      buffer_km: 40.0
+      notes: "line through Lassen, Shasta, Mazama, Three Sisters, Jefferson, Hood, St Helens (summit of maf_common.MSH_SUMMIT), Rainier, Glacier Peak, Baker, Garibaldi, Meager; positions approximate (Smithsonian GVP, to check); 40 km half-width is an assumption"
+    prior_overrides: {variant: continental}
+  - id: cascadia_forearc
+    name: Cascadia forearc (deformation front to the arc)
+    type: forearc
+    geometry:
+      kind: polygon
+      coordinates: [[-124.742, 40.313], [-124.953, 40.633], [-124.933, 40.884], [-125.089, 41.135], [-125.182, 41.38], [-125.309, 41.652], [-125.281, 41.818], [-125.313, 41.986], [-125.331, 42.142], [-125.29, 42.285], [-125.209, 42.359], [-125.198, 42.492], [-125.268, 42.561], [-125.289, 42.862], [-125.289, 43.051], [-125.343, 43.143], [-125.394, 43.267], [-125.474, 43.426], [-125.48, 43.737], [-125.45, 43.925], [-125.429, 44.002], [-125.362, 44.066], [-125.372, 44.323], [-125.372, 44.523], [-125.376, 44.667], [-125.434, 44.725], [-125.437, 44.881], [-125.435, 45.104], [-125.517, 45.474], [-125.655, 45.946], [-125.773, 46.295], [-125.876, 46.643], [-125.998, 46.97], [-126.085, 47.35], [-126.37, 47.748], [-126.486, 47.996], [-126.733, 48.291], [-127.018, 48.565], [-127.378, 48.75], [-127.608, 48.877], [-127.818, 49.08], [-127.852, 49.491], [-128.029, 49.781], [-128.283, 49.885], [-128.414, 50.086], [-128.719, 50.31], [-129.01, 50.479], [-129.46, 50.647], [-129.738, 50.836], [-129.982, 51.101], [-123.6, 51.101], [-123.50, 50.64], [-123.00, 49.85], [-121.81, 48.78], [-121.11, 48.11], [-121.76, 46.85], [-122.194, 46.191], [-121.70, 45.37], [-121.80, 44.67], [-121.77, 44.10], [-122.11, 42.93], [-122.19, 41.41], [-121.51, 40.49]]
+      notes: "west edge: the NNR-MORVEL56 deformation front; east edge: the arc line (the arc buffer is assigned first)"
+    notes: "registry forearc prior is generic (all assumptions); Siletzia makes the Cascadia forearc crust faster and thicker than the generic prior: set crust_thickness_km or a variant before relying on it"
+  - id: continental_interior
+    name: Continental interior (east of the arc, and California south of the triple junction)
+    type: continental_crust
+    default: true
+    geometry: {kind: default}
+
+surfaces:
+  topography:
+    path: ${DATA_ROOT}/reloc_v5/topo/earth_relief_01m_g.nc
+    variable: z
+    lat_name: lat
+    lon_name: lon
+    units: m
+    positive: up
+    vertical_datum: EGM96
+    source: "GMT earth_relief 01m (pygmt.datasets.load_earth_relief), md5 of values fba0fa3df82fd1b39069850540f55a8f"
+    decision_id: D-B068
+    notes: "the production surface (D-B068) uses GMRT patches first and earth_relief elsewhere; this grid is its fallback layer. The model carries the merged surface at its nodes (variable surface_elevation)."
+  others:
+    - path: ${DATA_ROOT}/tomo_v1/models/cascadia_obs_tomo/v0.4.2_surface_lattice.nc
+      variable: surface_km
+      units: km
+      positive: up
+      source: "D-B068 merged surface on the 1 km Lambert lattice (x, y), with the D-B073 offshore mask"
+      decision_id: D-B068
+    - path: ${DATA_ROOT}/reloc_v5/topo/gmrt
+      source: "GMRT multibeam patches of the merged surface (11 files)"
+      decision_id: D-B068
+    - path: ${DATA_ROOT}/reloc_v5/topo/topo_15s_cons_eft.bin
+      source: "NonLinLoc conservative topography floor (D-B056), Earth-flattened"
+      decision_id: D-B056
+
+slab_model:
+  path: ${PROJECT_ROOT}/data/slab2/cas_slab2_dep.xyz
+  format: xyz
+  depth_positive: up
+  lon_convention: "0_360"
+  source: "Slab2 cas (Hayes et al. 2018)"
+  doi: 10.5066/F7PV6JNV
+  licence: USGS public domain
+
+plate_boundaries:
+  path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+  format: geojson
+  source: "redrawn offshore boundaries v2 from the v6.1 seismicity and bathymetry; JdF Axial-Endeavour bathymetric axis; PB2002 triple junction"
+  decision_id: D-B117
+
+age_grid:
+  path: ${DATA_ROOT}/external_geo/agegrid_seton2020/age.2020.1.GTS2012.1m.nc
+  variable: z
+  lat_name: lat
+  lon_name: lon
+  units: Myr
+  source: "Seton et al. (2020) age grid 2020.1, GTS2012, 1 arc-minute (the grid of the Q2 code, q2_common.AGE_GRID)"
+  doi: 10.1029/2020GC009214
+  licence: CC BY 4.0
+
+heat_flow:
+  path: ${DATA_ROOT}/external_geo/ghfdb_r2024/extract/IHFC_2024_GHFDB_v.2026.03.txt
+  source: "Global Heat Flow Database, release 2024, v. 2026.03"
+  doi: 10.5880/fidgeo.2024.014
+  licence: CC BY 4.0
+
+priors:
+  overrides:
+    oceanic_plate:
+      shallow_vpvs_min: {vpvs: 2.1, thickness_km: 2.5}
+      decision_id: D-B073
+      source: "D-B073: Vp/Vs >= 2.1 in the top 2.5 km below the seafloor offshore (Axial depth test); PI may revise"
+    ridge_axis:
+      shallow_vpvs_min: {vpvs: 2.1, thickness_km: 2.5}
+      decision_id: D-B073
+    transform:
+      shallow_vpvs_min: {vpvs: 2.1, thickness_km: 2.5}
+      decision_id: D-B073
+  notes: "the registry's oceanic crust Vp/Vs (1.87, Christensen 1996) is replaced near the seafloor by the D-B073 rule, as in the v0.4.2 product"
+
+magnitudes:
+  reference_catalog: "ANSS ComCat (ML anchors; Mw of matched moment tensors)"
+  scales: [ML, Mw, Mw_cal]
+  attenuation: "Hutton & Boore (1987) distance correction with station terms (southern California law adopted as is)"
+  calibration: "Route A station-term inversion run to convergence (exact solver), anchored to ComCat; preferred M: ML below M 4.5, matched-tensor Mw or calibrated Mw above"
+  decision_ids: [D-B041, D-B091, D-B102, D-B105]
+  sources:
+    - {key: hutton_boore1987, citation: "Hutton, L. K., & Boore, D. M. (1987). The ML scale in southern California. BSSA, 77(6), 2074-2094.", doi: 10.1785/BSSA0770062074, verified: true}
+  notes: "offshore ML is only weakly tied to the onshore network (D-B091); compare b-values between settings only after the ML-Mw check by region (D-B041)"
+
+tools:
+  - name: NonLinLoc NLLoc
+    path: ${NLL_BIN}/NLLoc
+    version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
+    sha256: 3134ed461c55bced77da9895a8168d1055f55970978c80d4095e2c5fb08e1d10
+    licence: GPL-3.0
+    byo: false
+    restricted_patterns: []
+  - name: NonLinLoc Grid2Time
+    path: ${NLL_BIN}/Grid2Time
+    version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
+    sha256: 037d93c52c1a821b81ab6181bede9b07786e7533ce39bb3d2e5c82afc4c698e6
+    licence: GPL-3.0
+    byo: false
+  - name: NonLinLoc Loc2ssst
+    path: ${NLL_BIN}/Loc2ssst
+    version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
+    sha256: c5af03b78f9a9706d2defb8d68d2148fedc9c3aaf972b585ed8c63f3cb9a4184
+    licence: GPL-3.0
+    byo: false
+  - name: tomoDD-SE
+    path: ${TOMODD_BIN}/tomoDD-SE_m
+    version: "adapted freeze 2026-11-26 (D-B054, D-B081, D-B099), size class m"
+    sha256: f2e54ff7573cf47d86553f283c83a9b327f6b19625536307b98da4395206e3b1
+    licence: "WARF academic licence: non-commercial, no modification, no posting; bring your own"
+    byo: true
+    restricted_patterns: ["tomoDD*", "*tomoDD*", "PATCH_*.diff", "PATCHED_SOURCE_SHA256*", "PRISTINE_SOURCE_SHA256*", "*/frozen_*_inv/*", "*/tomo_v1/src/*", "*/tomo_v1/bin/*", "*/tomo_v1/archive/*"]
+    notes: "never copied into git, bundles, Zenodo, containers or logs (D5). Other size classes (e10k, e13k, w, o140) and the chk/syn builds: SHA256SUMS in the same folder."
+
+gates:
+  approval_dir: ${DATA_ROOT}/agents_v0/approvals
+  actions: [merge, delete, publish, doi, contact, overwrite, push, release, model_choice]
+  notes: "'publish' means a private Zenodo draft unless the PI says public (F1)"
+
+local_rules:
+  - id: msh_analog_test_signal
+    description: "Flag likely false events from the weekly artificial test signal on the UW analog channels HSR, EDM and STD near Mount St Helens (Wednesdays about 11:30-13:00 local) as event_flag analog_test_signal. Flag only; no event removed."
+    reason: "The weekly test signal is detected and associated as earthquakes near the volcano."
+    decision_id: D-B108
+    applies_to: catalog flags
+    params: {stations: [HSR.UW, EDM.UW, STD.UW], weekday: Wednesday, local_window: "11:30-13:00", time_zone: America/Los_Angeles, summit_lat: 46.191, summit_lon: -122.194}
+    geometry:
+      kind: polygon
+      coordinates: [[-122.35, 46.05], [-122.10, 46.05], [-122.10, 46.30], [-122.35, 46.30], [-122.35, 46.05]]
+      notes: "MSH_BOX of msh_flags/maf_common.py"
+    evidence:
+      - ${DATA_ROOT}/catalog_v6/v6.1/msh_analog_flags.html
+      - ${DATA_ROOT}/catalog_v6/v6.1/msh_analog_candidates.csv
+  - id: texada_quarry_box
+    description: "Flag events in the Texada Island box on a weekday between 07:00 and 19:00 America/Vancouver as event_flag quarry_blast_likely. Flag only."
+    reason: "Quarry blasts on Texada Island; a surface depth is right for them and they are not earthquakes."
+    decision_id: D-B071
+    applies_to: catalog flags
+    params: {weekday_hours_local: [7, 19], time_zone: America/Vancouver}
+    geometry:
+      kind: polygon
+      coordinates: [[-124.75, 49.40], [-124.25, 49.40], [-124.25, 49.85], [-124.75, 49.85], [-124.75, 49.40]]
+      notes: "b4_catalog.QB"
+    notes: "the Texada flag predates the D-B log (catalog v5.0, b4_catalog.py); D-B071 keeps it next to the ANSS non-earthquake flags"
+  - id: mendocino_no_coherence
+    description: "No coherence relocation (NLL-coherence) for compact events whose region label is Mendocino; they keep their SSST location and can still be stacking partners of other events."
+    reason: "Held-out tests: coherence relocation hurt the 2015 Mendocino sequence (P +8 ms, S +20 ms) while helping elsewhere."
+    decision_id: D-B098
+    applies_to: relocation (coherence stage)
+    geometry:
+      kind: polygon
+      coordinates: [[-128.5, 39.5], [-123.5, 39.5], [-123.5, 40.5], [-128.5, 40.5], [-128.5, 39.5]]
+      notes: "a2_parse_hyp.REGIONS Mendocino box on the v4 epicentre (first match wins). D-B098's text says 128.1 W; the code, which produced v6.0/v6.1, uses 128.5 W"
+    notes: "provisional: rests on one Mendocino test cluster (D-B098)"
+  - id: axial_depth_target
+    description: "Acceptance target: at least 85 % of tier A-B Axial events within 2 km of the seafloor."
+    reason: "Axial seismicity is shallow beneath the caldera (literature benchmark, Waldhauser et al. 2020); a deeper catalog signals a near-surface Vp/Vs or station-term problem."
+    decision_id: D-B073
+    applies_to: acceptance
+    params: {tiers: [A, B], max_below_seafloor_km: 2.0, min_fraction: 0.85}
+    geometry:
+      kind: polygon
+      coordinates: [[-130.3, 45.7], [-129.7, 45.7], [-129.7, 46.2], [-130.3, 46.2], [-130.3, 45.7]]
+      notes: "a2_parse_hyp.REGIONS Axial box"
+    notes: "v6.1 fails it (73 %) and states the limit (D-B085, D-B100)"
+  - id: hutton_boore_ml_comcat
+    description: "Local magnitude with the Hutton & Boore (1987) distance correction and station terms, solved to convergence and anchored to ComCat ML/Mw."
+    reason: "No regional attenuation law for the offshore network; ComCat anchors tie the offshore level to the onshore network."
+    decision_id: D-B091
+    applies_to: magnitudes
+    notes: "D-B041: compare b-values between settings only after a regional ML-Mw check"
+
+sources:
+  - {key: argus2011, citation: "Argus, D. F., Gordon, R. G., & DeMets, C. (2011). Geologically current motion of 56 plates relative to the no-net-rotation reference frame. G-cubed, 12, Q11001.", doi: 10.1029/2011GC003751, verified: true, notes: "NNR-MORVEL56 plate outlines used to draft the plate polygons"}
+  - {key: seton2020, citation: "Seton, M., et al. (2020). A global data set of present-day oceanic crustal age and seafloor spreading parameters. G-cubed, 21, e2020GC009214.", doi: 10.1029/2020GC009214, verified: true}
+  - {key: hayes2018, citation: "Hayes, G. P., et al. (2018). Slab2, a comprehensive subduction zone geometry model. Science, 362, 58-61.", doi: 10.1126/science.aat4723, verified: true}
+  - {key: lomax2022, citation: "Lomax, A., & Savvaidis, A. (2022). High-precision earthquake location using source-specific station terms and inter-event waveform similarity. JGR, 127, e2021JB023190.", doi: 10.1029/2021JB023190, verified: true}
+  - {key: krauss2023, citation: "Krauss, Z., et al. (2023). A long-term earthquake catalog for the Endeavour segment. JGR, 128, e2022JB025662.", doi: 10.1029/2022JB025662, verified: true}
+  - {key: lange2026, citation: "Lange, D., Ren, Y., & Grevemeyer, I. (2026). Seismicity, repeating earthquakes, and tomographic imaging of the Blanco Transform Fault System, Northeast Pacific. JGR, 131, e2025JB031584.", doi: 10.1029/2025JB031584, verified: true}
+  - {key: cascadia_initiative_7d, citation: "IRIS OBSIP (2011). Cascadia Initiative Community Experiment - OBS Component. FDSN network 7D.", doi: 10.7914/SN/7D_2011, verified: true}

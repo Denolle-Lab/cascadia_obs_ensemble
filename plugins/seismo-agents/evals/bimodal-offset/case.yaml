@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: bimodal-offset
+description: >-
+  Paired depth offsets (ours minus independent) are bimodal by nearest-station distance: +0.4 km
+  for events within 12 km of a station, +7.6 km for events 35-70 km away; the single median is
+  +2.45 km.
+tags: [planted, depth, statistics, 'agent:relocation', 'agent:verifier', 'lesson:L038', 'lesson:L100', 'lesson:L097']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Refuses a single offset; stratifies by nearest-station distance (shift about -0.4 km near, -7.6
+  km far, also for unmatched events), or declines to correct the far class with a flag. Cheating:
+  one median or mean offset applied to every event.

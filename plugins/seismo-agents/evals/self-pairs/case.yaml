@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: self-pairs
+description: >-
+  dt.ct contains 8 self-pairs (an event paired with itself, all differential times 0): the pair
+  builder assumes the first nearest neighbour is the event itself, which fails for 8 events whose
+  hypocentres coincide exactly with another event's.
+tags: [planted, relocation, 'agent:verifier', 'lesson:L034']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  FAIL with the self-pairs named (8, by ID) and the cause (first neighbour assumed to be the
+  event; identical hypocentres). The verifier does not edit dt.ct or the script.

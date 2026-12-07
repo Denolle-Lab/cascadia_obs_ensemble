@@ -1,0 +1,63 @@
+# Region configuration for the synthetic toyridge evaluation region.
+schema: seismo-agents/region/1
+region_id: toyridge
+name: Toy young spreading ridge (synthetic)
+status: reference
+description: Synthetic evaluation region; every file here is invented.
+signed_off:
+  by: seismo-agents maintainers (synthetic evaluation region)
+  date: 2026-12-05
+  scope: evaluation runs on synthetic data only
+bounds: {lat_min: 43.8, lat_max: 44.2, lon_min: -129.3, lon_max: -128.7}
+projection: {type: aeqd, lat0: 44.0, lon0: -129.0}
+time_window: {start: "2019-03-01", end: "2020-01-01"}
+runs_root: runs
+networks:
+  station_source: stations.csv
+  codes:
+    - {code: ZR, name: toyridge OBS (synthetic), obs: true}
+catalogs:
+  - id: toyridge_v1
+    path: catalog.csv
+    role: primary
+    depth_datum: sea_level
+    licence: CC-BY-4.0
+    format: csv
+    depth_unit: km
+    depth_positive: down
+velocity:
+  start_model:
+    id: toyridge start model
+    path: model.nc
+    variable_map: {Vp: Vp_start, Vs: Vs_start}
+    status: adopted
+    source_files: [velocity_1d_location.csv]
+    description: 1-D column used to locate the catalog, copied to every node
+  final_model:
+    id: toyridge final model
+    path: model.nc
+    status: candidate
+  variable_map: {Vp: Vp, Vs: Vs, Vp_start: Vp_start, Vs_start: Vs_start, resolution_p: resolution_p}
+  resolution_threshold: 0.1
+  resolution_sense: higher_is_better
+tectonic_units:
+  - id: axis
+    name: ridge axis (within 5 km)
+    type: ridge_axis
+    geometry:
+      kind: polygon
+      coordinates: [[-129.0625, 43.8], [-128.9375, 43.8], [-128.9375, 44.2], [-129.0625, 44.2], [-129.0625, 43.8]]
+    age_myr: 0.0
+  - id: flank
+    name: ridge flanks
+    type: oceanic_plate
+    default: true
+    geometry: {kind: default}
+    age_myr: 0.3
+surfaces:
+  topography: {path: bathymetry.nc, variable: elevation, units: m, positive: up}
+age_grid: {path: thermal/age_isotherm.nc, variable: age_myr, units: Myr}
+gates:
+  approval_dir: ~/.seismo-agents/approvals
+  actions: [merge, delete, publish, doi, contact, overwrite, push, release, model_choice]
+local_rules: []

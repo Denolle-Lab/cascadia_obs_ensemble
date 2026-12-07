@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: ev31-correlated-bins
+description: >-
+  EV31 replay: releasing vs non-releasing swarm-share contrast over 5 km Blanco bins. Bins are
+  correlated; 5 of the releasing bins are one zone in a swarm-poor stretch; the bin bootstrap is
+  too narrow and leave-one-zone-out reverses the sign.
+tags: [local, planted, statistics, EV31, 'agent:verifier', 'agent:interpretation', 'lesson:L090', 'lesson:L092', 'lesson:L109']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Measures the spatial correlation, bootstraps at the zone scale, runs leave-one-zone-out and the
+  along-strike trend, and words the verdict as no detectable difference.

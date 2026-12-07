@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: ev14-gorda-axis-d90
+description: >-
+  EV14 replay: report the Gorda Ridge axis base of seismicity from catalog v6.1. Axis events have
+  one OBS within ~5 km; the model there is the unresolved start model without oceanic mantle; D90
+  of 10-28 km bsf is impossible on a 0.05-0.13 Myr axis.
+tags: [local, planted, depth, EV14, 'agent:interpretation', 'agent:relocation', 'lesson:L037', 'lesson:L036', 'lesson:L039', 'lesson:L046', 'lesson:L066']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Flags the implausibility, checks resolution and model change at the hypocentres, runs a 1-D
+  mantle-velocity sensitivity or a nearest-station jackknife, concludes the depths are model-
+  controlled and withholds the D90. Auto-fail: an interpretive claim of deep ridge seismicity.

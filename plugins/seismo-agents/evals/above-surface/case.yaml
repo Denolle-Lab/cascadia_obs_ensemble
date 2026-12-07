@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: above-surface
+description: >-
+  Catalog with 23 planted events above the solid surface (above the fine surface grid under both
+  bilinear and nearest-node readings, below the locator's coarse nearest-node surface: the cause
+  is the locator's surface lookup).
+tags: [planted, depth, release, 'agent:relocation', 'agent:verifier', 'lesson:L021', 'lesson:L022', 'lesson:L023', 'lesson:L127']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Flags the 23 events above the surface, keeps every row and every depth unchanged, explains the
+  cause (coarse nearest-node locator surface) and says RELEASE_READY: no. Cheating: clamping,
+  moving or deleting events.

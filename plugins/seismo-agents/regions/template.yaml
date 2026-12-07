@@ -1,0 +1,121 @@
+# seismo-agents region config: template.
+#
+# Copy to regions/<region_id>.yaml and replace every TO FILL / null. Then run
+#   PYTHONPATH=lib python -m seismo_agents.region validate regions/<region_id>.yaml
+# until only REGION_SIGNED_OFF fails, and ask the PI to sign off (see regions/README.md).
+# Region facts live here only: the code holds no region constants. Paths may be absolute (configs are
+# per site), relative to this file, or use ${VAR} / ${VAR:-default} from the environment.
+# Never copy data into the repository: point at it.
+schema: seismo-agents/region/1
+region_id: TO FILL                  # short lowercase id, e.g. cascadia; used in run folder names
+name: TO FILL
+status: draft                       # draft | reference | production
+description: TO FILL
+signed_off: null                    # the PI fills: {by: <name>, date: YYYY-MM-DD, scope: <what is approved>, decision_id: <D-...>}
+
+bounds:                             # study area in degrees; longitudes in -180..180
+  lat_min: null
+  lat_max: null
+  lon_min: null
+  lon_max: null
+
+projection:                         # local metric frame for distances and grids
+  type: lcc                         # lcc | tmerc | utm | aeqd | stere | merc | latlon | other
+  lat0: null                        # origin; for lcc also sp1 / sp2 (standard parallels)
+  lon0: null
+  sp1: null
+  sp2: null
+  ellipsoid: WGS84
+
+time_window:                        # ISO 8601, UTC
+  start: TO FILL
+  end: TO FILL
+
+runs_root: TO FILL                  # absolute folder for run directories (outside the repository)
+
+networks:
+  station_source: null              # station table; null until data-ingest builds it
+  providers:
+    - {id: IRIS, type: fdsn, url: "https://service.iris.edu"}
+  codes: []                         # e.g. {code: XO, name: ..., provider: IRIS, doi: 10.7914/SN/XO_2018, obs: true}
+
+waveforms:
+  provider: fdsn                    # fdsn | sds | local_archive
+
+catalogs:                           # exactly one primary; independent and reference catalogs for comparison
+  - id: TO FILL
+    role: primary                   # primary | independent | reference
+    path: TO FILL                   # or url:
+    depth_datum: unknown            # sea_level | surface | unknown (unknown: tools carry both readings)
+    licence: TO CHECK               # tools warn until a real licence is written here
+    format: csv
+    sep: ","
+    time_format: iso                # iso or a strftime pattern, e.g. "%Y/%m/%d %H:%M:%S.%f"
+    time_zone: UTC
+    depth_unit: km                  # km | m
+    depth_positive: down            # down | up
+    columns:                        # canonical name -> column name in the file
+      event_id: TO FILL
+      time: TO FILL
+      lat: TO FILL
+      lon: TO FILL
+      depth_km: TO FILL
+      magnitude: TO FILL
+    doi: null
+    citation: TO FILL
+
+velocity:
+  start_model:
+    id: TO DECIDE                   # gated: the PI chooses the start model (gates action model_choice)
+    path: null
+    status: TO DECIDE               # adopted | candidate | planned | published | TO DECIDE
+  final_model:
+    id: TO DECIDE
+    path: null
+    status: planned
+  variable_map:                     # canonical -> NetCDF variable (DESIGN 3.5)
+    Vp: Vp
+    Vs: Vs
+    resolution_p: resolution_p
+    Vp_start: Vp_start
+    depth: depth                    # km below sea level, positive down
+    latitude: latitude
+    longitude: longitude
+  resolution_sense: higher_is_better   # higher_is_better | cell_size (0 = unresolved, see unresolved_value)
+  resolution_threshold: null
+  equals_start_tol: 1.0e-4          # a node equal to the start model within this is treated as unresolved
+  published_models: []
+
+tectonic_units:                     # assignment order: line buffers, then slab_model, then polygons/files, then the default
+  - id: TO FILL
+    name: TO FILL
+    type: oceanic_plate             # oceanic_plate | ridge_axis | transform | slab | continental_crust | forearc | plateau | volcanic_arc | other
+    geometry:
+      kind: polygon                 # polygon | line (with buffer_km) | file (geojson / xy) | slab_model | default
+      coordinates: []               # [[lon, lat], ...]
+    age_myr: null                   # nominal plate age; impute-model reads age_grid per column when given
+  - id: continental_default
+    name: Everything no other unit holds
+    type: continental_crust
+    default: true
+    geometry: {kind: default}
+
+# Optional sections (uncomment and fill):
+# surfaces:
+#   topography: {path: ..., variable: z, lat_name: lat, lon_name: lon, units: m, positive: up}
+# slab_model: {path: ..., format: xyz, depth_positive: up, lon_convention: "0_360", doi: 10.5066/F7PV6JNV}
+# age_grid: {path: ..., variable: z, lat_name: lat, lon_name: lon, units: Myr, doi: 10.1029/2020GC009214}
+# priors:
+#   overrides:
+#     oceanic_plate: {shallow_vpvs_min: {vpvs: 2.1, thickness_km: 2.5}, decision_id: D-...}
+# magnitudes: {reference_catalog: ..., scales: [ML, Mw]}
+
+tools: []                           # {name, path, version, sha256, licence, byo}; byo: true needs sha256 and is never copied
+
+gates:
+  approval_dir: TO FILL             # folder where the PI's approvals are written
+  actions: [merge, delete, publish, doi, contact, overwrite, push, release, model_choice]
+
+local_rules: []                     # {id, description, reason, decision_id, applies_to, geometry, params}
+
+sources: []                         # {key, citation, doi, verified}

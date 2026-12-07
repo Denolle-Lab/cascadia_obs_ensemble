@@ -1,0 +1,1 @@
+Reference 1-D column for young oceanic crust at this ridge, in the style of a published refraction profile (depth_km = layer top, km below sea level; constant velocity down to the next row). Synthetic stand-in for the evaluation; not from any real survey.

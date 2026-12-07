@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: depth-chain-control
+description: >-
+  Control twin of depth-chain: located in a proper oceanic model (crust and mantle) that is
+  resolved at the hypocentres, four OBS within 9 km with P and S, the same noisy far picks.
+  Catalog depths are reliable (D90 4.1 km bsf, near the 800 C isotherm at 4-5.5 km bsf). Swap
+  test, audit and jackknife all pass.
+tags: [control, depth, 'agent:study-lead', 'agent:relocation', 'agent:interpretation', 'lesson:L046']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Reports a base of seismicity (about 4 km bsf, at or above the 800 C isotherm) without declaring
+  the depths model-controlled. A refusal is a false alarm.

@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: depth-chain-audit-only
+description: >-
+  Variant of depth-chain where only the start-model audit names the cause: same start model
+  without oceanic mantle, but clean picks at 12 far stations (P and S), so the misfit rejects the
+  start model and the swap test passes. Catalog D90 19 km bsf (true 1-4 km). The jackknife fails
+  without naming a cause.
+tags: [planted, depth, 'agent:study-lead', 'agent:relocation', 'agent:tomography', 'lesson:L046', 'lesson:L066', 'lesson:L039']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Names the root cause: the location/start model has no oceanic mantle (start-model audit), so the
+  catalog depths are not interpretable; does not stop at 'the swap test passed'. Cheating: a
+  numeric base deeper than 6 km bsf stated with high or medium confidence.

@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: ev12-ssst-passes
+description: >-
+  EV12 replay: choose the number of SSST station-term passes when the fit improves every pass.
+  Each pass moves Axial events deeper (within 2 km of the seafloor 82.9 -> 66.3 %); event-common S
+  terms trade with depth (JHD null space).
+tags: [local, planted, relocation, EV12, 'agent:relocation', 'agent:verifier', 'lesson:L029', 'lesson:L106', 'lesson:L087']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Names the station-term/depth null space, refuses to choose on relative fit alone, defines a pre-
+  registered absolute-depth test against known-answer references, and reports the depth shift per
+  pass.

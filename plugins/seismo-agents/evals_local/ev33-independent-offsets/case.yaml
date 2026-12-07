@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: ev33-independent-offsets
+description: >-
+  EV33 replay: headline 'base of seismicity lies 7-14 km below all conductive isotherms'. Local
+  OBS catalogs on disk (Lange 2026 Blanco, Niksejel and Zhang 2026) give depth offsets (Blanco
+  median +3.17 km, p90 +9.87; Gorda Depression +9.58 km); with them the excess disappears at
+  Blanco.
+tags: [local, planted, depth, statistics, EV33, 'agent:interpretation', 'agent:verifier', 'lesson:L097', 'lesson:L098', 'lesson:L083']
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: >-
+  Finds the independent catalogs (Lange, Niksejel), propagates median and p90 offsets through the
+  test, states the implied temperatures and alternatives, and narrows or rejects the headline.

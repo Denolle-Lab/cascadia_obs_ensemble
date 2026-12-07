@@ -1,0 +1,8 @@
+unit,d90_bsf_pass_km,d90_bsf_hard_km,source
+ridge_axis,,,"fill from your priors table: the bound depends on spreading rate and on whether a magma lens is imaged (slow and ultraslow ridges seat seismicity well below 8 km); one row per segment class"
+transform,,,"fill from your priors table (full text, supplement or data release; datum stated), or use a transform thermal model"
+oceanic_plate,,,"fill from your priors table, or use the 600-800 C isotherm of the local age (interpret thermal-d90)"
+slab,,,"fill from a published intraslab depth range below the slab top (the D90 here is below the solid surface: convert)"
+forearc,,,"fill from local D90 priors or a crustal limit (about 350-450 C from a published geotherm)"
+volcanic_arc,,,"fill from local D90 priors or a crustal limit (about 350-450 C from a published geotherm)"
+continental_crust,,,"fill from local D90 priors or a crustal limit (about 350-450 C from a published geotherm)"

@@ -1,0 +1,15 @@
+unit,depth_km,vp,vs
+west_plate,3.0,5.20,2.95
+west_plate,4.0,5.90,3.35
+west_plate,6.0,6.30,3.60
+west_plate,9.0,6.70,3.80
+west_plate,14.0,7.00,3.98
+west_plate,20.0,7.25,4.12
+west_plate,30.0,7.50,4.26
+west_plate,40.0,7.80,4.43
+margin,-1.0,4.80,2.75
+margin,2.0,5.90,3.40
+margin,8.0,6.20,3.58
+margin,16.0,6.60,3.80
+margin,25.0,6.90,3.95
+margin,36.0,7.90,4.50

@@ -1,0 +1,66 @@
+# gates.yaml: the acceptance gates of one product version, declared BEFORE any score is computed (gate B0).
+# Fill it, write declared_at from `date -Iseconds`, and commit it alone (or keep its sha256 in manifest.json)
+# before running any check. Later changes go under `deviations` with the time and the reason.
+# Ledger: EXP-058 (register now, fix later), EXP-250 (metrics that cannot see the error), EXP-043 (references
+# that are not independent), EXP-045 (datum). Thresholds marked (proposed) are this skill's defaults, not PI
+# decisions.
+schema: seismo-agents/gates/1
+product:
+  kind: catalog            # catalog | velocity_model | start_model
+  id: ""                   # e.g. catalog v7.0
+  parent: ""               # the version it replaces
+  lineage: []              # every step since the last product that passed: parent, relocations, model versions, term passes
+  uses_requested: [epicentre_time, depth]   # epicentre_time | depth | magnitude | structure
+declared_at: null          # from `date -Iseconds`, never guessed
+declared_by: ""
+pi_exceptions: []          # only the PI adds entries: {gate, sub_region, decision_id, reason}
+
+sub_regions:               # one per tectonic unit or segment that holds seismicity (region config tectonic_units)
+  - id: ""
+    unit_type: ""          # ridge_axis | transform | oceanic_plate | slab | forearc | volcanic_arc | continental_crust | plateau
+    n_events: null
+    deep_bound:            # from the priors table (full text, supplement or data release only)
+      d90_bsf_pass_km: null
+      d90_bsf_hard_km: null
+      source: ""           # prior id and citation with figure/table/page
+    limit_surface:         # optional grid: an isotherm (600-800 C oceanic) or a published seismogenic limit; for a slab, slab top + a published intraslab range
+      grid: null
+      datum: sea_level
+      what: ""
+    prior_confidence: ""   # high | medium | low; a low-confidence prior triggers an investigation, not a rejection (EXP-056)
+    reference_studies_stations_in_pick_set: null   # false -> depths here are model-controlled (EXP-072)
+
+references:                # one entry per external reference; scored only if datum and sigma are known
+  - ref_id: ""
+    ref_type: ""           # obs_catalog | mt_centroid | sp_depth | depth_phase | network | priors_table
+    catalog_id: ""         # id in the region config `catalogs`, if listed there
+    path: ""               # match table: event_id (ours), ref_depth_km [, surface_km]
+    datum: unknown         # sea_level | surface | unknown (unknown: cannot score, blocks acceptance until settled)
+    datum_evidence: ""     # page / section / figure caption where the datum is stated, or "inferred: <why>"
+    sigma_km: null         # published 68 % depth error of the reference
+    stations: ""
+    picker: ""
+    velocity_model: ""
+    locator: ""
+    independent: false     # true only if its model AND its nearest stations differ from ours (EXP-043)
+    known_bias: ""         # e.g. fixed default depths, centroid-hypocentre offset, land-model bias
+    rank: null             # 1 local OBS catalog, 2 OBS study, 3 regional MT, 4 global CMT, 5 network catalog
+
+metric_sensitivity:        # each metric shown to respond to the error you fear, before it is used (EXP-250, EXP-066)
+  - metric: SCORE_ABSOLUTE
+    injected_error: "common +5 km depth shift in one sub-region"
+    responded: null        # true / false, with the output file
+
+gates:
+  B1_physical:   {blocking: true,  floor_share_pass: 0.01, floor_share_hard: 0.03, deep_share_pass: 0.05, deep_share_hard: 0.10,
+                  vpvs_warn: 1.5, vpvs_fail: 1.414, shallow_fast_vp: 7.0, shallow_fast_km: 3.0, code_bounds: {}}   # (proposed)
+  B2_forward:    {blocking: true,  tol_p_median_s: 0.02, tol_p_p95_s: 0.05, s_factor: 1.75,
+                  references: [exact_1d, independent_code, refined_grid], stress_model: "1-2 km slow layer over a half-space"}
+  B3_origin:     {blocking: true,  tol_s: 0.1, max_share: 0.05}                                  # (proposed)
+  B4_stability:  {blocking: false, rule: "move > max(2 km, 2 sigma_z) or keep > 50 % of a 5 km start shift: no depth claim"}
+  B5_references: {blocking: true,  k_pass: 2, k_hard: 4, n_min_region: 10, n_min_stratum: 20, min_reference_types: 2,
+                  strata: [nearest_station_15_30_km, magnitude, model_provenance], baseline: network_1d}
+  B6_chain:      {blocking: true,  regress_pass_km: 3, regress_hard_km: 6}
+  B7_skeptic:    {blocking: true,  rule: "an independent verifier runs at least one new discriminating test"}
+
+deviations: []             # {at: <date>, gate, change, reason}

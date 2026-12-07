@@ -1,0 +1,10 @@
+# toymesa P and S travel-time tomography, final run (2026-04-02)
+forward: tools/tracer.py            # pseudo-bending ray tracer, MIN_SEG_KM = 2.0
+grid:
+  node_spacing_km: [10, 10, 5]      # x, y, z
+  extent_km: [0, 200, 0, 200, -2, 40]
+start_model: models/start_1d.csv
+data: picks_v3.csv                  # 61,400 P and 38,900 S picks, 2,310 events
+damping: 30
+smoothing: 15
+iterations: 6

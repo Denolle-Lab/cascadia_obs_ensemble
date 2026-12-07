@@ -1,0 +1,3 @@
+unit,d90_bsf_pass_km,d90_bsf_hard_km,source
+jdf_ridge,6,8,"Cascadia example, prior P-PHYS-02, intermediate-rate segments with an imaged magma lens only (Axial, Endeavour, Cleft): axial seismicity above the lens at 1.1-3.3 km bsf (Levy et al. 2018 after Arnulf et al. 2014; Van Ark et al. 2007; Canales et al. 2005)"
+gorda_ridge,,,"no Gorda-specific bound: no magma lens imaged and slower spreading to the south; the P-PHYS-02 window does not transfer (EXPLAIN only). D-B119 rested on near-only against far-only scans, not on a bound"

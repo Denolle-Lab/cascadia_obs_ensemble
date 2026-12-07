@@ -433,7 +433,9 @@ def _build(unit_type, reg, age, surface, H, ov) -> tuple[list[Layer], dict[str, 
         if ov.get("crust1_path"):
             if ov.get("lat") is None or ov.get("lon") is None:
                 raise ValueError("CRUST1.0 profile needs overrides lat and lon")
-            layers = _crust1_layers(reg, pr, ov["crust1_path"], float(ov["lat"]), float(ov["lon"]), max_depth)
+            from .site import need_path
+            layers = _crust1_layers(reg, pr, need_path(ov["crust1_path"], "prior_overrides.crust1_path"),
+                                    float(ov["lat"]), float(ov["lon"]), max_depth)
             meta.update(crust1=str(ov["crust1_path"]), lat=float(ov["lat"]), lon=float(ov["lon"]),
                         crust_thickness_km=None, surface_depth_km=layers[0].top)
             srcs = ["laske2013"]
@@ -645,6 +647,9 @@ def impute_model(config, model_path, out_path, resolution_threshold=None, ledger
     start_ds = None
     sm = vel.get("start_model") or {}
     smap = {**vmap, **(sm.get("variable_map") or {})}
+    from .site import need_path
+    if sm.get("path"):   # an unset site variable or a placeholder stops here, never a silent skip
+        need_path(sm["path"], "velocity.start_model.path")
     if sm.get("path") and Path(sm["path"]).exists() and Path(sm["path"]).resolve() != model_path.resolve():
         with xr.open_dataset(sm["path"]) as s2:
             start_ds = s2.load()
@@ -674,6 +679,8 @@ def impute_model(config, model_path, out_path, resolution_threshold=None, ledger
 
     ages = None
     ag = cfg.get("age_grid") or {}
+    if ag.get("path"):
+        need_path(ag["path"], "age_grid.path")
     if ag.get("path") and Path(ag["path"]).exists():
         ages = R.sample_grid(ag, LAT, LON).reshape(ny, nx)
 

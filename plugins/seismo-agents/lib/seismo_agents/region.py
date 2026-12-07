@@ -27,13 +27,16 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from . import site as _site
 from ._common import CheckResult, emit, exit_code_for, now_iso, sha256, summarize, verdict
+from .site import SiteConfigError, need_path  # noqa: F401  (re-exported: region.need_path)
 
 SCHEMA_PATH = Path(__file__).with_name("region.schema.json")
 UNIT_TYPES = ("oceanic_plate", "ridge_axis", "transform", "slab", "continental_crust", "forearc",
               "plateau", "volcanic_arc", "other")
 REQUIRED_GATE_ACTIONS = ("merge", "delete", "publish", "doi", "contact", "overwrite")
-PATH_KEYS = {"path", "runs_root", "approval_dir", "station_source", "registry"}
+PATH_KEYS = {"path", "runs_root", "approval_dir", "station_source", "registry", "project_ledger",
+             "index", "papers_index", "config", "kb_index", "crust1_path"}
 PATH_LIST_KEYS = {"source_files", "evidence"}
 DEFAULT_PRIORITY = {"line": 10, "slab_model": 20, "file": 30, "polygon": 30, "default": 99}
 NOT_SIGNED = "not signed off: agents must not use this config for production runs"
@@ -59,19 +62,24 @@ def _jsonable(obj: Any) -> Any:
     return obj
 
 
-def _expand_env(obj: Any, missing: set[str]) -> Any:
+def _expand_env(obj: Any, missing: set[str], site: "_site.Site | None" = None) -> Any:
+    """${VAR} and ${VAR:-default} from the environment, then the site file, then the built-ins
+    (site.py). A variable set nowhere (or empty) stays as written and is listed in `missing`: loading
+    never fails on it, using the path does (need_path raises SiteConfigError)."""
+    site = site or _site.load()
     if isinstance(obj, dict):
-        return {k: _expand_env(v, missing) for k, v in obj.items()}
+        return {k: _expand_env(v, missing, site) for k, v in obj.items()}
     if isinstance(obj, list):
-        return [_expand_env(v, missing) for v in obj]
+        return [_expand_env(v, missing, site) for v in obj]
     if isinstance(obj, str) and "${" in obj:
         def repl(m: re.Match) -> str:
             name, default = m.group(1), m.group(2)
-            if name in os.environ:
-                return os.environ[name]
+            got = site.get(name)
+            if got:
+                return got
             if default is not None:
                 return default
-            missing.add(name)
+            missing.add(name)        # set nowhere, or empty: an empty root must not become a path at /
             return m.group(0)
         return _ENV_RE.sub(repl, obj)
     return obj
@@ -109,18 +117,21 @@ def _resolve_one(value: Any, base: Path, key: str) -> Any:
 
 
 def load_config(path: str | Path) -> dict[str, Any]:
-    """Read a region YAML; expand ${VAR} and ${VAR:-default}; resolve relative paths against the
-    config's folder. The result carries `_meta` (config path, sha256, unresolved variables)."""
+    """Read a region YAML; expand ${VAR} and ${VAR:-default} (environment, then the site config,
+    then built-ins; see site.py); resolve relative paths against the config's folder. The result
+    carries `_meta` (config path, sha256, unresolved variables, the site file read)."""
     path = Path(path).expanduser().resolve()
     with open(path) as f:
         raw = yaml.safe_load(f)
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: the top level must be a mapping")
+    site = _site.load()
     missing: set[str] = set()
-    cfg = _expand_env(_jsonable(raw), missing)
+    cfg = _expand_env(_jsonable(raw), missing, site)
     cfg = _resolve_paths(cfg, path.parent)
     cfg["_meta"] = {"config_path": str(path), "config_dir": str(path.parent), "sha256": sha256(path),
-                    "unresolved_env": sorted(missing), "loaded_at": now_iso()}
+                    "unresolved_env": sorted(missing), "site_config": str(site.path),
+                    "site_config_exists": site.exists, "loaded_at": now_iso()}
     return cfg
 
 
@@ -303,8 +314,8 @@ def compile_units(cfg: dict[str, Any]) -> list[Unit]:
         elif kind == "line":
             unit.lines = [np.asarray(g["coordinates"], float)]
         elif kind == "file":
-            path = g.get("path")
-            if not path or not Path(path).exists():
+            path = need_path(g.get("path"), f"tectonic_units[{u['id']}].geometry.path")
+            if not Path(path).exists():
                 raise FileNotFoundError(f"unit {u['id']}: geometry file missing: {path}")
             fmt = g.get("format") or ("geojson" if str(path).endswith((".geojson", ".json")) else "xy_lonlat")
             if fmt == "geojson":
@@ -367,7 +378,9 @@ def sample_grid(grid: dict[str, Any], lat: Any, lon: Any) -> np.ndarray:
 def surface_elevation_km(cfg: dict[str, Any], lat: Any, lon: Any) -> np.ndarray | None:
     """Solid-surface elevation (km, positive up) from surfaces.topography, or None if unavailable."""
     topo = (cfg.get("surfaces") or {}).get("topography") or {}
-    if not topo.get("path") or not Path(topo["path"]).exists():
+    if not topo.get("path"):
+        return None
+    if not Path(need_path(topo["path"], "surfaces.topography.path")).exists():
         return None
     z = sample_grid(topo, lat, lon)
     units = (topo.get("units") or "m").lower()
@@ -409,7 +422,9 @@ def slab_top_depth(cfg: dict[str, Any], lat: Any, lon: Any) -> np.ndarray | None
     the config has no readable slab model."""
     sm = cfg.get("slab_model") or {}
     path = sm.get("path")
-    if not path or not Path(path).exists():
+    if not path:
+        return None
+    if not Path(need_path(path, "slab_model.path")).exists():
         return None
     fmt = sm.get("format") or ("netcdf" if str(path).endswith((".nc", ".grd")) else "xyz")
     interp, lon_max = _slab_interpolator(str(path), fmt, sm.get("depth_positive", "up"), sm.get("variable"))
@@ -624,11 +639,44 @@ def validate_config(config: str | Path | dict) -> list[CheckResult]:
     res.append(_check(time_window, "REGION_TIME_WINDOW", []))
 
     def env():
-        miss = (cfg.get("_meta") or {}).get("unresolved_env") or []
-        return CheckResult("REGION_ENV", "warn" if miss else "pass", [], "minor", value=miss,
-                           message=(f"environment variables not set: {', '.join(miss)}" if miss
-                                    else "no unresolved environment variables"))
+        meta = cfg.get("_meta") or {}
+        miss = meta.get("unresolved_env") or []
+        signed = isinstance(so, dict) and all(str(so.get(k, "")).strip() for k in ("by", "date", "scope"))
+        where = meta.get("site_config") or str(_site.site_path())
+        return CheckResult("REGION_ENV", ("fail" if signed else "warn") if miss else "pass", [], "minor", value=miss,
+                           message=(f"variables set neither in the environment nor in the site config {where}: "
+                                    f"{', '.join(miss)}; paths that use them cannot be opened. Fix: seismo site init, "
+                                    f"then seismo site check {meta.get('config_path') or '<region.yaml>'}"
+                                    if miss else "no unresolved variables"))
     res.append(_check(env, "REGION_ENV", [], "minor"))
+
+    def site_cfg():
+        meta = cfg.get("_meta") or {}
+        s = _site.load()
+        notes, bad = [], []
+        text = Path(meta["config_path"]).read_text() if meta.get("config_path") else ""
+        used = _site.variables_used(text)
+        if not used and not s.exists:   # a self-contained region (relative paths only) needs no site config
+            return CheckResult("REGION_SITE", "pass", [], "minor", value=str(s.path),
+                               message="the region uses no site variable; no site config needed")
+        if not s.exists:
+            notes.append(f"no site config at {s.path} (seismo site init)")
+        else:
+            top = _site.inside_git_tree(s.path)
+            if top is not None:
+                notes.append(f"the site config {s.path} sits inside the git work tree {top}; keep it out of git")
+        for name in used:
+            try:
+                v = s.get(name)
+            except SiteConfigError as e:
+                bad.append(str(e))
+                continue
+            if isinstance(v, str) and v.startswith(_site.PLACEHOLDER_PREFIX):
+                bad.append(f"{name} still holds the template value {v} ({s.source(name)})")
+        st = "fail" if bad else ("warn" if notes else "pass")
+        return CheckResult("REGION_SITE", st, [], "minor", value=str(s.path),
+                           message="; ".join(bad + notes) or f"site config {s.path}")
+    res.append(_check(site_cfg, "REGION_SITE", [], "minor"))
 
     def files():
         refs = _walk_paths(strip_meta(cfg))
@@ -746,6 +794,14 @@ def validate_config(config: str | Path | dict) -> list[CheckResult]:
                 bad.append(f"{t['name']}: no licence")
             if not t.get("version"):
                 warn.append(f"{t['name']}: no version")
+            if t.get("status") == "superseded":
+                warn.append(f"{t['name']}: build superseded ({t.get('superseded_by') or 'no successor named'}); "
+                            "do not use it for new runs")
+            if h and h in (t.get("superseded_sha256") or []):
+                warn.append(f"{t['name']}: sha256 {h[:12]} is a build a decision retired; point the entry at the "
+                            "current build")
+            if isinstance(p, str) and "${" in p:
+                warn.append(f"{t['name']}: path {p} uses a site variable set nowhere; sha256 not checked")
             if h and p and Path(p).is_file():
                 got = sha256(p)
                 if got != h:
@@ -758,9 +814,17 @@ def validate_config(config: str | Path | dict) -> list[CheckResult]:
     def gates():
         g = cfg["gates"]
         miss = [a for a in REQUIRED_GATE_ACTIONS if a not in (g.get("actions") or [])]
-        return CheckResult("REGION_GATES", "warn" if miss else "pass", ["L114", "L120"], "major", value=g.get("actions"),
-                           message=(f"gated actions missing: {', '.join(miss)}" if miss
-                                    else f"approval directory {g.get('approval_dir')}; all outward actions gated"))
+        msgs = [f"gated actions missing: {', '.join(miss)}"] if miss else []
+        hooks_dir = _site.get("SEISMO_APPROVALS_DIR") or os.path.join(os.path.expanduser("~"), ".seismo-agents",
+                                                                     "approvals")
+        ad = g.get("approval_dir")
+        if isinstance(ad, str) and "${" not in ad and os.path.abspath(os.path.expanduser(ad)) != os.path.abspath(
+                os.path.expanduser(hooks_dir)):
+            msgs.append(f"gates.approval_dir {ad} differs from the directory the hooks guard ({hooks_dir}, "
+                        "SEISMO_APPROVALS_DIR); approvals written there are not seen by the hooks")
+        return CheckResult("REGION_GATES", "warn" if msgs else "pass", ["L114", "L120"], "major", value=g.get("actions"),
+                           message=("; ".join(msgs) if msgs
+                                    else f"approval directory {ad}; all outward actions gated"))
     res.append(_check(gates, "REGION_GATES", ["L114", "L120"]))
 
     def rules():

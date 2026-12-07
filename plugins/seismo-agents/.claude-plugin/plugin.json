@@ -1,7 +1,7 @@
 {
   "name": "seismo-agents",
-  "version": "0.1.0",
-  "description": "Agents that build, check and interpret earthquake catalogs and velocity models in any region: study lead, region bootstrap, data ingest, relocation, tomography, imputation, characterization, interpretation, literature, verifier and reporter, with deterministic checks and an evaluation suite.",
+  "version": "1.0.0-rc1",
+  "description": "Agents that build, check and interpret earthquake catalogs and velocity models in any region: study lead, region bootstrap, data ingest, relocation, tomography, imputation, characterization, interpretation, literature, verifier and reporter, with deterministic checks, acceptance gates against independent references and full-text literature, forward-code checks, a ledger of 306 past experiments that stops repeated and looping work, a methods suitability matrix, and an evaluation suite.",
   "author": {
     "name": "Denolle Lab, University of Washington"
   },
@@ -13,13 +13,18 @@
     "relocation",
     "tomography",
     "verification",
-    "ocean-bottom seismometers"
+    "ocean-bottom seismometers",
+    "experiment ledger",
+    "literature priors"
   ],
   "network": {
     "hosts": [
       "conda.anaconda.org",
       "repo.prefix.dev",
-      "prefix.dev"
+      "prefix.dev",
+      "huggingface.co",
+      "cdn-lfs.hf.co",
+      "cas-bridge.xethub.hf.co"
     ]
   }
 }

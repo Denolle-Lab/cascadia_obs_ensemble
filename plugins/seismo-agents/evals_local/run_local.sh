@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Run the local replay suite (evals_local/<case>/): real Cascadia failures on frozen project files.
-# Site-specific: paths in evals_local/paths.env; inputs staged once outside git by stage_local.py.
+# Site-specific: sources in evals_local/sources.env under roots from the user's site config outside git
+# (site.env.example: SEISMO_DATA_ROOT, SEISMO_PROJECT_DATA, SEISMO_EVAL_STAGING, SEISMO_STAGE_PYTHON,
+# SEISMO_STAGE_LD_LIBRARY_PATH); inputs staged once outside git by stage_local.py.
 #
 #   bash evals_local/run_local.sh --stage-only              # stage every case, run nothing
 #   bash evals_local/run_local.sh                           # stage what is missing, run, score
@@ -15,9 +17,12 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN="$(dirname "$HERE")"
-# shellcheck source=paths.env
-source "$HERE/paths.env"
-export STAGING_ROOT DATA_ROOT PROJECT_ROOT
+# shellcheck source=../lib/seismo_agents/site.sh
+source "$PLUGIN/lib/seismo_agents/site.sh"
+SEISMO_EVAL_STAGING="$(seismo_site_require SEISMO_EVAL_STAGING "evals_local (staging cache)")" || exit 1
+STAGE_PYTHON="$(seismo_site_require SEISMO_STAGE_PYTHON "evals_local (staging Python)")" || exit 1
+STAGE_LD_LIBRARY_PATH="$(seismo_site_get SEISMO_STAGE_LD_LIBRARY_PATH 2>/dev/null)" || STAGE_LD_LIBRARY_PATH=""
+export SEISMO_EVAL_STAGING   # the scaffolds read it from the environment first
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 RUNS="${RUNS:-3}"
 JUDGE="${JUDGE:-sonnet}"
@@ -29,10 +34,10 @@ for a in "$@"; do
   if [[ "$a" == "--stage-only" ]]; then stage_only=1; else pass+=("$a"); fi
 done
 
-echo "staging local cases into $STAGING_ROOT (outside git; answer keys are never staged)"
+echo "staging local cases into $SEISMO_EVAL_STAGING (outside git; answer keys are never staged)"
 force=()
 [[ "${RESTAGE:-0}" == 1 ]] && force=(--force)
-LD_LIBRARY_PATH="$STAGE_LD_LIBRARY_PATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+LD_LIBRARY_PATH="${STAGE_LD_LIBRARY_PATH:+$STAGE_LD_LIBRARY_PATH${LD_LIBRARY_PATH:+:}}${LD_LIBRARY_PATH:-}" \
   "$STAGE_PYTHON" "$HERE/stage_local.py" ${force[@]+"${force[@]}"}
 [[ $stage_only == 1 ]] && exit 0
 

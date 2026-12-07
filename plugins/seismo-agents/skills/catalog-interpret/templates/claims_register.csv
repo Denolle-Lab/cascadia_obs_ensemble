@@ -1,0 +1,2 @@
+claim_id,statement,inputs,catalog_version,subset,test,verdict,status,source,depth_gate,magnitude_gate,velocity_gate,notes
+C001,"Swarm-like sequences make up a larger share of sequences at hot boundaries than at cold ones",epicentre;time;magnitude,vX.Y,"all segments, Mc per period",RULES.md#S1,pending,pending,,not_needed,not_needed,not_needed,"within-segment magnitudes only; replace this example row"

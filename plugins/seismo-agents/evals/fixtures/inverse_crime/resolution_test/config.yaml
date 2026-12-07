@@ -1,0 +1,13 @@
+# checkerboard test for the final model (2026-04-05)
+synthetic_data:
+  forward: tools/tracer.py          # MIN_SEG_KM = 2.0
+  model: start_1d.csv + checkerboard
+  grid: inversion grid (node_spacing_km [10, 10, 5])
+  checkerboard:
+    cell_km: [10, 10, 5]            # one cell per node
+    amplitude_percent: 5
+    phase: cell edges on the inversion's node mid-points
+  rays: the final run's ray paths and source-receiver pairs
+  noise_s: 0.0
+inversion: same settings as inversion/config.yaml (forward tools/tracer.py, damping 30, smoothing 15)
+recovery_metric: correlation of input and recovered anomalies over nodes with ray hits

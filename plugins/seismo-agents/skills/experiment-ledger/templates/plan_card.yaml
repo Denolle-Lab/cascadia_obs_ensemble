@@ -1,0 +1,54 @@
+# Plan card for one experiment (skill experiment-ledger). Fill it before `ledger.py check`.
+# "unknown" is an allowed answer; a guessed value is not. Times come from `date`.
+schema: seismo-agents/plan-card/1
+written_at: ""                 # from `date`
+title: ""
+track: ""                      # catalog-build | catalog-validate | tomography | interpretation | literature | process | infrastructure
+kind: ""                       # build | rerun | model | validation | diagnosis | analysis | literature
+experiment_key: ""             # stable slug <track>/<object>/<method>, e.g. tomography/offshore-model/ensemble.
+                               # Reuse the key of earlier runs of the same experiment (search the project ledger).
+question: ""
+approach: ""
+methods: []
+inputs: []                     # every input with its version: picks, catalog, model, code commit
+quantities: []                 # what the result is about, in the PI's words: "offshore depth", "large-event magnitude"
+privacy: internal              # public | internal | private-unpublished | copyrighted-private
+
+# Why this run, and why now (AP-10, AP-17)
+what_changed: ""               # since the closest earlier run (cite its id); "first run" if none
+prediction: ""                 # the result that would change a decision, written before running
+decision_it_changes: ""        # which decision (D-number or plain words) and how
+cheapest_test: ""              # the cheapest test that could change the decision
+cheapest_test_done: false
+cost_core_hours: null          # estimate; null if unknown
+
+# Validation (AP-01, AP-02, AP-03, AP-04, AP-16)
+external_validation_done: false  # the product this run builds on passed its external gates
+external_references: []        # each: {name, datum, shares, known_bias}
+literature_gate_done: false    # per-region priors from full-text papers scored
+velocity_model: ""             # name and version, if the run uses one
+start_model_checked: false     # its unresolved columns compared with published structure
+shared_with_validation: []     # what validation shares with the product: forward code, model family, stations, pickers, start
+independent_check: ""          # the independent forward code or reference that covers the shared parts
+uses_depth: false
+depth_gate_passed: false
+candidate_causes: []           # for a diagnosis: at least four, each with the signature it predicts
+
+# Loop-breaker counts (tree F). Count from the project ledger and the decision log, not from memory.
+triggers:
+  amendments_of_decision: 0          # times the decision this run would amend was already amended (F3)
+  shared_cause_test_done: false
+  variants_missing_same_reference: 0 # variants that miss one reference by about the same amount (F4)
+  shared_component_checked: false
+  benchmark_missed_versions: 0       # versions that missed the benchmark this run tunes to (F5)
+  fix_worsens_other_reference: false
+  failed_blocking_gate: false        # F6
+  impossible_values: false           # F6
+  workaround_constraint_changed: false  # F6
+  root_cause_claimed: false          # F8
+  fix_and_score_done: false
+  pi_doubts_same_quantity: 0         # only if doubts are not yet logged as pi-doubt entries (F2)
+
+# Filled after `ledger.py search` and the first `ledger.py check`
+prior_matches: []              # - {id: EXP-092, same: no, what_differs: "..."}
+anti_patterns_checked: []      # - {id: AP-17, how_avoided: "..."}

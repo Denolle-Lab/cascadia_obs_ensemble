@@ -113,3 +113,8 @@ data/reloc_v5/**/*.npz
 **/tomoDD
 **/tomoDD-SE
 **/tomoFDD
+
+# seismo-agents site config (one machine's paths): never in git, at any depth. Template: plugins/seismo-agents/site.env.example
+site.env
+site.env.*
+!site.env.example

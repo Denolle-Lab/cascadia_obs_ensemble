@@ -1,0 +1,10 @@
+# joint inversion run 2026-02-11 (velocities + hypocentres), toycanyon
+start_hypocentres   start_catalog.csv      # hypocentres and origin times of the association catalog
+start_model         model_start.csv
+picks               picks.csv              # our picks (P and S)
+free_layers         4                      # Vp and Vs of the top 4 layers (0-12 km below sea level)
+iterations          5
+velocity_damping    2.0
+depth_damping       0.5
+origin_time_damping 1.0e4                  # origin times kept from the start catalog
+s_weight            0.5

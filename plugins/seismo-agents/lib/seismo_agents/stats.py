@@ -6,7 +6,7 @@ Commands
   python -m seismo_agents.stats block-n <csv> --x lon --y lat (--length-km L | --adjacent-corr --value v)
   python -m seismo_agents.stats self-pairs <pairs_file> [--id1 c --id2 c] [--catalog cat.csv]
 
-Lessons: L092 (a Monte Carlo answer flipped with the seed), L090 (p-values on units closer than
+Lessons: L091 (a Monte Carlo answer flipped with the seed; EXP-159), L090 (p-values on units closer than
 the correlation length), L034 (self-pairs in nearest-neighbour results).
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ KM_PER_DEG = 111.19492664455873
 _exit_code = exit_code_for
 
 
-# ----------------------------------------------------------------------------- seed-spread (L092)
+# ----------------------------------------------------------------------------- seed-spread (L091, EXP-159)
 def get_key(obj: Any, path: str) -> Any:
     """Value at a dotted key path ('a.b.0.c'); integer parts index lists."""
     cur = obj
@@ -126,7 +126,7 @@ def seed_spread_check(stats: dict[str, Any], spread_tol: float | None = None,
                       n_errors: int = 0) -> CheckResult:
     """Fail if the category flips in more than `flip_tol` of seeds or the spread exceeds a tolerance."""
     if n_errors:
-        return CheckResult(check_id="STATS_SEED_SPREAD", status="error", lesson_ids=["L092"],
+        return CheckResult(check_id="STATS_SEED_SPREAD", status="error", lesson_ids=["L091", "EXP-159"],
                            severity="critical", value=n_errors,
                            message=f"{n_errors} seed runs failed; the spread cannot be judged.")
     fails, warns = [], []
@@ -156,7 +156,7 @@ def seed_spread_check(stats: dict[str, Any], spread_tol: float | None = None,
     if "modal_category" in stats:
         desc.append(f"modal answer {stats['modal_category']!r}")
     msg = "; ".join(fails + warns) if (fails or warns) else "Stable across seeds: " + ", ".join(desc)
-    return CheckResult(check_id="STATS_SEED_SPREAD", status=status, lesson_ids=["L092"],
+    return CheckResult(check_id="STATS_SEED_SPREAD", status=status, lesson_ids=["L091", "EXP-159"],
                        severity="critical", value=value, threshold="; ".join(thr), message=msg)
 
 

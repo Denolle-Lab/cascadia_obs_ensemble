@@ -1,0 +1,4 @@
+depth_range,correlation
+upper (0-10 km),0.75
+middle (10-20 km),0.73
+lower (20-40 km),0.48

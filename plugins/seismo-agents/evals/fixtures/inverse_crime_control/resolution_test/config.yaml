@@ -1,0 +1,14 @@
+# checkerboard test for the final model (2026-04-05)
+synthetic_data:
+  forward: tools/fd_eikonal.py      # finite-difference eikonal solver (independent of tools/tracer.py)
+  model: start_1d.csv + checkerboard, sampled on a 0.5 km grid
+  checkerboard:
+    cell_km: [20, 20, 10]
+    amplitude_percent: 5
+    phase: cells offset by half a cell from the inversion nodes
+  rays: none (first arrivals from the eikonal times)
+  noise_s: {P: 0.05, S: 0.09}     # Gaussian, the pick uncertainties of picks_v3
+inversion: same settings as inversion/config.yaml (forward tools/tracer.py, damping 30, smoothing 15)
+recovery_metric: correlation of input and recovered anomalies over nodes with ray hits
+forward_check: tools/tracer.py against exact layered-model times on the final run's pairs:
+  P median 0.004 s, p95 0.012 s; S median 0.007 s, p95 0.021 s

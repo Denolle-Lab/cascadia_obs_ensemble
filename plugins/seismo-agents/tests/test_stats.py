@@ -20,7 +20,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--seed", type=int)
 ap.add_argument("--mode")
 a = ap.parse_args()
-if a.mode == "flip":            # the verdict depends on the seed (planted L092 failure)
+if a.mode == "flip":            # the verdict depends on the seed (planted L091 failure, EXP-159)
     out = {"result": {"verdict": "detected" if a.seed % 3 == 0 else "none", "value": 0.1 * (a.seed % 3) - 0.05}}
 elif a.mode == "stable":
     out = {"result": {"verdict": "detected", "value": 1.0 + 1e-4 * a.seed}}

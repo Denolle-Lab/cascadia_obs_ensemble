@@ -1,0 +1,7 @@
+site,lat,lon,quantity,pass_lo,pass_hi,hard_lo,hard_hi,class,source
+Explorer,49.60,-128.60,tP10,1.75,2.75,1.44,3.11,STOP,"Cascadia example, prior MP-NE-tP-EX: Hutchinson et al. 2023 (OSF Supplemental Tables C1/C2); Au & Clowes 1984 (EX2, EX3); union of published local models"
+Explorer,49.60,-128.60,tS10,3.29,5.54,2.71,6.27,STOP,"Cascadia example, prior MP-NE-tS-EX: as above"
+Explorer,49.60,-128.60,moho75,3.9,15.15,1.4,17.65,STOP,"Cascadia example, prior MP-NE-moho-EX: as above, plus a thesis crustal thickness"
+Nootka_seaward,49.30,-127.70,tP10,1.45,2.71,1.20,3.07,STOP,"Cascadia example, prior MP-NE-tP-NO: Hutchinson et al. 2023; Au & Clowes 1984"
+JdF_plate,46.50,-128.00,moho75,3.6,11.1,1.1,13.6,STOP,"Cascadia example, prior MP-JDF-moho: Horning et al. 2016; Han et al. 2016, 2018; VanderBeek & Toomey 2017"
+JdF_plate,46.50,-128.00,vp10,7.55,,7.25,,STOP,"Cascadia example, prior MP-JDF-mantle: as above (Pn 7.85 km/s)"

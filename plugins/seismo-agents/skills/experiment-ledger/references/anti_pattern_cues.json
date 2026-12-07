@@ -1,0 +1,354 @@
+{
+ "schema": "seismo-agents/anti-pattern-cues/1",
+ "derived_from": "knowledge/anti_patterns.md (names, stop rules, earliest signals, examples); cues and field triggers written by the experiment-ledger skill",
+ "note": "Cues are advisory: a cue match lists the pattern for the agent to read. Field triggers are evaluated from the plan card by scripts/ledger.py.",
+ "patterns": [
+  {
+   "id": "AP-01",
+   "name": "Metrics that cannot see the error",
+   "stop_rule": "Give every catalog or model step a row in one fixed external scorecard: the same events; MT centroids, local OBS catalogs, near-OBS S-P and the network catalog; one score per tectonic unit. If a step improves an internal metric while any external offshore score moves away by more than its uncertainty, stop and explain the step before anything builds on it.",
+   "earliest_signal": "2026-11-22: the Track A check against ANSS already showed poorly constrained events 3-11 km too deep, and the Mount Hood test gave median depths of 16.7 km (3D), and -1.0 and 8.1 km in two network 1D runs, at the same RMS, against 4.3 km in ANSS (EXP-011, EXP-040). Both were read as local limits.",
+   "examples": [
+    "EXP-011",
+    "EXP-024",
+    "EXP-095",
+    "EXP-038",
+    "EXP-061",
+    "EXP-250",
+    "EXP-117"
+   ],
+   "cue_regex": "\\b(rms|misfit|held-?out|relative fit|tightness|quality tiers?|agreement with (the )?(parent|previous|earlier)|cc differential|internal metric)",
+   "field_triggers": [
+    "no_external_references"
+   ]
+  },
+  {
+   "id": "AP-02",
+   "name": "Literature read for framing, not used as a gate",
+   "stop_rule": "Before the first relocation, build a per-region priors table from full texts: velocity columns with their datum, seismicity depth ranges, and local catalogs with data releases (page or table cited). Score every version against it without being asked. A failing region blocks registration unless the PI writes an exception.",
+   "earliest_signal": "2026-11-21: the PI asked for five papers per region \"for scientific interpretation\", and a report asked the right depth question the same day, but nobody closed it (EXP-185, EXP-205). Offshore papers had been cited in the repository README since 2024-02-14 and in the paper bibliography since 2026-08-15, without any number extracted (EXP-184).",
+   "examples": [
+    "EXP-185",
+    "EXP-049",
+    "EXP-187",
+    "EXP-184",
+    "EXP-202",
+    "EXP-041",
+    "EXP-205"
+   ],
+   "cue_regex": "\\b(literature|published|full[- ]text|papers?|refraction|prior studies)\\b",
+   "field_triggers": [
+    "no_literature_gate"
+   ]
+  },
+  {
+   "id": "AP-03",
+   "name": "Unvalidated start model where the data do not resolve",
+   "stop_rule": "Before locating in a model, map its resolution and report the share of hypocentres in nodes that equal the start model. Compare those columns with published refraction and OBS location models, measured from the seafloor. Stop if a column has no slow top, no Moho at the published depth, or a continental conversion rule offshore.",
+   "earliest_signal": "2026-11-22: D-B020 called the negative deep-water OBS S terms \"a starting-model error for B2 to fix\" and asked whether Vp/Vs 1.76 is too high in the oceanic plate. The same day the smoothing spike test showed unresolved nodes stay at the start (EXP-087, EXP-097).",
+   "examples": [
+    "EXP-076",
+    "EXP-099",
+    "EXP-088",
+    "EXP-087",
+    "EXP-115",
+    "EXP-158",
+    "EXP-121"
+   ],
+   "cue_regex": "\\b(start(ing)? model|initial model|background model|unresolved|equals? (the )?start|1d model|velocity model|prior model)\\b",
+   "field_triggers": [
+    "start_model_unchecked"
+   ]
+  },
+  {
+   "id": "AP-04",
+   "name": "Tests that share the operator or the assumption they should check",
+   "stop_rule": "For every validation, write down what it shares with the product (forward code, model family, stations, pickers, start). Any shared part counts as untested. Add one check with an independent forward code on production paths and one reference built independently. Repeat both after every change of model class.",
+   "earliest_signal": "2026-11-22: the tomoDD build note flagged the 10 km ray segment as coarse, the forward note named mins = 10 as the cause of a station-dependent time error at deep OBS, and D-B028 P-4 absorbed it into per-station constants (EXP-081, EXP-084). On 2026-11-23 05:20 PST the PI asked directly about tomoDD ray-tracing discretisation; the answer cited that check, which was right for the smooth start model it covered, and nobody retested when the model class changed (EXP-230).",
+   "examples": [
+    "EXP-091",
+    "EXP-081",
+    "EXP-129",
+    "EXP-065",
+    "EXP-066",
+    "EXP-043",
+    "EXP-090"
+   ],
+   "cue_regex": "\\b(resolution tests?|checkerboard|spike tests?|synthetic|calibration|null[- ]truth|inverse crime|ray[- ]?tracer|forward (code|model|times)|pilot arms?|arms?)\\b",
+   "field_triggers": [
+    "shared_validation",
+    "variants_miss"
+   ]
+  },
+  {
+   "id": "AP-05",
+   "name": "Nuisance parameters absorb the error",
+   "stop_rule": "Report depths before and after terms. Regress every set of terms on distance and depth. Refit origin times in your own model before any run that starts from another catalog. If terms trend, or move depths by more than the depth uncertainty, fix the model or the code, not the terms.",
+   "earliest_signal": "2026-11-22: OBS S terms trended with pick distance (r = -0.47, D-B020); P-4 constants absorbed the tracer error the same day (EXP-087, EXP-084).",
+   "examples": [
+    "EXP-084",
+    "EXP-025",
+    "EXP-024",
+    "EXP-126",
+    "EXP-226"
+   ],
+   "cue_regex": "\\b(station (terms?|corrections?|statics?|constants?)|ssst|origin[- ]times?|static corrections?|per-station|nuisance)\\b",
+   "field_triggers": []
+  },
+  {
+   "id": "AP-06",
+   "name": "Treating the symptom: flags, caveats, regional patches, inflation",
+   "stop_rule": "When three or more regions fail the same check in the same direction, stop regional fixes and trace the shared inputs (start model, forward code, picks, datum, references). Ship a flag, caveat or inflation factor only together with a written cause.",
+   "earliest_signal": "2026-11-21: events above the ground were first fixed as a display datum on the atlas (EXP-035). 2026-11-24: the literature report was answered with flags and a fallback to the start model (EXP-046).",
+   "examples": [
+    "EXP-046",
+    "EXP-044",
+    "EXP-035",
+    "EXP-262",
+    "EXP-090",
+    "EXP-109"
+   ],
+   "cue_regex": "\\b(flags?|caveats?|limitations?|patch(es)?|inflat(e|ion|ed)|regional (fix|patch)|exceptions?|mask(ed)?)\\b",
+   "field_triggers": []
+  },
+  {
+   "id": "AP-07",
+   "name": "Impossible physics read as a finding; one-sided gates",
+   "stop_rule": "Encode two-sided bounds for every tectonic unit: above the solid surface, and below the deepest published or thermal limit. Before any claim, convert depths into physical quantities (temperature, depth below the Moho). Outside accepted ranges, treat the result as a computation error and trace it.",
+   "earliest_signal": "2026-11-23: an agent explained 20-30 km Gorda depths as mantle earthquakes instead of questioning them (EXP-048).",
+   "examples": [
+    "EXP-157",
+    "EXP-151",
+    "EXP-048",
+    "EXP-211",
+    "EXP-146",
+    "EXP-208"
+   ],
+   "cue_regex": "\\b(mantle earthquakes?|below (the )?moho|above (the )?(surface|ground)|air ?quakes?|brittle|temperatures?|impossible|implausible|pile-?up)\\b",
+   "field_triggers": [
+    "impossible"
+   ]
+  },
+  {
+   "id": "AP-08",
+   "name": "Register now, fix later",
+   "stop_rule": "Before the build, mark each gate as blocking or advisory. A version that fails a blocking gate stays a candidate. Downstream code refuses candidates unless the PI records an exception.",
+   "earliest_signal": "2026-11-24: v5.0 failed the Axial gate (28 %) and its own table showed Explorer at 35 km below sea level. It was still added as an interim version (EXP-050).",
+   "examples": [
+    "EXP-058",
+    "EXP-041",
+    "EXP-262",
+    "EXP-210",
+    "EXP-204",
+    "EXP-050"
+   ],
+   "cue_regex": "\\b(register(ed|ing)?|release|interim|provisional|fix (it )?later|next version|stated limit)\\b",
+   "field_triggers": [
+    "gate_failed"
+   ]
+  },
+  {
+   "id": "AP-09",
+   "name": "Workarounds and follow-ups with no owner and no reopen trigger",
+   "stop_rule": "Keep one register of known defects and follow-ups: owner, the constraint behind each workaround, dependent products and a test. When a constraint changes, or the project stops applying it, reopen everything it blocked in the same session. Stages that depend on an open item cannot start.",
+   "earliest_signal": "2026-11-22: D-B028 adopted P-7 (measure the Track A depth bias) with no owner. From 2026-11-23 the project adapted tomoDD privately (D-B034), and on 11-25 the PI approved adapting it in general (D-B081); the licence terms never changed (D-B054). The ray-tracer workaround that cited the no-source-change rule was not reopened (EXP-080, EXP-212). The group plans to re-implement the method from the original publications (Zhang & Thurber 2003; 2006) rather than build on the licensed code.",
+   "examples": [
+    "EXP-212",
+    "EXP-080",
+    "EXP-088",
+    "EXP-059",
+    "EXP-022",
+    "EXP-089",
+    "EXP-205"
+   ],
+   "cue_regex": "\\b(workaround|follow-?up|defer(red)?|todo|known (limit|defect)|licen[cs]e|code freeze)\\b",
+   "field_triggers": [
+    "workaround_changed"
+   ]
+  },
+  {
+   "id": "AP-10",
+   "name": "Rerunning without a ledger or a discriminating prediction",
+   "stop_rule": "Before a run, search this ledger for the same question and arm, and write the new prediction that would change the decision. After two reruns that did not change the decision, stop and take the ledger entries to the PI.",
+   "earliest_signal": "2026-11-23: ridges_north was inverted at four dampings without resolving anything, and was still used for relocation (EXP-105).",
+   "examples": [
+    "EXP-123",
+    "EXP-125",
+    "EXP-092",
+    "EXP-013",
+    "EXP-143",
+    "EXP-102",
+    "EXP-105"
+   ],
+   "cue_regex": "\\b(re-?run|again|retry|repeat(ed)?|another (round|pass|try|attempt)|pilot|new version)\\b",
+   "field_triggers": [
+    "rerun"
+   ]
+  },
+  {
+   "id": "AP-11",
+   "name": "Optimising one benchmark",
+   "stop_rule": "Score every choice on a fixed panel of references across tectonic units, stratified by nearest-station distance and magnitude. Reject a choice that worsens any reference by more than its uncertainty, unless the PI accepts the trade in writing.",
+   "earliest_signal": "2026-11-24: the D-B073 rule raised Axial from 31 % to 86 % within 2 km of the seafloor, but doubled the Blanco offset against Lange (+1.08 to +2.14 km), if Lange's depths are below sea level, which stayed open (EXP-113).",
+   "examples": [
+    "EXP-052",
+    "EXP-113",
+    "EXP-255",
+    "EXP-055",
+    "EXP-066",
+    "EXP-041"
+   ],
+   "cue_regex": "\\b(target|benchmark|tun(e|ing)|optimi[sz](e|ing)|maximi[sz]e|85 ?%)\\b",
+   "field_triggers": [
+    "benchmark"
+   ]
+  },
+  {
+   "id": "AP-12",
+   "name": "The same failure coming back through new code",
+   "stop_rule": "Turn each invariant into a failing test that runs in every writer and loader (no negative node, no event above the surface, thin-layer fixture against exact 1D times). Search new code for clamp, clip and max(0, ...) on physical quantities, and justify each one.",
+   "earliest_signal": "2026-11-24: D-B052 fixed negative near-station times in one grid writer; the same class came back through the SSST grids on 12-05 (D-B128) (EXP-116).",
+   "examples": [
+    "EXP-094",
+    "EXP-116",
+    "EXP-283",
+    "EXP-296",
+    "EXP-259",
+    "EXP-236",
+    "EXP-253"
+   ],
+   "cue_regex": "\\b(new (code|script|writer|grid|tool)|rewrite|refactor|port(ed)?|grid builder|clamp|clip|max\\(0)\\b",
+   "field_triggers": []
+  },
+  {
+   "id": "AP-13",
+   "name": "One root cause declared before fix-and-score",
+   "stop_rule": "Before naming a root cause, list at least four candidates (model top, model bottom, forward code, start dependence, reference bias) with the signature each predicts by station distance and magnitude. Fix and score each on the population that carries the bias. Call it the cause only if that population moves to the references.",
+   "earliest_signal": "2026-12-05: the oceanic column fixed small ridge events near stations but left MT-matched events about 14 km deep (EXP-064).",
+   "examples": [
+    "EXP-267",
+    "EXP-064",
+    "EXP-062",
+    "EXP-133",
+    "EXP-299",
+    "EXP-027"
+   ],
+   "cue_regex": "\\b(root cause|the cause|explains?|because of)\\b",
+   "field_triggers": [
+    "root_cause"
+   ]
+  },
+  {
+   "id": "AP-14",
+   "name": "Interpretation built on an unsettled catalog",
+   "stop_rule": "Tag every claim with its inputs (epicentre, time, depth, magnitude, model) and catalog version. Make no depth-dependent claim or figure until the depth gate passes. Lead with depth-free results.",
+   "earliest_signal": "2026-11-21: the Science Advances paper was drafted on depths of the input catalog although an audit of the same day listed events with negative depth (EXP-134, EXP-034).",
+   "examples": [
+    "EXP-203",
+    "EXP-204",
+    "EXP-134",
+    "EXP-157",
+    "EXP-145",
+    "EXP-168",
+    "EXP-142"
+   ],
+   "cue_regex": "\\b(interpret(ation)?|paper|headline|figures?|claims?|manuscript|framing)\\b",
+   "field_triggers": [
+    "unsettled_catalog"
+   ]
+  },
+  {
+   "id": "AP-15",
+   "name": "Silent drops and selections that remove the target",
+   "stop_rule": "At every step, count picks, events and stations in and out per region and per station class. Stop if a region or class loses all of its data, or more than half, without a written reason. Match all large ComCat events before release.",
+   "earliest_signal": "2026-09-30: the coverage review found that 63 of 65 western OBS had never been picked (EXP-003).",
+   "examples": [
+    "EXP-026",
+    "EXP-003",
+    "EXP-199",
+    "EXP-010",
+    "EXP-079",
+    "EXP-017",
+    "EXP-037",
+    "EXP-101"
+   ],
+   "cue_regex": "\\b(filter(s|ed|ing)?|drop(s|ped)?|merge|thresholds?|minimum|select(ion)?|subset|balanc(e|ed|ing)|cut)\\b",
+   "field_triggers": []
+  },
+  {
+   "id": "AP-16",
+   "name": "Depth references not vetted",
+   "stop_rule": "Keep a reference registry: datum, location model, stations and pickers, known bias. Use at least two independent reference types per region, and report their spread as the floor of validation accuracy. A reference built with the same assumption as one candidate cannot score that candidate.",
+   "earliest_signal": "2026-11-24: the D-B073 choice depended on whether Lange depths are below sea level or below the seafloor, and that stayed open for 12 days (EXP-045).",
+   "examples": [
+    "EXP-060",
+    "EXP-069",
+    "EXP-045",
+    "EXP-065",
+    "EXP-066",
+    "EXP-043",
+    "EXP-056",
+    "EXP-156"
+   ],
+   "cue_regex": "\\b(moment[- ]tensors?|centroids?|comcat|anss|reference catalogs?|local catalogs?|network 1d|independent catalogs?)\\b",
+   "field_triggers": [
+    "references_unvetted"
+   ]
+  },
+  {
+   "id": "AP-17",
+   "name": "Expensive compute before the cheap check",
+   "stop_rule": "Before any run longer than about one core-day, write down the cheapest test that could change the decision and run it first. Compare against free references, such as ComCat against MT centroids, before tuning anything.",
+   "earliest_signal": "2026-10-01 to 10-05: all amplitudes were rerun to test a 0.5 Hz high-pass; the rerun made magnitudes worse and lost 21 % of events. A first run on the largest matched events is the cheap test this rule proposes; it was not tried, so whether it would have shown the result is untested (EXP-028).",
+   "examples": [
+    "EXP-092",
+    "EXP-028",
+    "EXP-102",
+    "EXP-114",
+    "EXP-030",
+    "EXP-013"
+   ],
+   "cue_regex": "\\b(ensembles?|full (relocation|rerun|catalog|inversion)|all (tiles|events|amplitudes)|bootstrap|monte carlo|core-?h(ours)?)\\b",
+   "field_triggers": [
+    "big_compute"
+   ]
+  },
+  {
+   "id": "AP-18",
+   "name": "Coordination and session loops",
+   "stop_rule": "Keep a registry of sessions (owner, branch, worktree, ID block). Take IDs from a locked counter. Run detached jobs with step markers and a status file. Never use a waiting tool in unattended work. Every reply that names a deliverable gives its absolute path or URL.",
+   "earliest_signal": "2026-10-19: the PI first asked that work survive disconnects; this was asked about 14 times in all (mined count, not reproduced) (EXP-276).",
+   "examples": [
+    "EXP-285",
+    "EXP-220",
+    "EXP-261",
+    "EXP-217",
+    "EXP-219",
+    "EXP-200",
+    "EXP-284",
+    "EXP-277",
+    "EXP-218"
+   ],
+   "cue_regex": "\\b(parallel sessions?|background|detached|unattended|watchers?|nohup|sessions?)\\b",
+   "field_triggers": []
+  },
+  {
+   "id": "AP-19",
+   "name": "The PI as the only plausibility check",
+   "stop_rule": "At the second PI doubt about the same quantity, stop building. Compare against published studies and independent catalogs region by region, and trace the cause. At every new version, produce and read a sanity panel without being asked: above-surface count, depth sections against literature ranges, model velocities at standard depths against published columns.",
+   "earliest_signal": "2026-11-22 06:46 PST: the PI asked whether the depths had been corrected or only the display datum (EXP-211); 2026-11-23 05:18-05:20 PST the PI asked why nothing above 12 km is resolved and whether tomoDD ray tracing has a discretisation problem (EXP-100, EXP-230). Track A notes of 11-22 already showed the deep bias (EXP-047).",
+   "examples": [
+    "EXP-208",
+    "EXP-233",
+    "EXP-047",
+    "EXP-187",
+    "EXP-100",
+    "EXP-048"
+   ],
+   "cue_regex": "\\b(pi (asked|doubt(s|ed)?|questioned)|sanity|plausib(le|ility))\\b",
+   "field_triggers": [
+    "pi_doubts"
+   ]
+  }
+ ]
+}

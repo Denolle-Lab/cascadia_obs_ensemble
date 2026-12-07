@@ -44,7 +44,9 @@ INDEP_ROLES = ("independent_catalog", "reference_catalog")
 # inputs
 # ----------------------------------------------------------------------------------------------
 def load_config(config) -> tuple[dict, Path | None]:
-    """Region config as a dict (region.load_config when available, else YAML); tolerate None."""
+    """Region config as a dict through region.load_config (site variables expanded); tolerate None.
+    Raw YAML only when the region module cannot be imported; any other error (a malformed site
+    config included) propagates, so the battery reports an error instead of skipping checks."""
     if config is None:
         return {}, None
     if isinstance(config, dict):
@@ -52,15 +54,15 @@ def load_config(config) -> tuple[dict, Path | None]:
     path = Path(config)
     try:
         reg = importlib.import_module("seismo_agents.region")
-        fn = getattr(reg, "load_config", None)
-        if callable(fn):
-            out = fn(path)
-            if isinstance(out, tuple):          # (config, report) style
-                out = out[0]
-            if isinstance(out, dict):
-                return out, path
-    except Exception:  # no region module, or it rejected the file: read the YAML as it is
-        pass
+    except ImportError:
+        reg = None
+    fn = getattr(reg, "load_config", None) if reg is not None else None
+    if callable(fn):
+        out = fn(path)
+        if isinstance(out, tuple):          # (config, report) style
+            out = out[0]
+        if isinstance(out, dict):
+            return out, path
     import yaml
     return (yaml.safe_load(path.read_text()) or {}), path
 
@@ -68,6 +70,10 @@ def load_config(config) -> tuple[dict, Path | None]:
 def _resolve(p: str | None, base: Path | None, run_dir: Path) -> Path | None:
     if not p:
         return None
+    from .site import PLACEHOLDER_PREFIX, need_path
+    if "$" in str(p) or str(p).startswith(PLACEHOLDER_PREFIX):
+        # a site variable set nowhere, or the template placeholder: a configuration error, never "input not found"
+        p = need_path(p, "battery input")
     q = Path(p)
     if q.is_absolute():
         return q
@@ -340,7 +346,7 @@ def run_battery(run_dir, config=None, *, reference: Callable | None = None, unit
                            config=cfg if unit_of is None and ugrid is None else None,
                            unit_params=M.unit_params_from_config(cfg),
                            reference=reference, surface=surface, age_grid=age,
-                           moho_vp=float(ca.get("moho_vp", 7.6)), moho_tol_km=float(ca.get("moho_tol_km", 1.5)),
+                           moho_vp=float(ca.get("moho_vp", 7.5)), moho_tol_km=float(ca.get("moho_tol_km", 1.5)),
                            mantle_window_km=float(ca.get("mantle_window_km", 10.0)),
                            max_fail_share=float(ca.get("max_fail_share", 0.0)),
                            hypo_share_warn=float(ca.get("hypo_share_warn", 0.20)), out_dir=ev_dir / "model_audit")

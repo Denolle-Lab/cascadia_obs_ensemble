@@ -62,7 +62,7 @@ def _nearest_index(axis: np.ndarray, q: np.ndarray) -> tuple[np.ndarray, np.ndar
     return i, inside
 
 
-def profile_features(ref: pd.DataFrame, moho_vp: float = 7.6) -> dict[str, float | None]:
+def profile_features(ref: pd.DataFrame, moho_vp: float = 7.5) -> dict[str, float | None]:
     """Seafloor (top of rock) and Moho depth of a reference profile."""
     ref = ref.sort_values("depth_km", kind="stable")
     z = ref["depth_km"].to_numpy(float)
@@ -85,7 +85,7 @@ def _interp_profile(ref: pd.DataFrame, z: np.ndarray, col: str) -> np.ndarray:
     return np.interp(z, r["depth_km"].to_numpy(float), r[col].to_numpy(float))
 
 
-def model_moho(z: np.ndarray, v: np.ndarray, moho_vp: float = 7.6) -> float | None:
+def model_moho(z: np.ndarray, v: np.ndarray, moho_vp: float = 7.5) -> float | None:
     """Shallowest depth where Vp reaches moho_vp (linear between nodes); None if never."""
     ok = np.isfinite(v)
     z, v = z[ok], v[ok]
@@ -111,8 +111,9 @@ def infer_water_depth(z: np.ndarray, v: np.ndarray) -> float:
 def units_from_config(config: dict, lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Tectonic unit label and type per point from the region config.
 
-    Uses seismo_agents.region if it offers an assignment function; otherwise reads inline polygon
-    geometry (region schema: geometry.kind 'polygon' with coordinates [[lon, lat], ...]) and a
+    Uses seismo_agents.region if it offers an assignment function (its errors propagate: an unset
+    site variable or a missing geometry file stops the caller); only when that module cannot be
+    imported does it read inline polygon geometry (region schema: geometry.kind 'polygon' with coordinates [[lon, lat], ...]) and a
     'default' unit for uncovered points. Lower `priority` is assigned first; later units do not
     overwrite earlier ones."""
     lat = np.asarray(lat, float)
@@ -121,21 +122,28 @@ def units_from_config(config: dict, lat: np.ndarray, lon: np.ndarray) -> tuple[n
     tmap = {u.get("id"): u.get("type") for u in units}
     try:
         from . import region as _region  # builder B's module, optional
-        for name in ("assign_units", "units_for_points", "assign_unit"):
-            fn = getattr(_region, name, None)
-            if callable(fn):
-                out = fn(config, lat, lon)       # region.assign_units -> (ids, types, info)
-                if isinstance(out, tuple) and len(out) >= 2:
-                    labels, types = np.asarray(out[0], object), np.asarray(out[1], object)
-                else:
-                    labels = np.asarray(out, object)
-                    types = np.array([tmap.get(x) for x in labels], object)
-                unassigned = np.array([t in (None, "unassigned") for t in types])
-                labels[unassigned] = None
-                types[unassigned] = None
-                return labels, types
-    except Exception:  # missing module or another interface: fall back to inline geometry
-        pass
+    except ImportError:                  # module absent: inline polygon geometry only
+        _region = None
+    fn = None
+    for name in ("assign_units", "units_for_points", "assign_unit"):
+        cand = getattr(_region, name, None) if _region is not None else None
+        if callable(cand):
+            fn = cand
+            break
+    if fn is not None:
+        # Errors propagate: an unset site variable (SiteConfigError), a missing geometry file or a bad
+        # unit definition must stop the audit, never fall back silently to the inline polygons (which
+        # drop every line, file and slab-model unit and change the result).
+        out = fn(config, lat, lon)       # region.assign_units -> (ids, types, info)
+        if isinstance(out, tuple) and len(out) >= 2:
+            labels, types = np.asarray(out[0], object), np.asarray(out[1], object)
+        else:
+            labels = np.asarray(out, object)
+            types = np.array([tmap.get(x) for x in labels], object)
+        unassigned = np.array([t in (None, "unassigned") for t in types])
+        labels[unassigned] = None
+        types[unassigned] = None
+        return labels, types
     from matplotlib.path import Path as _MPath
 
     labels = np.full(lat.size, None, object)
@@ -203,7 +211,7 @@ def audit(model, *, vp_var: str = "Vp", vp_start_var: str | None = "Vp_start", s
           unit_type: str | None = None, unit_of: Callable | None = None, unit_grid: dict | None = None,
           unit_types: dict | None = None, config: dict | None = None, unit_params: dict | None = None,
           oceanic_types: tuple[str, ...] = OCEANIC_TYPES, reference: Callable | None = None,
-          surface: dict | None = None, age_grid: dict | None = None, moho_vp: float = 7.6,
+          surface: dict | None = None, age_grid: dict | None = None, moho_vp: float = 7.5,
           moho_tol_km: float = 1.5, moho_tol_frac: float = 0.25, mantle_offset_km: float = 1.0,
           mantle_window_km: float = 10.0, mantle_min_frac: float = 0.75, n_sigma: float = 2.0,
           max_fail_share: float = 0.0, column_eq_frac: float = 0.9, hypo_share_warn: float = 0.20,
@@ -571,7 +579,7 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("--surface-units", default="auto")
     a.add_argument("--age-grid")
     a.add_argument("--age-var")
-    a.add_argument("--moho-vp", type=float, default=7.6)
+    a.add_argument("--moho-vp", type=float, default=7.5)
     a.add_argument("--moho-tol-km", type=float, default=1.5)
     a.add_argument("--mantle-window-km", type=float, default=10.0)
     a.add_argument("--max-fail-share", type=float, default=0.0)

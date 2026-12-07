@@ -183,6 +183,18 @@ def test_validate_flags_byo_tool_without_hash_and_missing_licence(tmp_path):
     assert by["REGION_CATALOG_LICENCE"].status == "fail"
 
 
+def test_validate_warns_on_superseded_tool_build(tmp_path):
+    old = "a" * 64
+    tools = [{"name": "inv", "path": "bin/inv", "licence": "academic", "byo": True, "sha256": old,
+              "superseded_sha256": [old], "version": "1"}]
+    t = _by_id(R.validate_config(_toy_config(tmp_path, tools=tools)))["REGION_TOOLS"]
+    assert t.status == "warn" and "retired" in t.message
+    tools = [{"name": "inv", "path": "bin/inv", "licence": "academic", "byo": True, "sha256": "b" * 64,
+              "status": "superseded", "superseded_by": "D-X1", "version": "1"}]
+    t = _by_id(R.validate_config(_toy_config(tmp_path, tools=tools)))["REGION_TOOLS"]
+    assert t.status == "warn" and "D-X1" in t.message
+
+
 def test_validate_velocity_to_decide_fails(tmp_path):
     p = _toy_config(tmp_path)
     cfg = yaml.safe_load(p.read_text())

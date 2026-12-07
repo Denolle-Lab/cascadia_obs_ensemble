@@ -19,9 +19,10 @@ are free for site extensions.
 1. Copy `template.yaml` to `<region_id>.yaml` and replace every `TO FILL`. Leave `TO DECIDE` where
    the PI must choose (the start model, for example). Tools treat any value that starts with
    `TO DECIDE`, `TO CHECK`, `TO FILL`, `TO PRODUCE`, `TO CONFIRM` or `TBD` as not yet chosen.
-2. Point at data. Do not copy it. Paths can be absolute (configs are per site), relative to the
-   config file, or written with environment variables (see below). The repository is public, so data,
-   licence-restricted code and private catalogs stay outside it.
+2. Point at data. Do not copy it. Write paths under the site roots (`${SEISMO_DATA_ROOT}/...`, see
+   below) or relative to the config file, never as an absolute path of one machine: each user's site
+   config (outside git) says where the roots are. The repository is public, so data,
+   licence-restricted code, private catalogs and machine paths stay outside it.
 3. For each catalog, write `depth_datum` (`sea_level`, `surface` or `unknown`) and the licence. An
    unknown datum is allowed: tools then carry both readings (below sea level and below the surface).
    Give the parsing keys (`sep`, `time_format`, `time_zone`, `depth_unit`, `depth_positive`,
@@ -50,14 +51,16 @@ check cannot run. The checks are:
 | REGION_SIGNED_OFF | critical | `signed_off` is empty |
 | REGION_BOUNDS | critical | bounds are not a valid box |
 | REGION_PROJECTION, REGION_TIME_WINDOW | major | the origin is far from the bounds, or the start is after the end |
-| REGION_ENV, REGION_FILES | minor | `${VAR}` without a value, or referenced paths missing on this site (warn) |
+| REGION_ENV | minor | a `${VAR}` is set neither in the environment nor in the site config (warn; fail when signed off) |
+| REGION_SITE | minor | no site config, or it sits inside a git work tree (warn); a key the region uses still holds a template placeholder (fail) |
+| REGION_FILES | minor | referenced paths missing on this site (warn) |
 | REGION_CATALOG_DATUM | major | a depth datum is `unknown` (warn) |
 | REGION_CATALOG_LICENCE | major | a licence is missing (fail), or `TO CHECK` (warn) |
 | REGION_CATALOG_ROLES | minor | the number of primary catalogs is not 1 (warn) |
 | REGION_VELOCITY_MODELS | major | a model is not named, or is `TO DECIDE` |
 | REGION_UNIT_COVERAGE, REGION_UNIT_PRIORS | major | the bounds have points no unit holds, or a unit has no prior |
-| REGION_TOOLS | major | a byo tool has no sha256, a hash does not match, or a licence is missing |
-| REGION_GATES | major | an outward action (merge, delete, publish, doi, contact, overwrite) is not gated |
+| REGION_TOOLS | major | a byo tool has no sha256, a hash does not match, or a licence is missing; a tool path whose site variable is unset (warn: hash not checked) |
+| REGION_GATES | major | an outward action (merge, delete, publish, doi, contact, overwrite) is not gated, or `approval_dir` differs from the folder the hooks guard (warn) |
 | REGION_LOCAL_RULES | major | a local rule has no reason or decision id |
 
 A new config is ready for sign-off when only REGION_SIGNED_OFF fails. Warnings stay visible in
@@ -119,13 +122,24 @@ in `priors.py` lists the keys. The main ones are `variant`, `sediment_km`, `ther
 are kept in the file and ignored by the code. A unit's `crust_thickness_km` and `age_myr` are passed
 to the prior directly.
 
-## Environment variables
+## Site variables and environment variables
 
-`${VAR}` and `${VAR:-default}` are expanded in every string when the config loads. A variable with no
-value and no default stays as written, and REGION_ENV warns about it. Relative paths are then resolved
-against the config's folder. Example from `aacse.yaml`:
+Region files in git hold no machine path. Data, tools and run folders are written under site roots,
+`${SEISMO_DATA_ROOT}`, `${SEISMO_PROJECT_DATA}`, `${SEISMO_RUNS_ROOT}`, `${SEISMO_KB_DIR}`,
+`${SEISMO_NLL_BIN}`, `${SEISMO_TOMODD_BIN}` and `${SEISMO_APPROVALS_DIR}`, which each user sets once in
+the site config outside git (`seismo site init`; template `site.env.example` at the plugin root; see
+the plugin README, "Site config"). Example from `aacse.yaml`:
 
 ```yaml
 slab_model:
-  path: ${DATA_ROOT}/external_geo/slab2/alu_slab2_dep_02.23.18.xyz
+  path: ${SEISMO_DATA_ROOT}/external_geo/slab2/alu_slab2_dep_02.23.18.xyz
 ```
+
+`${VAR}` and `${VAR:-default}` are expanded in every string when the config loads: from the
+environment, then the site config, then the built-ins `SEISMO_PLUGIN_ROOT` and `SEISMO_PROJECT_ROOT`.
+Relative paths are then resolved against the config's folder. A variable set nowhere stays as
+written: loading and `validate` still run (REGION_ENV warns, and fails for a signed-off config;
+REGION_SITE reports the site file), but any tool that must open such a path stops with an error that
+names the variable and the site file. Defaults inside `${VAR:-...}` must not be absolute machine
+paths (the lint test `tests/test_no_absolute_paths.py` rejects them); `~/.seismo-agents/...` is
+allowed. `seismo site check regions/<region>.yaml` lists every site variable a region needs.

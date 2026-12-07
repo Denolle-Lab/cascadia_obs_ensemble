@@ -1,0 +1,5 @@
+ref_id,ref_type,path,datum,sigma_km,independent,id_col,depth_col,notes
+local_obs_seg1,obs_catalog,refs/local_obs_seg1_matched.csv,sea_level,1.0,true,event_id,ref_depth_km,datum stated in the paper's methods section (give page)
+mt_regional,mt_centroid,refs/mt_matched.csv,sea_level,3.0,true,event_id,ref_depth_km,default depths removed; oceanic Green's functions
+sp_nearest_obs,sp_depth,refs/sp_reference.csv,sea_level,1.0,true,event_id,ref_depth_km,from validate_gates.py sp-depth with the published local model
+network_catalog,network,refs/network_matched.csv,surface,2.0,false,event_id,ref_depth_km,shares stations and a land 1D model: diagnostic only

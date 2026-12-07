@@ -1,0 +1,87 @@
+# Gates for one catalog build, declared before the build (step A0; EXP-058).
+# Every gate is blocking unless `blocking: false` with a reason. A failed blocking gate keeps the
+# version a candidate: no registration, upload, figure or downstream build without a PI decision
+# recorded in the decision log.
+# `source` names the ledger entry or decision behind the threshold. `proposed: true` marks a
+# threshold that was never adopted as a rule in the source project: it is this build's choice.
+
+declared_at: "<from date>"
+declared_by: "<agent>"
+catalog: "<name>"
+
+gates:
+  - id: rows_accounted
+    step: A1
+    blocking: true
+    rule: "no rows lost without a written reason; no station with data and zero picks"
+    threshold: "arrivals missing per relocation <= 1 %; filter column nulls <= 1 %"
+    source: [EXP-003, EXP-010, EXP-199]
+  - id: pick_timing
+    step: A2
+    blocking: true
+    rule: "channel-days drifting from record headers are re-timed; clock epochs confirmed by a person"
+    threshold: "header drift < 5 ms per channel-day; OBS residual drift <= 1 ms/day or reviewed"
+    source: [D-B075, EXP-019, EXP-023]
+  - id: incoming_catalog_audit
+    step: A3
+    blocking: true
+    rule: "provenance known; no physically impossible value; every network event M >= 4.5 matched or explained"
+    threshold: "0 events above the surface accepted as depths"
+    source: [EXP-034, EXP-035, EXP-037, EXP-197]
+  - id: model_columns
+    step: A4
+    blocking: true
+    rule: "every sub-region column matches published local models from the seafloor"
+    threshold: "vertical times within 15 % (hard 30 %); Moho proxy within 2.5 km (hard 5 km); mantle Vp within 0.3 km/s (hard 0.6 km/s)"
+    proposed: true
+    source: [EXP-076, EXP-124]
+  - id: forward_times
+    step: A5
+    blocking: true
+    rule: "code against exact 1D and an independent code, P and S, by distance; no trend with distance; no negative node"
+    threshold: "median <= 0.02 s (P), p95 <= 0.05 s; station-surface mismatch <= 0.3 km"
+    proposed: true
+    source: [D-B015, EXP-296, EXP-067, EXP-116]
+  - id: above_surface
+    step: A6
+    blocking: true
+    rule: "0 events above the solid surface, counted with the locator's own lookup and a bilinear one"
+    threshold: "0; floor-pinned share <= 1 % (hard 3 %, proposed)"
+    source: [D-B055, EXP-015, EXP-035]
+  - id: network_1d_baseline
+    step: A6
+    blocking: true
+    rule: "the production arm is not worse offshore than the network 1D arm on independent references"
+    threshold: "difference within the stated uncertainty"
+    source: [D-B157, EXP-065]
+  - id: station_terms_stable
+    step: A7
+    blocking: true
+    rule: "depth does not drift one way pass after pass; terms do not trend with distance"
+    threshold: "stop after two passes moving the same way; with/without-terms difference <= target accuracy"
+    proposed: true
+    source: [EXP-024, EXP-025]
+  - id: chain_scorecard
+    step: A8
+    blocking: true
+    rule: "no step moves any metric away from the fixed references by more than its uncertainty"
+    threshold: "regression vs parent <= 3 km (hard 6 km, proposed); >= 10 reference events per sub-region or 'unvalidated' (proposed)"
+    source: [EXP-042, EXP-061]
+  - id: start_independence
+    step: A8
+    blocking: true
+    rule: "runs started from another catalog: origin times refit; two-sided start test; start-controlled events flagged"
+    threshold: "starts 5 km down and up"
+    source: [D-B161, EXP-126, EXP-130]
+  - id: relative_gain
+    step: A9
+    blocking: true
+    rule: "held-out gain over the absolute locator with starts recomputed without held-out stations"
+    threshold: "<choose before running>"
+    source: [EXP-013, EXP-117]
+  - id: reproducible_bundle
+    step: A11
+    blocking: true
+    rule: "rebuild from the bundle gives the same md5; label not used by another product"
+    threshold: "identical md5"
+    source: [EXP-292, EXP-209]

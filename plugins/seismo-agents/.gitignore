@@ -3,3 +3,13 @@ __pycache__/
 *.pyc
 evals/results/
 evals_local/results/
+# Site config (paths of one machine): never in git. Template: site.env.example (kept)
+site.env
+site.env.*
+!site.env.example
+site.env~
+.env
+.env.*
+*.local.env
+*.local.yaml
+*.local.yml

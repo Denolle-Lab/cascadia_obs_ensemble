@@ -3,7 +3,8 @@
 # Written 2026-12-05 to test that the plugin carries to a new subduction zone with nothing Cascadia-specific
 # in the code. Draft: no primary catalog, no adopted velocity model, plate polygons drawn by hand. Not
 # signed off: agents must not use it for production runs until the PI fills `signed_off`.
-# ${DATA_ROOT} is expanded from the environment (default: this site's external_geo folder).
+# Paths are written under the site roots ${SEISMO_DATA_ROOT}, ${SEISMO_RUNS_ROOT}, ${SEISMO_NLL_BIN} and
+# ${SEISMO_TOMODD_BIN}, set per machine in the site config outside git (site.env.example).
 schema: seismo-agents/region/1
 region_id: aacse
 name: Alaska Amphibious Community Seismic Experiment (Alaska Peninsula, Kodiak and the Shumagin margin)
@@ -35,7 +36,9 @@ time_window:
   end: "2019-08-31T23:59:59Z"
   notes: "XO deployment (OBS deployed May-June 2018, recovered summer 2019)"
 
-runs_root: ${DATA_ROOT}/agents_v0/runs
+runs_root: ${SEISMO_RUNS_ROOT}
+project_ledger: null               # default <runs_root>/aacse/experiment_ledger.jsonl, created by the first record
+quantity_keys: []
 
 networks:
   station_source: null
@@ -154,18 +157,18 @@ tectonic_units:
 
 surfaces:
   topography:
-    path: ${DATA_ROOT}/agents_v0/regions/aacse/gebco_2026_aacse.nc
+    path: ${SEISMO_DATA_ROOT}/agents_v0/regions/aacse/gebco_2026_aacse.nc
     variable: elevation
     lat_name: lat
     lon_name: lon
     units: m
     positive: up
-    source: "placeholder: NetCDF cut of GEBCO_2026 for the bounds, still to build (e.g. gmt grdcut or rioxarray) from ${DATA_ROOT}/external_geo/gebco_2026/gebco_2026_n90.0_s0.0_w-180.0_e-90.0_geotiff.tif"
+    source: "placeholder: NetCDF cut of GEBCO_2026 for the bounds, still to build (e.g. gmt grdcut or rioxarray) from ${SEISMO_DATA_ROOT}/external_geo/gebco_2026/gebco_2026_n90.0_s0.0_w-180.0_e-90.0_geotiff.tif"
     doi: 10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
     licence: "public domain (GEBCO terms of use)"
 
 slab_model:
-  path: ${DATA_ROOT}/external_geo/slab2/alu_slab2_dep_02.23.18.xyz
+  path: ${SEISMO_DATA_ROOT}/external_geo/slab2/alu_slab2_dep_02.23.18.xyz
   format: xyz
   depth_positive: up
   lon_convention: "0_360"
@@ -174,7 +177,7 @@ slab_model:
   licence: USGS public domain
 
 age_grid:
-  path: ${DATA_ROOT}/external_geo/agegrid_seton2020/age.2020.1.GTS2012.1m.nc
+  path: ${SEISMO_DATA_ROOT}/external_geo/agegrid_seton2020/age.2020.1.GTS2012.1m.nc
   variable: z
   lat_name: lat
   lon_name: lon
@@ -189,37 +192,49 @@ priors:
 
 tools:
   - name: NonLinLoc NLLoc
-    path: ${NLL_BIN}/NLLoc
+    path: ${SEISMO_NLL_BIN}/NLLoc
     version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
     sha256: 3134ed461c55bced77da9895a8168d1055f55970978c80d4095e2c5fb08e1d10
     licence: GPL-3.0
     byo: false
   - name: NonLinLoc Grid2Time
-    path: ${NLL_BIN}/Grid2Time
+    path: ${SEISMO_NLL_BIN}/Grid2Time
     version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
     sha256: 037d93c52c1a821b81ab6181bede9b07786e7533ce39bb3d2e5c82afc4c698e6
     licence: GPL-3.0
     byo: false
   - name: NonLinLoc Loc2ssst
-    path: ${NLL_BIN}/Loc2ssst
+    path: ${SEISMO_NLL_BIN}/Loc2ssst
     version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
     sha256: c5af03b78f9a9706d2defb8d68d2148fedc9c3aaf972b585ed8c63f3cb9a4184
     licence: GPL-3.0
     byo: false
   - name: tomoDD-SE
-    path: ${TOMODD_BIN}/tomoDD-SE_m
-    version: "adapted freeze 2026-11-26 (D-B054, D-B081, D-B099), size class m"
-    sha256: f2e54ff7573cf47d86553f283c83a9b327f6b19625536307b98da4395206e3b1
-    licence: "WARF academic licence: non-commercial, no modification, no posting; bring your own"
+    path: ${SEISMO_TOMODD_BIN}/tomoDD-SE_m
+    version: "adapted build: freeze 2026-12-07 mins1 (D-B162: ray-tracer segment floor 1 km) of the 11-26 freeze (D-B054, D-B081, D-B099), size class m"
+    sha256: 92ff2092fa1f50b85b3149c0412d3e4c0ee4182d557b7d35b761983f3dd276f9
+    status: current
+    superseded_sha256: [f2e54ff7573cf47d86553f283c83a9b327f6b19625536307b98da4395206e3b1]   # 11-26 freeze with the 10 km floor, retired by D-B162
+    licence: "WARF academic licence; bring your own copy; never posted or redistributed"
     byo: true
-    restricted_patterns: ["tomoDD*", "*tomoDD*", "PATCH_*.diff", "PATCHED_SOURCE_SHA256*", "PRISTINE_SOURCE_SHA256*", "*/frozen_*_inv/*", "*/tomo_v1/src/*", "*/tomo_v1/bin/*", "*/tomo_v1/archive/*"]
+    restricted_patterns: ["tomoDD*", "*tomoDD*", "PATCH_*.diff", "PATCHED_SOURCE_SHA256*", "PRISTINE_SOURCE_SHA256*", "*/frozen_*_inv/*", "*/frozen_*_mins1/*", "*/tomo_v1/src/*", "*/tomo_v1/bin/*", "*/tomo_v1/archive/*"]
     notes: "never copied into git, bundles, Zenodo, containers or logs"
 
 gates:
-  approval_dir: ${DATA_ROOT}/agents_v0/approvals
+  approval_dir: ${SEISMO_APPROVALS_DIR:-~/.seismo-agents/approvals}
   actions: [merge, delete, publish, doi, contact, overwrite, push, release, model_choice]
 
 local_rules: []
+
+# Literature references (skill literature-priors; CONSTITUTION B10). Stub: no priors or checks table yet, so every
+# unit is a gap and the literature gate cannot pass until the tables exist.
+x_literature:
+  priors: null
+  checks: null
+  kb_index: null
+  papers_index: null
+  gaps: [aleutian_arc, alaska_slab, pacific_plate, alaska_peninsula_forearc, back_arc_continental]
+  notes: "build the priors and checks tables from full-text papers (references/protocol.md) before any relocation"
 
 sources:
   - {key: barcheck2020, citation: "Barcheck, G., et al. (2020). The Alaska Amphibious Community Seismic Experiment. Seismological Research Letters, 91(6), 3054-3063.", doi: 10.1785/0220200189, verified: true}

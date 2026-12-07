@@ -74,6 +74,18 @@
       }
     },
     "runs_root": {"type": "string", "minLength": 1},
+    "project_ledger": {"type": ["string", "null"], "description": "private project experiment ledger (JSONL); default <runs_root>/<region_id>/experiment_ledger.jsonl. Never in git."},
+    "quantity_keys": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"}, "description": "controlled quantity keys for pi-doubt entries, added to the experiment-ledger defaults"},
+    "kb": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "index": {"type": ["string", "null"], "description": "project knowledge-base index (seismo kb), private, outside git"},
+        "papers_index": {"type": ["string", "null"], "description": "full-text papers index (copyrighted-private), outside git"},
+        "config": {"type": ["string", "null"], "description": "kb build config (seismo kb build)"},
+        "notes": {"type": "string"}
+      }
+    },
     "networks": {
       "type": "object",
       "additionalProperties": false,
@@ -311,6 +323,9 @@
           "licence": {"type": "string", "minLength": 1},
           "byo": {"type": "boolean", "description": "bring your own: never copied into git, bundles, deposits or logs"},
           "restricted_patterns": {"type": "array", "items": {"type": "string"}},
+          "status": {"enum": ["current", "superseded"], "description": "superseded: a decision replaced this build; REGION_TOOLS warns"},
+          "superseded_by": {"type": "string", "description": "decision id or path of the replacing build"},
+          "superseded_sha256": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "description": "hashes of earlier builds a decision retired; REGION_TOOLS warns if sha256 is one of them"},
           "notes": {"type": "string"}
         }
       }

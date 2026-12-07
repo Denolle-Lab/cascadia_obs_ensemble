@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """Stage the inputs of the local replay cases (evals_local/) from frozen project files.
 
-Writes $STAGING_ROOT/<case>/inputs/ (what the agent sees, copied into the run's cwd by the case's
-scaffold.sh) and $STAGING_ROOT/<case>/STAGED.json (sources, sizes and hashes). Nothing is written
+Writes <SEISMO_EVAL_STAGING>/<case>/inputs/ (what the agent sees, copied into the run's cwd by the case's
+scaffold.sh) and <SEISMO_EVAL_STAGING>/<case>/STAGED.json (sources, sizes and hashes). Nothing is written
 inside the plugin repository. Answer keys (reports, decision logs, review columns, later fixes)
 are never staged; expected values live only in the case's graders/*.md.
 
@@ -10,7 +10,8 @@ are never staged; expected values live only in the case's graders/*.md.
     python evals_local/stage_local.py [case ...] [--force]
 
 Needs pandas, pyarrow, xarray and netCDF4 (the project's pixi env: STAGE_PYTHON with
-LD_LIBRARY_PATH=STAGE_LD_LIBRARY_PATH, see paths.env).
+LD_LIBRARY_PATH=SEISMO_STAGE_LD_LIBRARY_PATH). Paths: the sources in evals_local/sources.env, under
+roots from the user's site config outside git (lib/seismo_agents/site.py, site.env.example).
 """
 from __future__ import annotations
 
@@ -26,34 +27,45 @@ import textwrap
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+PLUGIN = HERE.parent
+
+
+def _site_module():
+    """lib/seismo_agents/site.py loaded by path (standard library only), so the staging Python
+    needs neither the plugin's environment nor its package on sys.path."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("seismo_agents_site_cfg", PLUGIN / "lib" / "seismo_agents" / "site.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+SITE = _site_module()
 
 
 def load_paths() -> dict:
-    """Read paths.env (KEY="${KEY:-default}" lines), letting the environment override."""
-    env = dict(os.environ)
+    """The sources of evals_local/sources.env, expanded with the site config. A root set nowhere
+    raises SiteConfigError naming it (no default path)."""
+    site = SITE.load()
     out = {}
-    for line in (HERE / "paths.env").read_text().splitlines():
-        m = re.match(r'^([A-Z0-9_]+)="(.*)"\s*$', line.strip())
-        if not m:
-            continue
-        key, val = m.groups()
-        d = re.match(r"^\$\{" + key + r":-(.*)\}$", val)
-        if d:
-            val = env.get(key, d.group(1))
-        val = re.sub(r"\$\{?([A-Z0-9_]+)\}?", lambda mm: out.get(mm.group(1), env.get(mm.group(1), "")), val)
-        out[key] = val
-        env[key] = val
+    for key, (val, expand, n) in SITE.parse((HERE / "sources.env").read_text(), "evals_local/sources.env").items():
+        out[key] = site.expand(val, f"evals_local/sources.env:{n} {key}") if expand else val
     return out
 
 
-P = load_paths()
-STAGING = Path(P["STAGING_ROOT"])
+def staging_root() -> Path:
+    return Path(SITE.require("SEISMO_EVAL_STAGING", "evals_local/stage_local.py (staging cache)"))
+
+
+P: dict = {}
+STAGING = Path()
 
 
 def need(path: str) -> Path:
     p = Path(path)
     if not p.exists():
-        raise FileNotFoundError(f"source missing: {p} (edit evals_local/paths.env)")
+        raise FileNotFoundError(f"source missing: {p} (check the site config: seismo site show; sources in "
+                                "evals_local/sources.env)")
     return p
 
 
@@ -358,6 +370,13 @@ def main(argv=None) -> int:
     unknown = [c for c in a.cases if c not in CASES]
     if unknown:
         ap.error(f"unknown case(s): {unknown}")
+    global P, STAGING
+    try:
+        P = load_paths()
+        STAGING = staging_root()
+    except SITE.SiteConfigError as exc:
+        print(f"evals_local: {exc}", file=sys.stderr)
+        return 1
     STAGING.mkdir(parents=True, exist_ok=True)
     bad = 0
     for c in a.cases or CASES:

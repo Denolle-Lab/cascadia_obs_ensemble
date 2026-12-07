@@ -1,11 +1,27 @@
 #!/usr/bin/env bash
 # seismo <module> <command> [options]: run a seismo-agents tool inside the plugin's pixi environment.
 # Example: seismo depth above-surface --catalog cat.csv --surface topo.nc
+# Library modules live in lib/seismo_agents/. Skill tools (v1) live in their skill's scripts/ folder
+# until they move into lib/; the launcher runs them the same way.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+export SEISMO_PLUGIN_ROOT="$ROOT"   # kb configs may use ${SEISMO_PLUGIN_ROOT}/knowledge/...
+skill_script() {
+  case "$1" in
+    ledger)    echo "$ROOT/skills/experiment-ledger/scripts/ledger.py" ;;
+    validate)  echo "$ROOT/skills/catalog-validate/scripts/validate_gates.py" ;;
+    litpriors) echo "$ROOT/skills/literature-priors/scripts/litpriors.py" ;;
+    forward)   echo "$ROOT/skills/method-selection/scripts/forward_check.py" ;;
+    interpret) echo "$ROOT/skills/catalog-interpret/scripts/interpret_tools.py" ;;
+    *) echo "" ;;
+  esac
+}
 if [[ $# -lt 1 || "$1" == "-h" || "$1" == "--help" ]]; then
   echo "usage: seismo <module> <command> [options]"
-  echo "modules: region catalog depth model locate1d priors stats prereg provenance battery report"
+  echo "modules: region catalog depth model locate1d priors stats prereg provenance battery report kb site"
+  echo "site config (where this machine keeps data; outside git): seismo site init | path | show | check <region.yaml>"
+  echo "skill tools: ledger (experiment-ledger) validate (catalog-validate) litpriors (literature-priors)"
+  echo "             forward (method-selection) interpret (catalog-interpret)"
   exit 0
 fi
 if ! command -v pixi >/dev/null 2>&1; then
@@ -13,4 +29,10 @@ if ! command -v pixi >/dev/null 2>&1; then
   exit 1
 fi
 mod="$1"; shift
-exec pixi run --quiet --manifest-path "$ROOT/pixi.toml" python -m "seismo_agents.${mod}" "$@"
+env_name=default
+[[ "$mod" == "kb" ]] && env_name=kb      # embeddings (fastembed, pyarrow) live in their own environment
+script="$(skill_script "$mod")"
+if [[ -n "$script" ]]; then
+  exec pixi run --quiet --manifest-path "$ROOT/pixi.toml" --environment "$env_name" python "$script" "$@"
+fi
+exec pixi run --quiet --manifest-path "$ROOT/pixi.toml" --environment "$env_name" python -m "seismo_agents.${mod}" "$@"

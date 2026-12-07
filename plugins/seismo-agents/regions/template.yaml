@@ -3,8 +3,9 @@
 # Copy to regions/<region_id>.yaml and replace every TO FILL / null. Then run
 #   PYTHONPATH=lib python -m seismo_agents.region validate regions/<region_id>.yaml
 # until only REGION_SIGNED_OFF fails, and ask the PI to sign off (see regions/README.md).
-# Region facts live here only: the code holds no region constants. Paths may be absolute (configs are
-# per site), relative to this file, or use ${VAR} / ${VAR:-default} from the environment.
+# Region facts live here only: the code holds no region constants. Write paths under the site roots
+# (${SEISMO_DATA_ROOT}/..., ${SEISMO_RUNS_ROOT}, ${SEISMO_NLL_BIN}/..., set per machine in the site config
+# outside git: `seismo site init`) or relative to this file; never an absolute path of one machine.
 # Never copy data into the repository: point at it.
 schema: seismo-agents/region/1
 region_id: TO FILL                  # short lowercase id, e.g. cascadia; used in run folder names
@@ -31,7 +32,13 @@ time_window:                        # ISO 8601, UTC
   start: TO FILL
   end: TO FILL
 
-runs_root: TO FILL                  # absolute folder for run directories (outside the repository)
+runs_root: ${SEISMO_RUNS_ROOT}      # run directories, outside the repository (site config)
+project_ledger: null               # private experiment ledger; default <runs_root>/<region_id>/experiment_ledger.jsonl
+quantity_keys: []                  # region keys for pi-doubt entries, added to the experiment-ledger defaults
+kb:                                # project knowledge base (skill project-memory), private, outside git
+  index: null
+  papers_index: null
+  config: null
 
 networks:
   station_source: null              # station table; null until data-ingest builds it
@@ -113,9 +120,18 @@ tectonic_units:                     # assignment order: line buffers, then slab_
 tools: []                           # {name, path, version, sha256, licence, byo}; byo: true needs sha256 and is never copied
 
 gates:
-  approval_dir: TO FILL             # folder where the PI's approvals are written
+  approval_dir: ${SEISMO_APPROVALS_DIR:-~/.seismo-agents/approvals}   # the folder the hooks guard
   actions: [merge, delete, publish, doi, contact, overwrite, push, release, model_choice]
 
 local_rules: []                     # {id, description, reason, decision_id, applies_to, geometry, params}
+
+# Literature references (skill literature-priors; CONSTITUTION B10). Tools ignore x_ keys; agents read them.
+# A unit with no published local model or depth reference is listed as a gap before any relocation.
+x_literature:
+  priors: TO FILL                   # priors table, one row per published number (references/priors-table.md)
+  checks: TO FILL                   # checks table, the machine form of the windows
+  kb_index: null                    # project knowledge base (seismo kb), outside git
+  papers_index: null                # full-text papers index (copyrighted-private), outside git
+  gaps: []                          # tectonic unit ids with no local model or depth reference
 
 sources: []                         # {key, citation, doi, verified}

@@ -100,7 +100,7 @@ def test_units_from_config_polygon(toy, monkeypatch):
 def test_model_helpers():
     z = np.arange(0, 20.0)
     v = np.where(z < 9, 6.5, 8.0)
-    assert abs(M.model_moho(z, v) - (8 + 1.1 / 1.5)) < 1e-9
+    assert abs(M.model_moho(z, v) - (8 + 1.0 / 1.5)) < 1e-9          # Vp 7.5 proxy, as litpriors and model-columns
     assert M.model_moho(z, np.full(z.size, 7.2)) is None
     vw = np.where(z < 3, 1.5, 6.0)
     assert M.infer_water_depth(z, vw) == 3.0

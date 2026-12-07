@@ -1,6 +1,6 @@
 [workspace]
 name = "seismo-agents"
-version = "0.1.0"
+version = "1.0.0rc1"
 description = "Tool layer and tests for the seismo-agents Claude Code plugin"
 channels = ["conda-forge"]
 platforms = ["linux-64", "osx-arm64", "osx-64"]
@@ -18,7 +18,20 @@ matplotlib-base = ">=3.7"
 pytest = ">=7.4"
 
 [tasks]
-test = "PYTHONPATH=lib pytest -q tests"
+test = "PYTHONPATH=lib pytest -q tests skills"   # skill tools keep their tests in skills/*/scripts
 
 [activation.env]
 PYTHONPATH = "$PIXI_PROJECT_ROOT/lib"
+
+# Knowledge base (seismo kb): local embeddings on CPU, no server. Kept out of the default
+# environment so the other tools stay light. `seismo kb ...` runs in this environment.
+[feature.kb.dependencies]
+fastembed = ">=0.5"
+pyarrow = ">=14"
+pypdf = ">=4"
+
+[feature.kb.tasks]
+test-kb = "PYTHONPATH=lib pytest -q tests/test_kb.py"
+
+[environments]
+kb = ["kb"]

@@ -1,0 +1,6 @@
+step_order,step,path,role
+1,parent_catalog,catalogs/parent.csv,chain
+2,first_3d_relocation,catalogs/reloc_3d_pass0.csv,chain
+3,model_v2_relocation,catalogs/reloc_model_v2.csv,chain
+4,station_terms_pass2,catalogs/reloc_model_v2_terms2.csv,chain
+5,network_1d_baseline,catalogs/reloc_network_1d.csv,baseline

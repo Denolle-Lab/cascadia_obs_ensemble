@@ -3,8 +3,10 @@
 # Written 2026-12-05 from the project's files: scouting code map (agents_v0/scouting/code_map.md),
 # catalog v6.1 (README_v6.1.md, header), model registry (tomo_v1/models/cascadia_obs_tomo/registry.csv,
 # v0.4.2.provenance.json), external_geo/PROVENANCE.csv and the decision log
-# (workflow/10_tomography/DECISIONS.md). Paths use ${DATA_ROOT}, ${PROJECT_ROOT}, ${NLL_BIN} and ${TOMODD_BIN}, set per site;
-# no data are copied into the repository. Not signed off: agents must not use it for production
+# (the tomography decision log, workflow/10_tomography/DECISIONS.md). Paths are written under the
+# site roots ${SEISMO_DATA_ROOT}, ${SEISMO_PROJECT_DATA}, ${SEISMO_RUNS_ROOT}, ${SEISMO_KB_DIR},
+# ${SEISMO_NLL_BIN} and ${SEISMO_TOMODD_BIN}: each machine sets them in its site config, outside git
+# (site.env.example; `seismo site check regions/cascadia.yaml`). No data are copied into the repository. Not signed off: agents must not use it for production
 # runs until the PI fills `signed_off`.
 schema: seismo-agents/region/1
 region_id: cascadia
@@ -37,10 +39,17 @@ time_window:
   end: "2016-12-31T23:59:59Z"
   notes: "catalog v4.1 / v6.1 years; OBS deployment epochs 2011-2015 (7D) and the 2016 extension"
 
-runs_root: ${DATA_ROOT}/agents_v0/runs
+runs_root: ${SEISMO_RUNS_ROOT}
+project_ledger: ${SEISMO_RUNS_ROOT}/cascadia/experiment_ledger.jsonl   # private, outside git
+quantity_keys: [ridge-axis-depth, mt-centroid-offset, start-model, ray-tracer]   # added to the experiment-ledger defaults
+kb:
+  index: ${SEISMO_KB_DIR}/index
+  papers_index: ${SEISMO_KB_DIR}/papers_index
+  config: ${SEISMO_KB_DIR}/cascadia_kb.yaml
+  notes: "private, outside git; indexes the folded ledger, the shipped knowledge and the project records"
 
 networks:
-  station_source: ${DATA_ROOT}/picks_share/stations/stations_ver5_v6.csv
+  station_source: ${SEISMO_DATA_ROOT}/picks_share/stations/stations_ver5_v6.csv
   providers:
     - {id: pnwstore, type: local_archive, notes: "UW internal waveform archive (tsindex sqlite); default source of the picking, amplitude and CC code"}
     - {id: IRIS, type: fdsn, url: "https://service.iris.edu"}
@@ -80,7 +89,7 @@ waveforms:
 catalogs:
   - id: cascadia_v6.1
     role: primary
-    path: ${DATA_ROOT}/catalog_v6/v6.1/cascadia_catalog_v6.1.csv
+    path: ${SEISMO_DATA_ROOT}/catalog_v6/v6.1/cascadia_catalog_v6.1.csv
     depth_datum: sea_level
     licence: "private working copy; not peer reviewed; not for redistribution"
     format: csv
@@ -114,7 +123,7 @@ catalogs:
       within 2 km of the seafloor, target 85 %, D-B085).
   - id: niksejel_zhang_2026
     role: independent
-    path: ${DATA_ROOT}/external_geo/pbv2_niksejel2026_offcasc/cascadia_catalog_Niksejel_Zhang_2026.csv
+    path: ${SEISMO_DATA_ROOT}/external_geo/pbv2_niksejel2026_offcasc/cascadia_catalog_Niksejel_Zhang_2026.csv
     depth_datum: unknown
     licence: CC BY 4.0
     format: csv
@@ -136,7 +145,7 @@ catalogs:
     notes: "Date and Time are separate columns: time = Date + ' ' + Time. Same OBS data, independent processing; velocity model, locator and depth datum not documented (carry both readings)."
   - id: gong_lee_2025_mtj
     role: independent
-    path: ${DATA_ROOT}/external_geo/pbv2_gong2025_mtj/growclust_catalog.txt
+    path: ${SEISMO_DATA_ROOT}/external_geo/pbv2_gong2025_mtj/growclust_catalog.txt
     depth_datum: unknown
     licence: CC BY 4.0
     format: csv
@@ -151,7 +160,7 @@ catalogs:
     notes: "land-network GrowClust relocation near the Mendocino triple junction; 1-D model MTJ_vel.txt in the same folder"
   - id: lange_2026_blanco
     role: independent
-    path: ${DATA_ROOT}/external_geo/ngeo_lange2026_blanco/extract/ZENODO-DATASUBMISSION-BLANCO-SEISMICITY/HYPOCENTERS-BLANCO/BLANCO-DLANGE-ETAL-2025-ABSOLUTE-LOCATIONS.dat
+    path: ${SEISMO_DATA_ROOT}/external_geo/ngeo_lange2026_blanco/extract/ZENODO-DATASUBMISSION-BLANCO-SEISMICITY/HYPOCENTERS-BLANCO/BLANCO-DLANGE-ETAL-2025-ABSOLUTE-LOCATIONS.dat
     depth_datum: unknown
     licence: CC BY 4.0
     format: txt
@@ -164,7 +173,7 @@ catalogs:
     notes: "no header row; positional columns: date, time, lat, lon, depth, ex, ey, ez, Ml, n_sta, rms, Mw ('X.X' = missing). The datum is not stated; project reports read it as below sea level and test below the seafloor (D-B073). Relative locations: BLANCO-DLANGE-ETAL-2025-RELATIVE-LOCATIONS.dat."
   - id: krauss_2023_endeavour
     role: independent
-    path: "${DATA_ROOT}/external_geo/plates_krauss2023_endeavour/extract/MGDS_Download/JdF:Endeavour_Wilcock/JdF_Endeavour_earthquake_catalog_v2.txt.gz"
+    path: "${SEISMO_DATA_ROOT}/external_geo/plates_krauss2023_endeavour/extract/MGDS_Download/JdF:Endeavour_Wilcock/JdF_Endeavour_earthquake_catalog_v2.txt.gz"
     depth_datum: unknown
     licence: CC BY-NC-SA 3.0 US
     share_alike: true
@@ -180,7 +189,7 @@ catalogs:
     notes: "share-alike: derived products carry CC BY-NC-SA (D2); depth reference to check in the MGDS README before depth comparisons"
   - id: comcat_mt_gorda
     role: reference
-    path: ${DATA_ROOT}/external_geo/ngeo_comcat_mt_gorda/mt_products.csv
+    path: ${SEISMO_DATA_ROOT}/external_geo/ngeo_comcat_mt_gorda/mt_products.csv
     depth_datum: unknown
     licence: public domain (USGS)
     format: csv
@@ -195,22 +204,24 @@ catalogs:
 velocity:
   start_model:
     id: "D-B005 model_vpvs176 (CRESCENT Gen0 Vs + Brocher 2005 Vp, Vp/Vs >= 1.76) through M0"
-    path: ${DATA_ROOT}/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc
+    path: ${SEISMO_DATA_ROOT}/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc
     variable_map: {Vp: Vp_start, Vs: Vs_start}
     status: adopted
     decision_id: D-B005
     source_files:
-      - ${DATA_ROOT}/reloc_v5/model_vpvs176/cascadia3d.P.mod.hdr
-      - ${DATA_ROOT}/reloc_v5/model_vpvs176/cascadia3d.S.mod.hdr
+      - ${SEISMO_DATA_ROOT}/reloc_v5/model_vpvs176/cascadia3d.P.mod.hdr
+      - ${SEISMO_DATA_ROOT}/reloc_v5/model_vpvs176/cascadia3d.S.mod.hdr
     description: >-
       Vp_start / Vs_start of v0.4.2: the tile inversions' start, D-B005 x (1 + change of the whole-margin
       model M0, margin_m0_v4/d200_s480) at tile nodes, the M0 reference elsewhere (D-B044, D-B046, D-B049).
       Outside CRESCENT Gen0 D-B005 used a young-ocean 1-D model plus Axial, Endeavour and Blanco 1-D
       models. Offshore this start has no oceanic mantle, the inversion left those nodes unresolved, and
-      the final model equals the start there: the cause of the offshore deep bias (D-B119 scoping).
+      the final model equals the start there: one contributor offshore (no oceanic mantle under the Gorda
+      and Juan de Fuca plates, D-B119/D-B122); the ~14 km MT offset is unexplained (EXP-064, EXP-066,
+      EXP-267).
   final_model:
     id: cascadia_obs_tomo v0.4.2
-    path: ${DATA_ROOT}/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc
+    path: ${SEISMO_DATA_ROOT}/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc
     status: candidate
     decision_id: D-B099
     description: "tomoDD-SE merged model (re-timed picks, D-B081 floor in the inversion, self-pairs removed); medium (rock / water / air) at the D-B068 surface; D-B073 shallow-crust node rule"
@@ -245,7 +256,7 @@ tectonic_units:
     type: ridge_axis
     geometry:
       kind: file
-      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      path: ${SEISMO_DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
       feature_filter: {section_code: GR, type: spreading ridge}
       buffer_km: 10.0
     age_myr: 0.0
@@ -256,7 +267,7 @@ tectonic_units:
     type: ridge_axis
     geometry:
       kind: file
-      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      path: ${SEISMO_DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
       feature_filter: {section_code: [JRS, JRN], type: spreading ridge}
       buffer_km: 10.0
     age_myr: 0.0
@@ -266,7 +277,7 @@ tectonic_units:
     type: ridge_axis
     geometry:
       kind: file
-      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      path: ${SEISMO_DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
       feature_filter: {section_code: PB2002NOSR, type: spreading ridge}
       buffer_km: 10.0
     age_myr: 0.0
@@ -277,7 +288,7 @@ tectonic_units:
     type: transform
     geometry:
       kind: file
-      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      path: ${SEISMO_DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
       feature_filter: {section_code: BL, type: transform}
       buffer_km: 10.0
     age_myr: 1.5
@@ -289,7 +300,7 @@ tectonic_units:
     type: transform
     geometry:
       kind: file
-      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      path: ${SEISMO_DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
       feature_filter: {section_code: MFZ, type: [transform, "transform (connector to the PB2002 triple junction)"]}
       buffer_km: 10.0
     age_myr: 3.8
@@ -301,7 +312,7 @@ tectonic_units:
     type: transform
     geometry:
       kind: file
-      path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+      path: ${SEISMO_DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
       feature_filter: {section_code: PB2002NOTF, type: transform}
       buffer_km: 10.0
     age_myr: null
@@ -376,7 +387,7 @@ tectonic_units:
 
 surfaces:
   topography:
-    path: ${DATA_ROOT}/reloc_v5/topo/earth_relief_01m_g.nc
+    path: ${SEISMO_DATA_ROOT}/reloc_v5/topo/earth_relief_01m_g.nc
     variable: z
     lat_name: lat
     lon_name: lon
@@ -387,21 +398,21 @@ surfaces:
     decision_id: D-B068
     notes: "the production surface (D-B068) uses GMRT patches first and earth_relief elsewhere; this grid is its fallback layer. The model carries the merged surface at its nodes (variable surface_elevation)."
   others:
-    - path: ${DATA_ROOT}/tomo_v1/models/cascadia_obs_tomo/v0.4.2_surface_lattice.nc
+    - path: ${SEISMO_DATA_ROOT}/tomo_v1/models/cascadia_obs_tomo/v0.4.2_surface_lattice.nc
       variable: surface_km
       units: km
       positive: up
       source: "D-B068 merged surface on the 1 km Lambert lattice (x, y), with the D-B073 offshore mask"
       decision_id: D-B068
-    - path: ${DATA_ROOT}/reloc_v5/topo/gmrt
+    - path: ${SEISMO_DATA_ROOT}/reloc_v5/topo/gmrt
       source: "GMRT multibeam patches of the merged surface (11 files)"
       decision_id: D-B068
-    - path: ${DATA_ROOT}/reloc_v5/topo/topo_15s_cons_eft.bin
+    - path: ${SEISMO_DATA_ROOT}/reloc_v5/topo/topo_15s_cons_eft.bin
       source: "NonLinLoc conservative topography floor (D-B056), Earth-flattened"
       decision_id: D-B056
 
 slab_model:
-  path: ${PROJECT_ROOT}/data/slab2/cas_slab2_dep.xyz
+  path: ${SEISMO_PROJECT_DATA}/slab2/cas_slab2_dep.xyz
   format: xyz
   depth_positive: up
   lon_convention: "0_360"
@@ -410,13 +421,13 @@ slab_model:
   licence: USGS public domain
 
 plate_boundaries:
-  path: ${DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
+  path: ${SEISMO_DATA_ROOT}/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson
   format: geojson
   source: "redrawn offshore boundaries v2 from the v6.1 seismicity and bathymetry; JdF Axial-Endeavour bathymetric axis; PB2002 triple junction"
   decision_id: D-B117
 
 age_grid:
-  path: ${DATA_ROOT}/external_geo/agegrid_seton2020/age.2020.1.GTS2012.1m.nc
+  path: ${SEISMO_DATA_ROOT}/external_geo/agegrid_seton2020/age.2020.1.GTS2012.1m.nc
   variable: z
   lat_name: lat
   lon_name: lon
@@ -426,7 +437,7 @@ age_grid:
   licence: CC BY 4.0
 
 heat_flow:
-  path: ${DATA_ROOT}/external_geo/ghfdb_r2024/extract/IHFC_2024_GHFDB_v.2026.03.txt
+  path: ${SEISMO_DATA_ROOT}/external_geo/ghfdb_r2024/extract/IHFC_2024_GHFDB_v.2026.03.txt
   source: "Global Heat Flow Database, release 2024, v. 2026.03"
   doi: 10.5880/fidgeo.2024.014
   licence: CC BY 4.0
@@ -457,37 +468,39 @@ magnitudes:
 
 tools:
   - name: NonLinLoc NLLoc
-    path: ${NLL_BIN}/NLLoc
+    path: ${SEISMO_NLL_BIN}/NLLoc
     version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
     sha256: 3134ed461c55bced77da9895a8168d1055f55970978c80d4095e2c5fb08e1d10
     licence: GPL-3.0
     byo: false
     restricted_patterns: []
   - name: NonLinLoc Grid2Time
-    path: ${NLL_BIN}/Grid2Time
+    path: ${SEISMO_NLL_BIN}/Grid2Time
     version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
     sha256: 037d93c52c1a821b81ab6181bede9b07786e7533ce39bb3d2e5c82afc4c698e6
     licence: GPL-3.0
     byo: false
   - name: NonLinLoc Loc2ssst
-    path: ${NLL_BIN}/Loc2ssst
+    path: ${SEISMO_NLL_BIN}/Loc2ssst
     version: "7.1.07 (git 3eb0c1e5, 2026-11-04)"
     sha256: c5af03b78f9a9706d2defb8d68d2148fedc9c3aaf972b585ed8c63f3cb9a4184
     licence: GPL-3.0
     byo: false
   - name: tomoDD-SE
-    path: ${TOMODD_BIN}/tomoDD-SE_m
-    version: "adapted freeze 2026-11-26 (D-B054, D-B081, D-B099), size class m"
-    sha256: f2e54ff7573cf47d86553f283c83a9b327f6b19625536307b98da4395206e3b1
-    licence: "WARF academic licence: non-commercial, no modification, no posting; bring your own"
+    path: ${SEISMO_TOMODD_BIN}/tomoDD-SE_m
+    version: "adapted build: freeze 2026-12-07 mins1 (D-B162: ray-tracer segment floor 1 km) of the 11-26 freeze (D-B054, D-B081, D-B099), size class m"
+    sha256: 92ff2092fa1f50b85b3149c0412d3e4c0ee4182d557b7d35b761983f3dd276f9
+    status: current
+    superseded_sha256: [f2e54ff7573cf47d86553f283c83a9b327f6b19625536307b98da4395206e3b1]   # 11-26 freeze with the 10 km floor, retired by D-B162
+    licence: "WARF academic licence; bring your own copy; never posted or redistributed"
     byo: true
-    restricted_patterns: ["tomoDD*", "*tomoDD*", "PATCH_*.diff", "PATCHED_SOURCE_SHA256*", "PRISTINE_SOURCE_SHA256*", "*/frozen_*_inv/*", "*/tomo_v1/src/*", "*/tomo_v1/bin/*", "*/tomo_v1/archive/*"]
+    restricted_patterns: ["tomoDD*", "*tomoDD*", "PATCH_*.diff", "PATCHED_SOURCE_SHA256*", "PRISTINE_SOURCE_SHA256*", "*/frozen_*_inv/*", "*/frozen_*_mins1/*", "*/tomo_v1/src/*", "*/tomo_v1/bin/*", "*/tomo_v1/archive/*"]
     notes: "never copied into git, bundles, Zenodo, containers or logs (D5). Other size classes (e10k, e13k, w, o140) and the chk/syn builds: SHA256SUMS in the same folder."
 
 gates:
-  approval_dir: ${DATA_ROOT}/agents_v0/approvals
+  approval_dir: ${SEISMO_APPROVALS_DIR:-~/.seismo-agents/approvals}
   actions: [merge, delete, publish, doi, contact, overwrite, push, release, model_choice]
-  notes: "'publish' means a private Zenodo draft unless the PI says public (F1)"
+  notes: "'publish' means the project's private Zenodo draft (record id kept out of git) unless the PI says public (F1)"
 
 local_rules:
   - id: msh_analog_test_signal
@@ -501,8 +514,8 @@ local_rules:
       coordinates: [[-122.35, 46.05], [-122.10, 46.05], [-122.10, 46.30], [-122.35, 46.30], [-122.35, 46.05]]
       notes: "MSH_BOX of msh_flags/maf_common.py"
     evidence:
-      - ${DATA_ROOT}/catalog_v6/v6.1/msh_analog_flags.html
-      - ${DATA_ROOT}/catalog_v6/v6.1/msh_analog_candidates.csv
+      - ${SEISMO_DATA_ROOT}/catalog_v6/v6.1/msh_analog_flags.html
+      - ${SEISMO_DATA_ROOT}/catalog_v6/v6.1/msh_analog_candidates.csv
   - id: texada_quarry_box
     description: "Flag events in the Texada Island box on a weekday between 07:00 and 19:00 America/Vancouver as event_flag quarry_blast_likely. Flag only."
     reason: "Quarry blasts on Texada Island; a surface depth is right for them and they are not earthquakes."
@@ -541,6 +554,16 @@ local_rules:
     decision_id: D-B091
     applies_to: magnitudes
     notes: "D-B041: compare b-values between settings only after a regional ML-Mw check"
+
+# Literature references (skill literature-priors; CONSTITUTION B10; EXP-193, EXP-305). Relative paths
+# are relative to the plugin root. The indexes are private and live outside git.
+x_literature:
+  priors: knowledge/literature-priors/cascadia_priors.csv
+  checks: knowledge/literature-priors/cascadia_checks.csv
+  kb_index: ${SEISMO_KB_DIR}/index
+  papers_index: ${SEISMO_KB_DIR}/papers_index
+  gaps: []                          # TO FILL: units without a selection in the checks table (see knowledge/literature-priors/README.md)
+  notes: "the catalog and model named above as primary fail the literature-priors gate in several offshore sub-regions (skill literature-priors, references/lessons.md); product statuses await the PI (CONSTITUTION D7, EXP-303)"
 
 sources:
   - {key: argus2011, citation: "Argus, D. F., Gordon, R. G., & DeMets, C. (2011). Geologically current motion of 56 plates relative to the no-net-rotation reference frame. G-cubed, 12, Q11001.", doi: 10.1029/2011GC003751, verified: true, notes: "NNR-MORVEL56 plate outlines used to draft the plate polygons"}

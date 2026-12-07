@@ -1,0 +1,37 @@
+# Sources to add to a project's kb.yaml (skill project-memory, `seismo kb build`), so that semantic
+# search over the project record also returns ledger entries and anti-patterns. Replace <plugin>,
+# <runs_root> and <region_id>. The project ledger is internal: keep the index outside git.
+#
+# Under `sources:`
+  - name: lessons-ledger                      # shipped lessons, EXP-001..
+    paths: [<plugin>/knowledge/ledger_public.jsonl]
+    type: experiment-ledger
+    privacy: public
+    format: jsonl
+    jsonl:
+      text_fields: [title, question, approach, signal, root_cause, loop_broken_by, lesson, agent_rule]
+      field_labels: true
+      section_fields: [id, title]
+      date_field: date_start
+      title_field: title
+  - name: anti-patterns
+    paths: [<plugin>/knowledge/anti_patterns.md]
+    type: anti-pattern
+    privacy: public
+  - name: project-ledger                      # this project's own entries (EL-001..)
+    paths: [<runs_root>/<region_id>/experiment_ledger.jsonl]
+    type: experiment-ledger
+    privacy: internal
+    format: jsonl
+    jsonl:
+      text_fields: [title, question, approach, prediction, what_changed, signal, root_cause, lesson,
+                    agent_rule, quantity, summary, decision]
+      field_labels: true
+      section_fields: [id, entry_type, title]
+      date_field: date_start
+      title_field: title
+#
+# Under `id_patterns:` (keep the decision-id pattern already there)
+  - '\bEXP-\d{3}\b'
+  - '\bAP-\d{2}\b'
+  - '\bEL-\d{3,}\b'

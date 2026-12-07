@@ -32,9 +32,12 @@ done
 command -v "$CLAUDE_BIN" >/dev/null 2>&1 || [[ -x "$CLAUDE_BIN" ]] || { echo "error: claude CLI not found (set CLAUDE_BIN)" >&2; exit 1; }
 
 if [[ "${SKIP_FIXTURE_CHECK:-0}" != 1 ]]; then
-  echo "checking fixtures (rebuild in a temp dir and compare; about 2 minutes)..."
+  echo "checking fixtures (rebuild in a temp dir and compare; about 3 minutes)..."
   (cd "$PLUGIN" && pixi run python evals/fixtures/make_fixtures.py --check) || {
     echo "error: fixtures are stale or graders out of sync: run 'pixi run python evals/fixtures/make_fixtures.py'" >&2
+    exit 1; }
+  (cd "$PLUGIN" && pixi run python evals/fixtures/make_fixtures_v1.py --check evals/fixtures) || {
+    echo "error: v1 fixtures are stale: re-export the v1 cases from REPERE (docs/EVALUATION.md, section 11)" >&2
     exit 1; }
 fi
 

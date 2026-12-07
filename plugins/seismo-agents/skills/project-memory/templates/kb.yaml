@@ -1,0 +1,82 @@
+# seismo kb config (template). Keep the index outside git: build refuses an index inside a git work
+# tree when any label is not "public".
+schema: seismo-agents/kb/1
+name: my-project
+index_dir: index                     # relative to this file
+
+embedding:
+  backend: fastembed                 # fastembed (local ONNX on CPU) | hash (no download, lexical-like)
+  model: BAAI/bge-small-en-v1.5
+  cache_dir: ~/.cache/seismo-agents/fastembed
+  batch_size: 64
+
+chunking:
+  max_chars: 1800                    # about 400 tokens; the model reads at most 512
+  overlap_chars: 200
+  min_chars: 40
+
+id_patterns:                         # ids recorded per chunk and matched exactly by BM25
+  - '\bD-[A-Z]{1,2}\d{2,4}\b'
+  - '\bEXP-\d{3}\b'                 # shipped lessons ledger
+  - '\bAP-\d{2}\b'                  # anti-patterns
+  - '\bEL-\d{3,}\b'                 # this project's experiment ledger (skill experiment-ledger)
+
+privacy_rules:                       # applied in order; a match on path, heading, section or text sets the label
+  - label: private-unpublished
+    path_regex: '(?i)unpublished'
+  # - label: private-unpublished
+  #   text_regex: '(?i)\bcollaborator catalog X\b'
+  # - label: private-unpublished       # records that carry their own privacy field
+  #   text_regex: '\bprivacy: private\b'
+privacy_scope: section               # section: a raised label covers the whole section or record; chunk: per chunk
+
+sources:                             # a file listed by two sources belongs to the first
+  # Shipped knowledge of the plugin (public). ${SEISMO_PLUGIN_ROOT} is set by the `seismo` launcher.
+  - name: lessons-ledger
+    paths: ['${SEISMO_PLUGIN_ROOT}/knowledge/ledger_public.jsonl']
+    type: experiment-ledger
+    privacy: public
+    format: jsonl
+    jsonl:
+      text_fields: [title, question, approach, signal, root_cause, loop_broken_by, lesson, agent_rule]
+      field_labels: true
+      section_fields: [id, title]
+      date_field: date_start
+      title_field: title
+  - name: knowledge
+    paths: ['${SEISMO_PLUGIN_ROOT}/knowledge/anti_patterns.md', '${SEISMO_PLUGIN_ROOT}/knowledge/methods_matrix.md']
+    type: plugin-knowledge
+    privacy: public
+  # This project's experiment ledger (skill experiment-ledger), one per region.
+  - name: project-ledger
+    paths: [../runs/<region_id>/experiment_ledger.jsonl]
+    type: experiment-ledger
+    privacy: internal
+    format: jsonl
+    jsonl:
+      text_fields: [title, question, approach, prediction, what_changed, signal, root_cause, lesson,
+                    agent_rule, quantity, summary, decision]
+      field_labels: true
+      section_fields: [id, entry_type, title]
+      date_field: date_start
+      title_field: title
+  - name: decisions
+    paths: [../DECISIONS.md]
+    type: decision-log
+    privacy: internal
+  - name: notes
+    paths: [../notes]                # folder: files matching `include`, recursively
+    include: ['*.md', '*.html']
+    exclude: ['*/archive/*']
+    type: notes
+    privacy: internal
+  - name: reports
+    paths: ['../reports/**/*.html']  # glob
+    type: report
+    privacy: internal
+    max_bytes: 16000000
+  - name: messages
+    paths: [../messages.jsonl]
+    type: message
+    privacy: internal
+    jsonl: {text_fields: [text], section_fields: [session, timestamp], date_field: timestamp}

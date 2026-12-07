@@ -1,0 +1,4 @@
+unit,dist_class,median_km,worst_km,n,reference,reference_datum,worst_definition,source
+example_unit,<=15,0.0,0.0,0,"<independent catalog or published study>",below_sea_level,"p90 of paired offsets","<validation table path#section>"
+example_unit,15-30,0.0,0.0,0,"<independent catalog or published study>",below_sea_level,"p90 of paired offsets","<validation table path#section>"
+example_unit,>30,0.0,0.0,0,"<independent catalog or published study>",below_sea_level,"p90 of paired offsets","<validation table path#section>"

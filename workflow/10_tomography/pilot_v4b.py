@@ -675,9 +675,8 @@ def build_terms(names=None):
             r = final_residuals(tdir / src)
             r = r[(r.wt > 0) & r.res_s.notna()]
             g = r.groupby(["code", "phase"]).res_s
-            term = g.median().where(g.size() >= 5, 0.0)
-            term.rename("term_s").reset_index().assign(n=g.size().values).to_csv(tdir / f"terms_{name}.csv",
-                                                                                 index=False)
+            term = g.median().where(g.size() >= 5, 0.0).rename("term_s")
+            term.reset_index().assign(n=g.size().values).to_csv(tdir / f"terms_{name}.csv", index=False)
             a = tdir / name
             if a.exists():
                 shutil.rmtree(a)

@@ -16,6 +16,8 @@
 # analog_test_signal). When V6_EVENT_FLAGS is set and the file is missing, stage catalog waits for it (V6_FLAGS_WAIT_H,
 # default 3 h; a log line every 10 min) and then stops: the catalog is never built without it.
 # PICKS / PICKS_MD5: another pick file (confirmed clock epochs) -> redo obs.
+# V6_NO_PUBLISH=1: stage publish refuses (no commit, no push, no DONE marker, no hand-off note; the D-B162 chain
+# sets it). A relaunch with STOP_AFTER=<stage> stops there even when that stage was done earlier.
 # STOP_AFTER=<stage> stops cleanly after that stage. Each stage is marked in the state file; a rerun skips the done ones
 # (delete a line of the state file to redo a stage). The chain runs from the copy .b4_v6_relocate_running_v6.sh (the grid
 # chain started before the SSST stages existed runs .b4_v6_relocate_running.sh; this chain waits for it to exit and never
@@ -247,6 +249,14 @@ stage_smoke() {
   log "smoke report: $SMOKE/accept/acceptance.html"
 }
 HG=("axial,jdf,mtj" "msh,puget,gorda" "blanco,blancow,georgia")
+heldout_pids() {   # PIDs of held-out runs matching $1 that belong to THIS run root (V6_ROOT=$R6 in their environment);
+  # a machine-wide pgrep would also see another session's held-out runs (another catalog version) and wait on them
+  local p
+  for p in $(pgrep -f "$1"); do
+    tr '\0' '\n' 2>/dev/null < /proc/$p/environ | grep -qx "V6_ROOT=$R6" && echo $p
+  done
+  return 0
+}
 heldout_launch() {   # (re)start every held-out group that is not finished and not running
   mkdir -p $R6/heldout/logs
   local g n s todo
@@ -254,7 +264,7 @@ heldout_launch() {   # (re)start every held-out group that is not finished and n
     n=${g//,/_}; todo=0
     for s in ${g//,/ }; do [ -e $R6/heldout/$s/DONE ] || todo=1; done
     [ $todo = 1 ] || continue
-    pgrep -f "b4_v6_heldout.py run --sets $g " > /dev/null && continue
+    [ -n "$(heldout_pids "b4_v6_heldout.py run --sets $g ")" ] && continue
     log "held-out group $g started"
     setsid nohup nice -n 12 env LD_LIBRARY_PATH=$ENV/lib $PY $W/b4_v6_heldout.py run --sets $g --nproc 6 \
       >> $R6/heldout/logs/run_$n.log 2>&1 < /dev/null 8>&- &
@@ -331,7 +341,7 @@ EOF2
 }
 stage_acceptance() {
   heldout_launch
-  while pgrep -f "[b]4_v6_heldout.py run" > /dev/null; do sleep 300; done
+  while [ -n "$(heldout_pids '[b]4_v6_heldout.py run')" ]; do sleep 300; done
   $PY $W/b4_v6_heldout.py score || log "held-out scoring failed (the report says so)"
   # later versions are compared with v6.0 too (plan targets: literature depths no worse than v5.1, held-out CC fit no
   # worse than v6.0 beyond 5 %)
@@ -343,6 +353,8 @@ stage_acceptance() {
   cp $OUTREP/acceptance.html $R6/catalog/acceptance_v$CATVER.html
 }
 stage_publish() {
+  if [ "${V6_NO_PUBLISH:-0}" = 1 ]; then
+    log "publish refused: V6_NO_PUBLISH=1 (no commit, no push, no $DONE, no hand-off note)"; return 1; fi
   local md5c; md5c=$(md5sum < $CAT | cut -c1-32)
   mkdir -p $OUTREP
   cp ${CAT%.csv}.manifest.json $OUTREP/catalog_b4_v$CATVER.manifest.json
@@ -402,7 +414,11 @@ done
 cc_done $CC && log "CC job: done" || log "CC job: not done yet (the coherence stage waits for it: stage ccwait)"
 for s in surface grids wide manifest gridcheck obs smoke heldout plan iter0 $SSST_STAGES ccwait coherence \
          terms deep catalog $MAG_STAGE acceptance publish; do
-  done_stage $s && { log "stage $s already done"; continue; }
+  if done_stage $s; then
+    log "stage $s already done"
+    [ "$s" = "${STOP_AFTER:-}" ] && { log "stopping after $s (STOP_AFTER; done earlier)"; exit 0; }
+    continue
+  fi
   log "stage $s"
   case $s in ssst*) stage_ssst ${s#ssst} ;; *) stage_$s ;; esac || { log "stage $s FAILED"; exit 1; }
   mark $s

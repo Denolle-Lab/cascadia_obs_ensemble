@@ -174,11 +174,20 @@ def cmd_nodes(a):
     rock = med == 0
     out = {k: np.full(ds.Vp.shape, np.nan, "f8") for k in ("Vp", "Vs", "wS")}
     for k in range(len(dep)):
-        n_sub = int(min(400, max(8, np.ceil((edges[k + 1] - edges[k]) / sub))))
+        # the shallowest rock node of a column carries the rock from the seafloor down (its cell top = the seafloor):
+        # with the half-way edge, the rock between the seafloor and that edge (up to 1 km, the slowest part) fell in
+        # the water node's cell and was lost (node check 2026-12-06: G34D.7D vertical S -1.24 s -> -0.32 s)
+        top_k = np.full(sf.shape, edges[k])
+        if k == 0:
+            top_k[:] = -1e9
+        else:
+            top_k = np.where(rock[k].ravel() & ~rock[k - 1].ravel(), -1e9, top_k)
+        h_max = edges[k + 1] - max(float(np.min(np.maximum(top_k, sf))), edges[k] - 3.0)
+        n_sub = int(min(400, max(8, np.ceil(max(h_max, edges[k + 1] - edges[k]) / sub))))
         for ph, var, tgt in (("P", "Vp_tomography", "Vp"), ("S", "Vs_tomography", "Vs")):
             vm = ds[var].values[k].ravel().astype("f8")
             rs = (ds[f"resolution_{ph.lower()}"].values[k] > 0).astype("f8").ravel()
-            v, w = rule.blend_cell(vm, ph, edges[k], edges[k + 1], sf, col, rs, n_sub)
+            v, w = rule.blend_cell(vm, ph, top_k, edges[k + 1], sf, col, rs, n_sub)
             out[tgt][k] = np.where(rock[k].ravel(), v, np.nan).reshape(LA.shape)
             if ph == "S":
                 out["wS"][k] = w.reshape(LA.shape)
@@ -254,6 +263,12 @@ def cmd_seddelay(a):
     incidence: in sediment of Vs 0.3-1 km/s under crust of 3-4 km/s, S rays are within 15-20 degrees of vertical."""
     import b5_start_model_qc as QC
     st = pd.read_csv(a.stations, sep=r"\s+", header=None, names=["code", "lat", "lon", "elev_m"])
+    if a.forward:          # station.dat in tomoDD's ellipsoid-rescaled frame (pilot inputs) -> geographic
+        fw = json.loads(Path(a.forward).read_text())
+        assert fw["coords"] == "ellipsoid", fw["coords"]
+        clat, clon = fw["center"]
+        st["lat"] = clat + (st.lat - clat) / fw["lat_scale_M_over_R"]
+        st["lon"] = clon + (st.lon - clon) / fw["lon_scale_N_over_R"]
     M = QC.Model(a.product, Path(a.product).stem)
     if M.rule is None:
         raise SystemExit(f"{a.product}: no rule, no sediment")
@@ -302,6 +317,7 @@ def main():
     sd.add_argument("--product", required=True)
     sd.add_argument("--stations", required=True, help="station.dat: code lat lon elevation_m")
     sd.add_argument("--out", required=True)
+    sd.add_argument("--forward", help="forward.json of the tile when station.dat is in tomoDD's rescaled frame")
     pl = sp.add_parser("plate")
     pl.add_argument("--out", default=S["staging"])
     q = sp.add_parser("qc")

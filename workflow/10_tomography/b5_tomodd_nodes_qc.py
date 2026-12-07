@@ -678,9 +678,22 @@ def figure(D, path):
 
 
 def main():
+    global REC
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(Path(S["staging"]) / "qc" / "nodes"))
-    run(ap.parse_args())
+    ap.add_argument("--v2", action="store_true", help="the fixed node files (tomodd_nodes_v2, pilot MODs v050c2/v050s2)")
+    a = ap.parse_args()
+    if a.v2:
+        d2 = Path(S["staging"]) / "tomodd_nodes_v2"
+        MODELS.pop("column A")
+        MODELS["v0.5.0"].update(nodes=d2 / "v0.5.0_tomodd_nodes.nc", mod_cell="v050c2",
+                                nodes_nosed=d2 / "v0.5.0_tomodd_nodes_nosed.nc", mod_nosed="v050s2",
+                                delays=str(d2 / "seddelay_v0.5.0_{tile}.csv"))
+        REC = REC / "v2"
+        REC.mkdir(exist_ok=True)
+        if a.out == ap.get_default("out"):
+            a.out = str(Path(S["staging"]) / "qc" / "nodes_v2")
+    run(a)
 
 
 if __name__ == "__main__":

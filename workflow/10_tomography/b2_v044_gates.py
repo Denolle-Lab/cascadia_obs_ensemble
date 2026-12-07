@@ -8,6 +8,7 @@ so the cause can be traced (hard rule 3).
       (run manifest) under params v044.binaries; tomoDD-SE.inp byte-identical to the v0.4.2 run's; weighted and absolute
       rms lower at the end than at the start; no NaN or non-positive node velocity; no NaN hypocentre; floored stages:
       no final hypocentre above the true surface (b4_surface.surface_m) or more than 2 m above tomoDD's floor.
+      no air quake in tomoDD-SE.log and as many final hypocentres as input events (nothing dropped).
       reported: rms start/final (and v0.4.2's), events kept, floor lines / events parked at the floor / not met,
       negative depths, Vp, Vs and Vp/Vs ranges of the interior nodes, hypocentre shifts against v0.4.2, run time.
   python b2_v044_gates.py merge FILE REFFILE
@@ -124,6 +125,12 @@ def gate_run(region, tag, old_root):
     rec["above_true_surface"] = int((fin.below_surface_km < 0).sum())
     if rec["nan_hypocentres"]:
         hard.append(f"{rec['nan_hypocentres']} NaN hypocentres")
+    # air quakes (events tomoDD moved above the surface and dropped) and events lost between input and output are
+    # impossible results hidden by dropping data (hard rule 3): stop and trace. Every v0.4.2 run had 0 and none lost.
+    if L["aq_total"]:
+        hard.append(f"{L['aq_total']} air quakes in tomoDD-SE.log (events dropped above the surface: trace, never drop)")
+    if rec["events_final"] != rec["events_input"]:
+        hard.append(f"{rec['events_final']} final hypocentres for {rec['events_input']} input events")
     if floored:
         rec["at_floor"] = int(fin.at_floor.sum())
         rec["above_floor_gt_2m"] = int((fin.above_floor_km > EPS_KM).sum())

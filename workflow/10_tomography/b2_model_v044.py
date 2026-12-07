@@ -41,7 +41,10 @@ def configure():
     M.FLOOR_STAGES = {k: tuple(v.split("/")) for k, v in V["stages"].items()}
     M.BINARIES = V["binaries"]
     M.FLOOR_DECISIONS = ("D-B081 (tomoDD floor), D-B083 (floor in the inversion); D-B162: M0 v4 and the four tiles "
-                         "re-inverted with frozen_2026-12-07_mins1 (ray-bending floor 1 km), P-4 recomputed with it")
+                         "re-inverted with frozen_2026-12-07_mins1 (ray-bending floor 1 km), P-4 recomputed with it; one "
+                         "binary family for every region (frozen_2026-12-07_mins1/from_2026-11-26_inv; v0.4.2 ran M0 and "
+                         "oregon with frozen_2026-11-25_inv; at mins 10 the 11-26 freeze reproduces those runs' outputs byte for byte, "
+                         "frozen_2026-11-26_inv/IDENTITY.md, D-B099)")
     M.SOURCE_NOTE = "b2_model_v044.py (b2_model_v041 code) from the v0.4.4 merge (product_v044)"
     EX.STORE = STAGING                                  # EX.write -> <staging>/<name>/v0.4.4.*
     M.STORE = STAGING / EX.X["name"]

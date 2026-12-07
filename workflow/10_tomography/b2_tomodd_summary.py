@@ -5,10 +5,13 @@ For each run directory <runs>/<region>/<tag> with Output_Files/Vp_model.dat:
   last LSQR condition number, number of passes and air-quake repeats, events relocated,
   model change against the starting MOD on interior nodes: RMS and max of dlnVp, dlnVs, d(Vp/Vs),
   fraction of interior nodes changed by > 0.5%, mean hypocentre shift from the v4-NLL3D start.
-Writes <runs>/<region>/summary_runs.csv and data/tomo_v1/b2_tomodd/<region>_lcurve.png.
+Writes <runs>/<region>/summary_runs.csv and data/tomo_v1/b2_tomodd/<region>_lcurve.png (+ <region>_summary_runs.csv);
+env B2_SUMMARY_OUT=<dir> writes those two files there instead (D-B162 chain: the tracked v0.4.1/v0.4.2 records of the
+same region names in data/tomo_v1/b2_tomodd are never overwritten).
 
   python b2_tomodd_summary.py REGION [TAG_GLOB]
 """
+import os
 import re
 import sys
 from pathlib import Path
@@ -108,7 +111,7 @@ def main():
         ax.legend(fontsize=7)
         ax.set_title(f"{region}: L-curve (labels = damping)", fontsize=9)
     fig.tight_layout()
-    out = REPO / "data/tomo_v1/b2_tomodd"
+    out = Path(os.environ.get("B2_SUMMARY_OUT") or REPO / "data/tomo_v1/b2_tomodd")
     out.mkdir(parents=True, exist_ok=True)
     fig.savefig(out / f"{region}_lcurve.png", dpi=150)
     df.to_csv(out / f"{region}_summary_runs.csv", index=False)

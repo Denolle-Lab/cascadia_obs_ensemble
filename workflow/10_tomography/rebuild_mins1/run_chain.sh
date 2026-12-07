@@ -13,9 +13,12 @@
 #                  mask comparison with the v0.3.1-tile masks, dry-run merge with the new masks (never staged)
 #   s6_v051        start model v0.5.1 = v0.5.0 recipe on v0.4.4 (model/start-v051, b4_v62_model.py build --base-version
 #                  0.4.4 --base-store staging) + NLL fields, qc, tomoDD nodes; base-swap check against v0.5.0
-#   s7_nll_grids   NonLinLoc travel-time grids in v0.4.4: the v6 chain (b4_v6_relocate.sh, reloc/v62 code on
-#                  model/start-v051) stages surface .. gridcheck, scratch /wd4/mdenolle_v63/run
-#   s8_reloc_v63   the same chain obs .. acceptance (v6.1 recipe: schedule 9999,16, coherence, v4.1tc picks, v6.1 event
+#   s7_nll_grids   NonLinLoc travel-time grids in the model V63_MODEL (v0.4.4 default, or v0.5.1; D-B164 b) once its
+#                  literature model gate G1 lets it go ahead (gate/v<model>/g1.json): the v6 chain (b4_v6_relocate.sh,
+#                  reloc/v62 code on model/start-v051) stages surface .. gridcheck, scratch /wd4/mdenolle_v63/run
+#                  (v0.4.4) or /wd4/mdenolle_v63_v051/run (v0.5.1)
+#   s8_reloc_v63   after the G1 gate of the grid field itself (gate/v<model>_grids/g1.json, D-B164 b), the same chain
+#                  obs .. acceptance (v6.1 recipe: schedule 9999,16, coherence, v4.1tc picks, v6.1 event
 #                  flags; D-B128 path-scaled SSST) -> catalog v6.3 copied to /wd1/mdenolle_data/catalog_v6/v6.3_staging,
 #                  b4_v62_acceptance.py against v6.1
 #   s9_acceptance  depth acceptance of v6.3 next to v6.1, v4, v4.1, v4B (private: v4B) ->
@@ -32,6 +35,13 @@
 #                       the log (no markers, no folders, no lock)
 #   PIN_UPDATE=1        accept new HEADs of the two code branches (the first launch of s2 pins them in <R1>/code_pins;
 #                       every later step refuses other code unless this is set)
+#   V63_MODEL=0.4.4|0.5.1  model v6.3 is relocated in (D-B164 b; default 0.4.4): 0.4.4 = staging_v0.4.4 store, scratch
+#                       /wd4/mdenolle_v63/run; 0.5.1 = start_model_v0.5.1/models store (s6), scratch
+#                       /wd4/mdenolle_v63_v051/run. s7 and s8 refuse to start unless the G1 gate record of that model
+#                       (s7: gate/v<model>/g1.json; s8: gate/v<model>_grids/g1.json, the runner on <R63>/work_<TIME>)
+#                       says PASS, or EXPLAIN with gate/<label>/explain.md (the tested explanations)
+#                       v0.5.1 grids are built in the default pixi env (the env s6 wrote v0.5.1_nll in; md5 identity)
+#   V63_GATE_OVERRIDE=D-Bnnn  only for a recorded PI decision that overrides a G1 STOP (D-B164 b); logged in STATUS.md
 # Hold: touch <R1>/HOLD (or <R1>/HOLD_<step>) and the driver stops cleanly before the next step (or before that step).
 # Stop now: kill -TERM -<pgid> (the process group of the driver, in markers/<step>.RUNNING): the step is marked FAILED.
 # Restart a FAILED step: read its log, fix the cause, then relaunch the same command; finished jobs are kept. To redo a
@@ -94,7 +104,28 @@ S051=$R1/start_model_v0.5.1
 PLATE050=/wd1/mdenolle_data/model_v050_staging/plate_v0.5.0.nc
 PLATE050_SHA=5a585397ee79a7d3d63b8425c0a08a9a3f7f5a314dec58f2a764aea070bd4ee1
 V050=/wd1/mdenolle_data/model_v050_staging/models/cascadia_obs_tomo/v0.5.0.nc
-R63=/wd4/mdenolle_v63/run                 # v6.3 scratch (about 640 GB; /wd1 must keep 500 GB free: D-B126 precedent)
+# D-B164 (b): the model of v6.3. One scratch root per model, so the s7 STARTED marker (its output list) refuses a
+# model switch after s7 has started; the catalog staging (STG63) is the same for either model.
+V63_MODEL=${V63_MODEL:-0.4.4}
+V63_GATE_OVERRIDE=${V63_GATE_OVERRIDE:-}
+export -n V63_MODEL V63_GATE_OVERRIDE
+case $V63_MODEL in
+  0.4.4) V63_STORE=$STG                       # staging_v0.4.4 (s4): cascadia_obs_tomo/v0.4.4.nc, no NLL field (built at s7)
+         R63=/wd4/mdenolle_v63/run            # v6.3 scratch (about 640 GB; /wd1 must keep 500 GB free: D-B126 precedent)
+         V63_MENV=$MENV                       # grids stage env = the env it builds its own identity reference in
+         V63_DESC="model v0.4.4 (tomoDD ray-bending floor 1 km, P-4 rebuilt)" ;;
+  0.5.1) V63_STORE=$S051/models               # s6: cascadia_obs_tomo/v0.5.1.nc + v0.5.1_nll (the grids' identity reference)
+         R63=/wd4/mdenolle_v63_v051/run
+         # grids stage in the env that wrote v0.5.1_nll (s6: $PY, default env, numpy 1.26). The 'models' env (numpy 2.5)
+         # builds the same field up to 1 float32 ULP in a few tens of 120 million cells, which changes the md5 that
+         # b4_v6_relocate.sh stage_grids checks against v0.5.1_nll: the grids would be built and then refused
+         # (gate/env_check, gate/prep.md). b4_v6_relocate.sh reads MENV=${MENV:-<models env>}.
+         V63_MENV=$ENV
+         V63_DESC="start model v0.5.1 (the v0.5.0 recipe on v0.4.4: oceanic plate column where v0.4.4 is unresolved offshore; D-B162, D-B164)" ;;
+  *) echo "V63_MODEL must be 0.4.4 or 0.5.1 (got '$V63_MODEL')" >&2; exit 1 ;;
+esac
+V63_TIME=time_v6_v$V63_MODEL              # the v6 chain's TIME for this model (b4_v6_relocate.sh: time_v6_v<VERSION>)
+G1DIR=/wd1/mdenolle_data/paper_plan/cascade_driven/rebuild_mins1/gate   # literature model gate records (D-B164 a)
 STG63=/wd1/mdenolle_data/catalog_v6/v6.3_staging
 FLAGS61=/wd1/mdenolle_data/reloc_v61/flags/event_flags_v61.csv
 V61CAT=/wd1/mdenolle_data/catalog_v6/v6.1/cascadia_catalog_v6.1.csv
@@ -192,6 +223,49 @@ check01_ok() {
   [ -e $lg ] && [ -e $s ] && [ $lg -nt $s ] && grep -q "exit 0" $lg
 }
 gate_ok() { [ -s "$OUT/gates/$1.json" ] && grep -q '"problems": \[\]' "$OUT/gates/$1.json"; }
+g1_ok() {   # g1_ok LABEL NC [FIELD_DIR]: the literature model gate (D-B164) lets v6.3 go ahead (gate/<LABEL>/g1.json)
+  # the record must be the consolidated-priors gate of this very product (path and sha256) and, with FIELD_DIR, of this
+  # very field (md5 of field_1.<P|S>.buf); a record whose field differs from the model's NLL reference is refused
+  local j=$G1DIR/$1/g1.json v
+  if [ -n "$V63_GATE_OVERRIDE" ]; then
+    [[ $V63_GATE_OVERRIDE =~ ^D-B[0-9]+$ ]] || die "V63_GATE_OVERRIDE '$V63_GATE_OVERRIDE' is not a decision number (D-Bnnn)"
+    log "G1 gate $1 overridden by PI decision $V63_GATE_OVERRIDE"; st "G1 gate $1 overridden by PI decision $V63_GATE_OVERRIDE"
+    return 0
+  fi
+  [ -s $j ] || die "no G1 gate record $j: run gate/g1_runner.py first (D-B164 a)"
+  v=$($ENV/bin/python - $j "$2" "${3:-}" <<'EOF'
+import hashlib, json, os, sys
+j, nc, fd = sys.argv[1], sys.argv[2], sys.argv[3]
+r = json.load(open(j))
+def h(p, f):
+    x = f()
+    with open(p, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 24), b""):
+            x.update(b)
+    return x.hexdigest()
+bad = []
+if r.get("priors") != "/wd1/mdenolle_data/paper_plan/distill/consolidate/priors_cascadia.csv":
+    bad.append(f"priors {r.get('priors')} (a sensitivity run, not the gate of record)")
+if os.path.realpath(r.get("nc", "")) != os.path.realpath(nc) or r.get("nc_sha256") != h(nc, hashlib.sha256):
+    bad.append(f"product {r.get('nc')} is not {nc} (or its sha256 changed)")
+if r.get("identity_all_ok") is False:
+    bad.append("the gated field differs from the model's NLL reference field (identity)")
+if fd:
+    got = {ph: h(f"{fd}/field_1.{ph}.buf", hashlib.md5) for ph in ("P", "S")}
+    if r.get("field_md5") != got:
+        bad.append(f"field md5 {r.get('field_md5')} is not that of {fd} {got}")
+print(("BAD " + "; ".join(bad)) if bad else r["overall"])
+EOF
+) || die "unreadable $j"
+  case $v in
+    PASS) log "G1 gate $1: PASS ($j)" ;;
+    EXPLAIN) [ -s $G1DIR/$1/explain.md ] ||
+               die "G1 gate $1 is EXPLAIN: the tested explanations must be in $G1DIR/$1/explain.md (literature_gate.md section 6)"
+             log "G1 gate $1: EXPLAIN, explanations $G1DIR/$1/explain.md" ;;
+    BAD*) die "G1 gate record $j does not fit: ${v#BAD }" ;;
+    *) die "G1 gate $1 is $v ($j): no relocation in this model (D-B164 b); only the PI overrides a STOP (V63_GATE_OVERRIDE=D-Bnnn)" ;;
+  esac
+}
 J() { mkdir -p $LG/$CUR; echo "$LG/$CUR/$1.log"; }   # per-job log path
 
 # ------------------------------------------------------------------ job helpers (tomoDD part)
@@ -562,11 +636,11 @@ EOF
   st "v0.5.1 built (not registered): $P/v0.5.1.nc; base-swap check $S051/base_swap_check.json; qc $S051/qc"
 }
 
-v6_chain() {   # v6_chain STOP: the v6.1 recipe in v0.4.4 (b4_v6_relocate.sh, resumable through its state file)
+v6_chain() {   # v6_chain STOP: the v6.1 recipe in v$V63_MODEL (b4_v6_relocate.sh, resumable through its state file)
   # never past STOP: a relaunch after STOP was recorded returns at once (the script also stops there itself), and
   # publish (commit, push, DONE marker, hand-off note) is refused by V6_NO_PUBLISH=1 and checked after the call
   if grep -qx "$1" $R63/b4_v6_relocate.state 2>/dev/null; then log "v6 chain already past $1 (state file)"; return 0; fi
-  ( cd $WM && env VERSION=0.4.4 CATVER=6.3 V6_ROOT=$R63 V6_SCHEDULE=9999,16 MODEL_STORE=$STG V6_LSS_SCALE=1 V6_NO_PUBLISH=1 \
+  ( cd $WM && env VERSION=$V63_MODEL CATVER=6.3 V6_ROOT=$R63 V6_SCHEDULE=9999,16 MODEL_STORE=$V63_STORE MENV=$V63_MENV V6_LSS_SCALE=1 V6_NO_PUBLISH=1 \
       MAGDATA=$STG63/magnitudes V6_EVENT_FLAGS=$FLAGS61 PUBLISH_BRANCH=reloc/v63-never-published STOP_AFTER=$1 NPROC_GRID=48 \
       nice -n 10 bash workflow/10_tomography/b4_v6_relocate.sh 7>&- 9>&- >> $R63/b4_v6_relocate.log 2>&1 < /dev/null ) || return 1
   ! grep -qx publish $R63/b4_v6_relocate.state 2>/dev/null || die "the v6 chain recorded publish: trace (it must never run here)"
@@ -576,11 +650,21 @@ v6_chain() {   # v6_chain STOP: the v6.1 recipe in v0.4.4 (b4_v6_relocate.sh, re
 s7_nll_grids() {
   git_ok $WM workflow scale
   fresh s7_nll_grids $(dirname $R63)
-  [ -e $STG/cascadia_obs_tomo/v0.4.4.nc ] && [ -e $STG/cascadia_obs_tomo/v0.4.4.provenance.json ] || die "no staged v0.4.4 + provenance ($STG)"
+  case $V63_MODEL in
+    0.4.4) [ -e $STG/cascadia_obs_tomo/v0.4.4.nc ] && [ -e $STG/cascadia_obs_tomo/v0.4.4.provenance.json ] ||
+             die "no staged v0.4.4 + provenance ($STG)" ;;
+    0.5.1) [ -e $MK/s6_v051.DONE ] || die "s6_v051 is not DONE: no v0.5.1"
+           [ -e $V63_STORE/cascadia_obs_tomo/v0.5.1.nc ] && [ -e $V63_STORE/cascadia_obs_tomo/v0.5.1_nll/reference.json ] ||
+             die "no v0.5.1 product + NLL reference field ($V63_STORE/cascadia_obs_tomo)"
+           ( cd $V63_STORE/cascadia_obs_tomo && sha256sum -c --quiet $S051/SHA256SUMS ) ||
+             die "v0.5.1 files differ from $S051/SHA256SUMS (written at s6)" ;;
+  esac
+  g1_ok v$V63_MODEL $V63_STORE/cascadia_obs_tomo/v$V63_MODEL.nc
+  log "v6.3 in $V63_DESC: VERSION=$V63_MODEL MODEL_STORE=$V63_STORE MENV=$V63_MENV V6_ROOT=$R63 TIME=$V63_TIME"
   local free; free=$(df -BG --output=avail $(dirname $(dirname $R63)) | tail -1 | tr -dc 0-9)
   [ "$free" -gt 900 ] || die "$(dirname $(dirname $R63)) has $free GB free; the v6.3 run needs about 640 GB"
   if [ "$DRY" = 1 ]; then
-    log "DRY: control files (nproc 'auto 48 84', nproc_lss 'auto 16 32', nproc_heldout 4, nproc_grid 'auto 32 84'); (cd $WM) VERSION=0.4.4 CATVER=6.3 V6_ROOT=$R63 MODEL_STORE=$STG V6_LSS_SCALE=1 V6_NO_PUBLISH=1 STOP_AFTER=gridcheck b4_v6_relocate.sh"
+    log "DRY: control files (nproc 'auto 48 84', nproc_lss 'auto 16 32', nproc_heldout 4, nproc_grid 'auto 32 84'); (cd $WM) VERSION=$V63_MODEL CATVER=6.3 V6_ROOT=$R63 MODEL_STORE=$V63_STORE MENV=$V63_MENV V6_LSS_SCALE=1 V6_NO_PUBLISH=1 STOP_AFTER=gridcheck b4_v6_relocate.sh"
     return 0
   fi
   mkdir -p $R63/control
@@ -593,13 +677,14 @@ s7_nll_grids() {
   v6_chain gridcheck || die "v6 chain grids part (log $R63/b4_v6_relocate.log)"
   log "grids: $(grep -h 'grids:' $R63/b4_v6_relocate.log | tail -1 | cut -c1-400)"
   log "wide: $(grep -h 'wide:' $R63/b4_v6_relocate.log | tail -1 | cut -c1-200)"
-  st "NonLinLoc grids of v0.4.4 done ($R63/time_v6_v0.4.4, wide_time_v6_v0.4.4, grids_time_v6_v0.4.4.md5, check json)"
+  st "NonLinLoc grids of v$V63_MODEL done ($R63/$V63_TIME, wide_$V63_TIME, grids_$V63_TIME.md5, check json); next: G1 on the grid field (g1_runner.py <model nc> --field $R63/work_$V63_TIME --label v${V63_MODEL}_grids) before s8"
 }
 
 s8_reloc_v63() {
   git_ok $WM workflow scale; disk_ok 5
   fresh s8_reloc_v63 $STG63
   grep -qx gridcheck $R63/b4_v6_relocate.state 2>/dev/null || die "grids not checked (s7_nll_grids)"
+  g1_ok v${V63_MODEL}_grids $V63_STORE/cascadia_obs_tomo/v$V63_MODEL.nc $R63/work_$V63_TIME
   if [ "$DRY" = 1 ]; then
     log "DRY: (cd $WM) same env STOP_AFTER=acceptance b4_v6_relocate.sh (obs .. acceptance); copy catalog to $STG63; b4_v62_acceptance.py vs v6.1"
     return 0
@@ -613,14 +698,14 @@ s8_reloc_v63() {
     cp -p $R63/catalog/$f $STG63/
   done
   cp -pn $R63/v63/terms/station_terms.in $STG63/station_terms_v6.3.in
-  cp -pn $R63/grids_time_v6_v0.4.4.md5 $R63/grids_time_v6_v0.4.4.check.json $R63/time_v6_v0.4.4/b4_time_grids_time_v6_v0.4.4.manifest.json $STG63/
+  cp -pn $R63/grids_$V63_TIME.md5 $R63/grids_$V63_TIME.check.json $R63/$V63_TIME/b4_time_grids_$V63_TIME.manifest.json $STG63/
   cp -pn $R63/heldout/heldout.csv $R63/heldout/scores.json $STG63/ 2>/dev/null || true
   mkdir -p $STG63/chain_acceptance && cp -pn $WM/data/tomo_v1/b4/v6.3/* $WM/data/tomo_v1/depth_literature/paired_v6.3.* $STG63/chain_acceptance/ 2>/dev/null || true
   local lg; lg=$(J acceptance_vs_v61)
   [ -s $STG63/acceptance_v6.3_vs_v6.1.html ] || ( cd $WMW && $PY b4_v62_acceptance.py --catalog $STG63/catalog_b4_v6.3.csv \
       --out $STG63/acceptance_v6.3_vs_v6.1.html --label v6.3 --mags $STG63/magnitudes/cascadia_catalog_v6.3_magnitudes_converged.csv \
-      --tables $STG63/acceptance_v6.3_vs_v6.1_tables --ssst $R63/v63 --grid-manifest $R63/time_v6_v0.4.4/b4_time_grids_time_v6_v0.4.4.manifest.json \
-      --note "Catalog v6.3 (D-B162): the v6.1 recipe (NLL-SSST 9999-16 km + coherence, picks v4.1tc, v6.1 event flags) in model v0.4.4 (tomoDD ray-bending floor 1 km, P-4 rebuilt). Two differences from v6.1, not one: the model, and the SSST corrections path-scaled (D-B128; the literal v6.1 code writes SSST grids with negative travel times). A v6.1 vs v6.3 difference is not a model-only effect. Not registered, not uploaded." ) \
+      --tables $STG63/acceptance_v6.3_vs_v6.1_tables --ssst $R63/v63 --grid-manifest $R63/$V63_TIME/b4_time_grids_$V63_TIME.manifest.json \
+      --note "Catalog v6.3 (D-B162): the v6.1 recipe (NLL-SSST 9999-16 km + coherence, picks v4.1tc, v6.1 event flags) in $V63_DESC. Two differences from v6.1, not one: the model, and the SSST corrections path-scaled (D-B128; the literal v6.1 code writes SSST grids with negative travel times). A v6.1 vs v6.3 difference is not a model-only effect. Not registered, not uploaded." ) \
       >> $lg 2>&1 || die "b4_v62_acceptance.py (log $lg)"
   ( $PY - "$STG63/catalog_b4_v6.3.csv" "$R63/obs_tiles_v6/obs_meta.json" "$V61CAT" <<'EOF'
 import json, sys

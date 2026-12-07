@@ -13,8 +13,9 @@ corrections (station_corr.csv, recomputed with that binary); a tile's start mode
   OLD = <old-root, default /wd1/mdenolle_data/tomo_v1/b2_tomodd>/<REGION without _r10>/inputs (read only).
 Rules (problems -> exit 1):
 * byte-identical: event.dat, station.dat, station_codes.csv, events.csv, forward.json, dt.ct, summary.json (r10: apart
-  from the region), surface.dat / floor_check.json / floor_check_events.csv when both have them, floor.json apart from
-  its inputs key; noise-floor regions: dt.ct and dt_unperturbed.ct;
+  from the region), surface.dat / floor_check_events.csv when both have them, floor.json apart from its inputs key,
+  floor_check.json apart from its surface_dat key (the path names the runs root); noise-floor regions: dt.ct and
+  dt_unperturbed.ct;
 * station_corr.csv: same station, phase, n, is_obs, code as OLD (corr_s, mad_s may differ: statistics reported); a tile's
   table byte-identical to the P-4 table of its <tile>_v2 under the same runs root; margin_m0_v4nf's = margin_m0_v4's;
 * picks_used.csv: every column but station_corr_s and tt_abs equal to OLD; tt_abs = tt + station_corr_s; station_corr_s
@@ -130,8 +131,16 @@ def main():
             if ok:
                 problems.remove(f"{f} differs")
                 selfpairs = (nb, nl)
-    for f in ("surface.dat", "floor_check.json", "floor_check_events.csv"):
+    for f in ("surface.dat", "floor_check_events.csv"):
         same(f, required=False)
+    if (A / "floor_check.json").exists() and (B / "floor_check.json").exists():   # path key names the runs root
+        fa, fb = (json.loads((x / "floor_check.json").read_text()) for x in (A, B))
+        dk = sorted(k for k in set(fa) | set(fb) if fa.get(k) != fb.get(k))
+        res["floor_check.json"] = dict(differing_keys=dk)
+        if set(dk) - {"surface_dat"}:
+            problems.append(f"floor_check.json differs in {dk}")
+    elif (A / "floor_check.json").exists() != (B / "floor_check.json").exists():
+        problems.append("floor_check.json: missing on one side")
     if (A / "floor.json").exists() and (B / "floor.json").exists():
         fa, fb = (json.loads((x / "floor.json").read_text()) for x in (A, B))
         dk = sorted(k for k in set(fa) | set(fb) if fa.get(k) != fb.get(k))

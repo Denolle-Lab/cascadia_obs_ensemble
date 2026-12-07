@@ -396,7 +396,8 @@ def cmd_build(a):
     import b4_time_grids as TG
     store = Path(a.store) / X["name"]
     store.mkdir(parents=True, exist_ok=True)
-    src = Path(X["store"]) / X["name"] / f"v{V['base_version']}.nc"
+    bv = str(a.base_version)                           # D-B162: base model version and store (staging allowed); the
+    src = Path(a.base_store) / X["name"] / f"v{bv}.nc"  # defaults (v62_model.base_version, models store) rebuild v0.5.0
     plate_src = Path(a.plate)
     rule_prm = variant_rule(a.variant, plate_src)
     # the plate file of this product: crust_km filled, written next to the product
@@ -493,28 +494,30 @@ def cmd_build(a):
     for v in ("Vp", "Vs"):
         ds[v].attrs["source"] = (ds[v].attrs.get("source", "") + f" | v{a.version}: rock nodes blended with the oceanic "
                                  "plate column, v = (1 - w) v + w v_plate (oceanic_rule.py; D-B130-D-B133 proposed)")
-    title = (f"cascadia_obs_tomo v{a.version}: v{V['base_version']} with an oceanic crust and uppermost mantle where "
-             f"v{V['base_version']} is unresolved offshore (variant {a.variant}; D-B122, proposed D-B130-D-B133)")
+    title = (f"cascadia_obs_tomo v{a.version}: v{bv} with an oceanic crust and uppermost mantle where "
+             f"v{bv} is unresolved offshore (variant {a.variant}; D-B122, proposed D-B130-D-B133)")
     if rule_prm.get("regional"):                       # D-B159 start model
         title += ("; published local columns (" + ", ".join(r["name"] for r in rule_prm["regional"]["regions"])
                   + "), per-column crust thickness and mantle Vp (offshore start model, D-B159)")
-        ds.attrs["summary"] = ("Offshore start model (D-B159, PI 2026-12-06): v0.4.2 onshore, in the forearc wedge and at "
+        ds.attrs["summary"] = (f"Offshore start model (D-B159, PI 2026-12-06): v{bv} onshore, in the forearc wedge and at "
                                "resolved nodes; elsewhere offshore column A of v0.4.3 (seafloor-referenced sediment, crust "
                                "and mantle) with the published local location models at Axial (Wilcock+ 2016), Endeavour "
                                "(Weekly+ 2013) and the Blanco transform (Kuna 2020 as used by Liu+ 2025), a 9 km crust at "
                                "Nootka-Explorer (Moho ~13 km bsl, Hutchinson+ 2019, 2023), mantle Vp 7.7 km/s under Gorda "
                                "and Vp/Vs 2.1 0.5 km into the basement. Design and sources: workflow/10_tomography/"
                                "start_model/README.md. A prior from published surveys, not an inversion result offshore.")
+        if bv != "0.4.2":                              # D-B162: v0.5.1 = the v0.5.0 recipe on v0.4.4
+            ds.attrs["summary"] += f" v{a.version} = the v0.5.0 recipe (D-B159, D-B160) on base model v{bv} (D-B162)."
     ds.attrs.update(title=title, id=f"{X['name']}.v{a.version}", version=f"v{a.version}", data_revision=f"r{a.version}",
                     history=ds.attrs.get("history", "") + f"\n{time.strftime('%FT%T%z')} b4_v62_model.py build {a.version} "
-                    f"--variant {a.variant}", base_version=V["base_version"],
+                    f"--variant {a.variant}", base_version=bv,
                     base_netcdf=str(src), base_netcdf_sha256=OR.sha256(src))
     # the registry row records provenance_run / provenance_git_commit: this build's, the base's kept under base_*
     import subprocess
     git = lambda *c: subprocess.run(["git", "-C", str(HERE), *c], capture_output=True, text=True).stdout.strip()  # noqa: E731
     ds.attrs.update(base_provenance_run=ds.attrs.get("provenance_run", ""),
                     base_provenance_git_commit=ds.attrs.get("provenance_git_commit", ""),
-                    provenance_run=f"v{V['base_version']} + oceanic rule (b4_v62_model.py build {a.version} --variant {a.variant})",
+                    provenance_run=f"v{bv} + oceanic rule (b4_v62_model.py build {a.version} --variant {a.variant})",
                     provenance_git_commit=git("rev-parse", "HEAD") + ("-dirty" if git("status", "--porcelain", "--", str(HERE)) else ""))
     ds.attrs[OR.RULE_ATTR] = json.dumps(rule_prm)
     nc = store / f"v{a.version}.nc"
@@ -619,6 +622,9 @@ def main():
     b.add_argument("--store", default=V["store"])
     b.add_argument("--plate", default=str(Path(V["staging"]) / "plate_v0.4.3.nc"))
     b.add_argument("--nll", action="store_true")
+    b.add_argument("--base-version", default=str(V["base_version"]), help="base model version (D-B162: 0.4.4 for v0.5.1)")
+    b.add_argument("--base-store", default=X["store"], help="store root holding <name>/v<base>.nc (a staging store is "
+                                                           "allowed, D-B162)")
     a = ap.parse_args()
     {"plate": cmd_plate, "build": cmd_build, "front": cmd_front, "register": cmd_register}[a.cmd](a)
 

@@ -465,8 +465,9 @@ def main():
          f"<h1>Catalog {lab}: acceptance report</h1>",
          f"<p class='info'>Built {time.strftime('%Y-%m-%d %H:%M %Z')} by <code>b4_v62_acceptance.py</code> (branch reloc/v62). "
          f"Catalog <code>{html.escape(a.catalog)}</code>; reference {rl} <code>{html.escape(A['ref_catalog'])}</code>. "
-         f"Every comparison uses the same event IDs in both catalogs. Decisions D-B130 to D-B139 are proposed, not adopted; "
-         f"nothing here is registered.</p>"]
+         f"Every comparison uses the same event IDs in both catalogs. "
+         + ("Decisions D-B130 to D-B139 are proposed, not adopted; " if lab == "v6.2" else "")   # D-B162: v6.3 reuses this report
+         + f"nothing here is registered.</p>"]
     if a.note:
         H.append(f"<p>{a.note}</p>")
     H.append("<h2>Summary</h2><table><thead><tr><th>Check</th><th>Result</th><th></th></tr></thead><tbody>")
@@ -503,7 +504,7 @@ def main():
              "OBS station geometry. Niksejel &amp; Zhang (2026) located offshore Cascadia events with the same Cascadia "
              "Initiative OBS (7D) that our catalog uses, and Zhou et al. (2024) used the 2012-2013 Blanco OBS (X9) that "
              "we also use: agreement with them is not an independent test. The Lange et al. (2026) Blanco pairs and the "
-             "Hirao et al. (2025) Mount St Helens pairs are in the chain's literature table (paired_v6.2.md).</p>")
+             f"Hirao et al. (2025) Mount St Helens pairs are in the chain's literature table (paired_{lab}.md).</p>")
     H.append("<ul>" + "".join(f"<li><b>{html.escape(e['name'])}</b> ({'independent' if e['independent'] else 'NOT independent'}): "
                               f"{html.escape(e['basis'])}</li>" for e in A["external"]) + "</ul>" + table(EXT))
     if JK is not None:

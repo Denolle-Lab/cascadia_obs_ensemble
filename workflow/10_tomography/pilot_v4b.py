@@ -64,7 +64,11 @@ MODELS = {"v042": Path("/wd1/mdenolle_data/tomo_v1/models/cascadia_obs_tomo/v0.4
           # D-B160 (pilot proposal P2): node values averaged in slowness over each node's depth cell
           # (b5_start_model.py nodes, model/start-v050 ca479c24); same coordinates and variables as the products
           "Anomc": Path("/wd4/mdenolle_model05/tomodd_nodes/v0.4.3Anom_tomodd_nodes.nc"),
-          "v050c": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/v0.5.0_tomodd_nodes.nc")}
+          "v050c": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/v0.5.0_tomodd_nodes.nc"),
+          # P2 second form: the slow top of oceanic columns (sediment + column A's 0.5 km crust-top ramp) out of the
+          # nodes (b5_start_model.py nodes --strip-sediment); its vertical time goes to per-station delays (SEDDELAY)
+          "v050s": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/v0.5.0_tomodd_nodes_nosed.nc")}
+SEDDELAY = {"v050s": "/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/seddelay_v0.5.0_{tile}.csv"}  # seddelay
 BIN = Path("/wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_e10k")
 ENSFIX = Path("/home/mdenolle/wt_ensfix/workflow/10_tomography")        # D-B083 floor writer (read only)
 TILES = {"blanco_m0g": {"floor": RUNS / "blanco_m0g/inputs/surface.dat", "b1b": "b1b_balanced_ct"},
@@ -74,11 +78,13 @@ ARMS = {"1s": ("v042", True, 0), "1": ("v042", False, 0),
         "3s": ("Anom", True, 1), "3": ("Anom", False, 1),
         # D-B160: cell-averaged nodes. 4/7 = column A (the node fix alone, against 2/3); 5/6 = start model v0.5.0
         "4": ("Anomc", False, 0), "7": ("Anomc", False, 1),
-        "5": ("v050c", False, 0), "6": ("v050c", False, 1)}
+        "5": ("v050c", False, 0), "6": ("v050c", False, 1),
+        # statics "sed": tt - the model's per-station vertical delay of the stripped layer (SEDDELAY)
+        "8": ("v050s", "sed", 0), "9": ("v050s", "sed", 1)}
 # variants t: v4B hypocentre kept, start origin time refit to our picks at that hypocentre in the arm's model
 # (v4B time + median initial absolute residual of the event, from tomoDD-SE.res.ini of the source arm)
 T_ARMS = {"1st": "1s", "2t": "2", "3t": "2",      # t arm -> arm whose initial residuals give the refit (same start)
-          "4t": "4", "7t": "4", "5t": "5", "6t": "5"}
+          "4t": "4", "7t": "4", "5t": "5", "6t": "5", "8t": "8", "9t": "8"}
 ALL_ARMS = {**ARMS, **{k: ARMS[k[:-1]] for k in T_ARMS}}
 SETS = [(3, 1.0, 1.0, -9, -9, 10.0), (3, 1.0, 1.0, 8, -9, 10.0), (3, 1.0, 1.0, 6, 10, 1.0), (3, 1.0, 1.0, 6, 10, 0.1)]
 DAMP, SMOOTH, THRES = 200, (20, 20, 10), 0.2
@@ -250,7 +256,11 @@ def build(arms=None):
             (a / "Input_Files").mkdir(parents=True)
             (a / "Output_Files").mkdir()
             q = p.copy()
-            st = q.static_s if statics else 0.0
+            if statics == "sed":
+                dd = pd.read_csv(SEDDELAY[model].format(tile=tile)).set_index(["code", "phase"]).delay_s
+                st = pd.MultiIndex.from_frame(q[["code", "phase"]]).map(dd).fillna(0.0).values
+            else:
+                st = q.static_s if statics else 0.0
             q["tt"] = q.travel_time_s - st
             q["tt_abs"] = q.tt + q.station_corr_s
             dt_lines, n_pairs, n_dt = pairs_dt(e, q)
@@ -571,7 +581,10 @@ FIGS = {"fig_depth_vs_iteration.png": None,
         "fig_depth_vs_iteration_cellnodes.png": {"2": "arm 2: column A, point nodes, relocation",
                                                  "4": "arm 4: column A, cell nodes, relocation",
                                                  "5": "arm 5: v0.5.0, cell nodes, relocation",
-                                                 "6": "arm 6: v0.5.0, cell nodes, joint Vp+Vs"}}
+                                                 "6": "arm 6: v0.5.0, cell nodes, joint Vp+Vs"},
+        "fig_depth_vs_iteration_seddelay.png": {"5": "arm 5: v0.5.0, cell nodes, relocation",
+                                                "8": "arm 8: v0.5.0, slow top as station delays, relocation",
+                                                "9": "arm 9: v0.5.0, slow top as station delays, joint Vp+Vs"}}
 
 
 def fig(S=None, name="fig_depth_vs_iteration.png"):
@@ -583,6 +596,8 @@ def fig(S=None, name="fig_depth_vs_iteration.png"):
     lab_of = FIGS[name] or PRIMARY
     if FIGS[name] is None:
         col = {"1s": style.RED, "2": style.BLUES[2], "3": style.BLUES[4]}
+    elif "8" in FIGS[name]:
+        col = {"5": style.RED, "8": style.BLUES[2], "9": style.BLUES[4]}
     else:
         col = {"2": style.BLUES[1], "4": style.BLUES[4], "5": style.RED, "6": style.TXT2}   # v4B/v6.1 lines keep their own
     panels = [("ridges_north_v2", "Hutchinson 2023 seaward"), ("ridges_north_v2", "Hutchinson 2023 landward"),
@@ -630,7 +645,7 @@ def table(S=None):
         g = S[S.tile == tile]
         last = g.groupby("arm").iteration.max()
         rows = ["v4B start", "v6.1", "1s", "2", "3", "1", "2s", "3s", "1st", "2t", "3t",
-                "4", "4t", "7", "7t", "5", "5t", "6", "6t"]
+                "4", "4t", "7", "7t", "5", "5t", "6", "6t", "8", "8t", "9", "9t"]
         for arm in rows:
             if arm not in last.index:
                 continue

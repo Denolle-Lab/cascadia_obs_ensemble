@@ -116,6 +116,11 @@ ARMS = {"1s": ("v042", True, 0), "1": ("v042", False, 0),
 # the local surface). Origin times then refit in the t copy.
 START = {f"{a}_{s}": (a, s) for a in ("12", "13f", "1s") for s in ("v61", "p5", "m5")}
 ARMS.update({k: ARMS[b] for k, (b, _) in START.items()})
+# D-B161 station terms (the shallow delay under each station, as Lange's iterated station corrections): name -> (built
+# arm whose data are kept, arm whose final residuals give the terms). Term = median final absolute residual
+# (obs - pred) of the station and phase (weight > 0, at least 5 picks; else 0), subtracted from its travel times.
+TERMS = {"19": ("12", "12t"), "19f": ("13f", "12t"), "20": ("1s", "1st")}
+ARMS.update({k: ARMS[b] for k, (b, _) in TERMS.items()})
 # variants t: start hypocentre kept, start origin time refit to our picks at that hypocentre in the arm's model
 # (start time + median initial absolute residual of the event, from tomoDD-SE.res.ini of the source arm)
 T_ARMS = {"1st": "1s", "2t": "2", "3t": "2",      # t arm -> arm whose initial residuals give the refit (same start)
@@ -124,7 +129,8 @@ T_ARMS = {"1st": "1s", "2t": "2", "3t": "2",      # t arm -> arm whose initial r
           "12t": "12", "13t": "12", "13ft": "12", "3ft": "2", "7ft": "4", "6ft": "5", "11ft": "10",
           "14t": "1s", "14ft": "1s", "15t": "15", "16ft": "15",
           "17at": "17a", "17bt": "17b", "17ct": "17c", "17dt": "17d", "18t": "18",
-          **{f"{a}_{s}t": f"{'12' if a == '13f' else a}_{s}" for a in ("12", "13f", "1s") for s in ("v61", "p5", "m5")}}
+          **{f"{a}_{s}t": f"{'12' if a == '13f' else a}_{s}" for a in ("12", "13f", "1s") for s in ("v61", "p5", "m5")},
+          "19t": "19", "19ft": "19", "20t": "20"}
 ALL_ARMS = {**ARMS, **{k: ARMS[k[:-1]] for k in T_ARMS}}
 # D-B161 run waves: sources (relocation runs whose initial residuals give a refit), then the t copies
 P6_SOURCES = ["15", "17a", "17b", "17c", "17d", "18"] + [k for k in START if not k.startswith("13f")]
@@ -293,7 +299,7 @@ def ridges_floor(inp, od):
 
 def build(arms=None):
     """arms: subset of ARMS to (re)build; the other arms' directories are left as they are."""
-    arms = {k: ARMS[k] for k in (arms or ARMS) if k not in START}     # START variants: build_start
+    arms = {k: ARMS[k] for k in (arms or ARMS) if k not in START and k not in TERMS}   # build_start / build_terms
     OUT.mkdir(parents=True, exist_ok=True)
     summary = {}
     for tile, cfg in TILES.items():
@@ -512,7 +518,7 @@ def initial_residuals(d):
     return r.rename(columns={"C1": "event_ID", "STA": "code"})[["event_ID", "code", "phase", "res_s"]]
 
 
-def build_t(t_arms=None):
+def build_t(t_arms=None, record="build.json"):
     """Arms 1st, 2t, 3t: copies of 1s, 2, 3 with each event's start origin time moved by the median of its initial
     absolute residuals (obs - pred at the v4B hypocentre in that model); travel times in absolute.dat and dt.ct
     shifted accordingly (tt' = tt - shift)."""
@@ -521,7 +527,7 @@ def build_t(t_arms=None):
         center = tuple(json.loads((inp / "forward.json").read_text())["center"])
         tdir = OUT / tile
         e = pd.read_csv(tdir / "events_v4b.csv")
-        info = json.loads((tdir / "build.json").read_text())
+        info = json.loads((tdir / record).read_text())
         for t_arm, src in ((k, T_ARMS[k]) for k in (t_arms or T_ARMS)):
             base = t_arm[:-1]
             r = initial_residuals(tdir / src)
@@ -569,8 +575,8 @@ def build_t(t_arms=None):
                                        residuals_overflowed=n_over, events_without_residual=n_none)
             status(f"built {tile}/{t_arm}: origin times moved by median {sh.median():+.2f} s "
                    f"(5-95 % {sh.quantile(.05):+.2f} to {sh.quantile(.95):+.2f}); {n_over} overflowed residuals "
-                   f"(>= 10 s) ignored; {n_none} events without a residual kept at the v4B time")
-        (tdir / "build.json").write_text(json.dumps(info, indent=1))
+                   f"(>= 10 s) ignored; {n_none} events without a residual kept at the start time")
+        (tdir / record).write_text(json.dumps(info, indent=1))
 
 
 def build_start(names=None):
@@ -643,6 +649,79 @@ def build_start(names=None):
             info["arms"][name] = dict(info["arms"][base], start=start, start_from_arm=base, **note)
             status(f"built {tile}/{name}: arm {base} data, start {start} {note}")
         (tdir / "build.json").write_text(json.dumps(info, indent=1))
+
+
+def final_residuals(d):
+    """Absolute-data final residuals (s) per pick from Output_Files/tomoDD.res (same layout as tomoDD-SE.res.ini)."""
+    r = pd.read_csv(d / "Output_Files/tomoDD.res", sep=r"\s+", skiprows=1, header=None, dtype=str,
+                    names=["STA", "DT", "C1", "C2", "IDX", "QUAL", "RES", "WT", "OFFS"])
+    for c in ("DT", "C1", "C2", "IDX", "RES", "WT"):
+        r[c] = pd.to_numeric(r[c], errors="coerce")
+    r = r[r.C1 == r.C2]
+    r["res_s"] = r.RES / 1000.0
+    r["phase"] = np.where(r.IDX == 3, "P", "S")
+    return r.rename(columns={"C1": "event_ID", "STA": "code", "WT": "wt"})[["event_ID", "code", "phase", "res_s", "wt"]]
+
+
+def build_terms(names=None):
+    """D-B161 station terms (TERMS): copy a built arm and subtract each station-phase's term from its travel times
+    (absolute.dat and both members of dt.ct). Records in build_terms.json (build.json belongs to the p6 driver)."""
+    for tile in TILES:
+        tdir = OUT / tile
+        rec = tdir / "build_terms.json"
+        info = json.loads(rec.read_text()) if rec.exists() else {"arms": {}}
+        for name in names or TERMS:
+            base, src = TERMS[name]
+            r = final_residuals(tdir / src)
+            r = r[(r.wt > 0) & r.res_s.notna()]
+            g = r.groupby(["code", "phase"]).res_s
+            term = g.median().where(g.size() >= 5, 0.0)
+            term.rename("term_s").reset_index().assign(n=g.size().values).to_csv(tdir / f"terms_{name}.csv",
+                                                                                 index=False)
+            a = tdir / name
+            if a.exists():
+                shutil.rmtree(a)
+            shutil.copytree(tdir / base, a, ignore=shutil.ignore_patterns("Output_Files", "stdout.txt", "time.txt",
+                                                                           "tomoDD-SE.log", "tomoDD-SE.res.ini"))
+            (a / "Output_Files").mkdir()
+            T_ = term.to_dict()
+            for fname, ncol in (("absolute.dat", 1), ("dt.ct", 2)):
+                out = []
+                for ln in (a / "Input_Files" / fname).read_text().splitlines():
+                    t = ln.split()
+                    if not t:
+                        continue
+                    if t[0] == "#":
+                        out.append(ln)
+                        continue
+                    c = T_.get((t[0], t[-1]), 0.0)
+                    if ncol == 1:
+                        out.append(f"{t[0]:<7s} {float(t[1]) - c:9.4f} {t[2]:>6s} {t[3]}")
+                    else:
+                        out.append(f"{t[0]:<7s} {float(t[1]) - c:9.4f} {float(t[2]) - c:9.4f} {t[3]:>6s} {t[4]}")
+                (a / "Input_Files" / fname).write_text("\n".join(out) + "\n")
+            b = json.loads((tdir / "build.json").read_text())["arms"][base]
+            q = term.reset_index()
+            info["arms"][name] = dict(b, terms_from=src, data_from_arm=base,
+                                      **{f"term_{ph}_s_median": float(q[q.phase == ph].term_s.median())
+                                         for ph in ("P", "S")},
+                                      **{f"term_{ph}_s_p05_p95": [float(q[q.phase == ph].term_s.quantile(x))
+                                                                  for x in (.05, .95)] for ph in ("P", "S")})
+            status(f"built {tile}/{name}: arm {base} data with station terms from {src} final residuals; "
+                   f"median P {info['arms'][name]['term_P_s_median']:+.2f} s, S {info['arms'][name]['term_S_s_median']:+.2f} s")
+        rec.write_text(json.dumps(info, indent=1))
+
+
+def p6_terms():
+    """D-B161 station-term arms: wait for 12t on both tiles (p6 driver), build TERMS, run 19 and 20, refit, run."""
+    while not all((OUT / t / "12t/time.txt").exists() and (OUT / t / "12t/time.txt").stat().st_size > 0
+                  for t in TILES):
+        time.sleep(60)
+    build_terms()
+    run(3, ["19", "20"])
+    build_t(["19t", "19ft", "20t"], record="build_terms.json")
+    run(3, ["19t", "19ft", "20t"])
+    status("D-B161 station-term arms done (19, 19t, 19ft, 20, 20t)")
 
 
 def event_lines(e_w):
@@ -819,7 +898,7 @@ def table(S=None, out=None):
         last = g.groupby("arm").iteration.max()
         rows = ["v4B start", "v6.1", "1s", "2", "3", "1", "2s", "3s", "1st", "2t", "3t",
                 "4", "4t", "7", "7t", "5", "5t", "6", "6t", "8", "8t", "9", "9t", "12", "10", "10t", "11", "11t"]
-        rows += [a for a in P6_SOURCES + P6_T1 + P6_T2 if a not in rows]          # D-B161
+        rows += [a for a in P6_SOURCES + P6_T1 + P6_T2 + ["19", "19t", "19ft", "20", "20t"] if a not in rows]
         for arm in rows:
             if arm not in last.index:
                 continue
@@ -874,6 +953,8 @@ if __name__ == "__main__":
         build_start(arms)
     elif cmd == "p6":
         p6()
+    elif cmd == "p6_terms":
+        p6_terms()
     elif cmd == "score":
         S = score()
         print(table(S).to_string())

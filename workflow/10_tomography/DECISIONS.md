@@ -1457,3 +1457,22 @@ v6.3 uses v0.5.1; the NonLinLoc grids are gated again before the relocation; if 
 and the failing priors are reported to the PI (only the PI overrides a STOP);
 (c) the catalog gate G2 is run on v6.3 before any registration;
 (d) the public atlas shows v4.1 and v4B only.
+
+### D-B165 v6.3 is not relocated in v0.5.1: the wedge Vp/Vs rule is fixed at its root first, as start model v0.5.2 (adopted, 2026-12-07 13:57 PST, PI)
+
+G1 passed v0.5.1 at all ten gate columns (gate/v0.5.1/G1_verdict.md, 13:34 PST), but the s6 milestone check
+(rebuild_mins1/milestones/v051.md) found 47 cells of the 1 km NonLinLoc field with Vp/Vs below 1.414 (negative Poisson's
+ratio) and 429 below 1.5, all offshore Cape Mendocino at 10.5-14.5 km, inherited from the v0.5.0 wedge Vp/Vs rule
+(v0.5.0 has 50 and 455 such cells). G1 cannot see them (no Mendocino model-column prior). 69 v6.1 events lie within one
+cell of a Vp/Vs < 1.5 cell, and rays from other Mendocino events cross them. Asked to relocate as gated, fix first, or do
+both, the PI chose "Fix wedge first". Rules:
+(a) the relocation (s8) does not run in v0.5.1; HOLD_s8_reloc_v63 stays; the v0.5.1 grids (s7, started 13:36) are not
+used for v6.3;
+(b) the cause of the low Vp/Vs is traced and fixed in the start-model code (new branch from model/start-v051), not by
+clamping or editing values; the fixed model is labelled v0.5.2 (v0.5.0 recipe with the corrected wedge rule, on v0.4.4);
+(c) v0.5.2 passes G1 (both implementations) and a physical-range check of Vp/Vs and Poisson's ratio everywhere, with the
+counts reported, before its grids are built; the grids are gated again before s8, as in D-B164 (b);
+(d) then v6.3 is relocated in v0.5.2 with the v6.1 recipe (+ D-B128), and G2 runs on v6.3 before any registration;
+(e) if v0.5.2 fails G1, nothing is relocated and the PI is asked.
+Thin row to report with the v6.3 results: Explorer vertical S time 5.46 s passes the consolidated window (to 5.54 s) but
+is MARGINAL under the gradient reading of Au & Clowes (1984) (to 5.27 s).

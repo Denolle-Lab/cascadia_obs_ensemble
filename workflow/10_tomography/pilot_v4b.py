@@ -36,8 +36,19 @@ v0.4.2 joint) and start tests (v6.1 hypocentres, v4B depths 5 km down or up; STA
   python pilot_v4b.py fig                # figure + table for the README
 Run with LD_LIBRARY_PATH=.pixi/envs/default/lib .pixi/envs/default/bin/python from the main repo folder.
 v4B is unpublished: nothing derived from it goes into git or Zenodo; outputs live on /wd4 and in paper_plan.
+
+Overrides (D-B162 rerun with the mins-1 tomoDD build and rebuilt P-4). Defaults = the frozen D-B161 tree. Set by
+environment variables, by the CLI options of the same meaning, or by configure() after import:
+  PILOT_OUT     --out DIR        run root (default /wd4/mdenolle_pilot); the Ren 1D node file moves with it
+  PILOT_BIN     --bin FILE       tomoDD-SE binary for every run; ak135.15.SKS and layer-16.dat come from its folder
+  PILOT_SCORES  --scores DIR     score folder of p6, p6_m5, score and fig (default scores_p6 for the drivers, REPORT)
+  PILOT_STATUS  --status FILE    status log (default status_pilot_v4b.md)
+  PILOT_P4      --p4 TILE=CSV[,TILE=CSV]  P-4 table per tile (columns station, phase, corr_s) replacing the
+                                 station_corr_s of the tile's picks_used.csv in build(); station-phases missing from the
+                                 table get 0, as b2_tomodd_inputs does. Default: the tile's picks_used.csv as built.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -139,6 +150,57 @@ P6_T2 = ["15t", "16ft", "17at", "17bt", "17ct", "17dt", "18t"] + [f"{k}t" for k 
 SETS = [(3, 1.0, 1.0, -9, -9, 10.0), (3, 1.0, 1.0, 8, -9, 10.0), (3, 1.0, 1.0, 6, 10, 1.0), (3, 1.0, 1.0, 6, 10, 0.1)]
 DAMP, SMOOTH, THRES = 200, (20, 20, 10), 0.2
 AIR_DEP = -1000.0
+SCORES = None          # score folder override (configure); None = the drivers' defaults
+P4 = {}                # tile -> P-4 table override (configure); empty = picks_used.csv station_corr_s as built
+
+
+def configure(out=None, binary=None, scores=None, status=None, p4=None):
+    """Point the module at another run root, binary, score folder, status log or P-4 tables (see the docstring).
+    p4: dict tile -> csv path, or the string 'tile=csv,tile=csv'. Arguments left None keep the current value."""
+    global OUT, BIN, SCORES, STATUS, P4
+    if out:
+        OUT = Path(out)
+        MODELS["ren1d"] = OUT / "models/ren2023_1d_tomodd_nodes.nc"
+    if binary:
+        BIN = Path(binary)
+        assert BIN.exists() and (BIN.parent / "ak135.15.SKS").exists() and (BIN.parent / "layer-16.dat").exists(), \
+            f"binary or its ak135.15.SKS / layer-16.dat missing: {BIN}"
+    if scores:
+        SCORES = Path(scores)
+    if status:
+        STATUS = Path(status)
+    if p4:
+        if isinstance(p4, str):
+            p4 = dict(kv.split("=", 1) for kv in p4.split(",") if kv)
+        bad = set(p4) - set(TILES)
+        assert not bad, f"P-4 override for unknown tiles {bad}"
+        P4 = {k: Path(v) for k, v in p4.items()}
+        for v in P4.values():
+            assert v.exists(), f"P-4 table missing: {v}"
+
+
+configure(out=os.environ.get("PILOT_OUT"), binary=os.environ.get("PILOT_BIN"), scores=os.environ.get("PILOT_SCORES"),
+          status=os.environ.get("PILOT_STATUS"), p4=os.environ.get("PILOT_P4"))
+
+
+def apply_p4(tile, pk):
+    """P-4 override: station_corr_s (and tt_abs) of picks_used.csv from the tile's table in P4; returns pk and a record
+    for build.json (None without an override)."""
+    if tile not in P4:
+        return pk, None
+    import hashlib
+    t = pd.read_csv(P4[tile])
+    assert not t.duplicated(["station", "phase"]).any(), f"duplicate station-phase in {P4[tile]}"
+    c = t.set_index(["station", "phase"]).corr_s
+    old = pk.station_corr_s.values.copy()
+    pk = pk.copy()
+    pk["station_corr_s"] = pd.MultiIndex.from_frame(pk[["station", "phase"]]).map(c).fillna(0.0).values
+    pk["tt_abs"] = pk.tt + pk.station_corr_s
+    d = pk.station_corr_s.values - old
+    rec = dict(table=str(P4[tile]), md5=hashlib.md5(P4[tile].read_bytes()).hexdigest(), station_phases=len(t),
+               picks_without_table_entry=int((~pd.MultiIndex.from_frame(pk[["station", "phase"]]).isin(c.index)).sum()),
+               **{f"change_{ph}_s_median": float(np.median(d[pk.phase.values == ph])) for ph in ("P", "S")})
+    return pk, rec
 
 
 def status(msg):
@@ -307,7 +369,7 @@ def build(arms=None):
         fw = json.loads((inp / "forward.json").read_text())
         center = tuple(fw["center"])
         ev = pd.read_csv(inp / "events.csv")
-        pk = pd.read_csv(inp / "picks_used.csv")
+        pk, p4rec = apply_p4(tile, pd.read_csv(inp / "picks_used.csv"))
         sm = np.load(inp / "start_model.npz")
         lon, lat, z = sm["lon"], sm["lat"], sm["z"]
         o = v4b_origins(ev.ID)
@@ -349,6 +411,9 @@ def build(arms=None):
              "origin_shift_s_p05_p95": [float(e.shift_s.quantile(.05)), float(e.shift_s.quantile(.95))],
              "floor": str(surf), "floor_info": {k: finfo.get(k) for k in ("spacing_s", "nodes", "tomodd_header")},
              "mods": mods, "arms": {}}
+        if p4rec is not None:
+            S["p4_override"] = p4rec
+            S["binary"] = str(BIN)
         for arm, (model, statics, joint) in arms.items():
             a = tdir / arm
             if a.exists():
@@ -392,7 +457,9 @@ def build(arms=None):
         a0 = next(iter(arms))
         status(f"built {tile} arms {','.join(arms)}: {len(e)} events with v4B ({n_drop} dropped, no v4B partner), "
                f"{len(p)} picks ({n_neg} with travel time <= 0), dt pairs {S['arms'][a0]['dt_pairs']}, "
-               "MOD rock-continued nodes " + " / ".join(f"{mods[m]['nodes_rock_continued']} ({m})" for m in mods))
+               "MOD rock-continued nodes " + " / ".join(f"{mods[m]['nodes_rock_continued']} ({m})" for m in mods)
+               + ("" if p4rec is None else f"; P-4 from {p4rec['table']} (per-pick change median P "
+                                            f"{p4rec['change_P_s_median']:+.3f} s, S {p4rec['change_S_s_median']:+.3f} s)"))
     return summary
 
 
@@ -476,7 +543,7 @@ def run_one(d):
 def run(jobs=10, arms=None):
     assert jobs <= 10
     dirs = [OUT / t / a for t in TILES for a in (arms or ALL_ARMS)]
-    status(f"launching {len(dirs)} tomoDD runs, {jobs} at a time ({BIN.name})")
+    status(f"launching {len(dirs)} tomoDD runs, {jobs} at a time ({BIN})")
     with ThreadPoolExecutor(jobs) as ex:
         for d, msg in ex.map(run_one, dirs):
             n = len(list((d / "Output_Files").glob("tomoDD.reloc.001.*")))
@@ -729,8 +796,8 @@ def p6_m5():
     run(10, [k for k in names if not k.startswith("13f")])
     build_t([f"{k}t" for k in names])
     run(10, [f"{k}t" for k in names])
-    S = score(REPORT / "scores_p6")
-    table(S, REPORT / "scores_p6")
+    S = score(SCORES or REPORT / "scores_p6")
+    table(S, SCORES or REPORT / "scores_p6")
     status("review P16: m5 start tests rerun with the fixed start; first runs kept as *_v1")
 
 
@@ -808,7 +875,7 @@ def score_cat(c, R, region, label):
 
 
 def score(out=None):
-    out = Path(out) if out else REPORT
+    out = Path(out) if out else (SCORES or REPORT)
     rows = []
     for tile in TILES:
         inp = RUNS / tile / "inputs"
@@ -865,7 +932,8 @@ def fig(S=None, name="fig_depth_vs_iteration.png"):
     import style                                        # noqa: E402  (compare/scripts palette)
     import matplotlib.pyplot as plt
     style.setup()
-    S = pd.read_csv(REPORT / "scores.csv") if S is None else S
+    fdir = SCORES or REPORT
+    S = pd.read_csv(fdir / "scores.csv") if S is None else S
     lab_of = FIGS[name] or PRIMARY
     if FIGS[name] is None:
         col = {"1s": style.RED, "2": style.BLUES[2], "3": style.BLUES[4]}
@@ -906,13 +974,13 @@ def fig(S=None, name="fig_depth_vs_iteration.png"):
     h, l = ax[0, 0].get_legend_handles_labels()
     f.legend(h, l, loc="lower center", ncol=3, fontsize=7, bbox_to_anchor=(0.5, -0.1))
     f.tight_layout()
-    REPORT.mkdir(parents=True, exist_ok=True)
-    f.savefig(REPORT / name)
-    status(f"figure {REPORT / name}")
+    fdir.mkdir(parents=True, exist_ok=True)
+    f.savefig(fdir / name)
+    status(f"figure {fdir / name}")
 
 
 def table(S=None, out=None):
-    out = Path(out) if out else REPORT
+    out = Path(out) if out else (SCORES or REPORT)
     S = pd.read_csv(out / "scores.csv") if S is None else S
     rows_out = []
     for tile in TILES:
@@ -957,14 +1025,19 @@ def p6():
     run(10, P6_SOURCES + P6_T1)
     build_t(P6_T2)
     run(10, P6_T2)
-    S = score(REPORT / "scores_p6")
-    table(S, REPORT / "scores_p6")
-    status("D-B161 p6 done: scores_p6/scores.csv, score_table.csv")
+    out = SCORES or REPORT / "scores_p6"
+    S = score(out)
+    table(S, out)
+    status(f"D-B161 p6 done: {out}/scores.csv, score_table.csv")
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
     arms = sys.argv[sys.argv.index("--arms") + 1].split(",") if "--arms" in sys.argv else None
+    opt = {k: sys.argv[sys.argv.index(f"--{k}") + 1] for k in ("out", "bin", "scores", "status", "p4")
+           if f"--{k}" in sys.argv}
+    configure(out=opt.get("out"), binary=opt.get("bin"), scores=opt.get("scores"), status=opt.get("status"),
+              p4=opt.get("p4"))
     if cmd == "build":
         print(json.dumps(build(arms), indent=1))
     elif cmd == "build_t":

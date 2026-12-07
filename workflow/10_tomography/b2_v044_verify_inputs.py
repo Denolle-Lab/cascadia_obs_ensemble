@@ -26,6 +26,10 @@ Rules (problems -> exit 1):
   coordinates, with the velocity changes reported;
 * forward_start_model.parquet (P-4 regions): same rows, event_ID, station, phase, t_p1; t_tomodd may differ (reported:
   new minus old forward time by phase, the tracer change that P-4 absorbs).
+* dt.ct (and dt_unperturbed.ct) may differ from OLD only by the self-pair blocks (# id id) that commit 53a3b868
+  (2026-11-25, "no self-pairs in catalog differential times") removed: OLD minus exactly those blocks must equal the
+  new file; summary.json dt_pairs / dt_data then differ by the removed blocks / lines. Inputs built before that fix
+  (the <tile>_v2 P-4 regions of 2026-11-23) carry them; the P-4 table does not depend on dt.ct.
 Writes <runs>/REGION/inputs/verify_vs_v042.json.
 """
 import argparse
@@ -60,6 +64,25 @@ def read_abs(path):
             c, t, w, ph = ln.split()
             rows.append((eid, c, float(t), w, ph))
     return pd.DataFrame(rows, columns=["event_ID", "code", "t", "w", "phase"])
+
+
+def dt_blocks(path):
+    """dt.ct as [(header line, [observation lines])]."""
+    out = []
+    for ln in Path(path).read_text().splitlines():
+        if ln.startswith("#"):
+            out.append((ln, []))
+        elif ln.strip():
+            out[-1][1].append(ln)
+    return out
+
+
+def dt_minus_selfpairs(new, old):
+    """(ok, removed blocks, removed lines): new == old without its self-pair blocks (# id id)."""
+    a, b = dt_blocks(new), dt_blocks(old)
+    selfp = [blk for blk in b if blk[0].split()[1] == blk[0].split()[2]]
+    keep = [blk for blk in b if blk[0].split()[1] != blk[0].split()[2]]
+    return a == keep, len(selfp), sum(len(blk[1]) for blk in selfp)
 
 
 def q(s):
@@ -99,9 +122,14 @@ def main():
 
     for f in ("event.dat", "station.dat", "station_codes.csv", "events.csv", "forward.json"):
         same(f)
-    same("dt_unperturbed.ct" if nf else "dt.ct")
-    if nf:
-        same("dt.ct")                                   # dt.ct carries no P-4: same seed -> same perturbed file
+    selfpairs = None
+    for f in (["dt_unperturbed.ct", "dt.ct"] if nf else ["dt.ct"]):   # nf: same seed -> same perturbed file
+        if same(f) is False:                            # only the 53a3b868 self-pair blocks may be missing
+            ok, nb, nl = dt_minus_selfpairs(A / f, B / f)
+            res[f].update(old_minus_selfpair_blocks_equals_new=ok, selfpair_blocks_removed=nb, selfpair_lines_removed=nl)
+            if ok:
+                problems.remove(f"{f} differs")
+                selfpairs = (nb, nl)
     for f in ("surface.dat", "floor_check.json", "floor_check_events.csv"):
         same(f, required=False)
     if (A / "floor.json").exists() and (B / "floor.json").exists():
@@ -113,7 +141,11 @@ def main():
     sa, sb = (json.loads((x / "summary.json").read_text()) for x in (A, B))
     dk = sorted(k for k in set(sa) | set(sb) if sa.get(k) != sb.get(k))
     res["summary.json"] = dict(differing_keys=dk)
-    if set(dk) - ({"region"} if a.kind == "r10" else set()):
+    allowed = {"region"} if a.kind == "r10" else set()
+    if selfpairs and sb.get("dt_pairs", 0) - sa.get("dt_pairs", 0) == selfpairs[0] \
+            and sb.get("dt_data", 0) - sa.get("dt_data", 0) == selfpairs[1]:
+        allowed |= {"dt_pairs", "dt_data"}               # exactly the removed self-pair blocks and lines
+    if set(dk) - allowed:
         problems.append(f"summary.json differs in {dk}")
 
     if a.kind == "r10":                                 # strict replay: the P-4 files byte-identical too

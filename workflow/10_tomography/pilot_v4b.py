@@ -22,7 +22,14 @@ column A carries the slow sediment the statics were made to stand in for):
 All arms: 4 sets x 3 iterations, weighting as the production run blanco_m0g/d200_s20, frozen tomoDD-SE_e10k
 (2026-11-26), surface.dat floor, Air_dep -1000.
 
+D-B161 (PI 2026-12-06 19:10, P6): every arm used for depth starts from origin times refit in its own model (t arms);
+the v4B-origin joint arms are dropped; joint arms with a velocity-fixed first set (JOINT "f": set 1 relocation only);
+velocity-structure tests (Ren 2023 1D as Lange used it, 5 % velocity and Vp/Vs changes of v0.5.0, no P-4 corrections,
+v0.4.2 joint) and start tests (v6.1 hypocentres, v4B depths 5 km down or up; START) on the same data.
+
   python pilot_v4b.py build [--arms a,b]  # inputs for every tile (and the given arms) under /wd4/mdenolle_pilot/<tile>/<arm>/
+  python pilot_v4b.py build_start [--arms 12_v61,...]  # START variants: copies of a built arm with another start
+  python pilot_v4b.py p6                 # D-B161: build, run, refit, run, score -> scores_p6/
   python pilot_v4b.py build_t [--arms 4t,5t]  # origin-time refit copies from the source arm's initial residuals
   python pilot_v4b.py run [--jobs 10]    # tomoDD runs (at most 10 at once)
   python pilot_v4b.py score              # every iteration of every arm against the references -> scores.csv
@@ -72,6 +79,11 @@ MODELS = {"v042": Path("/wd1/mdenolle_data/tomo_v1/models/cascadia_obs_tomo/v0.4
           # seafloor; seddelay reads station.dat in tomoDD's frame through forward.json
           "v050c2": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes_v2/v0.5.0_tomodd_nodes.nc"),
           "v050s2": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes_v2/v0.5.0_tomodd_nodes_nosed.nc")}
+MODELS["ren1d"] = OUT / "models/ren2023_1d_tomodd_nodes.nc"   # D-B161 (P10): ren1d_nodes() writes it
+# D-B161: uniform scalings of v0.5.0 v2 cell nodes (base, Vp factor, Vs factor): Vs alone = Vp/Vs change of 5 %
+PERTURB = {"v050c2_s95": ("v050c2", 1.0, 0.95), "v050c2_s105": ("v050c2", 1.0, 1.05),
+           "v050c2_a95": ("v050c2", 0.95, 0.95), "v050c2_a105": ("v050c2", 1.05, 1.05)}
+REN_CSV = Path("/home/mdenolle/wt_model05/workflow/10_tomography/start_model/literature/blanco_models.csv")
 SEDDELAY = {"v050s": "/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/seddelay_v0.5.0_{tile}.csv",  # seddelay
             "v050s2": "/wd1/mdenolle_data/model_v050_staging/tomodd_nodes_v2/seddelay_v0.5.0_{tile}.csv"}
 BIN = Path("/wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_e10k")
@@ -87,12 +99,37 @@ ARMS = {"1s": ("v042", True, 0), "1": ("v042", False, 0),
         # statics "sed": tt - the model's per-station vertical delay of the stripped layer (SEDDELAY)
         "8": ("v050s", "sed", 0), "9": ("v050s", "sed", 1),
         # v2 inputs (node check fixes): 10/11 = 8/9, 12 = 5
-        "10": ("v050s2", "sed", 0), "11": ("v050s2", "sed", 1), "12": ("v050c2", False, 0)}
-# variants t: v4B hypocentre kept, start origin time refit to our picks at that hypocentre in the arm's model
-# (v4B time + median initial absolute residual of the event, from tomoDD-SE.res.ini of the source arm)
+        "10": ("v050s2", "sed", 0), "11": ("v050s2", "sed", 1), "12": ("v050c2", False, 0),
+        # D-B161 (P6). JOINT "f": set 1 relocation only (velocity fixed), sets 2-4 joint. Built as templates for
+        # their t copies; only the t copies run.
+        "13": ("v050c2", False, 1), "13f": ("v050c2", False, "f"),
+        "3f": ("Anom", False, "f"), "7f": ("Anomc", False, "f"), "6f": ("v050c", False, "f"),
+        "11f": ("v050s2", "sed", "f"),
+        "14": ("v042", True, 1), "14f": ("v042", True, "f"),              # the joint arm v0.4.2 never had
+        # velocity-structure tests (relocation unless f)
+        "15": ("ren1d", False, 0), "16f": ("ren1d", False, "f"),         # Ren 2023 1D from the seafloor (P10)
+        "17a": ("v050c2_s95", False, 0), "17b": ("v050c2_s105", False, 0),   # Vs -5 % / +5 % (Vp/Vs +5 % / -5 %)
+        "17c": ("v050c2_a95", False, 0), "17d": ("v050c2_a105", False, 0),   # Vp and Vs -5 % / +5 %
+        "18": ("v050c2", "nocorr", 0)}                                   # P-4 station corrections set to 0
+# D-B161 start tests (P7): name -> (built arm whose data are kept, start). v61 = v6.1 hypocentre and origin time
+# (events without v6.1 keep v4B); p5 / m5 = v4B depth 5 km deeper / shallower (shallower start kept 0.5 km below
+# the local surface). Origin times then refit in the t copy.
+START = {f"{a}_{s}": (a, s) for a in ("12", "13f", "1s") for s in ("v61", "p5", "m5")}
+ARMS.update({k: ARMS[b] for k, (b, _) in START.items()})
+# variants t: start hypocentre kept, start origin time refit to our picks at that hypocentre in the arm's model
+# (start time + median initial absolute residual of the event, from tomoDD-SE.res.ini of the source arm)
 T_ARMS = {"1st": "1s", "2t": "2", "3t": "2",      # t arm -> arm whose initial residuals give the refit (same start)
-          "4t": "4", "7t": "4", "5t": "5", "6t": "5", "8t": "8", "9t": "8", "10t": "10", "11t": "10"}
+          "4t": "4", "7t": "4", "5t": "5", "6t": "5", "8t": "8", "9t": "8", "10t": "10", "11t": "10",
+          # D-B161
+          "12t": "12", "13t": "12", "13ft": "12", "3ft": "2", "7ft": "4", "6ft": "5", "11ft": "10",
+          "14t": "1s", "14ft": "1s", "15t": "15", "16ft": "15",
+          "17at": "17a", "17bt": "17b", "17ct": "17c", "17dt": "17d", "18t": "18",
+          **{f"{a}_{s}t": f"{'12' if a == '13f' else a}_{s}" for a in ("12", "13f", "1s") for s in ("v61", "p5", "m5")}}
 ALL_ARMS = {**ARMS, **{k: ARMS[k[:-1]] for k in T_ARMS}}
+# D-B161 run waves: sources (relocation runs whose initial residuals give a refit), then the t copies
+P6_SOURCES = ["15", "17a", "17b", "17c", "17d", "18"] + [k for k in START if not k.startswith("13f")]
+P6_T1 = ["12t", "13t", "13ft", "3ft", "7ft", "6ft", "11ft", "14t", "14ft"]          # sources already run
+P6_T2 = ["15t", "16ft", "17at", "17bt", "17ct", "17dt", "18t"] + [f"{k}t" for k in START]
 SETS = [(3, 1.0, 1.0, -9, -9, 10.0), (3, 1.0, 1.0, 8, -9, 10.0), (3, 1.0, 1.0, 6, 10, 1.0), (3, 1.0, 1.0, 6, 10, 0.1)]
 DAMP, SMOOTH, THRES = 200, (20, 20, 10), 0.2
 AIR_DEP = -1000.0
@@ -141,13 +178,17 @@ def product_mod(model, lon, lat, z, center, path):
     nodes take the shallowest rock node of their column (rock continuation, as in the inversion); the result is
     interpolated bilinearly to the tile's nodes (ridges_north_v2 sits on the product lattice: values exact; the
     blanco_m0g lattice is offset by 0.025 deg in longitude). Boundary nodes as b2_tomodd_inputs.write_mod."""
-    d = xr.open_dataset(MODELS[model])
+    base, sp, ss = PERTURB.get(model, (model, 1.0, 1.0))
+    if model == "ren1d" and not MODELS["ren1d"].exists():
+        ren1d_nodes()
+    d = xr.open_dataset(MODELS[base])
     zoff = np.abs(d.depth.sel(depth=z, method="nearest").values - z).max()
     assert zoff < 1e-6, "tile depth nodes differ from the product's"
     d = d.sel(depth=z, method="nearest").sel(longitude=slice(lon.min() - 0.2, lon.max() + 0.2),
                                              latitude=slice(lat.min() - 0.2, lat.max() + 0.2))
     vp = d.Vp.transpose("longitude", "latitude", "depth").values.astype(float)
     vs = d.Vs.transpose("longitude", "latitude", "depth").values.astype(float)
+    vp, vs = vp * sp, vs * ss                                      # D-B161 PERTURB (1, 1 otherwise)
     rock = d.medium.transpose("longitude", "latitude", "depth").values == 0
     assert rock[:, :, -1].all(), "a column without rock at the bottom"
     k0 = np.argmax(rock, axis=2)                                   # shallowest rock node per column
@@ -188,6 +229,52 @@ def product_mod(model, lon, lat, z, center, path):
                 vpvs_max=float(ratio.max()), nodes_rock_continued=int(above.sum()), nodes=int(vp.size))
 
 
+def ren1d_nodes():
+    """D-B161 (P10): Ren et al. 2023's VELEST minimum 1D for the Blanco transform (also Lange 2026's location model),
+    layers measured from the seafloor (literature table on model/start-v050, digitized, marked not verified), hung
+    from the solid surface of the v0.5.0 v2 node file on its lattice and depth nodes. Node values are the slowness mean
+    of the layered model over the node's depth cell (the file's cell edges; the shallowest rock node's cell starts at
+    the surface, as b5_start_model.py nodes v2); nodes above the surface get medium 1 (rock-continued in product_mod).
+    Below the deepest layer top the last layer continues."""
+    t = pd.read_csv(REN_CSV)
+    t = t[t.paper_key == "ren2023"].sort_values("layer_top_km")
+    assert (t.datum == "bsf").all() and len(t) == 6
+    tops, lvp, lvs = t.layer_top_km.values, t.vp_kms.values, t.vs_kms.values
+    ref = xr.open_dataset(MODELS["v050c2"])
+    z = ref.depth.values
+    edges = np.asarray(json.loads(ref.attrs["cell_edges_km"]) if isinstance(ref.attrs["cell_edges_km"], str)
+                       else ref.attrs["cell_edges_km"], dtype=float)
+    assert len(edges) == len(z) + 1 and np.all((edges[:-1] < z) & (z < edges[1:]))
+    zsf = -ref.surface_elevation.values.astype(float)               # km below sea level of the solid surface
+    rock = z[:, None, None] > zsf[None]                              # node below the surface
+    first = rock & ~np.concatenate([np.zeros((1,) + zsf.shape, bool), rock[:-1]], axis=0)
+    vp = np.full(rock.shape, np.nan)
+    vs = np.full(rock.shape, np.nan)
+    sub = 0.025
+    for k in range(len(z)):
+        top = np.where(first[k], zsf, edges[k])
+        n = int(np.ceil((edges[k + 1] - min(top.min(), edges[k])) / sub))
+        f = (np.arange(n) + 0.5) / n                                 # n samples between top and the cell bottom
+        zz = top[None] + f[:, None, None] * (edges[k + 1] - top)[None]
+        j = np.clip(np.searchsorted(tops, zz - zsf[None], side="right") - 1, 0, len(tops) - 1)
+        vp[k] = np.where(rock[k], 1.0 / np.mean(1.0 / lvp[j], axis=0), np.nan)
+        vs[k] = np.where(rock[k], 1.0 / np.mean(1.0 / lvs[j], axis=0), np.nan)
+    vp = np.where(rock, vp, 1.0)                                     # placeholders above the surface (medium 1)
+    vs = np.where(rock, vs, 1.0)
+    ds = xr.Dataset({"Vp": (("depth", "latitude", "longitude"), vp.astype("float32")),
+                     "Vs": (("depth", "latitude", "longitude"), vs.astype("float32")),
+                     "medium": (("depth", "latitude", "longitude"), np.where(rock, 0, 1).astype("int8")),
+                     "surface_elevation": ref.surface_elevation},
+                    coords={"depth": z, "latitude": ref.latitude.values, "longitude": ref.longitude.values},
+                    attrs={"title": "Ren et al. 2023 VELEST 1D (Blanco), from the solid surface, cell slowness means",
+                           "source": str(REN_CSV), "lattice": str(MODELS["v050c2"]),
+                           "cell_edges_km": json.dumps(edges.tolist()), "sub_sample_km": sub})
+    MODELS["ren1d"].parent.mkdir(parents=True, exist_ok=True)
+    ds.to_netcdf(MODELS["ren1d"])
+    status(f"wrote {MODELS['ren1d']}: Ren 2023 1D on the v0.5.0 lattice, Vp {np.nanmin(vp[rock]):.2f}-"
+           f"{np.nanmax(vp[rock]):.2f}, Vs {np.nanmin(vs[rock]):.2f}-{np.nanmax(vs[rock]):.2f} km/s")
+
+
 def ridges_floor(inp, od):
     """surface.dat for ridges_north_v2 with the D-B083 writer (wt_ensfix, read only), 30 s like the v0.4.2 tiles."""
     R = T["regions"]["ridges_north_v2"]
@@ -206,7 +293,7 @@ def ridges_floor(inp, od):
 
 def build(arms=None):
     """arms: subset of ARMS to (re)build; the other arms' directories are left as they are."""
-    arms = {k: ARMS[k] for k in (arms or ARMS)}
+    arms = {k: ARMS[k] for k in (arms or ARMS) if k not in START}     # START variants: build_start
     OUT.mkdir(parents=True, exist_ok=True)
     summary = {}
     for tile, cfg in TILES.items():
@@ -267,9 +354,9 @@ def build(arms=None):
                 dd = pd.read_csv(SEDDELAY[model].format(tile=tile)).set_index(["code", "phase"]).delay_s
                 st = pd.MultiIndex.from_frame(q[["code", "phase"]]).map(dd).fillna(0.0).values
             else:
-                st = q.static_s if statics else 0.0
+                st = q.static_s if statics is True else 0.0
             q["tt"] = q.travel_time_s - st
-            q["tt_abs"] = q.tt + q.station_corr_s
+            q["tt_abs"] = q.tt + (0.0 if statics == "nocorr" else q.station_corr_s)   # D-B161 arm 18: no P-4
             dt_lines, n_pairs, n_dt = pairs_dt(e, q)
             with open(a / "Input_Files/absolute.dat", "w") as f:
                 for eid, d in q.groupby("event_ID"):
@@ -304,8 +391,9 @@ def build(arms=None):
 
 
 def inp_file(tile, arm, joint, center):
+    jl = [0] + [1] * (len(SETS) - 1) if joint == "f" else [joint] * len(SETS)   # D-B161 "f": set 1 velocity fixed
     rows = "\n".join(f"  {s[0]:<3d}  -9    -9    -9   -9  {s[1]:5.2f} {s[2]:5.2f} {s[3]:4g} {s[4]:4g} {s[5]:6g} "
-                     f"{DAMP:6g}   {joint}  {THRES:g}" for s in SETS)
+                     f"{DAMP:6g}   {j}  {THRES:g}" for s, j in zip(SETS, jl))
     return f"""* tomoDD-SE.inp written by pilot_v4b.py (D-B158 pilot: {tile} / arm {arm})
 *--- input file selection
 * cross correlation diff times:
@@ -448,11 +536,15 @@ def build_t(t_arms=None):
             shutil.copytree(tdir / base, a, ignore=shutil.ignore_patterns("Output_Files", "stdout.txt", "time.txt",
                                                                            "tomoDD-SE.log", "tomoDD-SE.res.ini"))
             (a / "Output_Files").mkdir()
-            et = e.copy()
+            e0 = e                                       # D-B161: a START base carries its own start
+            if (tdir / base / "events_start.csv").exists():
+                e0 = pd.read_csv(tdir / base / "events_start.csv")
+                assert (e0.ID.values == e.ID.values).all()
+            et = e0.copy()
             et["origin_time"] = pd.to_datetime(et.origin_time, utc=True) + pd.to_timedelta(sh.values, unit="s")
             et["shift_t_s"] = sh.values
             et.to_csv(a / "events_start.csv", index=False)
-            et["lat"], et["lon"] = ellipsoid_coords(e.lat.values, e.lon.values, *center)
+            et["lat"], et["lon"] = ellipsoid_coords(e0.lat.values, e0.lon.values, *center)
             (a / "Input_Files/event.dat").write_text("\n".join(event_lines(et)) + "\n")
             S = dict(sh.items())
             for name, ncol in (("absolute.dat", 1), ("dt.ct", 2)):
@@ -478,6 +570,78 @@ def build_t(t_arms=None):
             status(f"built {tile}/{t_arm}: origin times moved by median {sh.median():+.2f} s "
                    f"(5-95 % {sh.quantile(.05):+.2f} to {sh.quantile(.95):+.2f}); {n_over} overflowed residuals "
                    f"(>= 10 s) ignored; {n_none} events without a residual kept at the v4B time")
+        (tdir / "build.json").write_text(json.dumps(info, indent=1))
+
+
+def build_start(names=None):
+    """D-B161 start tests (P7): copy a built arm (same absolute and differential data) and give it another start.
+    v61: v6.1 hypocentre and origin time where the event has one (master.parquet *_61), else v4B; travel times moved by
+    (v4B time - v6.1 time) so that pick times are unchanged. p5 / m5: v4B depth +5 / -5 km, the shallower start kept
+    at least 0.5 km below the local surface (GMT 30 s); origin time unchanged. The t copy then refits origin times."""
+    for tile in TILES:
+        center = tuple(json.loads((RUNS / tile / "inputs/forward.json").read_text())["center"])
+        tdir = OUT / tile
+        e = pd.read_csv(tdir / "events_v4b.csv")
+        info = json.loads((tdir / "build.json").read_text())
+        for name in names or START:
+            base, start = START[name]
+            a = tdir / name
+            if a.exists():
+                shutil.rmtree(a)
+            shutil.copytree(tdir / base, a, ignore=shutil.ignore_patterns("Output_Files", "stdout.txt", "time.txt",
+                                                                           "tomoDD-SE.log", "tomoDD-SE.res.ini"))
+            (a / "Output_Files").mkdir()
+            es = e.copy()
+            t_b = pd.to_datetime(e.origin_time, utc=True)
+            sh = np.zeros(len(e))                        # new origin - v4B origin (s)
+            note = {}
+            if start == "v61":
+                m = pd.read_parquet(MASTER, columns=["ID", "time_61", "lat_61", "lon_61", "depth_61"]).set_index("ID")
+                m = m.reindex(e.ID)
+                ok = m[["time_61", "lat_61", "lon_61", "depth_61"]].notna().all(axis=1).values
+                t61 = pd.to_datetime(m.time_61, utc=True).values
+                sh[ok] = (t61[ok] - t_b.values[ok]) / np.timedelta64(1, "ns") / 1e9
+                es.loc[ok, "lat"], es.loc[ok, "lon"] = m.lat_61.values[ok], m.lon_61.values[ok]
+                es.loc[ok, "depth_bsl_km"] = m.depth_61.values[ok]
+                es.loc[ok, "origin_time"] = pd.to_datetime(m.time_61.values[ok], utc=True)
+                es["start_from"] = np.where(ok, "v6.1", "v4B")
+                note = dict(with_v61=int(ok.sum()), without_v61=int((~ok).sum()),
+                            origin_shift_s_median=float(np.median(sh[ok])) if ok.any() else None,
+                            depth_change_km_median=float(np.median(m.depth_61.values[ok] - e.depth_bsl_km.values[ok])))
+            else:
+                dz = 5.0 if start == "p5" else -5.0
+                z = e.depth_bsl_km.values + dz
+                if dz < 0:
+                    zmin = -elevation(e.lon.values, e.lat.values) + 0.5
+                    held = z < zmin
+                    z = np.where(held, np.maximum(zmin, e.depth_bsl_km.values), z)
+                    note = dict(shallow_start_held_below_surface=int(held.sum()))
+                es["depth_bsl_km"] = z
+                es["start_from"] = f"v4B {dz:+.0f} km"
+            es["shift_start_s"] = sh
+            es.to_csv(a / "events_start.csv", index=False)
+            ew = es.copy()
+            ew["lat"], ew["lon"] = ellipsoid_coords(es.lat.values, es.lon.values, *center)
+            (a / "Input_Files/event.dat").write_text("\n".join(event_lines(ew)) + "\n")
+            S = dict(zip(e.ID.values, sh))
+            for fname, ncol in (("absolute.dat", 1), ("dt.ct", 2)):
+                out, ids = [], None
+                for ln in (a / "Input_Files" / fname).read_text().splitlines():
+                    t = ln.split()
+                    if not t:
+                        continue
+                    if t[0] == "#":
+                        ids = [int(x) for x in t[1:]]
+                        out.append(ln)
+                        continue
+                    if ncol == 1:
+                        out.append(f"{t[0]:<7s} {float(t[1]) - S[ids[0]]:9.4f} {t[2]:>6s} {t[3]}")
+                    else:
+                        out.append(f"{t[0]:<7s} {float(t[1]) - S[ids[0]]:9.4f} {float(t[2]) - S[ids[1]]:9.4f} "
+                                   f"{t[3]:>6s} {t[4]}")
+                (a / "Input_Files" / fname).write_text("\n".join(out) + "\n")
+            info["arms"][name] = dict(info["arms"][base], start=start, start_from_arm=base, **note)
+            status(f"built {tile}/{name}: arm {base} data, start {start} {note}")
         (tdir / "build.json").write_text(json.dumps(info, indent=1))
 
 
@@ -542,7 +706,8 @@ def score_cat(c, R, region, label):
     return rows
 
 
-def score():
+def score(out=None):
+    out = Path(out) if out else REPORT
     rows = []
     for tile in TILES:
         inp = RUNS / tile / "inputs"
@@ -568,14 +733,14 @@ def score():
                 rows += score_cat(c, R, region, dict(base, arm=arm, iteration=it, rms_s=r.get("rms_s", np.nan),
                                                      wrms_s=r.get("wrms_s", np.nan), n_events=len(c)))
             if rms:                                     # iteration 0 of the arm: its start, with the start data RMS
-                st = e if arm[-1] != "t" else pd.read_csv(d / "events_start.csv")
+                st = pd.read_csv(d / "events_start.csv") if (d / "events_start.csv").exists() else e
                 rows += score_cat(st[["ID", "lat", "lon", "depth_bsl_km"]].rename(columns={"depth_bsl_km": "depth"}),
                                   R, region, dict(base, arm=arm, iteration=0, rms_s=rms[0].get("rms_s", np.nan),
                                                   wrms_s=rms[0].get("wrms_s", np.nan), n_events=len(st)))
     S = pd.DataFrame(rows)
-    REPORT.mkdir(parents=True, exist_ok=True)
-    S.to_csv(REPORT / "scores.csv", index=False)
-    status(f"scored: {len(S)} rows -> {REPORT / 'scores.csv'}")
+    out.mkdir(parents=True, exist_ok=True)
+    S.to_csv(out / "scores.csv", index=False)
+    status(f"scored: {len(S)} rows -> {out / 'scores.csv'}")
     return S
 
 
@@ -645,14 +810,16 @@ def fig(S=None, name="fig_depth_vs_iteration.png"):
     status(f"figure {REPORT / name}")
 
 
-def table(S=None):
-    S = pd.read_csv(REPORT / "scores.csv") if S is None else S
-    out = []
+def table(S=None, out=None):
+    out = Path(out) if out else REPORT
+    S = pd.read_csv(out / "scores.csv") if S is None else S
+    rows_out = []
     for tile in TILES:
         g = S[S.tile == tile]
         last = g.groupby("arm").iteration.max()
         rows = ["v4B start", "v6.1", "1s", "2", "3", "1", "2s", "3s", "1st", "2t", "3t",
                 "4", "4t", "7", "7t", "5", "5t", "6", "6t", "8", "8t", "9", "9t", "12", "10", "10t", "11", "11t"]
+        rows += [a for a in P6_SOURCES + P6_T1 + P6_T2 if a not in rows]          # D-B161
         for arm in rows:
             if arm not in last.index:
                 continue
@@ -671,10 +838,27 @@ def table(S=None):
             z = g[(g.arm == arm) & (g.iteration == 0)]
             r["RMS s start -> end"] = (f"{z.rms_s.iloc[0]:.3f} -> {h.rms_s.iloc[0]:.3f}"
                                        if "rms_s" in h and len(z) and pd.notna(h.rms_s.iloc[0]) else "")
-            out.append(r)
-    t = pd.DataFrame(out)
-    t.to_csv(REPORT / "score_table.csv", index=False)
+            rows_out.append(r)
+    t = pd.DataFrame(rows_out)
+    t.to_csv(out / "score_table.csv", index=False)
     return t
+
+
+def p6():
+    """D-B161 driver: Ren 1D nodes, templates, start variants, first refits, run sources + first t copies, second
+    refits, run them, score everything into scores_p6/."""
+    new = [k for k in ARMS if k not in START and k not in
+           ("1s", "1", "2s", "2", "3s", "3", "4", "7", "5", "6", "8", "9", "10", "11", "12")]
+    status(f"D-B161 p6: building {','.join(new)}")
+    build(new)
+    build_start()
+    build_t(P6_T1)
+    run(10, P6_SOURCES + P6_T1)
+    build_t(P6_T2)
+    run(10, P6_T2)
+    S = score(REPORT / "scores_p6")
+    table(S, REPORT / "scores_p6")
+    status("D-B161 p6 done: scores_p6/scores.csv, score_table.csv")
 
 
 if __name__ == "__main__":
@@ -686,6 +870,10 @@ if __name__ == "__main__":
         build_t(arms)
     elif cmd == "run":
         run(int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else 10, arms)
+    elif cmd == "build_start":
+        build_start(arms)
+    elif cmd == "p6":
+        p6()
     elif cmd == "score":
         S = score()
         print(table(S).to_string())

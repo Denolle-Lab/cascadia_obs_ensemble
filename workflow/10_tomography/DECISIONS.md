@@ -1418,3 +1418,28 @@ or up (P7), so a depth the data hold can be told from a depth kept from the star
 Scoring uses per-event paired differences, a split by distance to the nearest picked OBS, and a west/east split (P11).
 P1-P5 and P7-P11 otherwise stay proposals. Tile-scale tests only (the full v6.2 relocation stays on hold). Nothing
 published; v4B and its derivatives stay out of git and Zenodo.
+
+### D-B162 tomoDD ray-tracer floor set to 1 km; rebuild in order: P-4, M0 v4 and four tiles (model v0.4.4), resolution tests, start model v0.5.1, one NonLinLoc relocation with the v6.1 recipe (catalog v6.3) (adopted, 2026-12-07 05:22 PST, PI)
+
+The ray-tracer review (pilot_v4b/review_mins/README.md, paper_plan, not in git) confirmed that every tomoDD-SE build in
+the project stops bending rays once segments are shorter than `mins = 10` km (RaySPDR2.f line 213, upstream default),
+which makes predicted times too slow (Blanco, v0.5.0: P +0.129 s, S +0.713 s) and pushes events down (pilot 12t 1.85 km).
+`mins` is an implicit INTEGER; 1 km is converged against exact 1D times. The PI answered "Yes proceed with the 1km fixes
+and the steps in order from point 4" (P21, P22, P26). Rules:
+(a) new frozen build tomo_v1/src/frozen_2026-12-07_mins1 (one copy per parent: frozen_2026-11-25_inv and
+frozen_2026-11-26_inv), differing from its parent only at RaySPDR2.f line 213 (`mins = 1.`); the old frozen builds and
+binaries are not modified; WARF licence: sources and binaries never in git;
+(b) P-4 station corrections recomputed with the new build before any run that uses them;
+(c) order: P-4, M0 v4, the four tiles and the merge (v0.4.2 recipe, new build only) -> model v0.4.4 (v0.4.3 is the name
+of the v6.2 column variants, D-B155-D-B157); resolution tests of the production tiles; start model v0.5.1 (v0.5.0 recipe
+on v0.4.4); one NonLinLoc relocation with the v6.1 recipe in v0.4.4 -> catalog v6.3 (v6.2 stays held);
+(d) the ensemble is not rerun until the PI decides; no Zenodo upload; v0.4.4 may enter the model registry only as a
+candidate if the relocation scripts need it; the D-B161 pilot is rerun with the new build and rebuilt P-4.
+
+### D-B163 Atlas shows only the v4 catalogs and v4B; v5.1, v6.0 and v6.1 removed (adopted, 2026-12-07 05:22 PST, PI)
+
+PI: "Remove 6.1 from the atlas, just keep 4B there and 4 catalogs." The public atlas (gh-pages) keeps the v4-family
+catalog views and adds v4B (Ian McBrearty, GENIE + GraphDD, version 2, unpublished), shown with attribution and its
+depth-datum caveat; the v5.1, v6.0 and v6.1 views and their Mc, cluster and move layers are removed. This lifts the
+v4B public-page restriction for the atlas only; v4B data stay out of Zenodo and out of the repository's code branches.
+The v0.4.2 model layer is unchanged until v0.4.4 exists.

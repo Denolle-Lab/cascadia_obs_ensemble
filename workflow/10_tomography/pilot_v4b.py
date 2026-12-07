@@ -67,8 +67,13 @@ MODELS = {"v042": Path("/wd1/mdenolle_data/tomo_v1/models/cascadia_obs_tomo/v0.4
           "v050c": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/v0.5.0_tomodd_nodes.nc"),
           # P2 second form: the slow top of oceanic columns (sediment + column A's 0.5 km crust-top ramp) out of the
           # nodes (b5_start_model.py nodes --strip-sediment); its vertical time goes to per-station delays (SEDDELAY)
-          "v050s": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/v0.5.0_tomodd_nodes_nosed.nc")}
-SEDDELAY = {"v050s": "/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/seddelay_v0.5.0_{tile}.csv"}  # seddelay
+          "v050s": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/v0.5.0_tomodd_nodes_nosed.nc"),
+          # v2 (model/start-v050 after the 2026-12-06 node check): the shallowest rock node's cell starts at the
+          # seafloor; seddelay reads station.dat in tomoDD's frame through forward.json
+          "v050c2": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes_v2/v0.5.0_tomodd_nodes.nc"),
+          "v050s2": Path("/wd1/mdenolle_data/model_v050_staging/tomodd_nodes_v2/v0.5.0_tomodd_nodes_nosed.nc")}
+SEDDELAY = {"v050s": "/wd1/mdenolle_data/model_v050_staging/tomodd_nodes/seddelay_v0.5.0_{tile}.csv",  # seddelay
+            "v050s2": "/wd1/mdenolle_data/model_v050_staging/tomodd_nodes_v2/seddelay_v0.5.0_{tile}.csv"}
 BIN = Path("/wd1/mdenolle_data/tomo_v1/src/frozen_2026-11-26_inv/bin/tomoDD-SE_e10k")
 ENSFIX = Path("/home/mdenolle/wt_ensfix/workflow/10_tomography")        # D-B083 floor writer (read only)
 TILES = {"blanco_m0g": {"floor": RUNS / "blanco_m0g/inputs/surface.dat", "b1b": "b1b_balanced_ct"},
@@ -80,11 +85,13 @@ ARMS = {"1s": ("v042", True, 0), "1": ("v042", False, 0),
         "4": ("Anomc", False, 0), "7": ("Anomc", False, 1),
         "5": ("v050c", False, 0), "6": ("v050c", False, 1),
         # statics "sed": tt - the model's per-station vertical delay of the stripped layer (SEDDELAY)
-        "8": ("v050s", "sed", 0), "9": ("v050s", "sed", 1)}
+        "8": ("v050s", "sed", 0), "9": ("v050s", "sed", 1),
+        # v2 inputs (node check fixes): 10/11 = 8/9, 12 = 5
+        "10": ("v050s2", "sed", 0), "11": ("v050s2", "sed", 1), "12": ("v050c2", False, 0)}
 # variants t: v4B hypocentre kept, start origin time refit to our picks at that hypocentre in the arm's model
 # (v4B time + median initial absolute residual of the event, from tomoDD-SE.res.ini of the source arm)
 T_ARMS = {"1st": "1s", "2t": "2", "3t": "2",      # t arm -> arm whose initial residuals give the refit (same start)
-          "4t": "4", "7t": "4", "5t": "5", "6t": "5", "8t": "8", "9t": "8"}
+          "4t": "4", "7t": "4", "5t": "5", "6t": "5", "8t": "8", "9t": "8", "10t": "10", "11t": "10"}
 ALL_ARMS = {**ARMS, **{k: ARMS[k[:-1]] for k in T_ARMS}}
 SETS = [(3, 1.0, 1.0, -9, -9, 10.0), (3, 1.0, 1.0, 8, -9, 10.0), (3, 1.0, 1.0, 6, 10, 1.0), (3, 1.0, 1.0, 6, 10, 0.1)]
 DAMP, SMOOTH, THRES = 200, (20, 20, 10), 0.2
@@ -645,7 +652,7 @@ def table(S=None):
         g = S[S.tile == tile]
         last = g.groupby("arm").iteration.max()
         rows = ["v4B start", "v6.1", "1s", "2", "3", "1", "2s", "3s", "1st", "2t", "3t",
-                "4", "4t", "7", "7t", "5", "5t", "6", "6t", "8", "8t", "9", "9t"]
+                "4", "4t", "7", "7t", "5", "5t", "6", "6t", "8", "8t", "9", "9t", "12", "10", "10t", "11", "11t"]
         for arm in rows:
             if arm not in last.index:
                 continue

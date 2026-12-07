@@ -63,6 +63,12 @@ from git), --catalog2 v4B makes it the default B of Compare:
       workflow/06_analysis/build_v4_atlas.py --model /wd1/mdenolle_data/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc \\
       --catalogs v4.1,NLL3D-i1 --v4b data/catalog_v4B/Cascadia_relocated_file_ver_2.csv --catalog2 v4B \\
       --catalog-before none --clusters none --out /tmp/cascadia_atlas.html
+D-B164 (d) (2026-12-07, PI: "remove v4-NLL3D"): the public atlas shows v4.1 (default) and v4B only; Compare A v4.1,
+B v4B. Same command with --catalogs v4.1. No catalog on the page has tier classes, so the Tier colours and the Location
+tier filter are hidden (the page hides them when no catalog has tiers) and tooltips carry no tier word; every other
+layer is byte-identical to the D-B163 page:
+  ... --catalogs v4.1 --v4b data/catalog_v4B/Cascadia_relocated_file_ver_2.csv --catalog2 v4B \\
+      --catalog-before none --clusters none --out /tmp/cascadia_atlas.html
 v4B events are matched to the v4.1 events on raw_ID (the GENIE detection index; v4B IDs are renumbered). The v4B
 events without a v4.1 match are appended to the event set (drawn in the v4B view only); the v4.1 events without a v4B
 match are not drawn in the v4B view. v4B keeps the 21 one-day-early dates that catalog v4 fixed: the v4 fix of

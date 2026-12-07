@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Checks of a public atlas build (D-B163): expected event counts from the source files, and what the page embeds.
+"""Checks of a public atlas build (D-B163, D-B164): expected event counts from the source files, and what the page embeds.
 
 1. Expected counts, computed from the catalog files without the builder's code, written as JSON for atlas_check.js:
      <out>/expect_m2.json    events drawn at Min M 2.0 per view (round(M * 100) >= 200, the page's int16 magnitudes)
      <out>/expect_all.json   events drawn at every magnitude per view
      <out>/expect_qc.json    events drawn with "QC only" (>= 4 P and >= 4 S picks of the catalog shown) in v4.1, v4B
    v4.1: every event of the v4 csv, Route A magnitudes (converged, D-B091; mag_paths.v41()).
-   NLL3D-i1: the v4.1 events less those without a hypocentre in the NLL3D-i1 file (loc_source none), v4.1 magnitudes.
    v4B: every row of McBrearty's file, his magnitude column. Compare (v4.1 A, v4B B): v4.1 events with a v4B event of
    the same raw_ID, v4B magnitudes.
-2. The page: the catalog list, the event arrays, Mc sets, Cluster and Moves layers of the embedded payload, and a scan
-   of the whole HTML for v5 / v6 catalog strings (payload hits are errors; template-code hits are listed).
+2. The page: the catalog list (exactly v4.1, v4B: D-B164 removed the v4-NLL3D iteration-1 view), the event arrays, Mc
+   sets, Cluster and Moves layers of the embedded payload, and a scan of the whole HTML for v5 / v6 catalog strings
+   (payload hits are errors; template-code hits are listed) and for v4-NLL3D strings (any hit is an error).
 
   LD_LIBRARY_PATH=.pixi/envs/default/lib .pixi/envs/default/bin/python workflow/06_analysis/atlas_public_check.py \\
       --page /tmp/atlas.html --out /tmp/atlas_check [--v4b data/catalog_v4B/Cascadia_relocated_file_ver_2.csv]
@@ -32,10 +32,12 @@ sys.path.append(str(ROOT / "workflow" / "05_magnitude"))
 import mag_paths  # noqa: E402
 
 MAIN = Path("/home/mdenolle/cascadia_obs_ensemble")
-NLL3D_I1 = Path("/wd1/mdenolle_data/reloc_v5/catalog/catalog_v5_trackA_iter1_vpvs176.csv")
-KEEP = ["v4.1", "NLL3D-i1", "v4B"]
+KEEP = ["v4.1", "v4B"]                           # D-B164 (d): the public atlas shows v4.1 and v4B only
 GONE = ["v5.0", "v5.1", "v6.0", "v6.1", "v6.2", "v6.3"]
 SCAN = GONE + ["SSST", "NLL-coherence", "mc_maps_v5", "mc_maps_v6", "events_zbz", "families_zbz", "loc_source"]
+# the removed v4-NLL3D iteration-1 view (registry id, label, method, file name): an error anywhere in the HTML
+SCAN_NLL3D = ["NLL3D", "v4-NLL", "iteration 1", "static station terms", "trackA", "iter1", "vpvs176", "CRESCENT Gen0",
+              "tiers A-D"]
 
 
 def ian(path):
@@ -53,18 +55,16 @@ def expected(v4b_file):
     v4 = ian(MAIN / "data" / "catalog_v4" / "Cascadia_relocated_catalog_v4.csv")
     mag = pd.read_csv(mag_paths.v41()).drop_duplicates("event_id").set_index("event_id")["M"]
     M4 = mag.reindex(v4["ID"]).to_numpy(float)
-    n = pd.read_csv(NLL3D_I1, usecols=["ID", "loc_source"]).drop_duplicates("ID").set_index("ID")["loc_source"]
-    nohypo = n.reindex(v4["ID"]).eq("none").to_numpy()
     b = ian(v4b_file)
     has = v4["raw_ID"].notna()
     both = v4[has]["raw_ID"].astype("int64").isin(b["raw_ID"].astype("int64"))
     bm = b.set_index(b["raw_ID"].astype("int64"))["magnitude"]
     Mc = bm.reindex(v4[has][both]["raw_ID"].astype("int64")).to_numpy(float)
-    e2 = {"v4.1": m2(M4), "NLL3D-i1": m2(M4[~nohypo]), "v4B": m2(b["magnitude"]), "Compare": m2(Mc)}
+    e2 = {"v4.1": m2(M4), "v4B": m2(b["magnitude"]), "Compare": m2(Mc)}
     qc = lambda d: int(((d["Num_p_picks"] >= 4) & (d["Num_s_picks"] >= 4)).sum())   # QC filter: >= 4 P and >= 4 S
     eq = {"v4.1": qc(v4), "v4B": qc(b)}
-    ea = {"v4.1": len(v4), "NLL3D-i1": int((~nohypo).sum()), "v4B": len(b), "Compare": int(both.sum())}
-    info = dict(v4_events=len(v4), v4_with_M=int(np.isfinite(M4).sum()), nll3d_i1_nohypo=int(nohypo.sum()),
+    ea = {"v4.1": len(v4), "v4B": len(b), "Compare": int(both.sum())}
+    info = dict(v4_events=len(v4), v4_with_M=int(np.isfinite(M4).sum()),
                 v4b_events=len(b), v4b_with_M=int(b["magnitude"].notna().sum()), matched_raw_id=int(both.sum()),
                 v4b_only=int(len(b) - both.sum()), v4_only=int(len(v4) - both.sum()), mag_file=str(mag_paths.v41()))
     return e2, ea, eq, info
@@ -103,6 +103,8 @@ def main():
           f"Mc sets {[s['cat'] for s in (m['mc'] or {}).get('sets', [])]}; model {m['tomo']['version'] if m['tomo'] else None}")
     if ids != KEEP:
         print(f"ERROR catalogs {ids}, expected {KEEP}"); bad += 1
+    if any(c.get("has_tiers") for c in ev["cats"]):   # the tier colours and filter were v4-NLL3D's (the only tier catalog)
+        print("ERROR a catalog with tier classes is on the page"); bad += 1
     if ev["moves"] is not None or ev["clu"] is not None:
         print("ERROR Moves or Cluster layer present"); bad += 1
     if m["mc"] and [s["cat"] for s in m["mc"]["sets"]] != ["v4.1"]:
@@ -124,6 +126,12 @@ def main():
         if n_all - n_pay:
             lines = [ln.strip()[:110] for ln in (h[:i0] + h[i1:]).splitlines() if s in ln]
             print(f"note: template code mentions '{s}' {n_all - n_pay}x (code comments / generic text, no data): {lines[:2]}")
+    for s in SCAN_NLL3D:
+        n_all = h.count(s)
+        if n_all:
+            ctx = [h[max(0, k.start() - 60):k.start() + 60] for k in re.finditer(re.escape(s), h)][:3]
+            print(f"ERROR the page holds '{s}' {n_all}x: {ctx}"); bad += 1
+    print(f"v4-NLL3D strings {SCAN_NLL3D}: " + ("none on the page" if not any(h.count(s) for s in SCAN_NLL3D) else "FOUND"))
     if not 5e6 < page.stat().st_size < 40e6:
         print("ERROR page size outside 5-40 MB"); bad += 1
     print(f"payload errors: {bad}")

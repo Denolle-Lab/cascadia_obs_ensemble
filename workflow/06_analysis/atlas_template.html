@@ -1738,7 +1738,7 @@ const hideTip = () => tip.style.opacity = 0;
 const fmtM = i => emag[i] < -8 ? "–" : `${emag[i].toFixed(2)} ${["ML", "Mw", "Mw (cal.)", "M (McBrearty)"][emty[i]] ?? ""}`;
 const locTxt = (k, i) => isLoc(k, i) ? `${CP[k].lat[i].toFixed(3)}°N ${(-CP[k].lon[i]).toFixed(3)}°W · ${CP[k].dep[i].toFixed(1)} km`
   : `<span class="caveat">${absentIn(k, i) ? "not in this catalog" : noHypo(k, i) ? "no hypocentre" : "not located"}</span>`;
-const tierTxt = (k, i) => { if (!CP[k].tier) return ""; const t = CP[k].tier[i]; return t === 5 ? "" : ` · tier <b style="color:${TIER_RGB[t]}">${TIERS[Math.min(t, 4)]}</b>`; };
+const tierTxt = (k, i) => { if (!CP[k].tier || !CATS[k].has_tiers) return ""; const t = CP[k].tier[i]; return t === 5 ? "" : ` · tier <b style="color:${TIER_RGB[t]}">${TIERS[Math.min(t, 4)]}</b>`; };   // no tier word for a catalog without tier classes (v4B)
 const qualTxt = (k, i) => { const P = CP[k]; if (!P.nph || !isLoc(k, i)) return "";
   const f = (v, s, d) => v === 255 ? "–" : (v * s).toFixed(d);
   return `<br><span class="k">${esc(CATS[k].id)}</span> nphs ${P.nph[i]} · <span class="k">gap</span> ${f(P.gap[i], 2, 0)}° · <span class="k">rms</span> ${f(P.rms[i], 0.01, 2)} s`; };

@@ -5,6 +5,7 @@ its own start model; depth errors follow the start-model source). Design and sou
   python b5_start_model.py plate                 # start-model plate file -> <staging>/plate_v0.5.0.nc (+ manifest)
   python b4_v62_model.py build 0.5.0 --variant S050 --plate <staging>/plate_v0.5.0.nc --store <scratch>/store [--nll]
   python b5_start_model.py qc [--product NC]     # columns against the published models, maps, vertical times -> <staging>/qc
+  python b5_start_model.py nodes --product NC    # tomoDD node values: slowness averaged over each node's depth cell (D-B160)
 
 Plate file = the column A plate (v0.4.3Anom_plate.nc, sha256 checked) plus:
 * reg_w_<region>: footprint weight of each published regional column (params start_model_v050.regions): 1 within
@@ -142,9 +143,80 @@ def cmd_plate(a):
                    params={"start_model_v050": S, "nominal_crust_km": c0, "nominal_mantle_vp": m0}, counts=cnt)
 
 
+def cmd_nodes(a):
+    """tomoDD node values of a rule product (pilot D-B158 proposal P2, adopted D-B160): at every rock node, the rule's
+    blend averaged in slowness over the node's depth cell (half-way to the nodes above and below), the same cell
+    average as the NonLinLoc fields (oceanic_rule.Rule.blend_cell, sub-samples of b4.oceanic_cell_sub_km), instead of
+    the point value at the node. A point value under thin sediment carries the seafloor Vs (0.2-0.3 km/s) over a 2 km
+    node interval, and the MOD writer copies it into the water nodes above (rock continuation). The D-B073 shallow
+    S cap is applied to the cell values as the builder applies it to the point values. Non-rock nodes stay NaN (the
+    MOD writer rock-continues them). Output: <out>/<stem>_tomodd_nodes.nc with Vp, Vs, medium, surface_elevation,
+    offshore and the point values for reference (Vp_point, Vs_point); same coordinates as the product."""
+    import b4_time_grids as TG
+    src = Path(a.product)
+    ds = xr.open_dataset(src).load()
+    rule = OR.Rule.from_dataset(ds, store=src.parent)
+    if rule is None:
+        raise SystemExit(f"{src}: no oceanic_rule attribute (nothing to average: the product's nodes are its model)")
+    lat, lon, dep = ds.latitude.values, ds.longitude.values, ds.depth.values
+    LO, LA = np.meshgrid(lon, lat)
+    xk, yk = (v.ravel() / 1e3 for v in TG.proj()(LO, LA))
+    col = rule.columns(xk, yk)
+    sf = -ds.surface_elevation.values.ravel()
+    edges = np.r_[dep[0] - (dep[1] - dep[0]) / 2, (dep[1:] + dep[:-1]) / 2, dep[-1] + (dep[-1] - dep[-2]) / 2]
+    sub = float(P["b4"]["oceanic_cell_sub_km"])
+    med = ds.medium.values
+    rock = med == 0
+    out = {k: np.full(ds.Vp.shape, np.nan, "f8") for k in ("Vp", "Vs", "wS")}
+    for k in range(len(dep)):
+        n_sub = int(min(400, max(8, np.ceil((edges[k + 1] - edges[k]) / sub))))
+        for ph, var, tgt in (("P", "Vp_tomography", "Vp"), ("S", "Vs_tomography", "Vs")):
+            vm = ds[var].values[k].ravel().astype("f8")
+            rs = (ds[f"resolution_{ph.lower()}"].values[k] > 0).astype("f8").ravel()
+            v, w = rule.blend_cell(vm, ph, edges[k], edges[k + 1], sf, col, rs, n_sub)
+            out[tgt][k] = np.where(rock[k].ravel(), v, np.nan).reshape(LA.shape)
+            if ph == "S":
+                out["wS"][k] = w.reshape(LA.shape)
+    vp, vs = out["Vp"], out["Vs"]
+    g, h = float(ds.attrs["shallow_crust_vpvs"]), float(ds.attrs["shallow_crust_thickness_km"])
+    area = (rock & (ds.offshore.values[None] == 1) & (dep[:, None, None] >= 0)
+            & (dep[:, None, None] + ds.surface_elevation.values[None] <= h))
+    capped = np.minimum(vs, vp / g)
+    if (rule.prm.get("column") or {}).get("shallow_cap") == "weighted":
+        capped = out["wS"] * vs + (1.0 - out["wS"]) * capped
+    vs = np.where(area, capped, vs)
+    dims = ("depth", "latitude", "longitude")
+    o = xr.Dataset({"Vp": (dims, vp.astype("f4")), "Vs": (dims, vs.astype("f4")), "medium": ds.medium,
+                    "surface_elevation": ds.surface_elevation, "offshore": ds.offshore,
+                    "Vp_point": ds.Vp, "Vs_point": ds.Vs},
+                   coords={"depth": dep, "latitude": lat, "longitude": lon})
+    o["Vp"].attrs.update(long_name="P velocity of the node's depth cell (slowness mean, rock nodes)", units="km/s")
+    o["Vs"].attrs.update(long_name="S velocity of the node's depth cell (slowness mean, rock nodes; D-B073 cap)", units="km/s")
+    o.attrs.update(title=f"tomoDD node values of {src.name}: cell-averaged slowness (D-B160, pilot proposal P2)",
+                   product=str(src), product_sha256=OR.sha256(src), cell_edges_km=json.dumps(edges.round(3).tolist()),
+                   sub_sample_km=sub, utc=time.strftime("%FT%T%z"))
+    outdir = Path(a.out)
+    outdir.mkdir(parents=True, exist_ok=True)
+    f = outdir / f"{src.stem}_tomodd_nodes.nc"
+    o.to_netcdf(f.with_suffix(".tmp.nc"))
+    f.with_suffix(".tmp.nc").rename(f)
+    d_p, d_s = vp - ds.Vp.values, vs - ds.Vs.values
+    cnt = {"rock_nodes": int(rock.sum()), "nodes_changed_p_gt_0.05": int((np.abs(d_p) > 0.05).sum()),
+           "nodes_changed_s_gt_0.05": int((np.abs(d_s) > 0.05).sum()),
+           "max_dvp": float(np.nanmax(np.abs(d_p))), "max_dvs": float(np.nanmax(np.abs(d_s))),
+           "min_vs_cell": float(np.nanmin(vs)), "min_vs_point": float(np.nanmin(np.where(rock, ds.Vs.values, np.nan))),
+           "sha256": OR.sha256(f)}
+    print(json.dumps(cnt))
+    write_manifest(f"b5_tomodd_nodes_{src.stem}", outdir, inputs=[src, rule.path], outputs=[f],
+                   params={"sub_sample_km": sub, "edges_km": edges.tolist()}, counts=cnt)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
+    nd = sp.add_parser("nodes")
+    nd.add_argument("--product", required=True)
+    nd.add_argument("--out", default=str(Path(S["staging"]) / "tomodd_nodes"))
     pl = sp.add_parser("plate")
     pl.add_argument("--out", default=S["staging"])
     q = sp.add_parser("qc")
@@ -154,6 +226,8 @@ def main():
     if a.cmd == "qc":
         import b5_start_model_qc as QC
         QC.run(a)
+    elif a.cmd == "nodes":
+        cmd_nodes(a)
     else:
         cmd_plate(a)
 

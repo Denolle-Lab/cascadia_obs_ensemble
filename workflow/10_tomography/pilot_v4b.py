@@ -618,10 +618,16 @@ def build_start(names=None):
                 dz = 5.0 if start == "p5" else -5.0
                 z = e.depth_bsl_km.values + dz
                 if dz < 0:
+                    # shallower start: at least 0.5 km below the local surface, but never deeper than the v4B depth
+                    # (v4B events already shallower than that keep their depth). Fixed 2026-12-06 after review P16:
+                    # the first version kept every held event at its v4B depth.
+                    zb = e.depth_bsl_km.values
                     zmin = -elevation(e.lon.values, e.lat.values) + 0.5
                     held = z < zmin
-                    z = np.where(held, np.maximum(zmin, e.depth_bsl_km.values), z)
-                    note = dict(shallow_start_held_below_surface=int(held.sum()))
+                    z = np.maximum(z, np.minimum(zmin, zb))
+                    note = dict(shallow_start_held_below_surface=int(held.sum()),
+                                not_moved=int(np.sum(np.abs(z - zb) < 1e-6)),
+                                moved_less_than_5km=int(np.sum((zb - z > 1e-6) & (zb - z < 5 - 1e-6))))
                 es["depth_bsl_km"] = z
                 es["start_from"] = f"v4B {dz:+.0f} km"
             es["shift_start_s"] = sh
@@ -709,6 +715,23 @@ def build_terms(names=None):
             status(f"built {tile}/{name}: arm {base} data with station terms from {src} final residuals; "
                    f"median P {info['arms'][name]['term_P_s_median']:+.2f} s, S {info['arms'][name]['term_S_s_median']:+.2f} s")
         rec.write_text(json.dumps(info, indent=1))
+
+
+def p6_m5():
+    """Review P16: rerun the shallower-start tests with the fixed build_start; the first runs are kept as <name>_v1."""
+    names = [k for k in START if k.endswith("_m5")]
+    for tile in TILES:
+        for k in names + [f"{k}t" for k in names]:
+            d = OUT / tile / k
+            if d.exists() and not (OUT / tile / f"{k}_v1").exists():
+                d.rename(OUT / tile / f"{k}_v1")
+    build_start(names)
+    run(10, [k for k in names if not k.startswith("13f")])
+    build_t([f"{k}t" for k in names])
+    run(10, [f"{k}t" for k in names])
+    S = score(REPORT / "scores_p6")
+    table(S, REPORT / "scores_p6")
+    status("review P16: m5 start tests rerun with the fixed start; first runs kept as *_v1")
 
 
 def p6_terms():
@@ -954,6 +977,8 @@ if __name__ == "__main__":
         p6()
     elif cmd == "p6_terms":
         p6_terms()
+    elif cmd == "p6_m5":
+        p6_m5()
     elif cmd == "score":
         S = score()
         print(table(S).to_string())

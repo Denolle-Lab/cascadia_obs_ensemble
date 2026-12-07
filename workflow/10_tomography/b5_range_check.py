@@ -34,9 +34,10 @@ STOP (only the PI overrides), each counted per object:
   S6 (review B1) a rock cell or node that differs from the parent by more than 1e-6 km/s and lies outside its
      window or below 1.6, whatever its P and S weights. Without a parent every value counts as changed;
   S7 an out-of-window value deeper than 1.5 km below the seafloor made by the rule itself (rule weight > 0, equal P
-     and S weights, no published regional table), changed or not.
+     and S weights, no published regional table, and the base model's own ratio at the point not beyond the same
+     window edge: cause_of), changed or not.
 FLAG (counted, cause stated): every other out-of-window value, by cause: inherited_base (rule weight 0 in both
-phases), unequal_PS_weights (separate P and S resolution masks, family C), regional_table (published local column),
+phases, or equal weights with the base model beyond the same window edge), unequal_PS_weights (separate P and S resolution masks, family C), regional_table (published local column),
 columnA_within_1.5km_bsf (column A's design near the seafloor). Also reported: (R1) forearc columns where the slab-top
 control value takes the sediment law at a wedge thicker than the law window's end, with the plate column there; (R2)
 product nodes with equal weights below 2.5 km bsf whose ratio is not between the plate column's and the base's.
@@ -140,9 +141,17 @@ def window(cls, dsf):
     return lo, hi
 
 
-def cause_of(wP, wS, regw, dsf):
-    return np.select([(wP == 0) & (wS == 0), np.abs(wP - wS) > 1e-6, regw > 0, dsf <= DEEP_BSF],
-                     [0, 1, 2, 3], default=4).astype(np.int8)
+def cause_of(wP, wS, regw, dsf, r, rbase, lo, hi):
+    """cause of an out-of-window value (CAUSES). inherited_base: rule weight 0 in both phases, or equal P and S weights
+    with the base model's own ratio at the point beyond the same window edge at least as far as the value (with equal
+    weights the blended ratio lies between the plate column's and the base's, so the rule moved the value towards
+    the window, not out of it; e.g. v0.4.4's Vp/Vs 1.90 at 25-27 km under the Mendocino triple junction, rule weight
+    < 0.002)."""
+    eq = np.abs(wP - wS) <= 1e-6
+    with np.errstate(invalid="ignore"):
+        inh_b = eq & (((r < lo) & (rbase <= r + TOL)) | ((r > hi) & (rbase >= r - TOL)))
+    return np.select([(wP == 0) & (wS == 0), ~eq, inh_b, regw > 0, dsf <= DEEP_BSF],
+                     [0, 1, 0, 2, 3], default=4).astype(np.int8)
 
 
 def regional_w(R, col):
@@ -204,7 +213,8 @@ def cell_top_dsf(NG, rock):
     return out
 
 
-def check_nodes(name, Vp, Vs, rock, NG, R, wP, wS, parent=None, plate=None, base=None, cap_area=None, cell=False):
+def check_nodes(name, Vp, Vs, rock, NG, R, wP, wS, parent=None, plate=None, base=None, cap_area=None, cell=False,
+                rbase=None):
     """one node object: per class stats, STOPs, rows below 1.6. Vp, Vs: stored float32 (depth, lat, lon).
     cell: tomoDD cell nodes (cause and sediment window from the top of the node's cell, cell_top_dsf)."""
     g, dep = NG["g"], NG["dep"]
@@ -216,8 +226,8 @@ def check_nodes(name, Vp, Vs, rock, NG, R, wP, wS, parent=None, plate=None, base
     dtop = cell_top_dsf(NG, rock) if cell else dsf
     r = np.where(rock, Vp.astype("f8") / Vs.astype("f8"), np.nan)
     regw = np.broadcast_to(regional_w(R, g["col"])[None], Vp.shape)
-    cause = cause_of(wP, wS, regw, dtop)
     lo, hi = window(cls, dtop)
+    cause = cause_of(wP, wS, regw, dtop, r, rbase if rbase is not None else np.full(r.shape, np.nan), lo, hi)
     oow_lo, oow_hi = rock & (r < lo - TOL), rock & (r > hi + TOL)
     if parent is not None:
         changed = rock & ((np.abs(Vp.astype("f8") - parent[0]) > DV) | (np.abs(Vs.astype("f8") - parent[1]) > DV))
@@ -344,6 +354,7 @@ def check_field(name, nll, h, ds, R, parent_nll=None, nproc=12, log=print):
     dsf3 = np.zeros(shape, "f4")
     rax = OR.resolved_axes(ds)
     m = dict(lon=ds.longitude.values, lat=ds.latitude.values, z=ds.depth.values)
+    mb = dict(m, vp=ds.Vp_tomography.values.transpose(2, 1, 0), vs=ds.Vs_tomography.values.transpose(2, 1, 0))
     inside = (lon >= m["lon"][0]) & (lon <= m["lon"][-1]) & (lat >= m["lat"][0]) & (lat <= m["lat"][-1])
     t0 = time.time()
     for k in range(nz):
@@ -393,7 +404,15 @@ def check_field(name, nll, h, ds, R, parent_nll=None, nproc=12, log=print):
                     rr_[inb] = mod_velocity(dict(m, vp=rax[ph], vs=rax[ph]), "P", lon[ii, jj][inb], lat[ii, jj][inb],
                                             np.full(int(inb.sum()), zt[k]), clamp_surface=False)
                 wpk[ph] = colk["w_dom"] * wl * (1.0 - np.clip(rr_, 0.0, 1.0))
-            cause[ii, jj] = cause_of(wpk["P"], wpk["S"], regw[ii, jj], dsf[ii, jj])
+            bv = {}
+            inb = inside[ii, jj] & (zt[k] >= m["z"][0]) & (zt[k] <= m["z"][-1])
+            for ph in ("P", "S"):                      # the base model at the cell centre (NaN outside its grid)
+                bv[ph] = np.full(ii.size, np.nan)
+                if inb.any():
+                    bv[ph][inb] = mod_velocity(mb, ph, lon[ii, jj][inb], lat[ii, jj][inb], np.full(int(inb.sum()), zt[k]),
+                                               clamp_surface=False)
+            cause[ii, jj] = cause_of(wpk["P"], wpk["S"], regw[ii, jj], dsf[ii, jj], r[ii, jj], bv["P"] / bv["S"],
+                                     lo[ii, jj], hi[ii, jj])
             wPk[ii, jj], wSk[ii, jj] = wpk["P"], wpk["S"]
         stop["S2_vpvs_lt_sqrt2"] += int((rock & (r < SQ2)).sum())
         stop["S4_vpvs_lt_1.5"] += int((rock & (r < 1.5)).sum())
@@ -522,11 +541,13 @@ def main():
     for k, z in enumerate(NG["dep"]):
         pvp[k], pvs[k], _ = R.plate_velocity(z, NG["g"]["sf"], NG["g"]["col"])
     dep = NG["dep"]
+    rbase = ds.Vp_tomography.values.astype("f8") / ds.Vs_tomography.values.astype("f8")   # base model ratio at the nodes
     sct = float(ds.attrs.get("shallow_crust_thickness_km", 0.0) or 0.0)
     cap = rock & (ds.offshore.values[None] == 1) & (dep[:, None, None] >= 0) & (dep[:, None, None] + ds.surface_elevation.values[None] <= sct)
     o, rw = check_nodes("product_nodes", ds.Vp.values, ds.Vs.values, rock, NG, R, wP, wS,
                         parent=(par.Vp.values.astype("f8"), par.Vs.values.astype("f8")) if par is not None else None,
-                        plate=(pvp, pvs), base=(ds.Vp_tomography.values, ds.Vs_tomography.values), cap_area=cap)
+                        plate=(pvp, pvs), base=(ds.Vp_tomography.values, ds.Vs_tomography.values), cap_area=cap,
+                        rbase=rbase)
     rep["objects"]["product_nodes"] = o
     allrows.append(rw)
     log("product nodes done")
@@ -539,7 +560,7 @@ def main():
         if pf:
             tp = xr.open_dataset(pf).load()
             pp = (tp.Vp.values.astype("f8"), tp.Vs.values.astype("f8"))
-        o, rw = check_nodes(lab, tn.Vp.values, tn.Vs.values, rk, NG, R, wP, wS, parent=pp, cell=True)
+        o, rw = check_nodes(lab, tn.Vp.values, tn.Vs.values, rk, NG, R, wP, wS, parent=pp, cell=True, rbase=rbase)
         rep["objects"][lab] = o
         allrows.append(rw)
         log(f"{lab} done")

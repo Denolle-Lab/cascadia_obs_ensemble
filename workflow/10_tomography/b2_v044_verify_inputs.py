@@ -137,7 +137,7 @@ def main():
         fa, fb = (json.loads((x / "floor_check.json").read_text()) for x in (A, B))
         dk = sorted(k for k in set(fa) | set(fb) if fa.get(k) != fb.get(k))
         res["floor_check.json"] = dict(differing_keys=dk)
-        if set(dk) - {"surface_dat"}:
+        if set(dk) - ({"surface_dat", "region"} if a.kind == "r10" else {"surface_dat"}):
             problems.append(f"floor_check.json differs in {dk}")
     elif (A / "floor_check.json").exists() != (B / "floor_check.json").exists():
         problems.append("floor_check.json: missing on one side")
@@ -145,7 +145,7 @@ def main():
         fa, fb = (json.loads((x / "floor.json").read_text()) for x in (A, B))
         dk = sorted(k for k in set(fa) | set(fb) if fa.get(k) != fb.get(k))
         res["floor.json"] = dict(differing_keys=dk)
-        if set(dk) - {"inputs"}:
+        if set(dk) - ({"inputs", "region"} if a.kind == "r10" else {"inputs"}):   # r10: region name too
             problems.append(f"floor.json differs in {dk}")
     sa, sb = (json.loads((x / "summary.json").read_text()) for x in (A, B))
     dk = sorted(k for k in set(sa) | set(sb) if sa.get(k) != sb.get(k))

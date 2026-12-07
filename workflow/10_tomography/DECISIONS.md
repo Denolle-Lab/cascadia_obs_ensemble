@@ -1443,3 +1443,17 @@ catalog views and adds v4B (Ian McBrearty, GENIE + GraphDD, version 2, unpublish
 depth-datum caveat; the v5.1, v6.0 and v6.1 views and their Mc, cluster and move layers are removed. This lifts the
 v4B public-page restriction for the atlas only; v4B data stay out of Zenodo and out of the repository's code branches.
 The v0.4.2 model layer is unchanged until v0.4.4 exists.
+
+### D-B164 v6.3 is relocated only in a velocity model that passes the literature model gate; the atlas drops the v4-NLL3D view (adopted, 2026-12-07 08:43 PST, PI)
+
+The distillation (paper_plan/distill, not in git) found that every catalog from v5.0 to v6.1 failed published depth
+limits from 11-24 onward and that v0.4.4 keeps the offshore start model without an oceanic Moho. The PI answered "remove
+v4-NLL3D, start v6.3 anytime and yes after checking that models compare well relative to publications". Rules:
+(a) the D-B162 chain stops before s7 (HOLD file); the literature model gate G1 (published Moho depth, crustal and
+uppermost-mantle velocities, sediment, location models; pass and hard windows as in literature_gate.md) is run on v0.4.4
+and on v0.5.1 as they are built, by a gate script and an independent skeptic computation;
+(b) v6.3 is relocated with the v6.1 recipe (+ D-B128) in the model that passes, v0.4.4 first; if only v0.5.1 passes,
+v6.3 uses v0.5.1; the NonLinLoc grids are gated again before the relocation; if no model passes, no relocation is run
+and the failing priors are reported to the PI (only the PI overrides a STOP);
+(c) the catalog gate G2 is run on v6.3 before any registration;
+(d) the public atlas shows v4.1 and v4B only.

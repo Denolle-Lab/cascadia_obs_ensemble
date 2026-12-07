@@ -421,12 +421,22 @@ const CATS = (M.events.cats && M.events.cats.length) ? M.events.cats
 const NC = CATS.length;
 const TIERS = "ABCDU";                       // tier codes 0-4 = A-D, U (not located here: ring at the reference location);
                                              // 5 = located, catalog without tier classes; 6 = no hypocentre in this catalog
-                                             // (loc_source none, catalog v5.1+): not drawn in its view nor in Compare
+                                             // (or not in this catalog at all): not drawn in its view nor in Compare
+// D-B163: events of a catalog that are not in the reference (catalog v4B, matched on raw_ID) are appended to the event set:
+// EV.ref_in = 0 marks them (not located in the reference: tier code 6, not drawn in its view); a catalog with abs_pos
+// stores absolute positions (c<k>_lon/lat/dep, NaN = not in it) and EV.bid holds its event IDs (-1 = none).
 const CP = CATS.map(c => {
   // magnitudes (D-B102: each catalog with the magnitudes computed on its own hypocentres): c.magk names the arrays,
   // null = the reference catalog's (the catalog has none of its own, or they are the same)
   const mag = c.magk ? EV[c.magk + "_mag"] : EV.mag, mty = c.magk ? EV[c.magk + "_mty"] : EV.mtype;
-  if (!c.key) return { lon: EV.lon, lat: EV.lat, dep: EV.dep, tier: null, surf: null, mag, mty };
+  if (!c.key && !EV.ref_in) return { lon: EV.lon, lat: EV.lat, dep: EV.dep, tier: null, surf: null, mag, mty };
+  if (!c.key) {
+    const lon = Float32Array.from(EV.lon), lat = Float32Array.from(EV.lat), dep = Float32Array.from(EV.dep), tier = new Uint8Array(N).fill(5);
+    for (let i = 0; i < N; i++) if (!EV.ref_in[i]) { lon[i] = lat[i] = dep[i] = NaN; tier[i] = 6; }
+    return { lon, lat, dep, tier, surf: null, mag, mty };
+  }
+  if (c.abs_pos) return { lon: EV[c.key + "_lon"], lat: EV[c.key + "_lat"], dep: EV[c.key + "_dep"], tier: EV[c.key + "_tier"],
+    surf: null, mag, mty, bid: EV.bid, npk: EV[c.key + "_np"] || null, nsk: EV[c.key + "_ns"] || null };   // its own pick counts (QC flag)
   const dl = EV[c.key + "_dlon"], da = EV[c.key + "_dlat"], de = EV[c.key + "_dep"], dz = EV[c.key + "_ddep"];
   const lon = new Float32Array(N), lat = new Float32Array(N), dep = new Float32Array(N);
   for (let i = 0; i < N; i++) {
@@ -440,6 +450,11 @@ const CP = CATS.map(c => {
 const ANY_TIERS = CATS.some(c => c.has_tiers);
 const isLoc = (k, i) => !Number.isNaN(CP[k].lon[i]);
 const noHypo = (k, i) => !!CP[k].tier && CP[k].tier[i] === 6;
+// the event is not in catalog k at all (appended from another catalog, or a reference event the abs_pos catalog lacks)
+const absentIn = (k, i) => CATS[k].abs_pos ? EV.bid[i] < 0 : !!EV.ref_in && !EV.ref_in[i];
+const STAT = { preliminary: ["prelim.", " (preliminary)"], unpublished: ["unpubl.", " (unpublished)"] };
+const stSup = c => STAT[c.status] ? `<sup>${STAT[c.status][0]}</sup>` : "", stTag = c => STAT[c.status] ? STAT[c.status][1] : "";
+const evName = i => EV.id[i] >= 0 || !EV.bid ? String(EV.id[i]) : `${CATS.find(c => c.abs_pos).id} ${EV.bid[i]}`;
 // relocated catalog (registry atlas_relocated or --catalog2): default B in Compare, tier colours of the reference view
 const REL = Math.min(NC - 1, Math.max(0, M.events.rel ?? NC - 1));
 // Moves layer (registry atlas_moves_from -> the relocated catalog, or --catalog-before): a line from each event's location
@@ -457,12 +472,13 @@ const eflt = new Float32Array(N);            // fault index of each event (-1 = 
 const esurf = new Float32Array(N), edep = new Float32Array(N), eair = new Float32Array(N);   // surface elev (km, up), displayed depth (km bsl), above-ground flag
 const emty = Uint8Array.from(EV.mtype);       // magnitude type of the catalog shown (codes of fmtM)
 const ex = new Float32Array(N), ez = new Float32Array(N), emag = new Float32Array(N), eflag = new Float32Array(N), esig = new Float32Array(N), enew = new Float32Array(N);
+const enp = Uint8Array.from(EV.np), ens = Uint8Array.from(EV.ns);   // P and S picks of the catalog shown (the reference's unless it has its own)
 for (let i = 0; i < N; i++) {
   ex[i] = toX(elon[i]); ez[i] = toZ(elat[i]);
   emag[i] = EV.mag[i] === -32768 ? -9 : EV.mag[i] / 100;
   eflag[i] = (EV.np[i] >= 4 && EV.ns[i] >= 4) ? 1 : 0;
   esig[i] = EV.sig[i] === 65535 ? 999 : EV.sig[i] / 100;     // km
-  enew[i] = EV.new[i] / 100;
+  enew[i] = EV.new[i] === 255 ? -1 : EV.new[i] / 100;   // 255: unknown (event not in catalog v4: no v4 picks)
   eflt[i] = EV.flt && EV.flt[i] !== 65535 ? EV.flt[i] : -1;
   esurf[i] = elevAt(elon[i], elat[i]) / 1000;
 }
@@ -475,7 +491,7 @@ function catSurf(k) {   // the catalog's own surface (surface_km, the surface of
   return esurfC[k];
 }
 // Earthquake families (colour mode Cluster, 7; build option --clusters): the nearest-neighbour clustering of one catalog
-// (CLU.cat, catalog v5.1), offered in that catalog's view only, since the families come from its locations. Per event:
+// (CLU.cat, build option --clusters-catalog), offered in that catalog's view only, since the families come from its locations. Per event:
 // class code ecls (CLU.cls: 0 background, 1 mainshock-aftershock, 2 swarm, 3 multiplet, 4 linked to a single,
 // 5 excluded: not drawn in this mode; 255 not in the table), family row efam (-1 none), role (CLU.roles[EV.cl_role]);
 // per family: the column lists of CLU.fam and a colour (index into CLU.pal, chosen so that neighbouring families differ).
@@ -539,7 +555,7 @@ const ramps = `
     vec3 a = vec3(0.30,0.55,0.95), b = vec3(0.25,0.78,0.72), c = vec3(0.86,0.86,0.42), e = vec3(0.98,0.56,0.24);
     if (t < 0.33) return mix(a, b, t / 0.33); if (t < 0.66) return mix(b, c, (t - 0.33) / 0.33); return mix(c, e, (t - 0.66) / 0.34);
   }
-  vec3 rampNew(float t) { return mix(vec3(0.55,0.62,0.72), vec3(1.0,0.50,0.20), t); }
+  vec3 rampNew(float t) { if (t < 0.0) return vec3(0.42); return mix(vec3(0.55,0.62,0.72), vec3(1.0,0.50,0.20), t); }
   vec3 faultCol(float f) {     // one colour per fault (golden-ratio hues); grey off faults
     if (f < -0.5) return vec3(0.42);
     float h = fract(f * 0.618034 + 0.11) * 6.0;
@@ -708,7 +724,8 @@ let mcMesh = null, mcKey = "best", mcPre = "";
 // Mc grid sets (D-B104): the reference catalog's (pre "") and those computed with a catalog's own hypocentres and
 // magnitudes (pre "c<k>_"); the layer shows the set of the catalog in view (Compare: B), else the reference set
 const MCS = MCM ? (MCM.sets || [{ pre: "", cat: null, source: MCM.source, layers: MCM.layers }]) : [];
-const mcSet = () => { const c = F.cmp ? F.cb : F.cat; return MCS.find(S => S.cat === CATS[c].id) || MCS[0]; };
+const mcSet = () => { const c = F.cmp ? F.cb : F.cat; if (CATS[c].no_mc) return null;   // no_mc: no Mc map in its view (D-B163)
+  return MCS.find(S => S.cat === CATS[c].id) || MCS[0]; };
 const mcCol = v => { const S = MCM.cpt; if (v <= S[0][0]) return S[0].slice(1);
   for (let j = 1; j < S.length; j++) if (v <= S[j][0]) { const t = (v - S[j - 1][0]) / (S[j][0] - S[j - 1][0]);
     return [0, 1, 2].map(c => S[j - 1][c + 1] + t * (S[j][c + 1] - S[j - 1][c + 1])); }
@@ -745,7 +762,8 @@ function placeMc() {                                   // follow the vertical ex
 }
 function setMc(key) {
   if (!mcMesh) return;
-  mcKey = key; mcPre = mcSet().pre; const a = MCG[mcPre + "mc_" + key], g = mcMesh.geometry, c = g.attributes.color.array, idx = [];
+  mcKey = key; const S0 = mcSet(); if (!S0) { mcMesh.geometry.setIndex([]); return; }
+  mcPre = S0.pre; const a = MCG[mcPre + "mc_" + key], g = mcMesh.geometry, c = g.attributes.color.array, idx = [];
   mcCell.forEach((i, k) => {
     if (a[i] === 255) return;
     const rgb = mcCol((a[i] - 40) / 20).map(v => (v / 255) ** 2.2);   // sRGB table -> linear for the renderer
@@ -1336,13 +1354,14 @@ seg("segAir", v => { F.air = v; EU.uAir.value = v; refresh(); });
 seg("segOnF", v => { F.onf = v; EU.uOnF.value = v; refresh(); });
 seg("segTier", v => { F.tmax = v; EU.uTierMax.value = v; refresh(); });
 // Catalog switch: same events, positions and depths from the catalog shown (tier U / not located: reference location,
-// drawn as a ring). Only the reference (v4) depths have an unconfirmed datum; the other catalogs are km below sea level,
-// so the datum switch applies to the reference view only. Compare: events at their B location, coloured by B − A.
+// drawn as a ring). The reference (v4) and the catalogs marked datum_open (v4B) have an unconfirmed datum; the others are km below sea level,
+// so the datum switch applies to those views only. Compare: events at their B location, coloured by B − A.
 const SUB4 = $("sub").textContent;
-const catName = k => CATS[k].id + (CATS[k].status === "preliminary" ? " (preliminary)" : "");
+const catName = k => CATS[k].id + stTag(CATS[k]);
 const viewCat = () => F.cmp ? F.cb : F.cat;
 function tierSrc() {                         // catalog whose tiers are shown / filtered
   const c = viewCat(); if (CATS[c].has_tiers) return c;
+  if (!F.cmp && c !== 0 && CP[c].tier) return c;   // no tier classes (v4B): its own codes, 5 in it, 6 not in it
   if (F.cmp && CATS[F.ca].has_tiers) return F.ca;
   if (CATS[REL].has_tiers) return REL;       // reference view: the relocated catalog's tiers (as the live page)
   let t = -1; CATS.forEach((x, k) => { if (x.has_tiers) t = k; }); return t;
@@ -1352,10 +1371,11 @@ const CMPQ = { n: 0, dh: [], dz: [] };       // B − A over all events located 
 const quant = (a, ps) => { if (!a.length) return ps.map(() => null); const s = Float32Array.from(a).sort(); return ps.map(p => s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))]); };
 function applyView() {
   syncClu(); if (CLU_ON) setCluCol();          // Cluster mode only in the clustered catalog's view (else back to Depth)
-  const c = viewCat(), P = CP[c], R = CP[0], S = catSurf(c), ts = tierSrc();
+  const c = viewCat(), P = CP[c], R = EV, S = catSurf(c), ts = tierSrc();   // not located: the base position (the reference's, or the appended catalog's)
   for (let i = 0; i < N; i++) {
     const ok = isLoc(c, i);
     emag[i] = P.mag[i] === -32768 ? -9 : P.mag[i] / 100; emty[i] = P.mty[i];   // the shown catalog's magnitudes
+    enp[i] = P.npk ? P.npk[i] : EV.np[i]; ens[i] = P.nsk ? P.nsk[i] : EV.ns[i]; eflag[i] = enp[i] >= 4 && ens[i] >= 4 ? 1 : 0;
     elon[i] = ok ? P.lon[i] : R.lon[i]; elat[i] = ok ? P.lat[i] : R.lat[i]; ecat[i] = ok ? P.dep[i] : R.dep[i];
     ex[i] = toX(elon[i]); ez[i] = toZ(elat[i]); evPos[i * 3] = ex[i]; evPos[i * 3 + 2] = ez[i];
     esurf[i] = S[i];
@@ -1374,10 +1394,11 @@ function applyView() {
     CMPQ.n = dh.length; CMPQ.dh = quant(dh, [0.5, 0.9]); CMPQ.dz = quant(dz, [0.1, 0.5, 0.9]);
   }
   setDv();
-  evGeo.attributes.position.needsUpdate = true; tierAttr.needsUpdate = true; magAttr.needsUpdate = true;
+  evGeo.attributes.position.needsUpdate = true; tierAttr.needsUpdate = true; magAttr.needsUpdate = true; evGeo.attributes.qc.needsUpdate = true;
   if (mcMesh) { setMc(mcKey); const S = mcSet();      // Mc grids of the catalog in view (D-B104)
-    [...mcSel.options].forEach(o => { const L = S.layers.find(L_ => L_.key === o.value); o.textContent = `${L.label} (${L.nodes.toLocaleString()} cells)`; }); }
-  const refView = !F.cmp && c === 0, dbtn = $("segDatum").querySelectorAll("button");
+    if (S) [...mcSel.options].forEach(o => { const L = S.layers.find(L_ => L_.key === o.value); o.textContent = `${L.label} (${L.nodes.toLocaleString()} cells)`; }); }
+  // depth datum switch: the reference (v4) and the catalogs whose datum is not stated (datum_open: v4B)
+  const refView = !F.cmp && (c === 0 || !!CATS[c].datum_open), dbtn = $("segDatum").querySelectorAll("button");
   if (!refView && !F.datumLocked) { F.datum4 = F.datum; F.datumLocked = true; }
   if (refView && F.datumLocked) { F.datum = F.datum4; F.datumLocked = false; }
   if (!refView) F.datum = 0;
@@ -1385,9 +1406,12 @@ function applyView() {
   $("datumNote").style.display = refView ? "none" : "";
   applyDatum(F.datum); depAttr.needsUpdate = true; airAttr.needsUpdate = true; airText();
   EU.uRing.value = !F.cmp && c !== 0 ? 1 : 0; EU.uCmp.value = F.cmp ? 1 : 0; EU.uMode.value = effMode();
-  $("btnTier").disabled = ts < 0;
-  $("sub").textContent = F.cmp ? `Compare ${catName(F.ca)} (A) and ${catName(F.cb)} (B): the same events, shown at their B location. Depths in km below sea level.`
-    : c === 0 ? SUB4 : `${CATS[c].label}${CATS[c].status === "preliminary" ? " (preliminary)" : ""}: the ${CATS[0].id} events relocated. Depths in km below sea level.`;
+  const noTier = ts < 0 || !CATS[ts].has_tiers;   // a catalog without tier classes (v4B): no Tier colours in its view
+  $("btnTier").disabled = noTier;
+  if (noTier && F.mode === 4) { F.mode = 0; $("segColor").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === "0")); EU.uMode.value = effMode(); }
+  $("nAll").textContent = (N - (CATS[c].n_absent || 0)).toLocaleString();   // events of the catalog in view
+  $("sub").textContent = F.cmp ? `Compare ${catName(F.ca)} (A) and ${catName(F.cb)} (B): the events in both, shown at their B location. Depths in km below sea level.`
+    : c === 0 ? SUB4 : CATS[c].sub || `${CATS[c].label}${stTag(CATS[c])}: the ${CATS[0].id} events relocated. Depths in km below sea level.`;
   drawCatCard(); drawLegend(); refresh(); drawSection();
 }
 function setDv() {   // Compare: the value coloured, -9999 where not located in both; single view: -9999 = no hypocentre here
@@ -1410,10 +1434,10 @@ function setCompare(a, b) {
 }
 {
   const sc_ = $("segCat");
-  sc_.innerHTML = CATS.map((c, k) => `<button data-v="${k}"${k === 0 ? ' class="on"' : ""} title="${c.label.replace(/"/g, "&quot;")} · ${c.status}">${c.id}${c.status === "preliminary" ? "<sup>prelim.</sup>" : ""}</button>`).join("")
+  sc_.innerHTML = CATS.map((c, k) => `<button data-v="${k}"${k === 0 ? ' class="on"' : ""} title="${c.label.replace(/"/g, "&quot;")} · ${c.status}">${c.id}${stSup(c)}</button>`).join("")
     + (NC > 1 ? `<button data-v="cmp" title="Compare two catalogs: colour by the change B − A, lines from A to B">Compare</button>` : "");
   sc_.querySelectorAll("button").forEach(b => b.onclick = () => setCatalog(b.dataset.v === "cmp" ? "cmp" : +b.dataset.v));
-  const opts = CATS.map((c, k) => `<option value="${k}">${c.id}${c.status === "preliminary" ? " (prelim.)" : ""}</option>`).join("");
+  const opts = CATS.map((c, k) => `<option value="${k}">${c.id}${STAT[c.status] ? ` (${STAT[c.status][0]})` : ""}</option>`).join("");
   $("cmpA").innerHTML = opts; $("cmpB").innerHTML = opts; $("cmpA").value = F.ca; $("cmpB").value = F.cb;
   $("cmpA").onchange = () => setCompare($("cmpA").value, $("cmpB").value);
   $("cmpB").onchange = () => setCompare($("cmpA").value, $("cmpB").value);
@@ -1599,15 +1623,16 @@ const fi = v => v == null ? "–" : Math.round(v).toLocaleString();
 function drawCatCard() {
   const ks = F.cmp ? [F.ca, F.cb] : [F.cat], lab = F.cmp ? ["A", "B"] : [""];
   const head = ks.map((k, j) => { const c = CATS[k];
-    return `<div class="ci">${lab[j] ? `<span class="k">${lab[j]}</span> ` : ""}<b style="color:var(--text-primary)" title="${esc(c.label)}">${esc(c.id)}</b> <span class="pill${c.status === "preliminary" ? " pre" : ""}">${esc(c.status || "")}</span> <span class="k mono">${esc(c.date || "")}</span>${c.ref ? ' <span class="k">· reference</span>' : ""}</div>`; }).join("");
+    return `<div class="ci">${lab[j] ? `<span class="k">${lab[j]}</span> ` : ""}<b style="color:var(--text-primary)" title="${esc(c.label)}">${esc(c.id)}</b> <span class="pill${STAT[c.status] ? " pre" : ""}">${esc(c.status || "")}</span> <span class="k mono">${esc(c.date || "")}</span>${c.ref ? ' <span class="k">· reference</span>' : ""}</div>`; }).join("");
   const det = `<details${CAT_OPEN ? " open" : ""} id="catDet"><summary>velocity model and method</summary>${ks.map((k, j) => { const c = CATS[k];
     return `<div class="ci">${lab[j] ? `<span class="k">${lab[j]}</span> ` : ""}${esc(c.label)}<br><span class="k">velocity</span> ${esc(c.velocity || "–")}<br><span class="k">method</span> ${esc(c.method || "–")}${c.parent ? `<br><span class="k">parent</span> ${esc(c.parent)}` : ""}</div>`; }).join("")}</details>`;
   const nu = k => CATS[k].num || {};
   const rows = [
-    ["Located", k => fi(nu(k).n_located ?? CATS[k].n_loc), k => CATS[k].n_nohypo ? `${fi(CATS[k].n_nohypo)} events without a hypocentre in this catalog` : ""],
+    ["Located", k => fi(nu(k).n_located ?? CATS[k].n_loc), k => [CATS[k].n_nohypo ? `${fi(CATS[k].n_nohypo)} events without a hypocentre in this catalog` : "",
+      CATS[k].n_absent ? `${fi(CATS[k].n_absent)} ${CATS[k].absent} (not drawn)` : ""].filter(Boolean).join("; ")],
     ["Median depth (km)", k => fx(nu(k).depth_p50), k => `p10 ${fx(nu(k).depth_p10)}, p90 ${fx(nu(k).depth_p90)} km`],
     ["Above surface", k => nu(k).pct_above_surface == null ? "–" : fx(nu(k).pct_above_surface) + "%", () => "against GMT earth_relief 01m for every catalog (workflow/11_compare); the count under Filter events uses the surface drawn here, or the catalog's own"],
-    ["ANSS Δz near (km)", k => { const a = nu(k).anss_near; return a ? `${sg(a.dz_p50)} ± ${fx(a.dz_mad)}` : "–"; }, k => `${fi((nu(k).anss_near || {}).n)} ComCat events with a station within max(depth, 5 km)`],
+    ["ANSS Δz near (km)", k => { const a = nu(k).anss_near; return a ? `${sg(a.dz_p50)} ± ${fx(a.dz_mad)}` : "–"; }, k => nu(k).anss_near ? `${fi(nu(k).anss_near.n)} ComCat events with a station within max(depth, 5 km)` : "not computed for this catalog"],
     ["ANSS Δz all (km)", k => { const a = nu(k).anss_all; return a ? `${sg(a.dz_p50)} ± ${fx(a.dz_mad)}` : "–"; }, k => `${fi((nu(k).anss_all || {}).n)} matched ComCat events`],
     [`Δh from ${CATS[0].id} p50/90`, k => CATS[k].ref ? "–" : `${fx(nu(k).dh_ref_p50)}/${fx(nu(k).dh_ref_p90)}`, k => `median depth change from ${CATS[0].id}: ${sg(nu(k).dz_ref_p50)} km`],
     ["Fault-plane RMS (km)", k => fx(nu(k).fault_rms, 2), k => `median over ${nu(k).fault_n ?? "–"} fault surfaces`],
@@ -1618,7 +1643,7 @@ function drawCatCard() {
       <tr><td>Δh p50 / p90</td><td class="n">${fx(CMPQ.dh[0])} / ${fx(CMPQ.dh[1])} km</td></tr>
       <tr><td>Δz p10/p50/p90</td><td class="n">${sg(CMPQ.dz[0])} / ${sg(CMPQ.dz[1])} / ${sg(CMPQ.dz[2])}</td></tr>
       <tr><td>Shown: Δh · Δz p50</td><td class="n" id="cmpShownV">–</td></tr></table>` : "";
-  $("catCard").innerHTML = head + det + tb + cmp + `<div class="note">Whole catalog, depths km below sea level (workflow/11_compare). ANSS Δz: catalog − ComCat depth, median ± MAD.${ks.some(k => CATS[k].status === "preliminary") ? ' <span class="caveat">Preliminary catalogs will change.</span>' : ""}</div>`;
+  $("catCard").innerHTML = head + det + tb + cmp + `<div class="note">Whole catalog, depths km below sea level (workflow/11_compare). ANSS Δz: catalog − ComCat depth, median ± MAD.${ks.some(k => CATS[k].status === "preliminary") ? ' <span class="caveat">Preliminary catalogs will change.</span>' : ""}${ks.some(k => CATS[k].status === "unpublished") ? ' <span class="caveat">Unpublished catalogs are shown with attribution to their author.</span>' : ""}</div>`;
   $("catDet").ontoggle = () => { CAT_OPEN = $("catDet").open; layoutPanels(); };
   layoutPanels();
 }
@@ -1629,12 +1654,13 @@ function cmpShown() {                         // B − A medians over the events
   el.textContent = dh.length ? `${fx(quant(dh, [0.5])[0])} · ${sg(quant(dz, [0.5])[0])} (${dh.length.toLocaleString()})` : "–";
 }
 function catNote() {                          // the catalog shown: registry note (or label), rings and events not drawn
-  const st = k => `<b style="color:var(--text-secondary)">${esc(CATS[k].id)}</b>${CATS[k].status === "preliminary" ? " (preliminary)" : ""}`;
-  const nh = k => CATS[k].n_nohypo || 0;
-  if (F.cmp) return `<div class="attribution" style="border-top:0;padding-top:0">Compare: ${CMPQ.n.toLocaleString()} events located in both ${st(F.ca)} (A) and ${st(F.cb)} (B), drawn at B${nh(F.ca) + nh(F.cb) ? "; events without a hypocentre in A or B are not drawn" : ""}.${F.segs ? ` Lines join A (faint end) to B for at most ${F.segN.toLocaleString()} of the events shown (${F.segs === 1 ? "largest shifts" : "random subset"}).` : ""}</div>`;
-  if (!F.cat) return "";
-  const c = CATS[F.cat], nU = N - (c.n_loc ?? N) - nh(F.cat);
-  return `<div class="attribution" style="border-top:0;padding-top:0">${st(F.cat)}: ${esc(c.label)}. Depths below sea level.${nU ? ` Rings mark the ${nU === 1 ? "event" : `${nU.toLocaleString()} events`} not located in this catalog, at ${nU === 1 ? "its" : "their"} ${esc(CATS[0].id)} location.` : ""}${nh(F.cat) ? ` The ${nh(F.cat).toLocaleString()} event${nh(F.cat) === 1 ? "" : "s"} without a hypocentre in this catalog (tier U) ${nh(F.cat) === 1 ? "is" : "are"} not shown.` : ""}</div>`;
+  const st = k => `<b style="color:var(--text-secondary)">${esc(CATS[k].id)}</b>${stTag(CATS[k])}`;
+  const nh = k => CATS[k].n_nohypo || 0, na = k => CATS[k].n_absent || 0;
+  const abs = k => na(k) ? ` The ${na(k).toLocaleString()} ${esc(CATS[k].absent)} are not shown.` : "";
+  if (F.cmp) return `<div class="attribution" style="border-top:0;padding-top:0">Compare: ${CMPQ.n.toLocaleString()} events located in both ${st(F.ca)} (A) and ${st(F.cb)} (B), drawn at B${nh(F.ca) + nh(F.cb) + na(F.ca) + na(F.cb) ? "; events not located in both are not drawn" : ""}.${F.segs ? ` Lines join A (faint end) to B for at most ${F.segN.toLocaleString()} of the events shown (${F.segs === 1 ? "largest shifts" : "random subset"}).` : ""}</div>`;
+  if (!F.cat) return na(0) ? `<div class="attribution" style="border-top:0;padding-top:0">${st(0)}:${abs(0)}</div>` : "";
+  const c = CATS[F.cat], nU = N - (c.n_loc ?? N) - nh(F.cat) - na(F.cat);
+  return `<div class="attribution" style="border-top:0;padding-top:0">${st(F.cat)}: ${esc(c.label)}. ${c.datum_open ? "Depth datum not stated by the author: taken as sea level." : "Depths below sea level."}${nU ? ` Rings mark the ${nU === 1 ? "event" : `${nU.toLocaleString()} events`} not located in this catalog, at ${nU === 1 ? "its" : "their"} ${esc(CATS[0].id)} location.` : ""}${nh(F.cat) ? ` The ${nh(F.cat).toLocaleString()} event${nh(F.cat) === 1 ? "" : "s"} without a hypocentre in this catalog (tier U) ${nh(F.cat) === 1 ? "is" : "are"} not shown.` : ""}${abs(F.cat)}</div>`;
 }
 function catNotes() {                         // registry notes, folded under "Symbols and sources": the catalogs in view, else the relocated one
   const ks = F.cmp ? [F.ca, F.cb] : [F.cat || REL];
@@ -1655,7 +1681,7 @@ function drawLegend() {
   const modes = [
     { t: "Depth (km)", g: "linear-gradient(90deg,#fae59e,#f59e54,#e05c5c,#b3458c,#7854cc)", l: ["0", "11", "22", "34", "≥45"] },
     { t: "Origin time", g: "linear-gradient(90deg,#4d8cf2,#40c7b8,#dbdb6b,#fa8f3d)", l: ["2010", "2012", "2014", "2016"] },
-    { t: "Share of the event's picks added after ver3", g: "linear-gradient(90deg,#8c9eb8,#ff8033)", l: ["0% (all in ver3)", "100%"] },
+    { t: `Share of the event's ${EV.ref_in ? `${CATS[0].id} ` : ""}picks added after ver3${EV.ref_in ? ` (grey: not in ${CATS[0].id}, unknown)` : ""}`, g: "linear-gradient(90deg,#8c9eb8,#ff8033)", l: ["0% (all in ver3)", "100%"] },
     { t: "Fault (one colour per fault surface; grey = on no fault)", g: "linear-gradient(90deg,#f25c54,#f7b267,#e9f27a,#7ae582,#57c4e5,#8f7cf2,#f27ad6)", l: ["", ""] },
     { t: `${tierSrc() >= 0 ? CATS[tierSrc()].id : ""} location tier`, tiers: true },
     { t: `Depth change B − A (km), ${CATS[F.cb].id} − ${CATS[F.ca].id}`, g: "linear-gradient(90deg,#4066d9,#6badf2,#dbd9cc,#f59e54,#db4d52)", l: [`−${F.cs} B shallower`, "0", `+${F.cs} deeper`] },
@@ -1666,13 +1692,14 @@ function drawLegend() {
     <div style="margin-top:4px;font-size:11px;line-height:15px;color:var(--text-secondary)">A–B: depth constrained by a nearby station · C: epicentre usable, depth not · D: poorly located · U: not relocated, ring at the reference (${CATS[0].id}) location${TIER_N[6] ? `; ${TIER_N[6].toLocaleString()} of them have no hypocentre in ${esc(CATS[tierSrc()].id)} and are not drawn in its view` : ""}</div>`;
   const slab = slabUni.uMode.value > 0.5 && layer("slab").on
     ? `<div><h4>Slab2 coloured by coupling (${sc.value})</h4><div class="ramp" style="background:linear-gradient(90deg,#4578b3,#d9d9d1,#cc4038)"></div><div class="ramp-labels"><span>0 creeping</span><span>0.5</span><span>1 locked</span></div></div>` : "";
-  const mcL = MCM && layer("mc") && layer("mc").on ? mcSet().layers.find(L => L.key === mcKey) : null;
+  const mcOn = MCM && layer("mc") && layer("mc").on, mcL = mcOn && mcSet() ? mcSet().layers.find(L => L.key === mcKey) : null;
   const mcNote = () => { const S = mcSet(), c = viewCat();
     return (S.source ? ` From the ${esc(S.source)}.` : "") + (S.cat !== CATS[c].id && c !== 0 ? ` ${esc(CATS[c].id)} has no Mc grids of its own: these are ${esc(CATS[0].id)}'s.` : ""); };
   const mcLeg = mcL ? `<div><h4>Magnitude of completeness, ${mcL.label}</h4><div class="ramp" style="background:linear-gradient(90deg,${
     [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map(v => `rgb(${mcCol(v).map(Math.round).join(",")})`).join(",")})"></div>
     <div class="ramp-labels"><span>0</span><span>1</span><span>2</span><span>3</span><span>≥3.5</span></div>
-    <div style="margin-top:4px;font-size:11px;line-height:15px;color:var(--text-secondary)">Nearest 250 events (150 per period) within 50 km; empty where too few. Offshore cells exist only while the OBS were deployed.${mcNote()}</div></div>` : "";
+    <div style="margin-top:4px;font-size:11px;line-height:15px;color:var(--text-secondary)">Nearest 250 events (150 per period) within 50 km; empty where too few. Offshore cells exist only while the OBS were deployed.${mcNote()}</div></div>`
+    : mcOn ? `<div><h4>Magnitude of completeness</h4><div style="font-size:11px;line-height:15px;color:var(--text-secondary)">No Mc map for ${esc(CATS[viewCat()].id)}: ${esc(CATS[viewCat()].no_mc)}.</div></div>` : "";
   const tV = TMM && layer("tomo") && layer("tomo").on ? TVARS.find(t => t.key === TS.v) : null;
   const tIv = tV ? tIso(tV) : null, tRes = tV && TS.mask === -1 ? tResKm(tV) : "";
   const tomoLeg = tV ? `<div><h4>Velocity model v${TMM.version.replace(/^v/, "")}${TMM.status ? ` (${TMM.status})` : ""}: ${tV.label}${tV.unit ? ` (${tV.unit})` : ""}, slice at ${TS.d} km</h4><div class="ramp" style="background:linear-gradient(90deg,${
@@ -1685,7 +1712,7 @@ function drawLegend() {
     ${slab}${mcLeg}${tomoLeg}${MOVES && layer("moves") && layer("moves").on ? `<div><h4>Moves: ${esc(CATS[MV.from].label)} → ${esc(CATS[MV.to].label)}</h4>
       <div style="font-size:11px;line-height:15px;color:var(--text-secondary)">A line from each event's location in ${esc(CATS[MV.from].id)} (before) to its location in ${esc(CATS[MV.to].id)} (after); red deeper, blue shallower, full colour at 5 km. In the section panel a hollow circle marks the location before. ${MOVE_STATS.n.toLocaleString()} events located in both: median depth change ${MOVE_STATS.med >= 0 ? "+" : "−"}${Math.abs(MOVE_STATS.med).toFixed(2)} km, median |change| ${MOVE_STATS.absMed.toFixed(2)} km, ${Math.round(100 * MOVE_STATS.deeper)}% deeper.</div></div>` : ""}
     ${catNote()}
-    ${F.cmp || F.cat ? "" : `<div class="attribution" style="border-top:0;padding-top:0"><span class="caveat">About a quarter of v4 events lie above the ground or seafloor with either depth datum. No earthquake can be there: these are location errors of the v4 computation, under investigation. Use "Above surface" to grey or hide them.</span></div>`}
+    ${F.cmp ? "" : F.cat ? (CATS[F.cat].caveat ? `<div class="attribution" style="border-top:0;padding-top:0"><span class="caveat">${esc(CATS[F.cat].caveat)}</span></div>` : "") : `<div class="attribution" style="border-top:0;padding-top:0"><span class="caveat">About a quarter of v4 events lie above the ground or seafloor with either depth datum. No earthquake can be there: these are location errors of the v4 computation, under investigation. Use "Above surface" to grey or hide them.</span></div>`}
     <details class="grp" id="legSrc" ${LEG_SRC.open ? "open" : ""}><summary>Symbols and sources</summary><div class="grp-body">
     <div><h4>Symbols</h4>
       <div class="row"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="#f2a65a"/></svg>Event, size by magnitude; non-QC fainter</div>
@@ -1708,9 +1735,9 @@ let mouse = null;
 function showTip(html, x, y) { tip.innerHTML = html; tip.style.opacity = 1; tip.style.left = Math.min(innerWidth - 310, x + 14) + "px";
   tip.style.top = Math.max(8, Math.min(innerHeight - Math.max(160, tip.offsetHeight + 8), y + 12)) + "px"; }   // long tooltips stay on screen
 const hideTip = () => tip.style.opacity = 0;
-const fmtM = i => emag[i] < -8 ? "–" : `${emag[i].toFixed(2)} ${["ML", "Mw", "Mw (cal.)", "M (Ian)"][emty[i]] ?? ""}`;
+const fmtM = i => emag[i] < -8 ? "–" : `${emag[i].toFixed(2)} ${["ML", "Mw", "Mw (cal.)", "M (McBrearty)"][emty[i]] ?? ""}`;
 const locTxt = (k, i) => isLoc(k, i) ? `${CP[k].lat[i].toFixed(3)}°N ${(-CP[k].lon[i]).toFixed(3)}°W · ${CP[k].dep[i].toFixed(1)} km`
-  : `<span class="caveat">${noHypo(k, i) ? "no hypocentre" : "not located"}</span>`;
+  : `<span class="caveat">${absentIn(k, i) ? "not in this catalog" : noHypo(k, i) ? "no hypocentre" : "not located"}</span>`;
 const tierTxt = (k, i) => { if (!CP[k].tier) return ""; const t = CP[k].tier[i]; return t === 5 ? "" : ` · tier <b style="color:${TIER_RGB[t]}">${TIERS[Math.min(t, 4)]}</b>`; };
 const qualTxt = (k, i) => { const P = CP[k]; if (!P.nph || !isLoc(k, i)) return "";
   const f = (v, s, d) => v === 255 ? "–" : (v * s).toFixed(d);
@@ -1721,23 +1748,25 @@ const shiftTxt = (a, b, i) => { const A = CP[a], B = CP[b];
 const catLines = i => {                       // single view: every other catalog's tier and shift from the reference
   let h = "";
   for (let k = 1; k < NC; k++) {
-    if (!isLoc(k, i)) { h += `<br><span class="k">${esc(CATS[k].id)}</span>${tierTxt(k, i)} · <span class="caveat">${noHypo(k, i) ? "no hypocentre in this catalog"
+    if (!isLoc(k, i)) { h += `<br><span class="k">${esc(CATS[k].id)}</span>${tierTxt(k, i)} · <span class="caveat">${absentIn(k, i) ? "not in this catalog" : noHypo(k, i) ? "no hypocentre in this catalog"
       : `not located${k === F.cat ? `, ${esc(CATS[0].id)} location` : ""}`}</span>`; continue; }
-    h += `<br><span class="k">${esc(CATS[k].id)}</span>${tierTxt(k, i)} · <span class="k">shift from ${esc(CATS[0].id)}</span> ${shiftTxt(0, k, i)}`;
+    const id_ = CP[k].bid && CP[k].bid[i] >= 0 ? ` <span class="k">ID</span> ${CP[k].bid[i]}` : "";
+    h += `<br><span class="k">${esc(CATS[k].id)}</span>${id_}${tierTxt(k, i)} · ` + (isLoc(0, i) ? `<span class="k">shift from ${esc(CATS[0].id)}</span> ${shiftTxt(0, k, i)}`
+      : `<span class="caveat">not in ${esc(CATS[0].id)}</span>`);
   }
   return h + (F.cat ? qualTxt(F.cat, i) : "");
 };
-const cmpHtml = i => `<b>Event ${EV.id[i]}</b> <span class="k">Compare · ${eflag[i] ? "QC" : "below QC"}</span><br>
+const cmpHtml = i => `<b>Event ${evName(i)}</b> <span class="k">Compare · ${eflag[i] ? "QC" : "below QC"}</span><br>
   <span class="mono">${new Date(T0 + EV.day[i] * 864e5).toISOString().replace("T", " ").slice(0, 19)}</span> · M ${fmtM(i)}<br>
   <span class="k">A ${esc(CATS[F.ca].id)}</span> ${locTxt(F.ca, i)}${tierTxt(F.ca, i)}<br>
   <span class="k">B ${esc(CATS[F.cb].id)}</span> ${locTxt(F.cb, i)}${tierTxt(F.cb, i)}<br>
   <b>Δh ${fx(cdh[i])} km · Δz ${sg(cdz[i])} km</b> <span class="k">(B − A)</span>${eair[i] ? ' · <span class="caveat">B above the surface: location error</span>' : ""}${qualTxt(F.cb, i)}${eflt[i] >= 0 && FM.surf ? `<br><span class="k">fault</span> <b>${FM.surf[eflt[i]].id}</b> ${(FM.surf[eflt[i]].lm || "").slice(0, 70)}` : ""}`;
-const evHtml = i => F.cmp ? cmpHtml(i) : `<b>Event ${EV.id[i]}</b> <span class="k">${esc(catName(F.cat))} · ${eflag[i] ? "QC" : "below QC"}</span><br>
+const evHtml = i => F.cmp ? cmpHtml(i) : `<b>Event ${evName(i)}</b> <span class="k">${esc(catName(F.cat))} · ${eflag[i] ? "QC" : "below QC"}</span><br>
   <span class="mono">${new Date(T0 + EV.day[i] * 864e5).toISOString().replace("T", " ").slice(0, 19)}</span><br>
   ${elat[i].toFixed(3)}°N ${(-elon[i]).toFixed(3)}°W · <b>${edep[i].toFixed(1)} km</b> bsl${F.datum ? ` <span class="k">(catalog ${ecat[i].toFixed(1)})</span>` : ""}<br>
   <span class="k">surface</span> ${(esurf[i] * 1000).toFixed(0)} m${eair[i] ? ' · <span class="caveat">above the surface: location error</span>' : ""}<br>
-  M ${fmtM(i)} · ${EV.np[i]} P, ${EV.ns[i]} S<br>
-  <span class="k">σ loc</span> ${esig[i] > 900 ? "–" : esig[i].toFixed(1) + " km"} · <span class="k">added picks</span> ${EV.new[i]}%${catLines(i)}${eflt[i] >= 0 && FM.surf ? `<br><span class="k">fault</span> <b>${FM.surf[eflt[i]].id}</b> ${(FM.surf[eflt[i]].lm || "").slice(0, 70)}` : ""}${cluTxt(i)}`;
+  M ${fmtM(i)} · ${enp[i]} P, ${ens[i]} S<br>
+  <span class="k">σ loc</span> ${esig[i] > 900 ? "–" : esig[i].toFixed(1) + " km"} · <span class="k">added picks${CATS[F.cat].abs_pos ? ` (${esc(CATS[0].id)} picks)` : ""}</span> ${EV.new[i] === 255 ? "–" : EV.new[i] + "%"}${catLines(i)}${eflt[i] >= 0 && FM.surf ? `<br><span class="k">fault</span> <b>${FM.surf[eflt[i]].id}</b> ${(FM.surf[eflt[i]].lm || "").slice(0, 70)}` : ""}${cluTxt(i)}`;
 function pickEvent(mx, my) {
   if (!layer("events").on) return -1;
   const e = U.exag.value; let best = -1, bd = 81, bz = 1e9;
@@ -1775,7 +1804,7 @@ function hover(mx, my) {
     const h = ray.intersectObject(pickMesh(cfmMesh, "cfm"))[0];
     if (h) { const f = faultOf(h.faceIndex); if (f) return showTip(`<b>${f.name}</b> <span class="k">${f.id}</span><br>dip ${f.dip}° ${f.dipdir ?? ""} · rake ${f.rake}<br>${f.top}–${f.bot} km · ${f.src}<br><span class="k">CRESCENT CFM v1.0 (under review)</span>`, mx, my); }
   }
-  if (mcMesh && layer("mc").on) {
+  if (mcMesh && layer("mc").on && mcSet()) {
     const h = ray.intersectObject(mcMesh)[0];
     if (h) { const i = mcCell[Math.floor(h.face.a / 4)], nx = MCM.nx, v = k => MCG[mcPre + "mc_" + k][i], f = k => v(k) === 255 ? "–" : ((v(k) - 40) / 20).toFixed(1);
       const s = MCG[mcPre + "sg_" + mcKey][i], nk = mcKey.startsWith("p") ? mcKey : "best", n = MCG[mcPre + "n_" + nk] ? MCG[mcPre + "n_" + nk][i] : 0;
@@ -1874,7 +1903,7 @@ const rgbOf = (mode, v) => {   // same ramps as the shader, 0-1 rgb
   if (mode === 6) { const t = Math.max(0, Math.min(1, v)), S = [[.45, .47, .50], [.40, .70, .80], [.96, .75, .35], [.95, .36, .36]];
     return t < 0.33 ? lerp(S[0], S[1], t / 0.33) : t < 0.66 ? lerp(S[1], S[2], (t - 0.33) / 0.33) : lerp(S[2], S[3], (t - 0.66) / 0.34); }
   return mode === 0 ? pick([[.98, .90, .62], [.96, .62, .33], [.88, .36, .36], [.70, .27, .55], [.47, .33, .80]], v / 45)
-    : mode === 1 ? pick([[.30, .55, .95], [.25, .78, .72], [.86, .86, .42], [.98, .56, .24]], v) : lerp([.55, .62, .72], [1, .5, .2], v);
+    : mode === 1 ? pick([[.30, .55, .95], [.25, .78, .72], [.86, .86, .42], [.98, .56, .24]], v) : v < 0 ? [.42, .42, .42] : lerp([.55, .62, .72], [1, .5, .2], v);
 };
 const rampJS = (mode, v) => mode === 3 ? faultColJS(v) : `rgb(${rgbOf(mode, v).map(x => Math.round(x * 255)).join(",")})`;
 const colVal = (i, m) => m === 0 ? edep[i] : m === 1 ? EV.day[i] / M.events.days_max : m === 2 ? enew[i] : m === 3 ? eflt[i] : m === 4 ? etier[i]
@@ -2052,7 +2081,7 @@ addEventListener("hashchange", applyHash);
 addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); layoutPanels(); drawHist(); drawSection(); });
 
 // ---------- loop ----------
-$("nAll").textContent = N.toLocaleString(); $("nSta").textContent = ST.length.toLocaleString();
+$("nAll").textContent = (N - (CATS[0].n_absent || 0)).toLocaleString(); $("nSta").textContent = ST.length.toLocaleString();
 // ---------- panel toolbar: on desktop Controls and Legend open, Places and Time closed; on phones one at a time ----------
 const PANELS = ["controls", "regions", "timeline", "legend"];
 function setPanel(id, open) {

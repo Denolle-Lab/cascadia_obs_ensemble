@@ -53,6 +53,22 @@ the v6.1 families (pipeline driver outputs, D-B110/D-B111):
       --clusters /wd1/mdenolle_data/catalog_v6/v6.1_analysis/clusters --clusters-catalog v6.1
 The 2026-11-25 command's --catalog-before-label "v4-NLL3D (start model)" is dropped: Moves now start from v5.1, and the
 option would rename it.
+D-B163 (2026-12-07, PI; branch atlas/v4b): the public atlas shows the v4-family catalogs (v4.1, the reference and
+default view, and v4-NLL3D iteration 1) and v4B, Ian McBrearty's GENIE + GraphDD catalog, version 2 (unpublished,
+shown with attribution and its depth-datum caveat). No v5.x / v6.x view, no Mc grids but v4.1's, no Cluster mode,
+no Moves layer; the model layer as before (v0.4.2). --catalogs picks the registry catalogs shown (the registry is
+not edited), --v4b reads McBrearty's file from disk at build time (never committed: data/catalog_v4B/ is excluded
+from git), --catalog2 v4B makes it the default B of Compare:
+  ATLAS_DATA_DIRS=/home/mdenolle/wt_atlas/data LD_LIBRARY_PATH=.pixi/envs/default/lib .pixi/envs/default/bin/python \\
+      workflow/06_analysis/build_v4_atlas.py --model /wd1/mdenolle_data/tomo_v1/models/cascadia_obs_tomo/v0.4.2.nc \\
+      --catalogs v4.1,NLL3D-i1 --v4b data/catalog_v4B/Cascadia_relocated_file_ver_2.csv --catalog2 v4B \\
+      --catalog-before none --clusters none --out /tmp/cascadia_atlas.html
+v4B events are matched to the v4.1 events on raw_ID (the GENIE detection index; v4B IDs are renumbered). The v4B
+events without a v4.1 match are appended to the event set (drawn in the v4B view only); the v4.1 events without a v4B
+match are not drawn in the v4B view. v4B keeps the 21 one-day-early dates that catalog v4 fixed: the v4 fix of
+utils/fix_catalog_v4.py (SHIFT, +1 day) is applied to the v4B events whose raw_ID is that of a SHIFT event and whose
+origin time is that v4 time minus one day (within 60 s); if not all 21 match that way, no v4B date is changed and the
+page says so. Magnitudes of the v4B view: McBrearty's magnitude column as delivered (no Mc layer in that view).
 
 Clusters (colour mode Cluster, in the view of --clusters-catalog only; default v6.0): events_zbz_<tag>.csv.gz and families_zbz_<tag>.csv (tag v60, v51, ...)
 (and sensitivity_zbz.csv for the Axial caveat) are read from the --clusters folder (default CLU_DIR), else from
@@ -240,8 +256,14 @@ def slab_and_coupling():
     return out, meta
 
 
-# Build options that single out registry catalogs (main(): --catalog2*, --catalog-before*); None = the registry's choice
-SEL = {"rel": None, "rel_label": None, "rel_note": None, "before": None, "before_label": None}
+# Build options that single out registry catalogs (main(): --catalog2*, --catalog-before*); None = the registry's choice.
+# only: registry ids shown (--catalogs; None = every catalog with atlas: true); before "none": no Moves layer
+SEL = {"rel": None, "rel_label": None, "rel_note": None, "before": None, "before_label": None, "only": None}
+
+# Catalog v4B (D-B163; main(): --v4b): Ian McBrearty's GENIE + GraphDD catalog, version 2 (received 2026-12-06,
+# unpublished), same columns as catalog v4. Not in the registry: read from disk at build time, never committed.
+V4B = {"file": None, "id": "v4B", "label": "v4B (McBrearty, GENIE + GraphDD, version 2, unpublished)",
+       "date": "2026-12-06", "fix_tol_s": 60.0}
 
 # Earthquake families (colour mode Cluster): nearest-neighbour clustering of one registry catalog (main(): --clusters,
 # --clusters-catalog). Files are looked up in CLU["dir"], then data/<CLU_REPO>/ in the data folders, then on CLU_GIT_REF.
@@ -435,11 +457,188 @@ def events():
     arr.update(cat_arr)
     clu_arr, clu = clusters(c["ID"], cats["list"])
     arr.update(clu_arr)
+    if V4B["file"]:                                 # D-B163: McBrearty's version 2, matched on raw_ID, extra events appended
+        arr, cats = add_v4b(arr, cats, c)
+        if SEL["rel"] == V4B["id"]:
+            cats["rel"] = len(cats["list"]) - 1
     order = np.argsort(arr["day"], kind="stable")   # time order: the time slider is a range in index
     arr = {k: v[order] for k, v in arr.items()}
-    print(f"  events: {len(c):,}; magnitudes: {msrc}")
-    return arr, dict(n=len(c), msrc=msrc, t0="2010-01-01", days_max=float(np.nanmax(days)), cats=cats["list"],
-                     rel=cats["rel"], moves=cats["moves"], clu=clu)
+    print(f"  events: {len(arr['day']):,} ({len(c):,} of the reference catalog); magnitudes: {msrc}")
+    return arr, dict(n=int(len(arr["day"])), msrc=msrc, t0="2010-01-01", days_max=float(np.nanmax(arr["day"])),
+                     cats=cats["list"], rel=cats["rel"], moves=cats["moves"], clu=clu)
+
+
+def read_mcbrearty(path) -> pd.DataFrame:
+    """A catalog in McBrearty's format (catalog v4 columns: ID, raw_ID, datetime, latitude, longitude, depth(km),
+    magnitude, Num_p_picks, Num_s_picks, spatial_sigma(m), detection_value; ', ' separators; 'nan' strings)."""
+    d = pd.read_csv(path, skipinitialspace=True, na_values=["nan"])
+    d.columns = [x.strip() for x in d.columns]
+    need = ["ID", "raw_ID", "datetime", "latitude", "longitude", "depth(km)", "magnitude", "Num_p_picks", "Num_s_picks",
+            "spatial_sigma(m)"]
+    miss = [x for x in need if x not in d]
+    if miss:
+        raise SystemExit(f"{path}: no column {miss} (expected McBrearty's catalog format)")
+    d["datetime"] = d["datetime"].astype(str).str.strip()
+    if not (d["ID"].is_unique and d["raw_ID"].notna().all() and d["raw_ID"].is_unique):
+        raise SystemExit(f"{path}: ID and raw_ID must be unique and raw_ID present on every row (the v4.1 match uses raw_ID)")
+    return d
+
+
+def v4b_date_fix(b: pd.DataFrame, c: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """The catalog v4 date fix (utils/fix_catalog_v4.py: SHIFT events, origin +1 day) applied to v4B. A v4B event gets
+    it when its raw_ID is the raw_ID of a SHIFT event of the v4 csv and its origin time is that event's (fixed) v4
+    origin time minus one day, within V4B['fix_tol_s']. Applied only when every SHIFT event matches one v4B event that
+    way; otherwise no date is changed and the meta says so. Returns the catalog (datetime fixed) and the meta."""
+    sys.path.append(str(ROOT / "utils"))
+    import fix_catalog_v4 as fx4                    # the documented v4 fix: same event list, same +1 day function
+    c4 = c[c["raw_ID"].notna()]
+    if not c4["raw_ID"].is_unique:
+        raise SystemExit("reference catalog: raw_ID is not unique; the v4B match on raw_ID needs it unique")
+    t4 = pd.Series(pd.to_datetime(c4["datetime"].str.strip(), utc=True, format="ISO8601").to_numpy(),
+                   index=c4["raw_ID"].astype("int64").to_numpy())
+    sh = c[c["ID"].isin(fx4.SHIFT)]
+    tb = pd.to_datetime(b["datetime"], utc=True, format="ISO8601")
+    rows, detail = [], []
+    for r in sh.itertuples():
+        k = np.flatnonzero(b["raw_ID"].to_numpy() == r.raw_ID)
+        dt = (tb.iloc[k[0]] - t4.loc[int(r.raw_ID)]).total_seconds() if len(k) == 1 else np.nan
+        ok = len(k) == 1 and abs(dt + 86400.0) <= V4B["fix_tol_s"]
+        detail.append(dict(v4_id=int(r.ID), raw_id=int(r.raw_ID), v4b_id=int(b["ID"].iloc[k[0]]) if len(k) == 1 else None,
+                           dt_s=None if not np.isfinite(dt) else round(float(dt), 3), match=bool(ok)))
+        if ok:
+            rows.append(int(k[0]))
+    # other one-day offsets among the matched events (the v4 audit found none besides SHIFT)
+    j = b[["raw_ID"]].astype("int64").assign(tb=tb).merge(t4.rename("t4"), left_on="raw_ID", right_index=True)
+    day_off = int((((j.tb - j.t4).dt.total_seconds() + 86400.0).abs() <= V4B["fix_tol_s"]).sum())
+    n_shift = len(fx4.SHIFT)
+    exact = len(rows) == n_shift and len(sh) == n_shift and day_off == n_shift
+    b = b.copy()
+    if exact:
+        b.loc[b.index[rows], "datetime"] = [fx4.plus_one_day(s) for s in b["datetime"].iloc[rows]]
+    meta = dict(n_list=n_shift, n_matched=len(rows), n_day_offsets=day_off, applied=exact,
+                v4b_ids=sorted(int(b["ID"].iloc[k]) for k in rows), detail=detail)
+    print(f"  v4B date fix (v4 SHIFT list, +1 day): {len(rows)} of {n_shift} matched on raw_ID with a -1 day offset "
+          f"(|dt + 86400 s| <= {V4B['fix_tol_s']:.0f} s); {day_off} matched events with a one-day offset in all; "
+          + ("applied" if exact else "NOT applied (match not exact): v4B dates as delivered, flagged on the page"))
+    return b, meta
+
+
+def add_v4b(arr: dict, cats: dict, c: pd.DataFrame) -> tuple[dict, dict]:
+    """Catalog v4B on the atlas event order (D-B163). Events matched to v4.1 on raw_ID share the v4.1 event; v4B events
+    without a match are appended (base arrays from v4B; every other catalog: not in it, tier code 6, not drawn; the
+    reference: ref_in = 0). v4B arrays are absolute positions (c<k>_lon/lat/dep, float32, NaN = not in v4B; offsets
+    from v4.1 could overflow int16), c<k>_tier 5 (in v4B, no tier classes) / 6 (not in v4B), McBrearty's magnitudes
+    (c<k>_mag, c<k>_mty 3), v4B's P and S pick counts (c<k>_np, c<k>_ns: tooltip and QC filter of its view; 13 % / 19 %
+    of the matched events differ from v4's), and bid = the v4B ID of each event (-1 = none)."""
+    sys.path.append(str(ROOT / "workflow" / "11_compare"))
+    from compare_catalogs import Surface, dist_km   # the whole-catalog numbers as compare_catalogs.py computes them
+    b = read_mcbrearty(V4B["file"])
+    print(f"  v4B file: {V4B['file']} (md5 {hashlib.md5(Path(V4B['file']).read_bytes()).hexdigest()})")
+    b, fix = v4b_date_fix(b, c)
+    n0 = len(c)
+    has = c["raw_ID"].notna().to_numpy()
+    pos4 = pd.Series(np.flatnonzero(has), index=c["raw_ID"][has].astype("int64").to_numpy())
+    k4 = b["raw_ID"].astype("int64").map(pos4)      # row of the matched v4.1 event, NaN = no match
+    hit = k4.notna().to_numpy()
+    new = b[~hit].reset_index(drop=True)
+    nb, nm = len(new), int(hit.sum())
+    N = n0 + nb
+    print(f"  v4B: {len(b):,} events ({V4B['file']}); {nm:,} matched to v4.1 on raw_ID, {nb:,} without a match "
+          f"(appended), {n0 - nm:,} v4.1 events not in v4B")
+    # rows of the v4B catalog on the extended event order
+    row = np.full(N, -1)
+    row[k4[hit].astype(int).to_numpy()] = np.flatnonzero(hit)
+    row[n0:] = np.flatnonzero(~hit)
+    inb = row >= 0
+    tb = pd.to_datetime(b["datetime"], utc=True, format="ISO8601")
+    bday = ((tb - T0) / pd.Timedelta(days=1)).to_numpy()
+    tn = pd.to_datetime(new["datetime"], utc=True, format="ISO8601")
+    sig = pd.to_numeric(new["spatial_sigma(m)"], errors="coerce").to_numpy()
+    base = {"lon": new["longitude"].to_numpy("<f4"), "lat": new["latitude"].to_numpy("<f4"),
+            "dep": new["depth(km)"].to_numpy("<f4"), "day": ((tn - T0) / pd.Timedelta(days=1)).to_numpy().astype("<f4"),
+            "id": np.full(nb, -1, "<i4"), "mag": np.full(nb, -32768, "<i2"), "mtype": np.full(nb, 255, "u1"),
+            "sig": np.where(np.isfinite(sig), np.clip(np.round(sig / 10), 0, 65534), 65535).astype("<u2"),
+            "np": new["Num_p_picks"].clip(0, 255).to_numpy("u1"), "ns": new["Num_s_picks"].clip(0, 255).to_numpy("u1"),
+            "new": np.full(nb, 255, "u1"),          # share of picks added after ver3: unknown (no v4 picks), 255
+            "flt": np.full(nb, 65535, "<u2")}
+    fill = {"_dlon": -32768, "_dlat": -32768, "_dep": np.nan, "_tier": 6, "_nph": 0, "_gap": 255, "_rms": 255,
+            "_surf": np.nan, "_mag": -32768, "_mty": 255}
+    cfill = {"cl_cls": 255, "cl_fam": 65535, "cl_role": 255}
+    out = {}
+    for k, v in arr.items():
+        if k in base:
+            add = base[k].astype(v.dtype)
+        elif k in cfill:
+            add = np.full(nb, cfill[k], v.dtype)
+        elif k.startswith("c") and "_" in k and "_" + k.split("_", 1)[1] in fill:
+            add = np.full(nb, fill["_" + k.split("_", 1)[1]], v.dtype)
+        else:
+            raise SystemExit(f"add_v4b: no fill rule for event array {k}")
+        out[k] = np.concatenate([v, add])
+    out["ref_in"] = np.r_[np.ones(n0, "u1"), np.zeros(nb, "u1")]
+    out["bid"] = np.where(inb, b["ID"].to_numpy()[np.maximum(row, 0)], -1).astype("<i4")
+    key = f"c{len(cats['list'])}"
+    g = lambda col, dt_: np.where(inb, b[col].to_numpy(float)[np.maximum(row, 0)], np.nan).astype(dt_)
+    M = g("magnitude", "f8")
+    out.update({f"{key}_lon": g("longitude", "<f4"), f"{key}_lat": g("latitude", "<f4"), f"{key}_dep": g("depth(km)", "<f4"),
+                f"{key}_tier": np.where(inb, 5, 6).astype("u1"),
+                f"{key}_np": np.nan_to_num(g("Num_p_picks", "f8")).clip(0, 255).astype("u1"),   # its own pick counts
+                f"{key}_ns": np.nan_to_num(g("Num_s_picks", "f8")).clip(0, 255).astype("u1"),   # (QC flag of its view)
+                f"{key}_mag": np.where(np.isfinite(M), np.round(M * 100), -32768).astype("<i2"),
+                f"{key}_mty": np.where(np.isfinite(M), 3, 255).astype("u1")})
+    # the matched events keep the v4.1 origin time on the shared time axis (sub-second to ~3 s apart); report it
+    d4 = ((pd.to_datetime(c["datetime"].str.strip(), utc=True, format="ISO8601") - T0) / pd.Timedelta(days=1)).to_numpy()
+    dts = (bday[row[:n0][inb[:n0]]] - d4[inb[:n0]]) * 86400.0
+    print(f"  v4B - v4.1 origin time on matched events: median {np.median(dts):+.2f} s, max |dt| {np.max(np.abs(dts)):.1f} s "
+          "(the shared time axis uses the v4.1 times; the appended events their v4B times)")
+    # whole-catalog numbers, as compare_catalogs.py computes them (earth_relief 01m surface, great-circle shifts)
+    sf = Surface()
+    dep = b["depth(km)"].to_numpy(float)
+    above = dep < -sf(b["latitude"].to_numpy(float), b["longitude"].to_numpy(float))
+    m4 = k4[hit].astype(int).to_numpy()
+    dh = dist_km(b["latitude"].to_numpy(float)[hit], b["longitude"].to_numpy(float)[hit],
+                 c["latitude"].to_numpy(float)[m4], c["longitude"].to_numpy(float)[m4])
+    dz = dep[hit] - c["depth(km)"].to_numpy(float)[m4]
+    num = dict(n_events=len(b), n_located=int(np.isfinite(dep).sum()), depth_p10=_num(np.nanpercentile(dep, 10)),
+               depth_p50=_num(np.nanpercentile(dep, 50)), depth_p90=_num(np.nanpercentile(dep, 90)),
+               pct_above_surface=_num(100 * above.mean()), dh_ref_p50=_num(np.percentile(dh, 50)),
+               dh_ref_p90=_num(np.percentile(dh, 90)), dz_ref_p50=_num(np.percentile(dz, 50)))
+    nmag = int(np.isfinite(b["magnitude"].to_numpy(float)).sum())
+    ab = f"{100 * above.mean():.1f}"
+    fixs = (f"The {fix['n_matched']} events dated one day early in the delivered file (the error fixed in catalog v4) are "
+            "shown one day later, matched to v4 on the GENIE detection index (raw_ID)." if fix["applied"] else
+            f"The one-day-early dates fixed in catalog v4 could not be matched exactly in v4B ({fix['n_matched']} of "
+            f"{fix['n_list']}): v4B dates are shown as delivered, and some events may be dated one day early.")
+    meta = dict(id=V4B["id"], label=V4B["label"], status="unpublished", date=V4B["date"], parent=None,
+                velocity="the velocity model of McBrearty's relocation (not documented with the delivery)",
+                method="GENIE association with station terms, GraphDD relocation (Ian McBrearty), version 2; the same "
+                       "GENIE detections as catalog v4, matched to v4.1 on raw_ID",
+                note=(f"Unpublished catalog of Ian McBrearty (GENIE association, GraphDD relocation; version 2, received "
+                      f"{V4B['date']}), shown with attribution. {len(b):,} events: {nm:,} are catalog v4.1 events (same "
+                      f"GENIE detection), {nb:,} are not in v4.1, and {n0 - nm:,} v4.1 events are not in v4B. " + fixs),
+                ref=False, key=key, has_tiers=False, abs_pos=True, n_loc=len(b), n_nohypo=0, n_absent=n0 - nm,
+                absent=f"catalog {cats['list'][0]['id']} events that are not in {V4B['id']}",
+                magk=key, msrc=(f"McBrearty's catalog magnitude as delivered (type not stated; {nmag:,} of {len(b):,} "
+                                f"events have one); no Mc map in this view"),
+                no_mc="its magnitudes are McBrearty's catalog magnitudes, for which no completeness map was computed",
+                datum_open=True,
+                sub=(f"{V4B['id']}: Ian McBrearty's GENIE + GraphDD catalog, version 2 (unpublished), 2010–2016. "
+                     "Depths below the catalog's datum, taken as sea level."),
+                caveat=(f"McBrearty has not stated the depth datum of {V4B['id']}: depths are taken as km below sea level "
+                        "(the Depth datum switch gives the other reading). With the sea-level datum, "
+                        f"{ab} % of {V4B['id']} events lie above the ground or seafloor (GMT earth_relief). No earthquake "
+                        "can be there: these are location errors of the delivered catalog. Use \"Above surface\" to grey "
+                        "or hide them."),
+                date_fix={k_: v for k_, v in fix.items() if k_ != "detail"}, num=num,
+                tiers={"-": int(inb.sum()), "none": int((~inb).sum())}, own_surface=False)
+    for m in cats["list"]:                          # the catalogs keyed on the reference events do not hold the appended ones
+        m.update(n_absent=nb, absent=f"{V4B['id']} events that are not in {cats['list'][0]['id']}")
+    cats["list"].append(meta)
+    tail = new["datetime"].str.slice(11, 19) >= "23:59:00"
+    print(f"  v4B: {nb:,} appended events (no v4.1 match: date fix not checkable), {int(tail.sum())} of them with an "
+          "origin in the last minute of a day; McBrearty magnitudes on "
+          f"{nmag:,} events; above earth_relief {ab} %; matched dh p50 {num['dh_ref_p50']} km, dz p50 {num['dz_ref_p50']} km")
+    return out, cats
 
 
 def _num(v):
@@ -542,9 +741,17 @@ def catalogs(ids: pd.Series, ref_xyz: np.ndarray, ref_mag=None) -> tuple[dict, d
     reg = yaml.safe_load(open(REGISTRY))
     ref = reg["reference"]
     ents = {e["id"]: e for e in reg["catalogs"]}
-    order = [ref] + [e["id"] for e in reg["catalogs"] if e.get("atlas") and e["id"] != ref]
-    rel_id = _registry_id(SEL["rel"], ents) if SEL["rel"] else reg.get("atlas_relocated")
-    mv_id = _registry_id(SEL["before"], ents) if SEL["before"] else reg.get("atlas_moves_from")
+    if SEL["only"]:                                 # --catalogs: these registry catalogs only (the reference always first)
+        only = [_registry_id(x, ents) for x in SEL["only"]]
+        order = [ref] + [x for x in dict.fromkeys(only) if x != ref]
+    else:
+        order = [ref] + [e["id"] for e in reg["catalogs"] if e.get("atlas") and e["id"] != ref]
+    # registry choices apply only to the catalogs shown when --catalogs is given; --catalog2 v4B is set in events()
+    in_list = lambda x: x if x and (not SEL["only"] or x in order) else None
+    ext = SEL["rel"] == V4B["id"]
+    rel_id = (None if ext else _registry_id(SEL["rel"], ents)) if SEL["rel"] else in_list(reg.get("atlas_relocated"))
+    nomv = str(SEL["before"] or "").lower() == "none"
+    mv_id = None if nomv else _registry_id(SEL["before"], ents) if SEL["before"] else in_list(reg.get("atlas_moves_from"))
     for x in (rel_id, mv_id):                       # a catalog chosen for this build is shown even without atlas: true
         if x and x not in order:
             if x not in ents:
@@ -911,7 +1118,14 @@ def main(argv=None):
     ap.add_argument("--catalog2-label", help="its name on the page (default: its registry label)")
     ap.add_argument("--catalog2-note", help="one or two sentences for the legend (default: its registry note)")
     ap.add_argument("--catalog-before", help="catalog the Moves layer starts from: a registry id or the registered file path "
-                    "(default: registry atlas_moves_from)")
+                    "(default: registry atlas_moves_from); 'none': no Moves layer")
+    ap.add_argument("--catalogs", help="comma-separated registry ids of the catalogs shown (the reference is always shown, "
+                    "first); default: every registry catalog with atlas: true. With this option the registry's "
+                    "atlas_relocated / atlas_moves_from apply only if they are in the list")
+    ap.add_argument("--v4b", default="none", help="catalog v4B (D-B163): Ian McBrearty's GENIE + GraphDD catalog, version 2, "
+                    "in his csv format (e.g. data/catalog_v4B/Cascadia_relocated_file_ver_2.csv, a path under data/ is "
+                    "also looked up in the data folders); read at build time, matched to the reference on raw_ID; "
+                    "'none' (default): not shown. --catalog2 v4B makes it the default B of Compare")
     ap.add_argument("--catalog-before-label", help="its name on the page (default: its registry label)")
     ap.add_argument("--clusters", default=str(CLU_DIR), help="folder of the clustering outputs (events_zbz_<tag>.csv.gz, "
                     f"families_zbz_<tag>.csv, sensitivity_zbz.csv; tag from --clusters-catalog, e.g. v60; default {CLU_DIR}; files missing there are read from "
@@ -939,7 +1153,18 @@ def main(argv=None):
     print(f"magnitudes: {MAG}")
     print("building atlas data")
     SEL.update(rel=a.catalog2, rel_label=a.catalog2_label, rel_note=a.catalog2_note, before=a.catalog_before,
-               before_label=a.catalog_before_label)
+               before_label=a.catalog_before_label,
+               only=[x.strip() for x in a.catalogs.split(",") if x.strip()] if a.catalogs else None)
+    if a.v4b and a.v4b.lower() != "none":
+        f = Path(a.v4b)
+        if not f.is_absolute():
+            parts = f.parts[1:] if f.parts[:1] == ("data",) else f.parts
+            f = (ROOT / f) if (ROOT / f).exists() else dd(*parts)
+        if not f.is_file():
+            raise SystemExit(f"--v4b {a.v4b}: no such file (looked in {ROOT} and the data folders)")
+        V4B["file"] = f
+    elif a.catalog2 == V4B["id"]:
+        raise SystemExit("--catalog2 v4B needs --v4b FILE")
     CLU.update(dir=None if a.clusters.lower() == "none" else Path(a.clusters), **clu_for(a.clusters_catalog))
     ev, ev_meta = events()
     ter, ter_meta = terrain()

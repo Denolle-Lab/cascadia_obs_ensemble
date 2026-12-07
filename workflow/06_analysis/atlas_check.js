@@ -5,6 +5,9 @@
 //   - the Mc layer's set, cell count and legend source (D-B104, D-B105);
 //   - the velocity-model legend of every model variable: range, end labels, colour map (D-B104).
 // Exits 1 on any page error, console error, or count that differs from EXPECT.
+// Optional: SHOTS=<folder> saves a screenshot per view (<id>.png, compare.png, model_<var>.png); ABSENT=<id,id,...>
+// fails when a catalog view with one of these ids is on the page (D-B163: v5.x / v6.x removed); VIEWS=<id,id,...>
+// fails unless the views are exactly these (in this order).
 //
 // Usage (the Playwright env of this machine; any env with playwright + Chromium works):
 //   NE=~/.cache/rattler/cache/cached-envs-v0/55304966f11fb1c1
@@ -18,6 +21,9 @@ const fs = require("fs");
 
 (async () => {
   const expect = process.env.EXPECT ? JSON.parse(fs.readFileSync(process.env.EXPECT, "utf8")) : {};
+  const shots = process.env.SHOTS || "", absent = (process.env.ABSENT || "").split(",").filter(Boolean);
+  const want = (process.env.VIEWS || "").split(",").filter(Boolean);
+  if (shots) fs.mkdirSync(shots, { recursive: true });
   const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
   const errs = [];
@@ -32,11 +38,15 @@ const fs = require("fs");
   const hasMc = await p.$eval("#mcSel", el => el.options.length > 0).catch(() => false);
   if (hasMc) await p.$eval("#mcSel", el => { el.value = "best"; el.dispatchEvent(new Event("change")); });
   const views = await p.$$eval("#segCat button", bs => bs.map(x => [x.dataset.v, x.textContent]));
+  const ids = views.map(([v, label]) => label.replace(/(prelim|unpubl)\.$/, "")).filter(x => x !== "Compare");
+  console.log(`views: ${ids.join(", ")}` + (views.some(([v]) => v === "cmp") ? " + Compare" : ""));
+  for (const a of absent) if (ids.includes(a)) { console.log(`REMOVED VIEW PRESENT: ${a}`); bad++; }
+  if (want.length && want.join(",") !== ids.join(",")) { console.log(`VIEWS DIFFER: expected ${want.join(", ")}`); bad++; }
   for (const [v, label] of views) {
     await p.click(`#segCat button[data-v="${v}"]`);
     await p.waitForTimeout(1500);
     const n = await p.$eval("#nShown", e => e.textContent);
-    const id = label.replace(/prelim\.$/, "");
+    const id = label.replace(/(prelim|unpubl)\.$/, "");
     let line = `${label} | shown M>=2: ${n}`;
     if (id in expect) {
       const ok = Number(n.replace(/,/g, "")) === expect[id];
@@ -45,13 +55,27 @@ const fs = require("fs");
     }
     if (hasMc) {
       const opt = await p.$eval("#mcSel", e => e.options[e.selectedIndex].textContent);
-      const src = await p.$$eval("#legend div", ds => (ds.map(d => d.textContent).find(x => x.startsWith("Nearest 250")) || "")
+      const src = await p.$$eval("#legend div", ds => (ds.map(d => d.textContent).find(x => x.startsWith("Nearest 250") || x.startsWith("No Mc map")) || "")
         .replace(/.*deployed\./, "").trim());
       line += ` | Mc: ${opt} | ${src}`;
     }
     const mag = await p.$$eval(".attribution", es => (es.map(e => e.textContent).find(x => x.includes("Magnitudes (")) || "")
       .split("Bathymetry")[0].trim());
-    console.log(line + (mag ? ` | ${mag}` : ""));
+    const all = await p.$eval("#nAll", e => e.textContent);
+    console.log(line + ` | events: ${all}` + (mag ? ` | ${mag}` : ""));
+  }
+  // every magnitude: events drawn per view (EXPECT_ALL: optional {"<id>": n}) and a screenshot per view
+  const expectAll = process.env.EXPECT_ALL ? JSON.parse(fs.readFileSync(process.env.EXPECT_ALL, "utf8")) : {};
+  await p.$eval("#mmin", el => { el.value = "-1"; el.dispatchEvent(new Event("input")); });
+  for (const [v, label] of views) {
+    await p.click(`#segCat button[data-v="${v}"]`);
+    await p.waitForTimeout(1500);
+    const n = await p.$eval("#nShown", e => e.textContent), id = label.replace(/(prelim|unpubl)\.$/, "");
+    let line = `${label} | shown, all M: ${n}`;
+    if (id in expectAll) { const ok = Number(n.replace(/,/g, "")) === expectAll[id]; line += ok ? " (= expected)" : ` (EXPECTED ${expectAll[id]})`; if (!ok) bad++; }
+    const air = await p.$eval("#airV", e => e.textContent).catch(() => "");
+    console.log(line + ` | ${air}`);
+    if (shots) await p.screenshot({ path: `${shots}/${id === "Compare" ? "compare" : id}.png`, timeout: 300000 });   // software GL: slow frames
   }
 
   // velocity-model legend per variable
@@ -70,6 +94,7 @@ const fs = require("fs");
       return [d.querySelector("h4").textContent, d.querySelector(".ramp-labels").textContent, m ? m[0] : "no colour-map line"].join(" | ");
     });
     console.log(`model ${v} | ${leg}`);
+    if (shots && v === vars[0]) await p.screenshot({ path: `${shots}/model_${v}.png`, timeout: 300000 });
   }
 
   console.log(`page errors: ${errs.length}` + (errs.length ? ` ${JSON.stringify(errs.slice(0, 5))}` : ""));

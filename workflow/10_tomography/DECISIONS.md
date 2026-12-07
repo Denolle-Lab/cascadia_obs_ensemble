@@ -1380,3 +1380,21 @@ and the whole Blanco transform (Kuna 2020 as used by Liu 2025);
 The implementation choices (footprints, the Kuna/Liu over Ren choice at Blanco, 9 km, 7.7, 2.1) are set by the session
 for PI review, listed in workflow/10_tomography/start_model/README.md on that branch. The product is staged, not
 registered (registration is the PI's step). The name v0.5.0 is a placeholder.
+
+### D-B160 tomoDD node values averaged in slowness over each node's depth cell; rerun the pilot arms on v0.5.0 with origin times refit (adopted, 2026-12-06 16:41 PST, PI)
+
+The D-B158 pilot found that tomoDD read the thin slow seafloor layer of column A from point values on its 2 km depth
+nodes, copied into the water nodes above (rock continuation): S times came out 7-9 s too long at 29 of 86 Blanco and 15 of
+81 Nootka-Explorer ocean-bottom stations (pilot proposal P2). Read straight down each column, point nodes miss the exact
+vertical S time by -1.5 to +0.8 s (median -0.44 s). The pilot also found v4B origin times 1.4-1.9 s late against our picks
+(proposal P1). The session proposed fixing the nodes first, then rerunning arms 2 (relocation) and 3 (joint) on both tiles
+in v0.5.0 with origin times refit; the PI answered "continue" and "continue work!". Implementation:
+(a) `b5_start_model.py nodes` (model/start-v050 ca479c24) gives every rock node of a rule product the rule's blend
+averaged in slowness over the node's depth cell (half-way to the nodes above and below; only the part below the
+seafloor), the same cell average as the NonLinLoc fields (Rule.blend_cell, 0.025 km sub-samples), with the D-B073 cap
+applied to the cell values. The product itself is unchanged; the node values go to a companion file
+(<stem>_tomodd_nodes.nc).
+(b) pilot_v4b.py (tomo/pilot-v4b) arms 4/7 (column A, cell nodes; relocation / joint) isolate the node fix against arms
+2/3; arms 5/6 (v0.5.0, cell nodes; relocation / joint) are the requested rerun; each with an origin-time refit copy
+(4t, 7t, 5t, 6t; the event's median initial absolute residual, as 2t/3t).
+P1-P5 otherwise stay proposals for the PI. Nothing published; v4B and its derivatives stay out of git and Zenodo.

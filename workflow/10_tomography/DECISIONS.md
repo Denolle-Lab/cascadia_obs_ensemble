@@ -1398,3 +1398,23 @@ applied to the cell values. The product itself is unchanged; the node values go 
 2/3; arms 5/6 (v0.5.0, cell nodes; relocation / joint) are the requested rerun; each with an origin-time refit copy
 (4t, 7t, 5t, 6t; the event's median initial absolute residual, as 2t/3t).
 P1-P5 otherwise stay proposals for the PI. Nothing published; v4B and its derivatives stay out of git and Zenodo.
+
+### D-B161 Origin times refit before every tomoDD run started from another catalog; v4B-origin joint arms dropped; velocity-fixed first set tested; pilot rerun aimed at velocity structure that makes earthquakes deep (adopted, 2026-12-06 19:10 PST, PI)
+
+The D-B160 pilot review (pilot_v4b/README_cellnodes.md, paper_plan, not in git) found that with v4B origin times the
+joint Vp+Vs arms ended near v4B's depths only because their velocities absorbed 59-65 % of a 1.7-1.9 s origin-time error
+(Vp 8.3-8.6 km/s at 1.5-3.3 km below the seafloor), and proposed P6: refit origin times before every run, joint arms
+included; drop the v4B-origin joint arms; test a velocity-fixed first set. The PI answered "yes to P6, re-run the test as
+you did to make sure we are still exploring possible issues in the velocity structure that yield abnormally deep
+earthquakes, regardless of the catalog version number". Implementation (tomo/pilot-v4b):
+(a) every new arm starts from origin times refit to our picks in the arm's own model (the event's median initial
+absolute residual, as the t arms of D-B160); arms 3, 7, 6, 9, 11 (joint, v4B origins) are kept on disk as a record and
+not used for depth;
+(b) joint arms with a velocity-fixed first set (set 1 relocation only, sets 2-4 joint);
+(c) the rerun tests velocity-structure causes of deep events: Ren 2023's 1D model as Lange used it (P10, Blanco), uniform
+Vp/Vs and velocity changes of 5 % in v0.5.0, the missing joint arm in v0.4.2, and the remaining node forms;
+(d) "regardless of the catalog version": the same data started from v6.1 hypocentres and from v4B depths moved 5 km down
+or up (P7), so a depth the data hold can be told from a depth kept from the start catalog.
+Scoring uses per-event paired differences, a split by distance to the nearest picked OBS, and a west/east split (P11).
+P1-P5 and P7-P11 otherwise stay proposals. Tile-scale tests only (the full v6.2 relocation stays on hold). Nothing
+published; v4B and its derivatives stay out of git and Zenodo.

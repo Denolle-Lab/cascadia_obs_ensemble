@@ -83,6 +83,7 @@ import argparse
 import io
 import json
 import multiprocessing as mp
+import os
 import subprocess
 import sys
 import time
@@ -115,7 +116,23 @@ CATALOGS = {
     "v6.1": dict(tag="v61", csv=WD1 / "catalog_v6/v6.1/cascadia_catalog_v6.1.csv",
                  out=None, big=WD1 / "catalog_v6/v6.1_analysis/clusters",
                  mcb=WD1 / "magnitude_converged/mc_maps_v61/mc_regional.csv", refs=["v6.0", "v4"]),
+    # catalog v4B (McBrearty: GENIE + station terms + GraphDD; unpublished, PRIVATE: inputs and outputs stay in the
+    # study folder on /wd1, never in git). Exploratory characterization (study 20261207-v4b-downstream, plan EL-030,
+    # PI exception EL-028): the v6.1 recipe on a bundle in the v6.1 layout built from the ingest table
+    # (workflow/13_v4b_downstream/c0_bundle.py): ID = v6.1 ID of the same detection (raw_ID join), 9,000,000 + v4B id
+    # for new events; M = v4B magnitude (its own scale); tier and errors borrowed from the v6.1 row; M_v61 for variant
+    # v61M (v6.1 magnitudes on the v4B epicentres). No 3-D variants (no depth in the links). Compared with v6.1.
+    "v4B": dict(tag="v4B", csv=WD1 / "paper_plan/distill/runs/cascadia/20261207-v4b-downstream/characterize/inputs/"
+                "v4B_bundle_main.csv", out=None,
+                big=WD1 / "paper_plan/distill/runs/cascadia/20261207-v4b-downstream/characterize/zbz/main",
+                mcb=WD1 / "paper_plan/distill/runs/cascadia/20261207-v4b-downstream/characterize/mc_maps/main/"
+                "mc_regional.csv", refs=["v6.1"], mag_label="M (v4B magnitude, scale not documented)",
+                variants=["mc+0.3", "mc_best", "df_est", "df1.3", "df2.0", "noM_floor", "mc_year", "eta0_shuf5",
+                          "tierABC", "v61M"]),
 }
+# ZBZ_CATALOG_CSV (environment): a catalog CSV in the layout of --catalog read instead of the CATALOGS entry (control
+# runs on a subset of the rows, e.g. v4B without the impossible-value events, v6.1 rows shared with v4B)
+CSV_ENV = "ZBZ_CATALOG_CSV"
 CATV = "v5.1"
 TAG = "v51"
 CAT = CATALOGS["v5.1"]["csv"]
@@ -168,7 +185,7 @@ def configure(catalog: str = "v5.1", mag: str | None = None, out: str | None = N
     global CATV, TAG, CAT, MAG, MCB, OUT, BIG, EVF, FAMF, REFS, VARIANTS, FAULTS_DIR
     cfg = CATALOGS[catalog]
     FAULTS_DIR = Path(faults) if faults else None
-    CATV, TAG, CAT = catalog, cfg["tag"], cfg["csv"]
+    CATV, TAG, CAT = catalog, cfg["tag"], Path(os.environ[CSV_ENV]) if os.environ.get(CSV_ENV) else cfg["csv"]
     EVF, FAMF = f"events_zbz_{TAG}.csv.gz", f"families_zbz_{TAG}.csv"
     if catalog == "v5.1":
         MAG, MCB = mag_paths.v51(mag), mag_paths.mcb_v51(mag)
@@ -198,7 +215,7 @@ def configure(catalog: str = "v5.1", mag: str | None = None, out: str | None = N
                     REFS[R["tag"]] = dict(dir=R["big"], big=R["big"], events=f"events_zbz_{R['tag']}.csv.gz",
                                           families=f"families_zbz_{R['tag']}.csv", swarms=R["big"],
                                           swarms_tag=R["tag"], label=f"{r} (catalog M)")
-            VARIANTS = list(VARIANTS_V60)
+            VARIANTS = list(cfg.get("variants", VARIANTS_V60))
             return
         REFS = {
             "v51": dict(dir=ROOT / v51["out"], big=v51["big"], events="events_zbz_v51.csv.gz",
@@ -270,6 +287,13 @@ def load_all() -> pd.DataFrame:
         m = pd.read_csv(MAG, usecols=["ID", "M", "M_type", "is_earthquake"]).rename(columns={"ID": "event_id"})
         c = c.merge(m, on="event_id", how="left", validate="1:1")
         c["is_earthquake"] = _bool(c["is_earthquake"])
+    elif CATV == "v4B":
+        # v4B bundle: its own magnitudes in M; not an earthquake = event_flag set (event_flag_v4b of the ingest table);
+        # variant v61M puts the v6.1 magnitudes of the same detections (M_v61) on the v4B epicentres (column M_stored,
+        # read by step_variants)
+        c = pd.read_csv(CAT, usecols=cols + ["M_type", "magnitude_source", "M_v61"], low_memory=False).rename(
+            columns={"ID": "event_id", "region": "region_v51", "M_v61": "M_stored"})
+        c["is_earthquake"] = c.event_flag.fillna("").astype(str).str.strip().eq("")
     else:
         c = pd.read_csv(CAT, usecols=cols + ["M_type", "magnitude_source"], low_memory=False).rename(
             columns={"ID": "event_id", "region": "region_v51"})
@@ -762,7 +786,8 @@ def step_main(c, a):
         ev[SLIM].to_csv(OUT / EVF, index=False, float_format="%.4f")
     fam.to_csv(OUT / FAMF, index=False, float_format="%.4f")
     extra = {} if CATV == "v5.1" else dict(
-        catalog_version=CATV, magnitudes_column="M (catalog, D-B091 converged)", mc_best_source=str(MCB),
+        catalog_version=CATV, magnitudes_column=CATALOGS[CATV].get("mag_label", "M (catalog, D-B091 converged)"),
+        mc_best_source=str(MCB),
         M_source=c.magnitude_source.value_counts().to_dict())
     json.dump(dict(rmin=a.rmin, rcap_min=a.rcap_min, q=Q, df_main=1.6, catalog=str(CAT), **mag_paths.describe(MAG),
                    mc_b=f"{MAG_REF}:{MCB}" if CATV == "v5.1" else str(MCB),
@@ -877,9 +902,10 @@ def step_variants(c, df, ctab, a):
             rows.append(pd.read_csv(fs))
             continue
         t0 = time.time()
-        if v in ("v41M", "storedM"):
+        if v in ("v41M", "storedM", "v61M"):
             # other magnitudes on the same locations: Mc, b and eta0 recomputed from them (v41M: the v4.1 magnitudes
-            # of the catalog v5.1 column M; storedM: the stored, pre-D-B091 magnitudes on the v6.0 locations)
+            # of the catalog v5.1 column M; storedM: the stored, pre-D-B091 magnitudes on the v6.0 locations; v61M: the
+            # v6.1 magnitudes on the v4B epicentres, column M_stored of load_all)
             dfv = prepare(c, "M_v41" if v == "v41M" else "M_stored")
             ctv, _ = completeness(dfv)
             ctv.drop(columns="Mc_year").to_csv(vdir / f"completeness_{v}.csv", index=False, float_format="%.3f")

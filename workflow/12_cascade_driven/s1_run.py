@@ -14,6 +14,10 @@ Order (RULES 13, step 5):
   6. segment calls, group calls, verdict, falsification, contrasts, out-group, known answer (9-10);
   7. controls K1-K18 (11), each the full pipeline -> FRAGILE (10.4) -> permitted claim (10.5).
 Every (run, segment) result is cached as JSON in OUT/runs/, so a stopped run resumes.
+Code fix CF5 (RULES 17): steps 4-7 share one process pool (TaskPool): a setting's calibration check starts when its own
+main runs have ended, its decision when its calibration has ended, while other settings use the free workers; seeds and
+outputs are those of the barrier version. OUT/progress.json (Progress) tells a monitor the tasks done per setting and
+stage; JSON outputs are written atomically.
 
 Run: python s1_run.py --catalog CSV --md5 MD5 --out DIR [--stage all|primary|calib|controls|decide]
        [--controls K1_mc_plus,...] [--workers N] [--syn DIR] [--families CSV.GZ] [--v61 CSV] [--dry-run]
@@ -45,7 +49,8 @@ import sys  # noqa: E402
 import time  # noqa: E402
 import traceback  # noqa: E402
 import warnings  # noqa: E402
-from concurrent.futures import ProcessPoolExecutor, as_completed  # noqa: E402
+import heapq  # noqa: E402
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, as_completed, wait  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
@@ -187,7 +192,14 @@ def jdump(obj, path):
         return str(v)
     if LABEL and isinstance(obj, dict):
         obj = {"run_label": LABEL, **obj}
-    Path(path).write_text(json.dumps(obj, indent=1, default=conv))
+    path = Path(path)                           # CF5: written atomically, so a stopped run never leaves half a file
+    txt = json.dumps(obj, indent=1, default=conv)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(txt)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def k17_intervals(Eall, seg, T0, T1):
@@ -261,7 +273,15 @@ class Setting:
         return {r.seg: mcC for r in T.itertuples()}
 
     def segments(self, run):
-        """[(name, Seg)] of the segments with >= n1_min targets in this run (testable for an ETAS fit)."""
+        """[(name, Seg)] of the segments with >= n1_min targets in this run (testable for an ETAS fit). CF5: built once
+        per run (and option-D restriction), as every later call gave the same segments."""
+        key = (run, ONLY_SEGS)
+        cache = self.__dict__.setdefault("_segments", {})
+        if key not in cache:
+            cache[key] = self._segments_of(run)
+        return cache[key]
+
+    def _segments_of(self, run):
         n1 = self.spec.get("n1_min", C.N1_MIN)
         out = []
         for s, mc in self.mc_of(run).items():
@@ -353,33 +373,280 @@ def task_calib(args):
 
 
 # ------------------------------------------------------------------ pipeline pieces
-def run_setting(name, spec, catalog, out, sizes, workers, families, run_idx0):
-    """Both runs of one setting; cached per (setting, run, segment)."""
+def setting_main_jobs(name, spec, catalog, out, sizes, families, run_idx0):
+    """Build one setting, write its Mc table and list the (file, task_segment args) of both runs not yet cached.
+    Returns (S, rdir, jobs, n_cached)."""
     rdir = Path(out) / "runs" / name
     rdir.mkdir(parents=True, exist_ok=True)
     S = Setting(catalog, spec, out, families)
     wcsv(seg_rows(S.mct), rdir / "mc_table.csv")
-    jobs = []
+    jobs, n_cached = [], 0
     for ri, run in enumerate(("uniform", "segment")):
         for s, sg in S.segments(run):
             f = rdir / f"{run}_{s}.json"
             if f.exists():
+                n_cached += 1
                 continue
             fm = family_members(sg, S.fam) if S.fam is not None else None
             jobs.append((f, (name, run, run_idx0 + ri, s, sg, spec, sizes, fm)))
+    return S, rdir, jobs, n_cached
+
+
+def save_segment(name, f, out_):
+    """Write one task_segment result and its log line (the same line in a barrier run and in the pool)."""
+    res, fit = out_
+    jdump(dict(res, fit=fit), f)
+    print((f"{LABEL}: " if LABEL else "") + f"  {name} {res['run']} {res['seg']}: {res.get('sec', '?')} s"
+          + (f" ERROR {res['error'][-200:]}" if "error" in res else ""), flush=True)
+
+
+def setting_rows(rdir):
+    """The result rows of one setting, from its cached files in name order."""
+    rows = []
+    for f in sorted(Path(rdir).glob("*_*.json")):
+        r = json.loads(f.read_text())
+        rows += r.get("rows", [])
+    return pd.DataFrame(rows)
+
+
+def run_setting(name, spec, catalog, out, sizes, workers, families, run_idx0):
+    """Both runs of one setting, with a pool of its own; cached per (setting, run, segment). The runner itself
+    queues every setting in one pool (CF5, run_all); this function keeps the single-setting path."""
+    S, rdir, jobs, _ = setting_main_jobs(name, spec, catalog, out, sizes, families, run_idx0)
     if jobs:
         with ProcessPoolExecutor(workers) as ex:
             futs = {ex.submit(task_segment, a): f for f, a in jobs}
             for fu in as_completed(futs):
-                res, fit = fu.result()
-                jdump(dict(res, fit=fit), futs[fu])
-                print((f"{LABEL}: " if LABEL else "") + f"  {name} {res['run']} {res['seg']}: {res.get('sec', '?')} s"
-                      + (f" ERROR {res['error'][-200:]}" if "error" in res else ""), flush=True)
-    rows = []
-    for f in sorted(rdir.glob("*_*.json")):
-        r = json.loads(f.read_text())
-        rows += r.get("rows", [])
-    return pd.DataFrame(rows), S
+                save_segment(name, futs[fu], fu.result())
+    return setting_rows(rdir), S
+
+
+# ------------------------------------------------------------------ CF5: one task pool across settings
+# EL-031 power-law fits of CPU seconds per task at the real sizes (cpu_s = exp(a) n_target^b; "forced": hot and
+# known segments, "null": cold and out-group). They set the order in which ready tasks start, longest first, and the
+# estimate beside the measured rate in progress.json; no result depends on them.
+COST_FIT = {("main", "forced"): (-6.45, 1.968), ("main", "null"): (-15.47, 3.108),
+            ("calib", "forced"): (-8.78, 1.876), ("calib", "null"): (-7.00, 1.574)}
+PROGRESS_EVERY = 10.0               # seconds between two writes of progress.json (stage changes are written at once)
+PROGRESS_LOG_EVERY = 600.0          # seconds between two progress lines in the log
+
+
+def est_cpu(kind, seg, n):
+    """Estimated CPU seconds of one task (kind "main" or "calib"; a seed-spread task costs as a main task)."""
+    cls = "forced" if C.role(seg) in ("hot", "known") else "null"
+    a, b = COST_FIT[("calib" if kind == "calib" else "main", cls)]
+    return float(np.exp(a) * max(float(n), 1.0) ** b)
+
+
+def _timed(fn, args):
+    """Worker side of the pool: the task's result and the CPU seconds the worker spent on it."""
+    c0 = time.process_time()
+    r = fn(args)
+    return r, time.process_time() - c0
+
+
+class TaskPool:
+    """CF5 (P-10 option 2): one process pool for the tasks of every setting. A task is queued with a callback that
+    runs in the main process when it ends and may queue the next stage of its setting, so the dependencies stay as in
+    the barrier version (a setting's calibration waits for its own main tasks, its seed spread for its verdict) while
+    the tasks of other settings fill the free workers. Among ready tasks the longest (est_cpu) starts first; every
+    task draws from its own seed (seed_of), so the start order changes no value."""
+
+    def __init__(self, workers):
+        self.workers = max(1, int(workers))
+        self.cap = self.workers + max(2, self.workers // 4)     # tasks handed to the executor at a time
+        self.ex = None
+        self.ready, self.running, self.seq = [], {}, 0
+
+    def add(self, fn, args, done, prio=0.0):
+        heapq.heappush(self.ready, (-float(prio), self.seq, fn, args, done))
+        self.seq += 1
+
+    def group(self, jobs, then):
+        """Queue [(fn, args, done, prio)]; then() runs after the last of them has ended (at once if there is none)."""
+        if not jobs:
+            then()
+            return
+        left = [len(jobs)]
+
+        def wrap(done):
+            def cb(res, cpu):
+                done(res, cpu)
+                left[0] -= 1
+                if left[0] == 0:
+                    then()
+            return cb
+        for fn, args, done, prio in jobs:
+            self.add(fn, args, wrap(done), prio)
+
+    def n_ready(self):
+        return len(self.ready)
+
+    def busy(self):
+        return bool(self.ready or self.running)
+
+    def fill(self):
+        while self.ready and len(self.running) < self.cap:
+            _, _, fn, args, done = heapq.heappop(self.ready)
+            if self.ex is None:
+                self.ex = ProcessPoolExecutor(self.workers)
+            self.running[self.ex.submit(_timed, fn, args)] = done
+
+    def step(self, timeout=None):
+        """Start ready tasks, wait until one ends (or the timeout), run the callbacks of the ended ones."""
+        self.fill()
+        if not self.running:
+            return 0
+        fin, _ = wait(list(self.running), timeout=timeout, return_when=FIRST_COMPLETED)
+        for fu in fin:
+            done = self.running.pop(fu)
+            res, cpu = fu.result()
+            done(res, cpu)
+        self.fill()
+        return len(fin)
+
+    def drain(self, tick=None, timeout=PROGRESS_EVERY):
+        while self.busy():
+            self.step(timeout)
+            if tick:
+                tick()
+
+    def close(self, error=False):
+        if self.ex is not None:
+            self.ex.shutdown(wait=True, cancel_futures=error)
+            self.ex = None
+
+
+class Progress:
+    """CF5: OUT/progress.json for a monitor, written atomically (jdump; a v4B run labels it). Per setting and stage
+    (main, calib, seed_spread): tasks total, cached (from a stopped run), done (cached included), errors, measured CPU
+    seconds and the EL-031 estimate of the tasks run; per setting its state. Totals: wall and CPU hours, effective
+    cores, and the measured CPU time over the EL-031 real-size estimate (about 1 at the real sizes if the cost model
+    holds; far below 1 in a dry run). The run never reads this file."""
+
+    def __init__(self, out, workers, names):
+        self.f = Path(out) / "progress.json"
+        self.t0, self.last, self.last_log = time.time(), 0.0, time.time()
+        self.workers = workers
+        self.started = now()
+        self.S = {nm: dict(state="waiting") for nm in names}
+        self.finished = None
+
+    def state(self, nm, st, note=""):
+        d = self.S.setdefault(nm, dict(state="waiting"))
+        d["state"] = st
+        if note:
+            d["note"] = note
+        self.write(force=True)
+
+    def stage(self, nm, st, total, cached):
+        d = self.S.setdefault(nm, dict(state="waiting"))
+        d[st] = dict(total=int(total), cached=int(cached), done=int(cached), errors=0, cpu_s=0.0, est_cpu_s=0.0,
+                     started=now(), finished=now() if total == cached else None, t0=time.time())
+        d["state"] = st
+        self.write(force=True)
+
+    def task(self, nm, st, cpu, est, error=False):
+        g = self.S[nm][st]
+        g["done"] += 1
+        g["errors"] += int(bool(error))
+        g["cpu_s"] += float(cpu)
+        g["est_cpu_s"] += float(est)
+        if g["done"] >= g["total"]:
+            g["finished"] = now()
+            g["wall_s"] = round(time.time() - g["t0"], 1)
+            self.write(force=True)
+        else:
+            self.write()
+
+    def summary(self):
+        tot = dict(total=0, done=0, cached=0, errors=0, cpu_s=0.0, est_cpu_s=0.0)
+        for d in self.S.values():
+            for st in ("main", "calib", "seed_spread"):
+                for k in tot:
+                    tot[k] += d.get(st, {}).get(k, 0)
+        wall = time.time() - self.t0
+        states = [d["state"] for d in self.S.values()]
+        return dict(tasks_known=tot["total"], tasks_done=tot["done"], tasks_cached=tot["cached"],
+                    task_errors=tot["errors"], cpu_h=round(tot["cpu_s"] / 3600, 3), wall_h=round(wall / 3600, 3),
+                    effective_cores=round(tot["cpu_s"] / wall, 1) if wall > 0 else None,
+                    measured_over_EL031_estimate=round(tot["cpu_s"] / tot["est_cpu_s"], 4) if tot["est_cpu_s"]
+                    else None,
+                    settings=len(states), settings_done=sum(s in ("done", "skipped") for s in states),
+                    settings_waiting=states.count("waiting"))
+
+    def write(self, force=False):
+        t = time.time()
+        if not force and t - self.last < PROGRESS_EVERY:
+            return
+        self.last = t
+        sm = self.summary()
+        S = {nm: {k: ({kk: vv for kk, vv in v.items() if kk != "t0"} if isinstance(v, dict) else v)
+                  for k, v in d.items()} for nm, d in self.S.items()}
+        jdump(dict(progress="CF5 task pool", started=self.started, updated=now(), finished=self.finished,
+                   workers=self.workers, totals=sm, settings=S,
+                   note="tasks known: settings not yet built and calibration stages not yet started are not counted"),
+              self.f)
+        if t - self.last_log >= PROGRESS_LOG_EVERY:
+            self.last_log = t
+            say(f"progress: {sm['tasks_done']}/{sm['tasks_known']} tasks known, settings {sm['settings_done']}/"
+                f"{sm['settings']} done, {sm['cpu_h']} CPU h in {sm['wall_h']} h ({sm['effective_cores']} cores)")
+
+    def close(self):
+        self.finished = now()
+        self.write(force=True)
+
+
+def queue_setting(pool, prog, name, spec, catalog, out, sizes, families, run_idx0, then):
+    """CF5: build one setting, queue the main tasks of both runs (cached ones skipped) and call then(R, S) when they
+    have all ended. R are the rows of the setting, as run_setting returns them."""
+    S, rdir, jobs, n_cached = setting_main_jobs(name, spec, catalog, out, sizes, families, run_idx0)
+    prog.stage(name, "main", len(jobs) + n_cached, n_cached)
+
+    def saver(f, est):
+        def cb(res, cpu):
+            save_segment(name, f, res)
+            prog.task(name, "main", cpu, est, error="error" in res[0])
+        return cb
+    tasks = []
+    for f, a in jobs:
+        est = est_cpu("main", a[3], a[4].n_target)
+        tasks.append((task_segment, a, saver(f, est), est))
+    pool.group(tasks, lambda: then(setting_rows(rdir), S))
+
+
+def queue_calibration(pool, prog, prim, S_by_run, out, sizes, spec, name, then):
+    """CF5: the 4.6 check of one setting in the pool; then(cal) when its catalogs have all ended."""
+    cdir, jobs, n_cached = calib_jobs(prim, S_by_run, out, sizes, spec, name)
+    prog.stage(name or MAIN, "calib", len(jobs) + n_cached, n_cached)
+
+    def saver(f, est):
+        def cb(res, cpu):
+            jdump(res, f)
+            prog.task(name or MAIN, "calib", cpu, est, error="error" in res)
+        return cb
+    tasks = []
+    for f, a in jobs:
+        est = est_cpu("calib", a[0], a[1].n_target)
+        tasks.append((task_calib, a, saver(f, est), est))
+    pool.group(tasks, lambda: then(calib_rows(cdir)))
+
+
+def queue_seed_spread(pool, prog, d, S, out, sizes, spec, then):
+    """CF5: A3.8 in the pool; then(table) when the extra seeds have all ended."""
+    near, sdir, jobs, n_cached = seed_jobs(d, S, out, sizes, spec)
+    prog.stage(MAIN, "seed_spread", len(jobs) + n_cached, n_cached)
+
+    def saver(f, est):
+        def cb(res, cpu):
+            jdump(dict(res[0], fit=res[1]), f)
+            prog.task(MAIN, "seed_spread", cpu, est, error="error" in res[0])
+        return cb
+    tasks = []
+    for f, a in jobs:
+        est = est_cpu("main", a[3], a[4].n_target)
+        tasks.append((task_segment, a, saver(f, est), est))
+    pool.group(tasks, lambda: then(seed_table(near, sdir)))
 
 
 def primary_choice(R):
@@ -419,6 +686,17 @@ def study_calibrate(p, test, n_events, size, d, am, P, units=None):
 def calibration_check(prim, S_by_run, out, sizes, workers, spec, name=None):
     """RULES 4.6 for every testable segment of the runs of one setting (the primary analysis or a control: section 11,
     each control reruns the full pipeline, so its p-values are calibrated by its own check, never the primary's)."""
+    cdir, jobs, _ = calib_jobs(prim, S_by_run, out, sizes, spec, name)
+    if jobs:
+        with ProcessPoolExecutor(workers) as ex:
+            futs = {ex.submit(task_calib, a): f for f, a in jobs}
+            for fu in as_completed(futs):
+                jdump(fu.result(), futs[fu])
+    return calib_rows(cdir)
+
+
+def calib_jobs(prim, S_by_run, out, sizes, spec, name=None):
+    """The (file, task_calib args) of the 4.6 check of one setting not yet cached. Returns (cdir, jobs, n_cached)."""
     name = name or MAIN
     cdir = Path(out) / "calibration" if name == MAIN else Path(out) / "calibration_controls" / name
     cdir.mkdir(parents=True, exist_ok=True)
@@ -427,7 +705,7 @@ def calibration_check(prim, S_by_run, out, sizes, workers, spec, name=None):
         r = json.loads(f.read_text())
         if r.get("fit"):
             fits[(r["run"], r["seg"])] = r["fit"]["st"]
-    jobs = []
+    jobs, n_cached = [], 0
     for run, segs in S_by_run.items():
         for s, sg in segs:
             if (run, s) not in fits or not prim[(prim.run == run) & (prim.seg == s)].testable.astype(bool).any():
@@ -435,15 +713,17 @@ def calibration_check(prim, S_by_run, out, sizes, workers, spec, name=None):
             st = fits[(run, s)]
             for k in range(sizes["N_CALIB"]):
                 f = cdir / f"{run}_{s}_{k:03d}.json"
-                if not f.exists():
+                if f.exists():
+                    n_cached += 1
+                else:
                     jobs.append((f, (s, sg, st, k, seed_of(7, s, 0, k), sizes, spec)))
-    if jobs:
-        with ProcessPoolExecutor(workers) as ex:
-            futs = {ex.submit(task_calib, a): f for f, a in jobs}
-            for fu in as_completed(futs):
-                jdump(fu.result(), futs[fu])
+    return cdir, jobs, n_cached
+
+
+def calib_rows(cdir):
+    """The calibration p-values of one setting, from its cached files (row order follows the file system)."""
     rows = []
-    for f in cdir.glob("*.json"):
+    for f in Path(cdir).glob("*.json"):
         r = json.loads(f.read_text())
         run = f.name.split("_")[0]
         rows.append(dict(r, run=run))
@@ -886,27 +1166,45 @@ def near_threshold(d, sizes, k=2.0) -> pd.DataFrame:
 
 def seed_spread(d, S, out, sizes, workers, spec, families):
     """A3.8 (F7): two more seeds for each (run, segment) with a call near its threshold; reported, changes no call."""
-    near = near_threshold(d, sizes)
+    near, sdir, jobs, _ = seed_jobs(d, S, out, sizes, spec)
     if near.empty:
         return near
-    sdir = Path(out) / "runs" / f"{MAIN}_seed_spread"
-    sdir.mkdir(parents=True, exist_ok=True)
-    segs = {run: dict(S.segments(run)) for run in set(near.run)}
-    jobs = []
-    for run, seg in sorted(set(zip(near.run, near.seg))):
-        ri = 0 if run == "uniform" else 1
-        for j in (1, 2):
-            f = sdir / f"{run}_{seg}_s{j}.json"
-            if not f.exists() and seg in segs[run]:
-                fm = family_members(segs[run][seg], S.fam) if S.fam is not None else None
-                jobs.append((f, (f"{MAIN}_seed_spread", run, ri, seg, segs[run][seg], spec, sizes, fm,
-                                 [seed_of(ri, seg), 0xF7, j])))
     if jobs:
         with ProcessPoolExecutor(min(workers, len(jobs))) as ex:
             futs = {ex.submit(task_segment, a): f for f, a in jobs}
             for fu in as_completed(futs):
                 res, fit = fu.result()
                 jdump(dict(res, fit=fit), futs[fu])
+    return seed_table(near, sdir)
+
+
+def seed_jobs(d, S, out, sizes, spec):
+    """A3.8: the calls near their threshold and the (file, task_segment args) of their two extra seeds not yet
+    cached. Returns (near, sdir, jobs, n_cached)."""
+    near = near_threshold(d, sizes)
+    sdir = Path(out) / "runs" / f"{MAIN}_seed_spread"
+    if near.empty:
+        return near, sdir, [], 0
+    sdir.mkdir(parents=True, exist_ok=True)
+    segs = {run: dict(S.segments(run)) for run in set(near.run)}
+    jobs, n_cached = [], 0
+    for run, seg in sorted(set(zip(near.run, near.seg))):
+        ri = 0 if run == "uniform" else 1
+        for j in (1, 2):
+            f = sdir / f"{run}_{seg}_s{j}.json"
+            if f.exists():
+                n_cached += 1
+            elif seg in segs[run]:
+                fm = family_members(segs[run][seg], S.fam) if S.fam is not None else None
+                jobs.append((f, (f"{MAIN}_seed_spread", run, ri, seg, segs[run][seg], spec, sizes, fm,
+                                 [seed_of(ri, seg), 0xF7, j])))
+    return near, sdir, jobs, n_cached
+
+
+def seed_table(near, sdir):
+    """A3.8: the p-values of the two extra seeds and whether either crosses the threshold."""
+    if near.empty:
+        return near
     for j in (1, 2):
         ps = []
         for r in near.itertuples():
@@ -1092,83 +1390,135 @@ def main():
     if d_syn is None:
         meta["study"]["note"] = "no synthetic study: q95_ref NaN, so no segment can be CASCADE-CONSISTENT"
 
-    # 4: main runs (the primary analysis; on v4B the exploratory main setting)
-    R, S = run_setting(MAIN, {}, a.catalog, out, sizes, a.workers, a.families, 0)
-    wcsv(R, out / f"segments_{MAIN}.csv")
-    wcsv(seg_rows(S.mct), out / "mc_table.csv")
-    if a.stage == "primary":
-        return
-    choice = primary_choice(R)
-    # 5: calibration check on the main runs
-    S_by_run = {run: S.segments(run) for run in set(choice.values()) | {"segment"}}
-    cal = calibration_check(R[R.run.isin(list(S_by_run))], S_by_run, out, sizes, a.workers, {})
-    wcsv(cal, out / "calibration_pvalues.csv")
-    Rc = apply_calibration(R, cal)
-    wcsv(Rc, out / f"segments_{MAIN}_calibrated.csv")
-    if a.stage == "calib":
-        return
-    # 6: decision on the main setting
-    d, G, res, ext = verdict_of(Rc, d_syn, am, P)
-    wcsv(d, out / f"{MAIN}_segment_calls.csv")
-    wcsv(G, out / f"{MAIN}_group_calls.csv")
-    wcsv(contrasts(d), out / f"{MAIN}_contrasts.csv")
-    og = d[d.role == "outgroup"] if d is not None else pd.DataFrame()
-    exp_cc_t1 = bool(len(og[(og.seg == "EXP") & (og.test == "T1") & (og.call == "CASCADE-CONSISTENT")]))
-    if v4b and d is not None:                   # A3.5: NOT COMPUTABLE never meets the out-group condition of 10.5
-        exp_status = exp_condition(d)
-        exp_cc_t1 = exp_status != "not CASCADE-CONSISTENT"
-        res["exp_condition_10_5"] = exp_status
-        wcsv(window_diagnostic(out, a.catalog, S, a.v61, a.dry_run), out / "t1_windows_new_missing.csv")
-        sp = seed_spread(d, S, out, sizes, a.workers, {}, a.families)
-        wcsv(sp, out / "seed_spread.csv")
-        res["seed_spread_crossing"] = int(sp.crosses.sum()) if len(sp) else 0
-    meta.update(**{MAIN: dict(res, **ext), f"finished_{MAIN}": now()})
-    jdump(meta, meta_f)
-    say(f"{MAIN} verdict: {res['verdict']} (H-driven {res.get('h_driven')}, H-cascade {res.get('h_cascade')})")
-    if a.stage == "decide":
-        return
-
-    # 7: controls
+    # 4-7 (CF5, P-10 option 2): the tasks of every setting go to one pool. Each setting keeps its order (main runs ->
+    # calibration check -> decision; on v4B the main setting's seed spread after its decision); the controls are built
+    # while the pool has fewer ready tasks than FEED, so a few settings are in memory at a time. A setting's outputs
+    # are the files of the barrier version; the control table is assembled in the order of the names at the end.
     allc = {**CONTROLS, **(V4B_CONTROLS if v4b else {})}
     names = list(allc) if a.controls == "all" else a.controls.split(",")
-    rows = []
-    Gk8 = None
-    for i, nm in enumerate(names):
+    with_controls = a.stage not in ("primary", "calib", "decide")
+    prog = Progress(out, a.workers, [MAIN] + (names if with_controls else []))
+    pool = TaskPool(a.workers)
+    feed = 2 * pool.workers
+    st = dict(main_done=False)
+    krow, kG = {}, {}                           # control name -> row of controls_verdicts.csv, group calls
+
+    # 4: main runs (the primary analysis; on v4B the exploratory main setting)
+    def main_runs_done(R, S):
+        wcsv(R, out / f"segments_{MAIN}.csv")
+        wcsv(seg_rows(S.mct), out / "mc_table.csv")
+        if a.stage == "primary":
+            return main_finished()
+        # 5: calibration check on the main runs
+        choice = primary_choice(R)
+        S_by_run = {run: S.segments(run) for run in set(choice.values()) | {"segment"}}
+        queue_calibration(pool, prog, R[R.run.isin(list(S_by_run))], S_by_run, out, sizes, {}, None,
+                          lambda cal: main_calib_done(R, S, cal))
+
+    def main_calib_done(R, S, cal):
+        wcsv(cal, out / "calibration_pvalues.csv")
+        Rc = apply_calibration(R, cal)
+        wcsv(Rc, out / f"segments_{MAIN}_calibrated.csv")
+        if a.stage == "calib":
+            return main_finished()
+        # 6: decision on the main setting
+        d, G, res, ext = verdict_of(Rc, d_syn, am, P)
+        wcsv(d, out / f"{MAIN}_segment_calls.csv")
+        wcsv(G, out / f"{MAIN}_group_calls.csv")
+        wcsv(contrasts(d), out / f"{MAIN}_contrasts.csv")
+        og = d[d.role == "outgroup"] if d is not None else pd.DataFrame()
+        exp_cc_t1 = bool(len(og[(og.seg == "EXP") & (og.test == "T1") & (og.call == "CASCADE-CONSISTENT")]))
+        st.update(d=d, G=G, res=res, exp_cc_t1=exp_cc_t1)
+        if v4b and d is not None:               # A3.5: NOT COMPUTABLE never meets the out-group condition of 10.5
+            exp_status = exp_condition(d)
+            st["exp_cc_t1"] = exp_status != "not CASCADE-CONSISTENT"
+            res["exp_condition_10_5"] = exp_status
+            wcsv(window_diagnostic(out, a.catalog, S, a.v61, a.dry_run), out / "t1_windows_new_missing.csv")
+            queue_seed_spread(pool, prog, d, S, out, sizes, {}, lambda sp: main_decided(res, ext, sp))
+        else:
+            main_decided(res, ext, None)
+
+    def main_decided(res, ext, sp):
+        if sp is not None:
+            wcsv(sp, out / "seed_spread.csv")
+            res["seed_spread_crossing"] = int(sp.crosses.sum()) if len(sp) else 0
+        meta.update(**{MAIN: dict(res, **ext), f"finished_{MAIN}": now()})
+        jdump(meta, meta_f)
+        say(f"{MAIN} verdict: {res['verdict']} (H-driven {res.get('h_driven')}, H-cascade {res.get('h_cascade')})")
+        main_finished()
+
+    def main_finished():
+        st["main_done"] = True
+        prog.state(MAIN, "done")
+
+    # 7: controls, each the full pipeline with its own calibration check (4.6)
+    def start_control(i, nm):
         spec = dict(allc[nm])
         if v4b and nm in V4B_K3_ML:
             spec["ml_only"] = True
         if v4b and nm in V4B_SPEC:
             spec = dict(V4B_SPEC[nm])
+        skip = ""
         if v4b and spec.get("catalog") == "v61":
-            rows.append(dict(control=nm, verdict="NOT RUN (A3.8: K7 reads catalog v6.1)", differs=False,
-                             skipped=True))
-            continue
-        if v4b and spec.get("families") and not a.families:
-            rows.append(dict(control=nm, verdict="NOT RUN (A3: no v4B families file)", differs=False, skipped=True))
-            continue
+            skip = "NOT RUN (A3.8: K7 reads catalog v6.1)"
+        elif v4b and spec.get("families") and not a.families:
+            skip = "NOT RUN (A3: no v4B families file)"
+        elif spec.get("catalog") == "v61" and a.dry_run:     # a dry run never reads a real catalog
+            skip = "SKIPPED IN DRY RUN (real catalog)"
+        elif spec.get("catalog") == "v61" and C.md5(a.v61) == m:
+            skip = "SAME CATALOG (v6.1 is the primary)"
+        if skip:
+            krow[nm] = dict(control=nm, verdict=skip, differs=False, skipped=True)
+            prog.state(nm, "skipped", skip)
+            return
         cat = a.v61 if spec.get("catalog") == "v61" else a.catalog
-        if spec.get("catalog") == "v61" and a.dry_run:      # a dry run never reads a real catalog
-            rows.append(dict(control=nm, verdict="SKIPPED IN DRY RUN (real catalog)", differs=False, skipped=True))
-            continue
-        if spec.get("catalog") == "v61" and C.md5(a.v61) == m:
-            rows.append(dict(control=nm, verdict="SAME CATALOG (v6.1 is the primary)", differs=False, skipped=True))
-            continue
-        Rk, Sk = run_setting(nm, spec, cat, out, sizes, a.workers, a.families, 10 + 2 * i)
-        # the control's own calibration check (4.6), as for the main setting
-        Sk_by_run = {run: Sk.segments(run) for run in set(primary_choice(Rk).values()) | {"segment"}}
-        calk = calibration_check(Rk[Rk.run.isin(list(Sk_by_run))], Sk_by_run, out, sizes, a.workers, spec, nm)
-        Rk = apply_calibration(Rk, calk)
-        wcsv(Rk, out / "runs" / nm / "segments_calibrated.csv")
-        rk = verdict_of(Rk, d_syn, am, P)
-        dk, Gk, resk = rk[0], rk[1], rk[2]
-        if nm == "K8_largest_out":
-            Gk8 = Gk
-        nt = sorted(set(not_testable_tests(Gk)) - set(not_testable_tests(G)))
-        rows.append(dict(control=nm, verdict=resk["verdict"], h_driven=resk.get("h_driven"),
-                         h_cascade=resk.get("h_cascade"), differs=resk["verdict"] != res["verdict"],
-                         newly_not_testable=";".join(nt), skipped=False,
-                         **({"verdict_inert_A3": nm in V4B_INERT} if v4b else {})))
-        say(f"control {nm}: {resk['verdict']}")
+
+        def runs_done(Rk, Sk):
+            Sk_by_run = {run: Sk.segments(run) for run in set(primary_choice(Rk).values()) | {"segment"}}
+            queue_calibration(pool, prog, Rk[Rk.run.isin(list(Sk_by_run))], Sk_by_run, out, sizes, spec, nm,
+                              lambda calk: calib_done(Rk, calk))
+
+        def calib_done(Rk, calk):
+            Rk = apply_calibration(Rk, calk)
+            wcsv(Rk, out / "runs" / nm / "segments_calibrated.csv")
+            rk = verdict_of(Rk, d_syn, am, P)
+            kG[nm] = rk[1]
+            krow[nm] = dict(control=nm, verdict=rk[2]["verdict"], h_driven=rk[2].get("h_driven"),
+                            h_cascade=rk[2].get("h_cascade"), skipped=False)
+            prog.state(nm, "done")
+            say(f"control {nm}: {rk[2]['verdict']}")
+        queue_setting(pool, prog, nm, spec, cat, out, sizes, a.families, 10 + 2 * i, runs_done)
+
+    queue_setting(pool, prog, MAIN, {}, a.catalog, out, sizes, a.families, 0, main_runs_done)
+    pending = list(enumerate(names)) if with_controls else []
+    try:
+        while pending or pool.busy():
+            while pending and pool.n_ready() < feed:
+                start_control(*pending.pop(0))
+                pool.fill()                     # the workers start while the next setting is built
+            if pool.busy():
+                pool.step(PROGRESS_EVERY)
+                prog.write()
+    except BaseException:
+        pool.close(error=True)
+        raise
+    pool.close()
+    prog.close()
+    if not st["main_done"]:
+        raise SystemExit(f"{MAIN}: the pool ended before the main setting finished")
+    if not with_controls:
+        return
+    d, G, res, exp_cc_t1 = st["d"], st["G"], st["res"], st["exp_cc_t1"]
+    rows = []
+    for nm in names:
+        r = krow[nm]
+        if not r["skipped"]:
+            nt = sorted(set(not_testable_tests(kG[nm])) - set(not_testable_tests(G)))
+            r = dict(control=nm, verdict=r["verdict"], h_driven=r["h_driven"], h_cascade=r["h_cascade"],
+                     differs=r["verdict"] != res["verdict"], newly_not_testable=";".join(nt), skipped=False,
+                     **({"verdict_inert_A3": nm in V4B_INERT} if v4b else {}))
+        rows.append(r)
+    Gk8 = kG.get("K8_largest_out")
     K = pd.DataFrame(rows)
     wcsv(K, out / "controls_verdicts.csv")
     # K8 co-primary for H-cascade (9.2), FRAGILE (10.4), permitted claim (10.5)

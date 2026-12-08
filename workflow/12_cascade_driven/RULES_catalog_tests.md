@@ -44,6 +44,10 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
 - 2026-12-07 22:53-23:05 (study 20261207-v4b-downstream, ledger plan EL-032): code fix CF3, the PI's go as one
   explicit line, option D restricted to AX and MSH, option E refused, the run label on the log lines too (section 17;
   found before any real-data run); two dated lines in section 15 close the characterization item (review C9).
+- 2026-12-08 06:30-06:33 (study 20261207-v4b-downstream, ledger plan EL-055; the PI's answer of 06:22 PST): code fix
+  CF4, exact magnitude bins and K1_mc_plus as section 11 writes it (section 17; found before any real-data run).
+- 2026-12-08 06:36 onward (same plan): code fix CF5, one task pool across settings, progress markers and atomic JSON
+  writes (section 17; found before any real-data run).
 
 ## 1. Question and hypotheses in testable form
 
@@ -1355,6 +1359,60 @@ Tests (test_s1_common.py; synthetic magnitudes):
 On the code at 718fc1ad, 4 of these 5 tests fail; test_cf4_mc_unchanged_off_tenths passes on both, as a
 non-regression test should.
 Results, 2026-12-08 06:32 PST: test_s1_common.py 6 of 6 OK, test_s1_decide.py 22 of 22 OK, test_s1_v4b.py 20 of 20 OK.
+Dry run (2026-12-08 06:34-07:19 PST, ledger plan EL-055), the marked v4B-layout fake of EL-031 at ef806ae0 with 48
+workers, against the EL-045 output at 523041cc (the fake is synthetic: 0 of its 9,574 magnitudes lie within 1e-7 of a
+tenth, so the new bins change 0 Mc values on it):
+- 88 of 90 CSV files and 6,157 of 6,191 JSON files are equal (labels, timings, commit and rules md5 ignored; NaN equal
+  to NaN; calibration_pvalues.csv after sorting rows).
+- The 36 files that differ and the 44 new ones are the K1_mc_plus segment run and what derives from it: its segment
+  results (at Mc_s now, so 4 more segments reach the floor), its calibration catalogs, its calibrated table, its row of
+  controls_verdicts.csv, and 3 keys of run_meta.json (fragile_denominator 23 to 24, fragile_with_inert_controls,
+  left_out_not_testable). The main setting, the other controls and FRAGILE are unchanged.
+- Wall time 2,703 s, 8.91 core-hours, 11.9 cores busy on average of 48 (the barrier version).
+
+### Code fix CF5 (2026-12-08, before any real-data run): one task pool across settings; progress markers
+Proposal P-10 option 2, adopted by the PI on 2026-12-08 (ledger EL-054) before any S1 run. Not an amendment: no rule,
+seed, test or output changes; the runner orders its work differently. Reason: the barrier version ran the settings one
+after the other, and inside a setting its main runs, calibration check and seed spread each in a pool of their own, so
+the workers waited for the longest task of each stage (the dry run of EL-045 used 10.0 core-hours in 1.86 h on 7
+workers; the CF4 dry run used 11.9 of 48 workers on average, above).
+1. One pool (s1_run.TaskPool). The tasks of the settings (main and controls) go to one process pool. A setting keeps its own order: its
+   calibration check (4.6) is queued when its own main runs have ended, its decision runs when its calibration has
+   ended, and on v4B the main setting's seed spread (A3.8) is queued after its decision. Tasks of other settings use
+   the workers that are free meanwhile. Among the tasks that are ready, the one with the largest estimated CPU time
+   starts first (EL-031 power-law fits of CPU seconds in n_target, COST_FIT); this order changes no value.
+2. Controls are built (event set, Mc table, segments) while the pool holds fewer than 2 x workers ready tasks, so a
+   few settings are in memory at a time. Setting.segments builds a run's segments once per run (and option-D
+   restriction) instead of at each call.
+3. Unchanged: the arguments of each task, so its seed (4.7, A3.8); the output files and their values; the files of a
+   stopped run are read back and only the missing tasks run (resume). The control table (controls_verdicts.csv) is
+   assembled in the order of the control names, as before; segment tables are read from the sorted result files, as
+   before; calibration tables keep the file-system order, as before (row order may differ between two runs, already
+   so in the barrier version). The log interleaves the settings: "control K..: verdict" lines appear when each control
+   ends, not in name order.
+4. Section 13, step 5 lists the parts of a run in order (primary runs, decision table, controls). With CF5 the
+   controls' tasks run while the main setting's tasks run. The main decision still uses the main setting only; the
+   K8 co-primary rule (9.2), FRAGILE (10.4) and the permitted claim (10.5) are computed once the last setting has ended,
+   as before.
+5. Progress markers (s1_run.Progress): OUT/progress.json, written at each stage change and at most once in 10 s, gives
+   per setting its state and per stage (main, calib, seed_spread) the tasks total, cached (from a stopped run), done,
+   with errors, the measured CPU seconds and the EL-031 estimate of the tasks run; totals give wall and CPU hours,
+   effective cores and the measured CPU time over the EL-031 real-size estimate. The log gets a progress line each
+   10 min. The run does not read this file. In a v4B run it carries the label (A3.1).
+6. JSON outputs are written atomically (a temporary file, then os.replace), so a run stopped while writing leaves no
+   half-written result file to be read back on resume.
+Tests (test_s1_pool.py; fake data, tiny Monte Carlo sizes):
+- test_cf5_pool_equals_barrier: three settings (main, K1_mc_plus, K6_eta_plus) through one pool give the result rows
+  and calibration p-values of the barrier runner at ef806ae0 value for value (rows sorted).
+- test_cf5_dependencies_without_barrier: a setting's follow-up stage starts only after its own tasks end, while the
+  tasks of another setting run on the free worker.
+- test_cf5_start_order_longest_first; test_cf5_segments_built_once.
+- test_cf5_resume_after_stop: a run stopped after 4 results resumes from them; the result equals an uninterrupted run.
+- test_cf5_progress_markers: per setting and stage, done equals total at the end; no temporary file is left.
+- test_cf5_atomic_json: a failed write leaves the previous file whole.
+Results, 2026-12-08 07:20 PST: test_s1_pool.py 7 of 7 OK, test_s1_common.py 6 of 6, test_s1_decide.py 22 of 22,
+test_s1_v4b.py 20 of 20. The dry runs at the CF5 commit (v4B layout against the CF4 run, v6.1 layout against EL-031)
+are recorded in the experiment ledger under plan EL-055.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

@@ -60,8 +60,8 @@ fi
   --preflight-only ${EXTRA[@]+"${EXTRA[@]}"} "$@") || { echo "refused by s1_run.py before any output"; exit 1; }
 mkdir -p "$OUT"
 [[ -z "$LABEL" ]] || echo "$LABEL" | tee -a "$OUT/run_s1.log"
-echo "commit $(git -C "$HERE" rev-parse HEAD) catalog $CAT md5 $MD5 out $OUT started $(date '+%Y-%m-%d %H:%M %Z')" \
-  | tee -a "$OUT/run_s1.log"
+echo "${LABEL:+$LABEL: }commit $(git -C "$HERE" rev-parse HEAD) catalog $CAT md5 $MD5 out $OUT" \
+  "started $(date '+%Y-%m-%d %H:%M %Z')" | tee -a "$OUT/run_s1.log"
 cd "$HERE"
 LD_LIBRARY_PATH="$PIXI/lib" nice -n 10 "$PY" s1_run.py --catalog "$CAT" --md5 "$MD5" --out "$OUT" ${EXTRA[@]+"${EXTRA[@]}"} "$@" \
   2>&1 | tee -a "$OUT/run_s1.log"

@@ -44,6 +44,7 @@ import subprocess  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
 import traceback  # noqa: E402
+import warnings  # noqa: E402
 from concurrent.futures import ProcessPoolExecutor, as_completed  # noqa: E402
 from pathlib import Path  # noqa: E402
 
@@ -70,6 +71,19 @@ N_CALIB, B_CALIB, CALIB_MAX = 100, 99, 0.094      # RULES 4.6
 V4B_PRIVATE = Path("/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b")
 V4B_INPUT_NAME = "v4B_s1_input.csv"
 DECISION_LOG = Path("/home/mdenolle/wt_tomo_res/workflow/10_tomography/DECISIONS.md")     # read only
+# Code fix CF3 (RULES 17, review N1): the PI's go for a real v4B run is one line "S1-v4B: GO option=B" or
+# "S1-v4B: GO option=D" in the adopted entry, with the three declarations of A3.1 as lines of the same entry.
+# Option D runs the known-answer segments only. Options A, C and E, "stop" and anything else are refused.
+GO_KEY = "S1-v4B"
+GO_FORMAT = "'S1-v4B: GO option=B' or 'S1-v4B: GO option=D'"
+GO_SEGMENTS = {"B": None, "D": ("AX", "MSH")}                       # None: every testable segment
+GO_REFUSED = {
+    "A": "option A means no real-data v4B run before the v6.3 primary",
+    "C": "option C (v4B as the primary) is not an exploratory run under A3; it needs a re-declaration (D-B123)",
+    "E": "option E (sealed run) needs a sealed mode, and this runner has none: its log and outputs can be read while "
+         "it runs (CF3, review N2)"}
+DECLARATIONS = ("S1-headline", "S1-fallback", "v4B-promotion")      # A3.1 step 4
+ONLY_SEGS = None                    # CF3: the segments of option D in a v4B run (None: no restriction)
 V4B_CONTROLS = {"K4_noqc": dict(qc=0),                               # A3.2 quality rule removed
                 "K4_v61tierABC": dict(tiers=("A", "B", "C")),       # joined v6.1 tiers A-C (new events out)
                 "K4_no_above_surface": dict(no_above_surface=True),  # events above the surface removed
@@ -146,6 +160,11 @@ def wcsv(df, path):
         df = df.copy()
         df.insert(0, "run_label", LABEL)
     df.to_csv(path, index=False)
+
+
+def seg_rows(t):
+    """CF3: under option D a per-segment table keeps the rows of the option's segments only."""
+    return t if ONLY_SEGS is None or "seg" not in t else t[t.seg.isin(ONLY_SEGS)]
 
 
 def git_state():
@@ -244,7 +263,7 @@ class Setting:
         n1 = self.spec.get("n1_min", C.N1_MIN)
         out = []
         for s, mc in self.mc_of(run).items():
-            if not np.isfinite(mc):
+            if not np.isfinite(mc) or (ONLY_SEGS is not None and s not in ONLY_SEGS):     # CF3: option D
                 continue
             T0, T1 = C.window(s, self.spec.get("k9", False))
             ex = []
@@ -337,7 +356,7 @@ def run_setting(name, spec, catalog, out, sizes, workers, families, run_idx0):
     rdir = Path(out) / "runs" / name
     rdir.mkdir(parents=True, exist_ok=True)
     S = Setting(catalog, spec, out, families)
-    wcsv(S.mct, rdir / "mc_table.csv")
+    wcsv(seg_rows(S.mct), rdir / "mc_table.csv")
     jobs = []
     for ri, run in enumerate(("uniform", "segment")):
         for s, sg in S.segments(run):
@@ -616,27 +635,95 @@ def registered_real_md5s() -> set:
     return v4b_md5s() | set(md5s_in(Path(V61).parent / "MD5SUMS"))
 
 
-def pi_decision_problems(did, log=None) -> list:
-    """A3.1: --pi-decision must be a header of the decision log with '(adopted ... PI)' whose entry names S1 and v4B."""
+def _is_key(line, key) -> bool:
+    """A line that mentions 'key:' in any case or spacing (a candidate GO or declaration line)."""
+    return re.search(rf"{re.escape(key)}\s*:", line, re.I) is not None
+
+
+def _key_value(line, key):
+    """The value of a line 'key: value' (optionally a list item '- '), exact key; None if the line has another form."""
+    mt = re.fullmatch(rf"\s*(?:[-*]\s+)?{re.escape(key)}:\s*(\S.*?)\s*", line)
+    return mt.group(1) if mt else None
+
+
+def pi_go(did, log=None):
+    """A3.1 and A3.7 with code fix CF3 (review N1). Returns (problems, go); an empty list of problems is a go.
+    --pi-decision must be a header of the decision log marked '(adopted ..., PI)', not superseded, revoked or withdrawn
+    by another header. Its entry must hold exactly one line 'S1-v4B: GO option=B' or 'S1-v4B: GO option=D' and exactly
+    one line of each declaration 'S1-headline: ...', 'S1-fallback: ...', 'v4B-promotion: ...' (A3.1 step 4). No
+    later entry of the log may hold an 'S1-v4B:' line. go = dict(decision, option, segments, declarations, go_line)."""
     log = Path(log or DECISION_LOG)
     if not did:
-        return ["no --pi-decision: a real-data v4B run waits for the PI's recorded go (A3.1)"]
+        return ["no --pi-decision: a real-data v4B run waits for the PI's recorded go (A3.1)"], {}
     if not re.fullmatch(r"D-B\d{3,4}", did):
-        return [f"--pi-decision {did!r} is not a decision id of the form D-Bnnn"]
+        return [f"--pi-decision {did!r} is not a decision id of the form D-Bnnn"], {}
     if not log.exists():
-        return [f"decision log {log} not found"]
+        return [f"decision log {log} not found"], {}
     lines = log.read_text().splitlines()
+    heads = [k for k, x in enumerate(lines) if re.match(r"^#{1,3}\s", x)]
     hit = [i for i, x in enumerate(lines) if re.match(rf"^#+\s+{re.escape(did)}\s", x)]
     if not hit:
-        return [f"{did} is not a header of the decision log {log}"]
+        return [f"{did} is not a header of the decision log {log}"], {}
+    if len(hit) > 1:
+        return [f"{did} is a header {len(hit)} times in the decision log"], {}
     i = hit[0]
     if not re.search(r"\(adopted[^)]*\bPI\)", lines[i]):
-        return [f"{did} is not marked '(adopted ..., PI)' in the decision log"]
-    j = next((k for k in range(i + 1, len(lines)) if re.match(r"^#{1,3}\s", lines[k])), len(lines))
-    body = "\n".join(lines[i:j])
-    if "v4B" not in body or "S1" not in body:
-        return [f"{did} does not name S1 and v4B (A3.1)"]
-    return []
+        return [f"{did} is not marked '(adopted ..., PI)' in the decision log"], {}
+    if re.search(r"\b(superseded|revoked|withdrawn|rescinded|cancell?ed|replaced)\b", lines[i], re.I):
+        return [f"{did}: its header says it is superseded, revoked or withdrawn"], {}
+    off = r"\b(supersed|revok|withdr|rescind|cancel|replac)\w*"
+    later = [lines[k] for k in heads if k != i and re.search(off, lines[k], re.I)
+             and re.search(rf"\b{re.escape(did)}\b", lines[k])]
+    if later:
+        return [f"{did} is superseded, revoked or withdrawn by: {later[0][:120]}"], {}
+    j = next((k for k in heads if k > i), len(lines))
+    entry = lines[i:j]
+    bad = []
+    if "v4B" not in "\n".join(entry) or "S1" not in "\n".join(entry):
+        bad.append(f"{did} does not name S1 and v4B (A3.1)")
+    go_lines = [x for x in entry if _is_key(x, GO_KEY)]
+    opt = None
+    if not go_lines:
+        bad.append(f"{did} has no GO line: the adopted entry holds one line {GO_FORMAT} (CF3)")
+    elif len(go_lines) > 1:
+        bad.append(f"{did} has {len(go_lines)} lines with '{GO_KEY}:'; exactly one GO line (CF3)")
+    else:
+        v = _key_value(go_lines[0], GO_KEY)
+        mt = re.fullmatch(r"GO option=([A-Z])", v or "")
+        if not mt:
+            bad.append(f"{did}: {go_lines[0].strip()!r} is not a GO line; the format is {GO_FORMAT} (CF3)")
+        elif mt.group(1) in GO_REFUSED:
+            bad.append(f"{did}: {GO_REFUSED[mt.group(1)]}: refused (CF3)")
+        elif mt.group(1) not in GO_SEGMENTS:
+            bad.append(f"{did}: option {mt.group(1)} is not an option of the PI question: refused (CF3)")
+        else:
+            opt = mt.group(1)
+    decl = {}
+    for key in DECLARATIONS:
+        found = [x for x in entry if _is_key(x, key)]
+        v = _key_value(found[0], key) if len(found) == 1 else None
+        if v is None:
+            bad.append(f"{did}: the declaration line '{key}: ...' must appear once, with a value "
+                       f"({len(found)} found; A3.1 step 4, CF3)")
+        else:
+            decl[key] = v
+    for k in heads:
+        if k >= j:
+            e = lines[k:next((h for h in heads if h > k), len(lines))]
+            if any(_is_key(x, GO_KEY) for x in e):
+                bad.append(f"a later entry of the decision log holds an '{GO_KEY}:' line: {lines[k][:100]} "
+                           f"(the go must be the last such entry; CF3)")
+                break
+    if bad:
+        return bad, {}
+    seg = GO_SEGMENTS[opt]
+    return [], dict(decision=did, option=opt, segments=list(seg) if seg else "all testable segments",
+                    declarations=decl, go_line=go_lines[0].strip())
+
+
+def pi_decision_problems(did, log=None) -> list:
+    """A3.1 and A3.7 with CF3: the problems of --pi-decision (empty: go). See pi_go."""
+    return pi_go(did, log)[0]
 
 
 def dry_run_guard(catalog, md5_cat) -> list:
@@ -884,7 +971,7 @@ def fragile_of(run_k, inert=()):
 
 # ------------------------------------------------------------------ main
 def main():
-    global LABEL, MAIN
+    global LABEL, MAIN, ONLY_SEGS
     ap = argparse.ArgumentParser()
     ap.add_argument("--catalog", required=True)
     ap.add_argument("--md5", required=True)
@@ -897,6 +984,9 @@ def main():
     ap.add_argument("--v61", default=V61)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--pi-decision", default="", help="A3: decision id of the PI's go for a real-data v4B run")
+    ap.add_argument("--dry-run-option", default="", choices=["", "B", "D"],
+                    help="CF3: a v4B dry run as under option B or D of the PI's go (a real run reads the option from "
+                         "the GO line of --pi-decision)")
     ap.add_argument("--preflight-only", action="store_true", help="run the checks, then stop (run_s1.sh)")
     a = ap.parse_args()
     out = Path(a.out)
@@ -908,6 +998,9 @@ def main():
         if bad:
             raise SystemExit("refusing a dry run (A3.7): " + "; ".join(bad))
     v4b = C.catalog_kind(a.catalog) == C.V4B_KIND
+    if a.dry_run_option and not (a.dry_run and v4b):
+        raise SystemExit("refusing to run (CF3): --dry-run-option is for a dry run of a v4B-layout catalog; a real run "
+                         "takes its option from the GO line of --pi-decision")
     if not v4b:
         why = v4b_lookalike(a.catalog, m)
         if why:
@@ -917,9 +1010,20 @@ def main():
         raise SystemExit(f"refusing to run: uncommitted changes in {HERE}:\n{gs['dirty']}")
     if v4b:                                     # amendment A3: exploratory catalog-version run, no paper claim
         LABEL, MAIN = C.V4B_LABEL, "v4B_main"
+        warnings.showwarning = lambda msg, cat, fn, ln, file=None, line=None: \
+            print(f"{LABEL}: {cat.__name__}: {msg} ({Path(fn).name}:{ln})", file=sys.stderr, flush=True)
         bad = v4b_preflight(a.catalog, m, a.dry_run, a.pi_decision, out, head=gs["sha"])
         if bad:
             raise SystemExit("refusing to run (A3): " + "; ".join(bad))
+        if a.dry_run:                           # CF3: a dry run simulates the option; it reads no decision
+            o = a.dry_run_option or "B"
+            go = dict(decision="", option=o, segments=list(GO_SEGMENTS[o]) if GO_SEGMENTS[o] else
+                      "all testable segments", declarations={}, go_line="dry run: option simulated")
+        else:
+            bad, go = pi_go(a.pi_decision)
+            if bad:
+                raise SystemExit("refusing to run (A3, CF3): " + "; ".join(bad))
+        ONLY_SEGS = GO_SEGMENTS[go["option"]]
         if a.families == FAMILIES:              # v6.1 family ids are not v4B ids
             a.families = None
         elif a.families:
@@ -932,6 +1036,9 @@ def main():
         return
     meta_f = out / "run_meta.json"
     meta = json.loads(meta_f.read_text()) if meta_f.exists() else {}
+    if v4b and meta.get("pi_go") and meta["pi_go"].get("option") != go["option"]:
+        raise SystemExit(f"refusing to run (CF3): {out} holds a run under option {meta['pi_go'].get('option')}, "
+                         f"not {go['option']}; use a new output folder")
     out.mkdir(parents=True, exist_ok=True)      # after the checks: a refused run makes no folder
     sizes = dict(B1=TS.B1_MAX, B2=TS.B2, N_REFIT2=TS.N_REFIT2, N_CALIB=N_CALIB, B_CALIB=B_CALIB)
     if a.dry_run:
@@ -941,7 +1048,7 @@ def main():
                 note="DRY RUN on a fake catalog: not a result" if a.dry_run else "")
     if v4b:
         meta.update(catalog_kind=C.V4B_KIND, status="exploratory: no paper claim (RULES A3.1)",
-                    pi_decision=a.pi_decision, main_setting=MAIN,
+                    pi_decision=a.pi_decision, pi_go=go, main_setting=MAIN,
                     sigma_loc_rule="A3.5: v6.1 segment median at the run's Mc (C.SIGMA_LOC_V4B, C.SIGMA_LOC_V4B_MCS)",
                     quality_rule=f"A3.2: n_p_picks + n_s_picks >= {C.QC_MIN_PHASES_V4B}")
         if not a.dry_run:
@@ -962,8 +1069,12 @@ def main():
             raise SystemExit("ETAS known-answer recovery failed: see run_meta.json")
     inv = out / "inventory"
     if not (inv / "epochs.csv").exists():
-        subprocess.run([sys.executable, str(HERE / "s1_epochs.py"), "--catalog", a.catalog, "--out", str(inv)],
-                       check=True)
+        ep = subprocess.run([sys.executable, str(HERE / "s1_epochs.py"), "--catalog", a.catalog, "--out", str(inv)],
+                            capture_output=True, text=True)
+        for line in (ep.stdout + ep.stderr).splitlines():   # A3.1: every log line of a v4B run carries the label
+            print((f"{LABEL}: " if LABEL else "") + line, flush=True)
+        if ep.returncode:
+            raise SystemExit(f"s1_epochs.py failed (exit {ep.returncode})")      # labelled() adds the label
     if LABEL:                                   # the inventory tables are outputs of this run too (A3)
         for f in inv.glob("*.csv"):
             t = pd.read_csv(f)
@@ -982,7 +1093,7 @@ def main():
     # 4: main runs (the primary analysis; on v4B the exploratory main setting)
     R, S = run_setting(MAIN, {}, a.catalog, out, sizes, a.workers, a.families, 0)
     wcsv(R, out / f"segments_{MAIN}.csv")
-    wcsv(S.mct, out / "mc_table.csv")
+    wcsv(seg_rows(S.mct), out / "mc_table.csv")
     if a.stage == "primary":
         return
     choice = primary_choice(R)
@@ -1083,5 +1194,21 @@ def main():
     say(f"final: {res['verdict']}{' FRAGILE' if fragile else ''}; claim: {fin['claim']}")
 
 
+def labelled(fn):
+    """A3.1: in a v4B run the message or traceback that ends a failed run carries the label too."""
+    try:
+        fn()
+    except SystemExit as e:
+        if LABEL and isinstance(e.code, str):
+            raise SystemExit(f"{LABEL}: {e.code}") from None
+        raise
+    except BaseException:
+        if not LABEL:
+            raise
+        for line in traceback.format_exc().splitlines():
+            print(f"{LABEL}: {line}", file=sys.stderr, flush=True)
+        raise SystemExit(1) from None
+
+
 if __name__ == "__main__":
-    main()
+    labelled(main)

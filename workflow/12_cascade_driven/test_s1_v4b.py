@@ -321,12 +321,20 @@ def make_fake(name, seed=7):
     return path
 
 
+DECL = ("- S1-headline: v6.3, once it passes G2\n- S1-fallback: if v6.3 fails G2, S1 waits\n"
+        "- v4B-promotion: never\n")
+
+
+def go_entry(did, option="B", status="adopted, 2026-12-08 09:00 PST, PI", decl=DECL, go=None):
+    """A fake decision-log entry in the CF3 form (never written into the real log)."""
+    line = go if go is not None else f"- S1-v4B: GO option={option}\n"
+    return f"### {did} S1 on catalog v4B under amendment A3 ({status})\nThe PI's answer to Q3.\n{line}{decl}"
+
+
 def test_pi_decision_ids():
     import s1_run as R
     log = TMP / "DECISIONS_test.md"
-    log.write_text("# Decision log (test)\n"
-                   "### D-B901 Run S1 on v4B as an exploratory run (adopted, 2026-12-08 09:00 PST, PI)\n"
-                   "S1 on catalog v4B under amendment A3.\n"
+    log.write_text("# Decision log (test)\n" + go_entry("D-B901") +
                    "### D-B902 Run S1 on v4B (proposed)\nS1 v4B.\n"
                    "### D-B903 Atlas shows v4B (adopted, 2026-12-08 09:00 PST, PI)\nv4B on the atlas.\n"
                    "### D-B904 S1 on v4B (adopted, 2026-12-08 09:00 PST, lead)\nS1 v4B.\n")
@@ -375,7 +383,7 @@ def test_real_run_preflight():
     """Cases A and B: a real v4B run needs the PI's adopted decision and the committed input of s1_v4b/input/."""
     import s1_run as R
     with Private(R, "priv_real") as P:
-        P.log.write_text("### D-B901 S1 on v4B (adopted, 2026-12-08 09:00 PST, PI)\nS1 v4B exploratory run.\n")
+        P.log.write_text(go_entry("D-B901"))
         p, out, ck, q = derived(6)
         inp = P.dir / "input"
         real = inp / R.V4B_INPUT_NAME
@@ -408,6 +416,149 @@ def test_real_run_preflight():
         (P.dir / "A3_registry.json").write_text(json.dumps(dict(reg, source_md5="f" * 32)))
         assert any("source catalog" in x for x in go())
         assert R.v4b_preflight(real, m, True, "", TMP / "o2") == []    # dry run: the output folder here only
+
+
+def test_cf3_pi_go():
+    """CF3 (review N1): only an adopted entry with one line 'S1-v4B: GO option=B|D' and the three declarations of
+    A3.1 is a go. Case B4 (an adopted option-A entry naming S1 and v4B), options C and E, stop, malformed or doubled
+    GO lines, missing declarations, proposed entries and later entries are refused. Scratch logs only."""
+    import s1_run as R
+    log = TMP / "DECISIONS_cf3.md"
+
+    def problems(text, did="D-B911"):
+        log.write_text("# Decision log (test)\n" + text)
+        return R.pi_go(did, log)
+
+    bad, go = problems(go_entry("D-B911", "B"))
+    assert bad == [] and go["option"] == "B" and go["segments"] == "all testable segments", (bad, go)
+    assert go["declarations"] == {"S1-headline": "v6.3, once it passes G2", "S1-fallback": "if v6.3 fails G2, S1 waits",
+                                  "v4B-promotion": "never"}, go
+    bad, go = problems(go_entry("D-B911", go="S1-v4B: GO option=D\n"))                 # plain line, option D
+    assert bad == [] and go["option"] == "D" and go["segments"] == ["AX", "MSH"], (bad, go)
+    b4 = ("### D-B911 S1 on catalog v4B: no real-data run before the v6.3 primary (adopted, 2026-12-08 09:00 PST, PI)"
+          "\nOption A of the PI question: S1 on v4B waits; v4B runs later as a catalog-version comparison.\n" + DECL)
+    for text, why in (
+            (b4, "no GO line"),                                                         # B4 as the review wrote it
+            (go_entry("D-B911", "A"), "option A"),                                       # B4 with a GO line for A
+            (go_entry("D-B911", "E"), "sealed mode"),
+            (go_entry("D-B911", "C"), "option C"),
+            (go_entry("D-B911", "F"), "not an option"),
+            (go_entry("D-B911", go="- S1-v4B: STOP\n"), "not a GO line"),
+            (go_entry("D-B911", go="- S1-v4B: stop, no run\n"), "not a GO line"),
+            (go_entry("D-B911", go="- s1-v4b: GO option=B\n"), "not a GO line"),
+            (go_entry("D-B911", go="- S1-v4B: GO option=B, D\n"), "not a GO line"),
+            (go_entry("D-B911", go="- S1-v4B: go option=b\n"), "not a GO line"),
+            (go_entry("D-B911", go="- S1-v4B : GO option=B\n"), "not a GO line"),
+            (go_entry("D-B911", go="- S1-v4B: GO option=B\n- S1-v4B: GO option=B\n"), "exactly one GO line"),
+            (go_entry("D-B911", go="- S1-v4B: GO option=B\n- S1-v4B: GO option=D\n"), "exactly one GO line"),
+            (go_entry("D-B911", go="The line S1-v4B: GO option=A was not chosen.\n- S1-v4B: GO option=B\n"),
+             "exactly one GO line"),
+            (go_entry("D-B911", decl=""), "S1-headline"),
+            (go_entry("D-B911", decl=DECL.replace("- S1-fallback: if v6.3 fails G2, S1 waits\n", "")), "S1-fallback"),
+            (go_entry("D-B911", decl=DECL.replace("never", "")), "v4B-promotion"),
+            (go_entry("D-B911", decl=DECL + "- S1-headline: v4B\n"), "S1-headline"),
+            (go_entry("D-B911", status="proposed, 2026-12-08 09:00 PST"), "adopted"),     # a proposed entry
+            (go_entry("D-B911", status="adopted, 2026-12-08 09:00 PST, lead"), "adopted"),
+            (go_entry("D-B911", status="adopted, 2026-12-08 09:00 PST, PI) (superseded by D-B912"), "superseded"),
+            (go_entry("D-B911") + "### D-B912 Atlas (adopted, 2026-12-08 10:00 PST, PI; supersedes D-B911)\nx\n",
+             "superseded"),
+            (go_entry("D-B911") + go_entry("D-B912", "D", status="proposed"), "later entry"),
+            (go_entry("D-B911") + go_entry("D-B912", go="- S1-v4B: STOP\n"), "later entry"),
+            (go_entry("D-B911") + go_entry("D-B911"), "header 2 times")):
+        bad, go = problems(text)
+        assert bad and go == {} and any(why in x for x in bad), (why, bad)
+    bad, go = problems(go_entry("D-B910", "D", status="proposed") + go_entry("D-B911", "B"))   # earlier proposal: ok
+    assert bad == [] and go["option"] == "B", bad
+    bad, go = problems(go_entry("D-B911", "D", status="proposed") + go_entry("D-B912", "B"), did="D-B911")
+    assert any("adopted" in x for x in bad), bad                                       # a GO line in a proposed entry
+    assert "sealed mode" in R.GO_REFUSED["E"] and set(R.GO_SEGMENTS) == {"B", "D"}
+
+
+def test_cf3_option_d_segments():
+    """CF3: option D runs the known-answer segments AX and MSH only, in both runs, and per-segment tables keep their
+    rows only; the decision code runs on them (tiny Monte Carlo sizes, fake data)."""
+    import s1_run as R
+    p, out, ck, q = derived(11)
+    od = TMP / "setting_cf3"
+    (od / "inventory").mkdir(parents=True, exist_ok=True)
+    for f in ("epochs.csv", "gaps.csv"):
+        shutil.copy(INV / f, od / "inventory" / f)
+    spec = dict(n1_min=30)                         # the fake has about 150 events per segment
+    keep = R.ONLY_SEGS
+    try:
+        R.ONLY_SEGS = None
+        S = R.Setting(p, spec, od)
+        full = {run: [s for s, _ in S.segments(run)] for run in ("uniform", "segment")}
+        assert len(set(full["uniform"]) - {"AX", "MSH"}) >= 3 and {"AX", "MSH"} <= set(full["uniform"]), full
+        R.ONLY_SEGS = R.GO_SEGMENTS["D"]
+        for run in ("uniform", "segment"):
+            got = [s for s, _ in S.segments(run)]
+            assert set(got) <= {"AX", "MSH"} and set(got) == set(full[run]) & {"AX", "MSH"}, (run, got)
+            assert got or run == "segment", (run, got)          # the small fake: few segments reach Mc_s
+        assert set(R.seg_rows(S.mct).seg) == {"AX", "MSH"} and len(R.seg_rows(S.mct)) < len(S.mct)
+        sizes = dict(B1=5, B2=5, N_REFIT2=3, N_CALIB=2, B_CALIB=3)
+        Rr, S2 = R.run_setting("v4B_main", spec, p, od, sizes, 2, None, 0)
+        assert {"AX", "MSH"} <= set(Rr.seg) <= {"AX", "MSH"} and "uniform" in set(Rr.run), Rr[["run", "seg"]]
+        d_syn, am, P = R.load_study(R.SYN)
+        ch = R.primary_choice(Rr)
+        assert set(ch.values()) == {"segment"}, ch          # 3.4 needs evidence segments: the segment run (CF3)
+        d, G, res, ext = R.verdict_of(Rr, d_syn, am, P)
+        assert "verdict" in res and (d is None or set(d.seg) <= {"AX", "MSH"}), res
+    finally:
+        R.ONLY_SEGS = keep
+    assert R.ONLY_SEGS is None
+
+
+def test_cf3_cli():
+    """CF3: --dry-run-option is for a v4B dry run only, takes B or D, and E does not exist."""
+    ok = make_fake("fake_cf3_cli.csv")
+    rc, txt = run_cli(ok, "--dry-run-option", "D")                    # a real run: the option comes from the log
+    assert rc != 0 and "--dry-run-option is for a dry run" in txt, txt[-400:]
+    rc, txt = run_cli(ok, "--dry-run", "--dry-run-option", "E")
+    assert rc != 0 and "invalid choice" in txt, txt[-400:]
+    rc, txt = run_cli(ok, "--dry-run", "--dry-run-option", "D")
+    assert "refusing a dry run" not in txt and "CF3" not in txt and ("preflight ok" in txt or "uncommitted" in txt), \
+        txt[-400:]
+    assert not (TMP / "cli_out").exists()
+
+
+def test_cf3_error_lines_labelled():
+    """Label fix (EL-031): the message or traceback ending a failed v4B run carries the label; v6 runs are unchanged."""
+    import contextlib
+    import io
+    import s1_run as R
+
+    def fail_exit():
+        raise SystemExit("ETAS known-answer recovery failed")
+
+    def fail_error():
+        raise ValueError("boom")
+    keep = R.LABEL
+    try:
+        R.LABEL = C.V4B_LABEL
+        try:
+            R.labelled(fail_exit)
+            raise AssertionError("no exit")
+        except SystemExit as e:
+            assert str(e.code).startswith(C.V4B_LABEL + ": ETAS"), e.code
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            try:
+                R.labelled(fail_error)
+                raise AssertionError("no exit")
+            except SystemExit as e:
+                assert e.code == 1
+        lines = err.getvalue().splitlines()
+        assert lines and all(x.startswith(C.V4B_LABEL + ": ") for x in lines) and "ValueError: boom" in lines[-1]
+        R.LABEL = ""
+        for fn, exc in ((fail_exit, SystemExit), (fail_error, ValueError)):
+            try:
+                R.labelled(fn)
+                raise AssertionError("no exception")
+            except exc as e:
+                assert C.V4B_LABEL not in str(e)
+    finally:
+        R.LABEL = keep
 
 
 def test_v4b_lookalike():

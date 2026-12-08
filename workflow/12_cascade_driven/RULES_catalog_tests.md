@@ -41,6 +41,9 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
 - 2026-12-07 18:03-18:42 (study 20261207-v4b-downstream): amendment A3 drafted (catalog v4B as an exploratory run,
   section 17) with additions to section 15; three reviews 18:43-19:19; revised 19:30-20:08 after the
   reviews (FIXLIST.md Part 1). v4B-derived numbers are kept in the private A3_numbers.md.
+- 2026-12-07 22:53-23:05 (study 20261207-v4b-downstream, ledger plan EL-032): code fix CF3, the PI's go as one
+  explicit line, option D restricted to AX and MSH, option E refused, the run label on the log lines too (section 17;
+  found before any real-data run); two dated lines in section 15 close the characterization item (review C9).
 
 ## 1. Question and hypotheses in testable form
 
@@ -688,6 +691,16 @@ No other change. Scenarios and parameters are frozen at commit 0804c68a.
   - List closed 2026-12-07 at the time of the revision's last edit (section 0) by the A3 author (interpretation
     specialist), except the characterization item, which the lead closes at the commit. Anything seen of v4B later is
     recorded by whoever sees it, as a dated line in A3_numbers.md.
+  - Added 2026-12-07 23:00 PST (time from `date`; interpretation specialist, for the lead; review C9), closing the
+    characterization item: Characterization of v4B (EL-030: Mc, b, ZBZ families, swarm typing, migration per S1
+    segment, with the PI controls) runs from 22:42 PST on 12-07 and is read by the study lead before any S1 statistic
+    on v4B; any S1 run on v4B is not blind to these descriptive quantities. The PI allowed this depth-free
+    characterization at 22:40 PST (answer to Q1, ledger EL-028), labelled "exploratory (v4B), not gated".
+  - Added 2026-12-07 23:00 PST: the S1 scoping (EL-033) will show v4B counts per segment at Mc, after the PI's
+    declarations of A3.1 (answer to Q2 at 22:40 PST, ledger EL-029: v6.3 is the S1 headline once it passes G2; if
+    v6.3 fails G2, S1 waits; v4B is never promoted to the primary; any S1 result on v4B is a catalog-version
+    comparison only). Any S1 run on v4B is not blind to those counts either. The counts stay in private files
+    (D6), not here.
 
 ## 16. Proposed decisions (D-B140-D-B149; the PI adopts)
 - D-B140 Uniform Mc: one Mc_C for both groups (largest segment Mc over the evidence candidates, no iteration); the
@@ -1216,6 +1229,82 @@ A3.12 Runner. Files that change:
 - test_s1_v4b.py (new): 16 tests on fake data.
 
 s1_tests.py, s1_etas.py and the synthetic-study code are unchanged. s1_decide.py and s1_power.py change only by CF2.
+
+### Code fix CF3 (2026-12-07 23:00 PST, found before any real-data run): the PI's go line, options D and E, labels
+The PI's go is one explicit line; option D runs AX and MSH only; option E is refused; the log lines of a v4B run carry
+the run label, warnings, subprocess output and error lines included.
+Not an amendment: no rule changes. Sources: findings N1 and N2 of the circularity re-check at 450e0c35
+(s1_v4b/reviews/review_circularity.md), and the v4B-layout dry run of ledger EL-031, where 173 of 782 log lines had
+no run label. Fake data and scratch decision logs only; no v4B file was read.
+
+1. The PI's go (A3.1 steps 4 and 5; A3.7). At 450e0c35 the runner took as the go any entry adopted by the PI whose
+   text contains "S1" and "v4B". An adopted entry for option (a) of section 15 ("no real-data v4B run before the
+   primary") would have unlocked a full real run (review case B4). Options (d) and (e) unlocked the same full,
+   unsealed run. The three declarations of A3.1 were not checked.
+   Fix (s1_run.pi_go). --pi-decision must head an entry of the decision log marked "(adopted ..., PI)". The entry
+   runs from its header to the next header of level 1-3. It must hold:
+   - exactly one GO line, on a line of its own, optionally as a list item ("- "):
+     `S1-v4B: GO option=B`
+     or
+     `S1-v4B: GO option=D`
+     The key, the word GO, "option=" and the letter are written exactly so. Any other line of the entry that
+     mentions "S1-v4B:", in any case or spacing, counts as a second GO line.
+   - exactly one line for each of the three declarations of A3.1, each with a value, in the same form:
+     `S1-headline: <the catalog whose S1 result is the headline of the paper>`
+     `S1-fallback: <what S1 does if v6.3 fails G2>`
+     `v4B-promotion: <whether v4B can ever be promoted to the primary>`
+     The runner copies the values into run_meta.json (pi_go.declarations); it does not interpret them.
+   Refused, before any output:
+   - no GO line, or more than one;
+   - a GO line in any other form: "S1-v4B: STOP", lower case, extra words, "option=B, D";
+   - option A (no real-data run before the primary);
+   - option C (v4B as the primary: a re-declaration under D-B123, not an exploratory A3 run);
+   - option E (item 3) and any other letter;
+   - a declaration missing, empty or written twice;
+   - an entry not adopted by the PI (proposed, or adopted by someone else);
+   - an entry whose header says it is superseded, revoked or withdrawn, or that another header supersedes, revokes,
+     withdraws or replaces;
+   - a decision id that heads two entries;
+   - a later entry of the log with an "S1-v4B:" line, in any form: the go must be the last such entry, so a later
+     stop wins.
+2. Option D (section 15, option (d)): the run is restricted to the known-answer segments AX and MSH in the main
+   setting, the controls, the calibration checks and the seed spread. mc_table.csv keeps the rows of AX and
+   MSH only. run_meta.json records pi_go: the decision, the option, the segments, the declarations and the GO line.
+   What an option-D run still uses from other segments:
+   - Mc_C (3.4) is the largest Mc over the evidence candidates. The uniform run of AX and MSH uses it, and the Mc_C
+     column of mc_table.csv shows it: one number derived from other segments.
+   - The run chosen per test (3.4) needs the testable evidence segments. Without them the code takes the segment run
+     (its rule when a group has fewer than 2 testable segments). The 9.4 known-answer call of an option-D run is
+     therefore made on the segment run. Both runs of AX and MSH are in segments_v4B_main.csv.
+   - The station-operation inventory (3.3: serving stations, gaps and epochs per segment; no event count) is written
+     for the 14 segments, as before.
+   A run folder made under one option refuses a resume under the other. A dry run takes the option from
+   --dry-run-option B or D (default B). The flag is accepted only with --dry-run on a v4B-layout catalog; a real run
+   takes its option from the GO line only.
+3. Option E (sealed run; review N2) is not built. This runner has no sealed mode. It prints progress, the main
+   verdict and the control verdicts to the terminal and to run_s1.log while it runs, so its output cannot stay
+   unread. The runner refuses option E and says so. Option E leaves the PI question (the lead rewrites Q3).
+4. The run label on the log lines of a v4B run (A3.1; EL-031):
+   - Python warnings go through a handler that prefixes the label;
+   - the output of the s1_epochs.py subprocess is captured and printed with the label, its failure message too;
+   - the commit line of run_s1.sh carries the label;
+   - the message or traceback that ends a failed run carries the label (s1_run.labelled).
+   A v6 run is unchanged: no label.
+
+The bullet of A3.7 "the entry names S1 and v4B" and step 5 of A3.1 are read with this format.
+
+Tests (test_s1_v4b.py; fake data and scratch decision logs; the real log is read only, not written):
+- test_cf3_pi_go: B4 as the review wrote it (an adopted entry naming S1 and v4B, no GO line) and with a GO line for
+  option A; options C, E and an unknown letter; a stop line, malformed lines and two GO lines; a declaration missing,
+  empty or doubled; a proposed entry, an entry adopted by the lead, a superseded entry, a later entry with a GO or
+  stop line, a doubled header: refused. A well-formed option B and option D: accepted, with their segments.
+- test_cf3_option_d_segments: option D keeps AX and MSH only, in both runs and in mc_table rows; the decision code
+  runs on them (tiny Monte Carlo sizes).
+- test_cf3_cli: --dry-run-option refused without --dry-run; option E not accepted.
+- test_cf3_error_lines_labelled: the ending message and the traceback of a failed v4B run carry the label; a v6 run
+  is unchanged.
+- test_pi_decision_ids and test_real_run_preflight now use a well-formed entry.
+Results, 2026-12-07 23:03 PST: test_s1_v4b.py 20 of 20 OK, test_s1_decide.py 22 of 22 OK, test_s1_common.py 1 of 1 OK.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

@@ -111,7 +111,7 @@ MAIN = "primary"                                                    # name of th
 # err_scale, eta_shift, df, families, catalog ("v61"), k8, k9, durs, t2_windows, stic, full_fit, dscale, q, tmem,
 # nomag, k17, no_gaps.
 CONTROLS = {
-    "K1_mc_plus": dict(mc_shift=0.3),          # Mc_C + 0.3 in the uniform run only (RULES 11; CF4)
+    "K1_mc_plus": dict(mc_shift=0.3),          # Mc_C + 0.3 and each Mc_s + 0.3 (RULES 11; amendment K1, Q6 (b))
     "K1_group_mc": dict(group_mc=True),
     "K2_n100": dict(n1_min=100),
     "K2_n400": dict(n1_min=400),
@@ -275,11 +275,12 @@ class Setting:
 
     def mc_of(self, run):
         T = self.mct
-        # K1_mc_plus (RULES 11, "Mc_C + 0.3"): the shift applies to the uniform Mc_C only; the segment run keeps each
-        # Mc_s (code fix CF4: before CF4 the code also added 0.3 to every Mc_s)
-        mcC = float(T.Mc_C.iloc[0]) + self.spec.get("mc_shift", 0.0)
+        # K1_mc_plus (RULES 11 with amendment K1, option (b) of Q6): + 0.3 to Mc_C in the uniform run and to each Mc_s
+        # in the segment run (CF4 had shifted Mc_C only; the code before CF4 shifted both, as here)
+        sh = self.spec.get("mc_shift", 0.0)
+        mcC = float(T.Mc_C.iloc[0]) + sh
         if run == "segment":
-            return {r.seg: r.Mc_s for r in T.itertuples()}
+            return {r.seg: r.Mc_s + sh for r in T.itertuples()}
         if self.spec.get("group_mc"):
             ev = T[T.seg.isin(C.HOT_EVIDENCE + C.COLD) & T.testable_Mcs]
             mh = float(ev[ev.role == "hot"].Mc_s.max())

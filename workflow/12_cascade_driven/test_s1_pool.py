@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests of code fix CF5 (P-10 option 2): one task pool across the settings of an S1 run, progress markers, atomic
 JSON writes. Fake data only (the v4B-layout fake of test_s1_v4b.py at tiny Monte Carlo sizes); nothing is read from
-catalog v4B. The barrier version is the runner as committed at ef806ae0 (CF4), loaded from git.
+catalog v4B. The barrier version is the runner as committed at ef806ae0 (CF4), loaded from git, with K1_mc_plus
+shifting the segment run too, as amendment K1 (Q6 option (b), D-B169) requires (with_k1_option_b).
 Run: python test_s1_pool.py   (or pytest -q test_s1_pool.py)
 """
 from __future__ import annotations
@@ -23,7 +24,9 @@ import test_s1_v4b as TV
 HERE = Path(__file__).resolve().parent
 PRE_CF5 = "ef806ae0"                     # the branch head before CF5 (CF4 committed)
 SIZES = dict(B1=5, B2=5, N_REFIT2=3, N_CALIB=2, B_CALIB=3)
-SETTINGS = (("primary", dict(n1_min=30)), ("K1_mc_plus", dict(n1_min=30, mc_shift=0.3)),
+# K1_mc_plus with n1_min 15: at Mc + 0.3 on both runs (D-B169) this tiny fake keeps 8 uniform segments and the BL
+# segment run (16 targets against 31 in the main segment run), so K1 has main and calibration tasks to compare
+SETTINGS = (("primary", dict(n1_min=30)), ("K1_mc_plus", dict(n1_min=15, mc_shift=0.3)),
             ("K6_eta_plus", dict(n1_min=30, eta_shift=0.5)))
 _FAKE = {}
 
@@ -56,6 +59,23 @@ def module_at(commit, name):
     sys.modules[mn] = m
     exec(compile(src, m.__file__, "exec"), m.__dict__)
     return m
+
+
+def with_k1_option_b(mod):
+    """The barrier module with the K1 rule of amendment K1, option (b) of Q6 (D-B169): its Setting.mc_of (CF4 at
+    ef806ae0: Mc_C + 0.3 in the uniform run only) also adds the shift to each Mc_s in the segment run. Written here
+    from the rule, not copied from s1_run, so the pool is checked against an independent reference."""
+    if getattr(mod.Setting, "_k1_option_b", False):
+        return mod
+    cf4 = mod.Setting.mc_of
+
+    def mc_of(self, run):
+        mc = cf4(self, run)
+        sh = self.spec.get("mc_shift", 0.0)
+        return {s: v + sh for s, v in mc.items()} if run == "segment" and sh else mc
+    mod.Setting.mc_of = mc_of
+    mod.Setting._k1_option_b = True
+    return mod
 
 
 def run_barrier(mod, od, workers=2):
@@ -94,6 +114,9 @@ def run_pool(od, workers=3):
 
 
 def same(a, b, keys):
+    if a.empty or b.empty:                      # a setting with no task of this kind gives an empty table on both sides
+        assert a.empty and b.empty, (len(a), len(b))
+        return
     a = a.sort_values(keys).reset_index(drop=True)
     b = b.sort_values(keys).reset_index(drop=True)
     pd.testing.assert_frame_equal(a[sorted(a.columns)], b[sorted(b.columns)], check_exact=True)
@@ -142,10 +165,10 @@ def test_cf5_start_order_longest_first():
 
 
 def test_cf5_pool_equals_barrier():
-    """Three settings through one pool give the rows and calibration p-values of the barrier runner at ef806ae0, value
-    for value (seeds from seed_of); only the row order of the calibration table may differ (file-system order, as
-    before)."""
-    old = module_at(PRE_CF5, "s1_run")
+    """Three settings through one pool give the rows and calibration p-values of the barrier runner at ef806ae0 (with
+    the K1 rule of D-B169, with_k1_option_b), value for value (seeds from seed_of); only the row order of the
+    calibration table may differ (file-system order, as before)."""
+    old = with_k1_option_b(module_at(PRE_CF5, "s1_run"))
     a = run_barrier(old, outdir("cf5_barrier"))
     b, _ = run_pool(outdir("cf5_pool"))
     assert set(a) == set(b) == {nm for nm, _ in SETTINGS}
@@ -153,11 +176,14 @@ def test_cf5_pool_equals_barrier():
         assert len(a[nm][0]) >= 8 and len(a[nm][1]) > 0, (nm, len(a[nm][0]), len(a[nm][1]))
         same(a[nm][0], b[nm][0], ["run", "seg", "test"])
         same(a[nm][1], b[nm][1], ["run", "seg", "k"])
-    # the K1 segment run keeps Mc_s (CF4): same targets as the main segment run, other seeds
+    # amendment K1 (Q6 option (b)): the K1 segment run sits at Mc_s + 0.3, so it has at most the main run's targets
+    # in each segment and fewer in total; its seeds differ from the main setting's
     m, k = b["primary"][0], b["K1_mc_plus"][0]
-    ms, ks = m[m.run == "segment"], k[k.run == "segment"]
-    assert list(ms.seg) == list(ks.seg) and list(ms.n_target) == list(ks.n_target)
-    assert not set(ms.seed) & set(ks.seed)
+    ms = m[m.run == "segment"].drop_duplicates("seg").set_index("seg").n_target
+    ks = k[k.run == "segment"].drop_duplicates("seg").set_index("seg").n_target
+    assert set(ks.index) <= set(ms.index) and (ks <= ms.reindex(ks.index)).all(), (ms, ks)
+    assert ks.sum() < ms.reindex(ks.index).sum(), (ms, ks)
+    assert not set(m.seed) & set(k.seed)
 
 
 def test_cf5_resume_after_stop():
@@ -201,6 +227,9 @@ def test_cf5_progress_markers():
     for nm, _ in SETTINGS:
         for st in ("main", "calib"):
             g = pj["settings"][nm][st]
+            if g["total"] == 0:                 # a stage with no task (K1 calibration on the tiny fake): done at once
+                assert g["done"] == 0 and g["errors"] == 0 and g["finished"], (nm, st, g)
+                continue
             # a calibration catalog of the tiny fake can be "capped or too small" (an error row, as in the runner)
             assert g["done"] == g["total"] > g["errors"] and g["finished"], (nm, st, g)
             assert g["cpu_s"] > 0 and g["est_cpu_s"] > 0, g

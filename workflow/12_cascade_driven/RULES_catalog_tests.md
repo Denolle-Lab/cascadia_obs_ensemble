@@ -50,6 +50,9 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
   writes (section 17; found before any real-data run).
 - 2026-12-08 07:42 onward (same plan; review of CF4, ledger EL-058): code fix CF4b, corrections of the CF4 text and a
   preflight that refuses segments without the v2 axes (section 17; found before any real-data run).
+- 2026-12-08 10:41 PST (the PI's answer to question Q6, ledger EL-059 and EL-069; decision log D-B169): amendment K1,
+  option (b): K1_mc_plus adds 0.3 to Mc_s in the segment run as well (section 11 and section 17; before any real-data
+  run).
 
 ## 1. Question and hypotheses in testable form
 
@@ -459,7 +462,8 @@ T2-T4 are consequences of forcing that cascades can also produce in part, and de
 | FRAGILE (any) | the same wording with "suggests" in place of "shows" |
 
 ## 11. Controls (each reruns the full pipeline; reported; the 20 % rule of 10.4)
-- K1 completeness: Mc_C + 0.3; a separate uniform Mc per group; the other of the two runs of 3.4.
+- K1 completeness: Mc_C + 0.3 in the uniform run and each Mc_s + 0.3 in the segment run (amendment K1, option (b) of
+  Q6, section 17); a separate uniform Mc per group; the other of the two runs of 3.4.
 - K2 minimum size: N1_min 100 and 400.
 - K3 magnitudes: ML only; conversion s 0.60 and 0.75, M_t 2.5 and 4.0 (ocean-bottom and land segments separately).
 - K4 location quality: tiers A-B only.
@@ -1446,6 +1450,28 @@ are each refused, for a file in the real-input layout and for a marked fake (6 o
 the adopted file passes. The test fails on the code at 531cfb52, which has no such check.
 Results, 2026-12-08 08:00 PST: test_s1_v4b.py 21 of 21 OK, test_s1_common.py 6 of 6, test_s1_decide.py 22 of 22,
 test_s1_pool.py 7 of 7. No dry run: CF4b changes no computed value; run_meta.json gains the key segment_axes.
+
+### Amendment K1, option (b) of question Q6 (PI, 2026-12-08 10:41 PST; D-B169; EL-059, EL-069; before any S1 run)
+Trigger: finding F1 of the CF4 review (ledger EL-058). Section 11 wrote "K1 completeness: Mc_C + 0.3", and CF4 made
+the code shift Mc_C in the uniform run only. At the v6.1 planning sizes, the K1 uniform run at 2.45 keeps 1 hot (BL)
+and 1 cold (MTJ) testable segment at N1_min 200, so 3.4 sends T1 and T2 of K1 to the segment run, which CF4 did not
+shift. K1 then repeated the main setting's segment run with other seeds (run index 10 + 2i) while it counted in the
+20 % denominator of 10.4. The PI chose to shift the segment run too.
+1. Rule (section 11): K1_mc_plus uses Mc_C + 0.3 in the uniform run and each Mc_s + 0.3 in the segment run. 3.4 then
+   chooses K1's run per test from K1's own counts, as for the other controls.
+2. Code: s1_run.Setting.mc_of adds the shift to each Mc_s too. This is the code before CF4 for K1 (ef806ae0 removed
+   it). The CF4 bins (exact tenths) are unchanged; K1_group_mc, the other controls and the seeds are unchanged.
+3. Expected on the marked v4B-layout fake (0 of its 9,574 magnitudes on a tenth): the K1_mc_plus outputs equal those
+   of the EL-045 run at 523041cc, which had the shift, and differ from the CF4 run (ledger EL-057). Not run.
+Test (test_s1_common.py): test_cf4_k1_uniform_only, rewritten: K1_mc_plus gives Mc_C + 0.3 in the uniform run and
+each Mc_s + 0.3 in the segment run, equal to the code before CF4 (718fc1ad); the main setting keeps Mc_s; K1_group_mc
+unchanged. It fails on the code at CF4b, which keeps Mc_s in the K1 segment run.
+Test (test_s1_pool.py), adapted: the barrier reference at ef806ae0 takes the rule of D-B169 (with_k1_option_b, written
+from the rule, not copied from s1_run); its K1 setting uses n1_min 15, so the tiny fake keeps K1 calibration tasks at
+Mc + 0.3 (BL segment run 16 targets against 31 in the main setting); same() accepts two empty tables; the progress
+test accepts a stage with 0 tasks. test_cf5_pool_equals_barrier fails when the reference lacks the shift.
+Results, 2026-12-08 10:54 PST: test_s1_pool.py 7 of 7, test_s1_common.py 6 of 6, test_s1_decide.py 22 of 22,
+test_s1_v4b.py 21 of 21.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

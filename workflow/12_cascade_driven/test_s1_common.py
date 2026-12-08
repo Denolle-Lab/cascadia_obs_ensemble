@@ -146,8 +146,8 @@ def test_cf4_one_estimator():
 
 
 def test_cf4_k1_uniform_only():
-    """K1_mc_plus (RULES 11: "Mc_C + 0.3"): the uniform run at Mc_C + 0.3, the segment run at each Mc_s. Before CF4
-    the code added 0.3 to every Mc_s as well."""
+    """K1_mc_plus. CF4 (RULES 11 as written then): the uniform run at Mc_C + 0.3, the segment run at each Mc_s.
+    Amendment K1, option (b) of Q6: the segment run at each Mc_s + 0.3 again, as the code before CF4 had it."""
     old = _module_at(PRE_CF4, "s1_run")
     mct = pd.DataFrame(dict(seg=["BL", "GR", "GP", "MTJ"], role=["hot", "hot", "cold", "cold"],
                             Mc_s=[1.75, 2.15, 2.05, 1.85], Mc_C=2.15, testable_Mcs=True))
@@ -156,7 +156,9 @@ def test_cf4_k1_uniform_only():
         S.spec, S.mct = spec, mct
         return S
     new_k1, old_k1, main = mk(R, R.CONTROLS["K1_mc_plus"]), mk(old, old.CONTROLS["K1_mc_plus"]), mk(R, {})
-    assert new_k1.mc_of("segment") == main.mc_of("segment") == dict(zip(mct.seg, mct.Mc_s))
+    assert main.mc_of("segment") == dict(zip(mct.seg, mct.Mc_s))
+    assert all(np.isclose(new_k1.mc_of("segment")[s], v + 0.3) for s, v in zip(mct.seg, mct.Mc_s))   # Q6 (b)
+    assert new_k1.mc_of("segment") == old_k1.mc_of("segment")                  # as before CF4
     assert all(np.isclose(v, 2.45) for v in new_k1.mc_of("uniform").values())
     assert all(np.isclose(old_k1.mc_of("segment")[s], v + 0.3) for s, v in zip(mct.seg, mct.Mc_s))
     assert new_k1.mc_of("uniform") == old_k1.mc_of("uniform")

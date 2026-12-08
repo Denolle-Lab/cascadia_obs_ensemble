@@ -66,11 +66,17 @@ else
   EXTRA=(--dry-run)
 fi
 # A3.7: the runner's own checks (fake marker for a dry run, v4B guards) run before anything is written
-(cd "$HERE" && LD_LIBRARY_PATH="$PIXI/lib" nice -n 10 "$PY" s1_run.py --catalog "$CAT" --md5 "$MD5" --out "$OUT" \
-  --preflight-only ${EXTRA[@]+"${EXTRA[@]}"} "$@") || { echo "refused by s1_run.py before any output"; exit 1; }
+PRE="$(cd "$HERE" && LD_LIBRARY_PATH="$PIXI/lib" nice -n 10 "$PY" s1_run.py --catalog "$CAT" --md5 "$MD5" \
+  --out "$OUT" --preflight-only ${EXTRA[@]+"${EXTRA[@]}"} "$@")" \
+  || { [[ -z "${PRE:-}" ]] || echo "$PRE"; echo "refused by s1_run.py before any output"; exit 1; }
+echo "$PRE"
+# A5 (review F9): the study s1_run.study_for picks for this input (a v61M input: the combined study, also without
+# --syn); the CF6 check compares that study with the first session's, so the same command resumes the run
+STUDY="$(printf '%s\n' "$PRE" | sed -n 's/^study (A5): //p' | tail -1)"
+[[ -n "$STUDY" ]] || { echo "refusing to run (A5): s1_run.py --preflight-only named no study"; exit 1; }
 # CF6: no second runner on OUT, no resume at other code or inputs (s1_run.py checks again, under its lock)
 (cd "$HERE" && LD_LIBRARY_PATH="$PIXI/lib" nice -n 10 "$PY" s1_runctl.py --check "$OUT" --md5 "$MD5" --label "$LABEL" \
-  "$@") || { echo "${LABEL:+$LABEL: }refused by s1_runctl.py before any output"; exit 1; }
+  "$@" --syn "$STUDY") || { echo "${LABEL:+$LABEL: }refused by s1_runctl.py before any output"; exit 1; }
 mkdir -p "$OUT"
 [[ -z "$LABEL" ]] || echo "$LABEL" | tee -a "$OUT/run_s1.log"
 echo "${LABEL:+$LABEL: }commit $(git -C "$HERE" rev-parse HEAD) catalog $CAT md5 $MD5 out $OUT" \

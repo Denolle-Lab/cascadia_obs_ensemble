@@ -93,6 +93,13 @@ SYN = "/wd1/mdenolle_data/paper_plan/cascade_driven/s1/synthetic"
 SYN_V61M = "/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b/p4/combined"
 SYN_V61M_MD5 = {"replicates_partial.jsonl": "5c0b7da52efa97625a61719cb02b58f3",
                 "amendments.json": "d4815163f706b71b1bed21d2f4076a69"}
+# A5 (review F7): s1_power.calibrate_p applies a listed cell only with at least this many testable replicates; a real
+# run refuses a study that lists a cell below it (it would be left unapplied without a word)
+CAL_MIN = 30
+# A5 (review F3, ruling L3): T2 in the 200 cell reads the raw p; its false-alarm rate was not measured (3-18 testable
+# catalogs of 200 per null scenario). A label column of the segment table; it changes no p and no call.
+A5_T2_CELL = 200
+A5_T2_LABEL = "T2 at 200: false-alarm rate not measured (A5)"
 FAMILIES = "/wd1/mdenolle_data/catalog_v6/v6.1_analysis/clusters/events_zbz_v61.csv.gz"
 N_CALIB, B_CALIB, CALIB_MAX = 100, 99, 0.094      # RULES 4.6
 # Amendment A3 (RULES 17): catalog v4B, exploratory, no paper claim. No v4B-derived value is kept in git (D6): the
@@ -760,11 +767,45 @@ def primary_choice(R):
     return ch
 
 
+def listed_below_floor(syn) -> list:
+    """A5 (review F7): the cells listed in a study's amendments.json ("calibrated") with fewer than CAL_MIN testable
+    replicates, counted as s1_power.calibrate_p counts them. [] when the list is empty or there is no amendments.json."""
+    f = Path(syn) / "amendments.json"
+    if not f.exists():
+        return []
+    try:
+        cal = json.loads(f.read_text()).get("calibrated") or []
+    except ValueError as e:
+        return [f"{f} is not readable JSON ({e})"]
+    if not cal:
+        return []
+    import s1_power as P
+    try:
+        d = P.load(syn)
+    except Exception as e:
+        return [f"the replicates of {syn} are not readable ({type(e).__name__}: {e})"]
+    bad = []
+    for T, scen, var, N in cal:
+        n = len(d[(d.scen == scen) & (d.variant == var) & (d.N == int(N)) & d[f"{T}_ok"]])
+        if n < CAL_MIN:
+            bad.append(f"{T} {scen} {var} N={int(N)} has {n} testable replicates (fewer than {CAL_MIN})")
+    return bad
+
+
 def study_for(magsrc, syn, dry_run=False):
     """A5: the synthetic study a run reads. A v4B input with magnitude source v61M (A4) reads SYN_V61M; the run is
     refused when a file of that folder differs from SYN_V61M_MD5, and when --syn names another folder outside a dry
-    run. Any other input reads --syn (default SYN, as before A5)."""
+    run. Any other input reads --syn (default SYN, as before A5); a real run of such an input refuses SYN_V61M
+    (review F8). A real run also refuses a study that lists a cell with fewer than CAL_MIN testable replicates
+    (review F7; listed_below_floor). Decides nothing: the study read is the only output."""
     if magsrc != C.MAG_V61M:
+        if not dry_run and Path(syn).resolve() == Path(SYN_V61M).resolve():
+            raise SystemExit(f"refusing to run (A5, F8): the study {SYN_V61M} is for v61M inputs only; this input's "
+                             f"magnitude source is {magsrc or 'none (not a v4B input)'}; give --syn {SYN} or leave "
+                             "--syn out")
+        bad = [] if dry_run else listed_below_floor(syn)
+        if bad:
+            raise SystemExit(f"refusing to run (A5, F7): {syn}: listed cells not applicable: " + "; ".join(bad))
         return syn
     if syn not in (SYN, SYN_V61M):
         if dry_run:
@@ -774,7 +815,40 @@ def study_for(magsrc, syn, dry_run=False):
            if not (Path(SYN_V61M) / f).exists() or C.md5(Path(SYN_V61M) / f) != h]
     if bad:
         raise SystemExit(f"refusing to run (A5): {SYN_V61M}: {bad} missing or not the registered md5 (SYN_V61M_MD5)")
+    bad = [] if dry_run else listed_below_floor(SYN_V61M)
+    if bad:
+        raise SystemExit(f"refusing to run (A5, F7): {SYN_V61M}: listed cells not applicable: " + "; ".join(bad))
     return SYN_V61M
+
+
+def t2_cell_labels(prim, units, P) -> list:
+    """A5 (review F3, ruling L3): A5_T2_LABEL on each testable T2 row decided in the A5_T2_CELL cell (s1_power.size_cell,
+    the cell q95_ref and the study calibration read), '' elsewhere. A report column: it changes no p and no call."""
+    out = []
+    for _, r in prim.iterrows():
+        hit = (units is not None and r.test == "T2" and bool(r.testable)
+               and P.size_cell("T2", r.n_target, r["size"], units) == A5_T2_CELL)
+        out.append(A5_T2_LABEL if hit else "")
+    return out
+
+
+def ax_study_columns(t, d_syn, am, P):
+    """A5 (review F11): beside each AX reading, the p after the study calibration (12.4) as the decision table would
+    apply it, and its label. Reported only: 9.4 reads p before the study calibration (A2: plan_cells leave AX out),
+    so the call is unchanged."""
+    t = t.copy()
+    ps, ls = [], []
+    units = P.unit_medians(d_syn) if d_syn is not None and P is not None else None
+    for _, r in t.iterrows():
+        p, n = r.get("p"), r.get("n_target")
+        ok = units is not None and p is not None and n is not None and np.isfinite(float(p)) \
+            and np.isfinite(float(n))
+        pc, lab = study_calibrate(float(p), "T1", int(n), int(n), d_syn, am, P, units) if ok else (np.nan, "")
+        ps.append(pc)
+        ls.append(lab)
+    t["p_study_calibrated"] = ps
+    t["study_calibrated"] = ls
+    return t
 
 
 def load_study(syn):
@@ -904,6 +978,8 @@ def decide(R, choice, d_syn=None, am=None, P=None):
             q.append(np.nan)
     prim["study_calibrated"] = lab
     prim["q95_ref"] = q
+    if MAGSRC == C.MAG_V61M:                     # A5 (review F3): label only, no p or call changes
+        prim["a5_label"] = t2_cell_labels(prim, units, P)
     if LABEL:                                    # A3.5: a missing threshold is NOT COMPUTABLE, never a pass
         prim["q95_status"] = [q95_status(r, qq, d_syn) for (_, r), qq in zip(prim.iterrows(), q)]
     prim["role"] = prim.seg.map(C.role)          # hot = hot evidence; AX, MSH = known (s1_common.role)
@@ -1699,6 +1775,7 @@ def main():
     a.syn = study_for(MAGSRC, a.syn, a.dry_run)          # A5: before the session record (CF6) names the study
     if a.preflight_only:
         print("preflight ok" + (f" ({LABEL})" if LABEL else ""))
+        print(f"study (A5): {a.syn}")         # review F9: run_s1.sh hands this study to the CF6 check
         return
     meta_f = out / "run_meta.json"
     meta = ctl.read_meta(meta_f)                # CF6 F4: an unreadable run_meta.json refuses the run
@@ -1798,6 +1875,7 @@ def main():
         inc = [k for k, nm in (("main", MAIN), ("k8", "K8_largest_out"), ("exday", AX_EXDAY))     # N3 (CF6)
                if set(ctl.incomplete(nm)) & {"main", "calib"}]
         t, rule = ax_readings(axr["main"][1], axr["main"][0], axr.get("k8"), axr.get("exday"), inc)
+        t = ax_study_columns(t, d_syn, am, P)   # A5 (review F11): reported beside the call
         wcsv(t, out / "ax_readings.csv")
         meta.update(ax_readings=t.to_dict("records"), ax_known_answer_label=rule)
         jdump(meta, meta_f)

@@ -336,10 +336,15 @@ def differences(first, rec, skip=()) -> list:
 
 
 def refusal(out, first, bad) -> str:
+    syn = ""
+    if any(b.startswith(("amendments_md5", "study_md5")) for b in bad):     # A5 (review F9): name the option
+        syn = ("; the synthetic study differs from the first session's: give the --syn of the first session (a v61M "
+               "input reads the study s1_run.study_for picks, which run_s1.sh hands to this check; the first "
+               f"session's options: {' '.join(first.get('argv') or []) or 'none recorded'})")
     return (f"refusing to resume (CF6, F3): {out} holds a run started {first.get('start')} at commit "
             f"{str(first.get('git'))[:8]}, and this start differs from that first session in: " + "; ".join(bad) +
             f". A resume must run the same code and inputs: restart from a clean clone at commit {first.get('git')} "
-            "(same S1_BUILD kernel, same inputs), or use a new output folder")
+            "(same S1_BUILD kernel, same inputs), or use a new output folder" + syn)
 
 
 def read_meta(meta_f) -> dict:

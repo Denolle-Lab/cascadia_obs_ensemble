@@ -640,6 +640,48 @@ def test_a4r3_exday_incomplete_end_to_end():
     assert meta["ax_known_answer_label"] == "" and meta["final"]["ax_known_answer_label"] == ""
     assert progress(out)["state"] == "done"
 
+def test_a5_f9_resume_without_syn():
+    """Review of A5, F9: a v61M dry run started by run_s1.sh without --syn records the combined study (study_for);
+    the same command resumes it (at 22701f6d plus the A5 patch the CF6 check read the A2 study and refused); a start
+    that reads a changed study is refused before any output, and the message names --syn."""
+    if not DRY_FAKE_V61M.exists():
+        print("SKIP test_a5_f9_resume_without_syn: no", DRY_FAKE_V61M)
+        return
+    if not Path(R.SYN_V61M).exists():
+        print("SKIP test_a5_f9_resume_without_syn: no", R.SYN_V61M)
+        return
+    w = _clone_here(TMP / "repo_f9")
+    out = TMP / "f9_out"
+    if out.exists():
+        shutil.rmtree(out)
+    rc, p = _session_then_term(w, DRY_FAKE_V61M, out)                      # 1: started without --syn
+    assert rc == 143, (rc, p.text()[-2000:])
+    m1 = json.loads((out / "run_meta.json").read_text())
+    s1 = m1["sessions"][0]
+    assert s1["amendments_md5"] == R.SYN_V61M_MD5["amendments.json"], s1
+    assert s1["study_md5"] == R.SYN_V61M_MD5["replicates_partial.jsonl"], s1
+    assert f"study (A5): {R.SYN_V61M}" in p.text(), p.text()[-2000:]
+    rc, p = _session_then_term(w, DRY_FAKE_V61M, out)                      # 2: the same command resumes
+    assert rc == 143, (rc, p.text()[-2000:])
+    m2 = json.loads((out / "run_meta.json").read_text())
+    assert len(m2["sessions"]) == 2 and m2["sessions"][0] == s1
+    changed = fresh("f9_changed_study")                                    # 3: a changed study is refused
+    am = json.loads((Path(R.SYN_V61M) / "amendments.json").read_text())
+    am["calibrated"] = am["calibrated"][:-1]
+    (changed / "amendments.json").write_text(json.dumps(am))
+    shutil.copy(Path(R.SYN_V61M) / "replicates_partial.jsonl", changed / "replicates_partial.jsonl")
+    snap = {q: q.read_bytes() for q in out.rglob("*") if q.is_file()}
+    r = subprocess.run(["bash", str(w / "run_s1.sh"), "--dry-run", str(DRY_FAKE_V61M), str(out), "--dry-run-option",
+                        "D", "--controls", "K2_n100", "--workers", "2", "--syn", str(changed)], cwd=TMP, env=ENV,
+                       capture_output=True, text=True)
+    txt = r.stdout + r.stderr
+    assert r.returncode == 1 and "refused by s1_runctl.py before any output" in txt, txt[-2000:]
+    assert "amendments_md5: " in txt and "study_md5: " not in txt and "give the --syn of the first session" in txt, \
+        txt[-2000:]
+    after = {q: q.read_bytes() for q in out.rglob("*") if q.is_file()}
+    assert after == snap, sorted(str(q) for q in set(after) ^ set(snap)) or "a file changed"
+
+
 def test_cf6_kernel_mismatch_stops():
     """F3: a worker that maps another ETAS kernel than the main process stops the run."""
     ctl.RUN.reset()

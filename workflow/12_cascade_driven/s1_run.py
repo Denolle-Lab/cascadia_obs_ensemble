@@ -19,6 +19,16 @@ Run: python s1_run.py --catalog CSV --md5 MD5 --out DIR [--stage all|primary|cal
        [--controls K1_mc_plus,...] [--workers N] [--syn DIR] [--families CSV.GZ] [--v61 CSV] [--dry-run]
 --dry-run is for fake catalogs only (s1_fake_catalog.py): Monte Carlo sizes divided by 20, 10 calibration catalogs,
 no inventory count check; every output is marked DRY RUN.
+--dry-run refuses a file that is not marked fake (column C.FAKE_COL and sidecar <file>.fake.json from
+s1_fake_catalog.py) or whose md5 is a registered real input (A3.7). --preflight-only runs the checks and stops.
+Amendment A3 (RULES 17): a v4B runner input (s1_v4b_input.py; column catalog_version) runs as an exploratory catalog
+version that makes no paper claim: every table, JSON and log line carries the label C.V4B_LABEL; the main setting is
+named v4B_main; a real run needs --pi-decision (an adopted PI decision of the decision log that names S1 and v4B),
+the runner input of the private s1_v4b/input/ built by the committed script at this commit, and an output folder
+outside git. A file that looks like v4B without the column catalog_version is refused. K7 (v6.1) is not run;
+K6_families needs a v4B families file; K3 conversions use the ML reading; A3 controls are added (V4B_CONTROLS); the
+verdict-inert controls (V4B_INERT) leave the FRAGILE denominator; seed spread (A3.8) and the T1-window diagnostic of
+new and missing events are reported.
 """
 from __future__ import annotations
 
@@ -29,6 +39,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import argparse  # noqa: E402
 import json  # noqa: E402
+import re  # noqa: E402
 import subprocess  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
@@ -53,6 +64,29 @@ V61 = "/wd1/mdenolle_data/catalog_v6/v6.1/cascadia_catalog_v6.1.csv"
 SYN = "/wd1/mdenolle_data/paper_plan/cascade_driven/s1/synthetic"
 FAMILIES = "/wd1/mdenolle_data/catalog_v6/v6.1_analysis/clusters/events_zbz_v61.csv.gz"
 N_CALIB, B_CALIB, CALIB_MAX = 100, 99, 0.094      # RULES 4.6
+# Amendment A3 (RULES 17): catalog v4B, exploratory, no paper claim. No v4B-derived value is kept in git (D6): the
+# source md5 and the withdrawn trial input are in the private A3_registry.json; the runner-input md5 is read from the
+# private input/MD5SUMS, whose input_meta.json must name this commit and a committed script.
+V4B_PRIVATE = Path("/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b")
+V4B_INPUT_NAME = "v4B_s1_input.csv"
+DECISION_LOG = Path("/home/mdenolle/wt_tomo_res/workflow/10_tomography/DECISIONS.md")     # read only
+V4B_CONTROLS = {"K4_noqc": dict(qc=0),                               # A3.2 quality rule removed
+                "K4_v61tierABC": dict(tiers=("A", "B", "C")),       # joined v6.1 tiers A-C (new events out)
+                "K4_no_above_surface": dict(no_above_surface=True),  # events above the surface removed
+                "K_shared": dict(shared_only=True),                 # detections shared with v6.1 only (new events out)
+                # recording class (A3.3): moment shifted on the ocean-bottom segments only (C.OBS_SEGMENTS), up to
+                # +0.6 at M >= 3.5 (Ristau 2004: Canadian ML 0.62 below Mw on oceanic paths) or down to -0.7 at
+                # M >= 4.0 (Lange et al. 2026 data release: local Ml - Mw +0.7 above Ml 4); offset 0 at M 2.0
+                "K3_obs_hi": dict(conv=dict(s=1.4, Mt=3.5, d=0.6), conv_obs=True),
+                "K3_obs_lo": dict(conv=dict(s=0.65, Mt=4.0, d=-0.7), conv_obs=True)}
+V4B_SPEC = {"K4_tierAB": dict(qc=C.QC_MIN_PHASES_V4B_AB)}           # on v4B: the pick floor of v6.1 tier B
+V4B_K3_ML = ("K3_s060", "K3_s075", "K3_Mt25", "K3_Mt40")            # on v4B: conversion variants of the ML reading
+# A3.8: controls that reach only the descriptive tests T3 and T4 on v4B (moment or clustering); in T1 and T2 they
+# differ from the main setting through Monte Carlo seeds only. Out of the FRAGILE denominator of a v4B run.
+V4B_INERT = ("K3_ml_only", "K3_s060", "K3_s075", "K3_Mt25", "K3_Mt40", "K3_obs_hi", "K3_obs_lo",
+             "K6_eta_minus", "K6_eta_plus", "K6_df10", "K6_df13", "K6_df20")
+LABEL = ""                                                          # C.V4B_LABEL in a v4B run (A3)
+MAIN = "primary"                                                    # name of the main setting; "v4B_main" on v4B
 
 # Controls (RULES 11). Keys understood by build(): mc ("C", "s", "C+0.3", "group"), n1_min, ml_only, tiers, conv,
 # err_scale, eta_shift, df, families, catalog ("v61"), k8, k9, durs, t2_windows, stic, full_fit, dscale, q, tmem,
@@ -101,6 +135,19 @@ def now():
     return time.strftime("%Y-%m-%d %H:%M:%S %Z")
 
 
+def say(msg):
+    """One log line; a v4B run carries its label (A3)."""
+    print(f"[{now()}] " + (f"{LABEL}: " if LABEL else "") + msg, flush=True)
+
+
+def wcsv(df, path):
+    """Write an output table; a v4B run puts its label in a first column run_label (A3)."""
+    if LABEL and "run_label" not in df:
+        df = df.copy()
+        df.insert(0, "run_label", LABEL)
+    df.to_csv(path, index=False)
+
+
 def git_state():
     def g(*a):
         return subprocess.run(["git", "-C", str(HERE), *a], capture_output=True, text=True).stdout.strip()
@@ -119,6 +166,8 @@ def jdump(obj, path):
         if isinstance(v, np.ndarray):
             return v.tolist()
         return str(v)
+    if LABEL and isinstance(obj, dict):
+        obj = {"run_label": LABEL, **obj}
     Path(path).write_text(json.dumps(obj, indent=1, default=conv))
 
 
@@ -161,8 +210,11 @@ class Setting:
     def __init__(self, catalog, spec, out, families=None):
         self.spec = spec
         self.catalog = catalog
-        self.E0 = C.load_events(catalog, ml_only=spec.get("ml_only", False), tiers=spec.get("tiers", ("A", "B", "C")),
-                                keep_nomag=spec.get("nomag", False))
+        a3 = {k: spec[k] for k in ("qc", "shared_only", "no_above_surface") if k in spec}    # v4B only (A3)
+        self.E0 = C.load_events(catalog, ml_only=spec.get("ml_only", False), tiers=spec.get("tiers"),
+                                keep_nomag=spec.get("nomag", False), **a3)
+        if spec.get("conv_obs"):                # A3.3: the conversion applies on the ocean-bottom segments only
+            self.E0.loc[self.E0.seg.isin(C.OBS_SEGMENTS), "is_mw"] = False
         Em = self.E0[np.isfinite(self.E0.M.values.astype(float))]
         inv = Path(out) / "inventory"
         self.ep_tab = pd.read_csv(inv / "epochs.csv")
@@ -203,7 +255,7 @@ class Setting:
             sg = C.make_seg(self.E0, s, mc, k9=self.spec.get("k9", False), ex=ex, tmem=self.spec.get("tmem"),
                             ep_tab=self.ep_tab, gap_tab=self.gap_tab, err_scale=self.spec.get("err_scale", 1.0),
                             stic=self.spec.get("stic", True), nomag_trig=self.spec.get("nomag", False),
-                            no_gaps=self.spec.get("no_gaps", False))
+                            no_gaps=self.spec.get("no_gaps", False), sigma_run="Mcs" if run == "segment" else "McC")
             if sg.n_target >= n1:
                 out.append((s, sg))
         return out
@@ -230,12 +282,15 @@ def analyse(seg, spec, rng, b1, b2, n_refit2, fam_members=None):
 
 def task_segment(args):
     """T1-T4 for one segment of one run. Returns rows (one per test) + fit."""
-    name, run, run_idx, seg_name, seg, spec, sizes, fam_members = args
+    name, run, run_idx, seg_name, seg, spec, sizes, fam_members = args[:8]
+    seed = args[8] if len(args) > 8 else seed_of(run_idx, seg_name)       # a 9th item: seed-spread rerun (A3.8)
     t0 = time.time()
-    rng = np.random.default_rng(seed_of(run_idx, seg_name))
+    rng = np.random.default_rng(seed)
+    sig = getattr(seg, "sigma_lookup", None)                               # v4B: the q95_ref lookup value (A3.5)
     base = dict(setting=name, run=run, seg=seg_name, role=C.role(seg_name), Mc=seg.Mc, n_target=seg.n_target,
-                sigma_loc_med=float(np.median(seg.herr[seg.is_target])) if seg.n_target else np.nan,
-                n_epochs=len(seg.edges) - 1, seed=seed_of(run_idx, seg_name))
+                sigma_loc_med=float(sig) if sig is not None else
+                (float(np.median(seg.herr[seg.is_target])) if seg.n_target else np.nan),
+                n_epochs=len(seg.edges) - 1, seed=seed)
     try:
         a = analyse(seg, spec, rng, sizes["B1"], sizes["B2"], sizes["N_REFIT2"], fam_members)
         if a is None:
@@ -282,7 +337,7 @@ def run_setting(name, spec, catalog, out, sizes, workers, families, run_idx0):
     rdir = Path(out) / "runs" / name
     rdir.mkdir(parents=True, exist_ok=True)
     S = Setting(catalog, spec, out, families)
-    S.mct.to_csv(rdir / "mc_table.csv", index=False)
+    wcsv(S.mct, rdir / "mc_table.csv")
     jobs = []
     for ri, run in enumerate(("uniform", "segment")):
         for s, sg in S.segments(run):
@@ -297,7 +352,7 @@ def run_setting(name, spec, catalog, out, sizes, workers, families, run_idx0):
             for fu in as_completed(futs):
                 res, fit = fu.result()
                 jdump(dict(res, fit=fit), futs[fu])
-                print(f"  {name} {res['run']} {res['seg']}: {res.get('sec', '?')} s"
+                print((f"{LABEL}: " if LABEL else "") + f"  {name} {res['run']} {res['seg']}: {res.get('sec', '?')} s"
                       + (f" ERROR {res['error'][-200:]}" if "error" in res else ""), flush=True)
     rows = []
     for f in sorted(rdir.glob("*_*.json")):
@@ -340,10 +395,11 @@ def study_calibrate(p, test, n_events, size, d, am, P, units=None):
     return P.calibrate_p(p, test, n_events, size, d, am["calibrated"], units or P.unit_medians(d))
 
 
-def calibration_check(prim, S_by_run, out, sizes, workers, spec, name="primary"):
+def calibration_check(prim, S_by_run, out, sizes, workers, spec, name=None):
     """RULES 4.6 for every testable segment of the runs of one setting (the primary analysis or a control: section 11,
     each control reruns the full pipeline, so its p-values are calibrated by its own check, never the primary's)."""
-    cdir = Path(out) / "calibration" if name == "primary" else Path(out) / "calibration_controls" / name
+    name = name or MAIN
+    cdir = Path(out) / "calibration" if name == MAIN else Path(out) / "calibration_controls" / name
     cdir.mkdir(parents=True, exist_ok=True)
     fits = {}
     for f in (Path(out) / "runs" / name).glob("*.json"):
@@ -422,12 +478,17 @@ def decide(R, choice, d_syn=None, am=None, P=None):
                 prim.loc[i, "p"] = pc
                 prim.loc[i, "p_mid"] = max(r.p_mid, pc) if np.isfinite(r.p_mid) else pc
             lab.append(l)
-            q.append(P.q95_ref(d_syn, r.test, r["size"], r.sigma_loc_med, units))
+            if LABEL and not np.isfinite(r.sigma_loc_med):      # A3.5: no v6.1 sigma at this run's Mc
+                q.append(np.nan)
+            else:
+                q.append(P.q95_ref(d_syn, r.test, r["size"], r.sigma_loc_med, units))
         else:
             lab.append("")
             q.append(np.nan)
     prim["study_calibrated"] = lab
     prim["q95_ref"] = q
+    if LABEL:                                    # A3.5: a missing threshold is NOT COMPUTABLE, never a pass
+        prim["q95_status"] = [q95_status(r, qq, d_syn) for (_, r), qq in zip(prim.iterrows(), q)]
     prim["role"] = prim.seg.map(C.role)          # hot = hot evidence; AX, MSH = known (s1_common.role)
     desc = tuple(am.get("descriptive", ()))      # A2: T3, T4 are reported and leave the decision table (CF2)
     d = D.segment_calls(prim, descriptive=desc)
@@ -523,8 +584,307 @@ def not_testable_tests(G):
     return sorted(G[G.verdict.str.startswith("NOT TESTABLE")].test) if G is not None else []
 
 
+# ------------------------------------------------------------------ amendment A3: guards (A3.7)
+def a3_registry() -> dict:
+    """The private registry of v4B-derived values (A3_registry.json); {} when absent."""
+    f = V4B_PRIVATE / "A3_registry.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def md5s_in(f) -> dict:
+    """{md5: name} of an MD5SUMS file ('md5  name' lines)."""
+    out = {}
+    if Path(f).exists():
+        for line in Path(f).read_text().splitlines():
+            w = line.split(None, 1)
+            if len(w) == 2 and re.fullmatch(r"[0-9a-f]{32}", w[0]):
+                out[w[0]] = w[1].strip()
+    return out
+
+
+def v4b_md5s() -> set:
+    """md5s of v4B files: the source, the runner inputs (built and withdrawn) and the ingest table."""
+    reg = a3_registry()
+    s = {reg.get("source_md5")} | set(reg.get("withdrawn_inputs", {}))
+    for d in ("input", "input_trial"):
+        s |= set(md5s_in(V4B_PRIVATE / d / "MD5SUMS"))
+    return {x for x in s if x}
+
+
+def registered_real_md5s() -> set:
+    """md5s of registered real inputs: v4B (v4b_md5s) and the v6.1 release files (MD5SUMS next to V61)."""
+    return v4b_md5s() | set(md5s_in(Path(V61).parent / "MD5SUMS"))
+
+
+def pi_decision_problems(did, log=None) -> list:
+    """A3.1: --pi-decision must be a header of the decision log with '(adopted ... PI)' whose entry names S1 and v4B."""
+    log = Path(log or DECISION_LOG)
+    if not did:
+        return ["no --pi-decision: a real-data v4B run waits for the PI's recorded go (A3.1)"]
+    if not re.fullmatch(r"D-B\d{3,4}", did):
+        return [f"--pi-decision {did!r} is not a decision id of the form D-Bnnn"]
+    if not log.exists():
+        return [f"decision log {log} not found"]
+    lines = log.read_text().splitlines()
+    hit = [i for i, x in enumerate(lines) if re.match(rf"^#+\s+{re.escape(did)}\s", x)]
+    if not hit:
+        return [f"{did} is not a header of the decision log {log}"]
+    i = hit[0]
+    if not re.search(r"\(adopted[^)]*\bPI\)", lines[i]):
+        return [f"{did} is not marked '(adopted ..., PI)' in the decision log"]
+    j = next((k for k in range(i + 1, len(lines)) if re.match(r"^#{1,3}\s", lines[k])), len(lines))
+    body = "\n".join(lines[i:j])
+    if "v4B" not in body or "S1" not in body:
+        return [f"{did} does not name S1 and v4B (A3.1)"]
+    return []
+
+
+def dry_run_guard(catalog, md5_cat) -> list:
+    """A3.7 (FIXLIST item 1): a dry run reads fake catalogs only, whatever their layout. Problems (empty: go)."""
+    bad = []
+    c = Path(catalog)
+    if "fake" not in c.name:
+        bad.append("file name must contain 'fake'")
+    sc = C.fake_sidecar(c)
+    if not sc.exists():
+        bad.append(f"no sidecar {sc.name} (written by s1_fake_catalog.py)")
+    else:
+        j = json.loads(sc.read_text())
+        if j.get("fake") is not True or j.get("md5") != md5_cat:
+            bad.append(f"{sc.name} does not mark this file as fake (fake: true and its md5)")
+    if C.FAKE_COL not in pd.read_csv(c, nrows=0).columns:
+        bad.append(f"no column {C.FAKE_COL}")
+    elif not pd.read_csv(c, usecols=[C.FAKE_COL])[C.FAKE_COL].eq(C.FAKE_VALUE).all():
+        bad.append(f"column {C.FAKE_COL} is not the fake marker on every row")
+    if md5_cat in registered_real_md5s():
+        bad.append(f"md5 {md5_cat} is a registered real input")
+    if (c.parent / "input_meta.json").exists():
+        bad.append("an input_meta.json of a real runner input sits next to the file")
+    return bad
+
+
+def v4b_lookalike(catalog, md5_cat) -> str:
+    """A3.7: why a file without catalog_version looks like v4B ('' if it does not)."""
+    if md5_cat in v4b_md5s():
+        return f"its md5 {md5_cat} is a v4B file of the private registry"
+    head = pd.read_csv(catalog, nrows=0).columns
+    if {"Num_p_picks", "n_p_picks", "v61_status"} & set(head):
+        return "it has v4B columns"
+    if "loc_source" in head and pd.read_csv(catalog, usecols=["loc_source"]).loc_source.eq("v4B").any():
+        return "its loc_source says v4B"
+    return ""
+
+
+def v4b_preflight(catalog, md5_cat, dry_run, pi_decision, out, head=None):
+    """A3 checks before a v4B run. Returns the problems (empty list: go). A dry run checks the output folder here and
+    the fake marker in dry_run_guard. A real run: an adopted PI decision naming S1 and v4B; the runner input of the
+    private s1_v4b/input/ with its MD5SUMS md5, built by the committed script at this commit (input_meta.json); the
+    source on disk with the registry md5; matching row counts."""
+    bad = []
+    probe = Path(out).resolve()
+    while not probe.exists():                   # the nearest existing parent of a folder not made yet
+        probe = probe.parent
+    inside = subprocess.run(["git", "-C", str(probe), "rev-parse", "--is-inside-work-tree"], capture_output=True,
+                            text=True).stdout.strip()
+    if inside == "true":
+        bad.append(f"output {out} is inside a git work tree (v4B outputs stay private)")
+    if dry_run:
+        return bad
+    bad += pi_decision_problems(pi_decision)
+    inp = V4B_PRIVATE / "input"
+    if Path(catalog).resolve() != (inp / V4B_INPUT_NAME).resolve():
+        bad.append(f"a real v4B run reads {inp / V4B_INPUT_NAME} only")
+    want = [m for m, n in md5s_in(inp / "MD5SUMS").items() if Path(n).name == V4B_INPUT_NAME]
+    if not want:
+        bad.append(f"no {V4B_INPUT_NAME} entry in {inp / 'MD5SUMS'}")
+    elif md5_cat != want[0]:
+        bad.append(f"runner input md5 {md5_cat} is not the md5 of {inp / 'MD5SUMS'}")
+    reg = a3_registry()
+    if md5_cat in reg.get("withdrawn_inputs", {}):
+        bad.append(f"md5 {md5_cat} is a withdrawn runner input (A3_registry.json)")
+    if C.FAKE_COL in pd.read_csv(catalog, nrows=0).columns:
+        bad.append("a fake catalog cannot be a real run")
+    f = inp / "input_meta.json"
+    if not f.exists():
+        return bad + [f"no {f} (written by s1_v4b_input.py)"]
+    im = json.loads(f.read_text())
+    head = head if head is not None else git_state()["sha"]
+    if im.get("script_uncommitted") is not False:
+        bad.append("the runner input was built by an uncommitted script (input_meta.json script_uncommitted)")
+    if im.get("code_commit") != head:
+        bad.append(f"the runner input was built at commit {im.get('code_commit')}, not at the runner's HEAD {head}")
+    if im.get("derived_md5") != md5_cat:
+        bad.append("input_meta.json derived_md5 is not the md5 of the runner input")
+    src, smd5 = im.get("source", ""), reg.get("source_md5")
+    if not smd5:
+        bad.append(f"no source md5 in {V4B_PRIVATE / 'A3_registry.json'}")
+    elif im.get("source_md5") != smd5 or not Path(src).exists() or C.md5(src) != smd5:
+        bad.append(f"source catalog {src} does not have the registry md5")
+    with open(catalog) as fh:
+        n = sum(1 for _ in fh) - 1
+    if n != im.get("n_rows"):
+        bad.append(f"runner input has {n} rows, input_meta.json {im.get('n_rows')}")
+    return bad
+
+
+# ------------------------------------------------------------------ amendment A3: reports of a v4B run
+def q95_status(r, q, d_syn) -> str:
+    """A3.5: why a row has no equivalence threshold (a missing threshold is NOT COMPUTABLE, never a pass)."""
+    if np.isfinite(q):
+        return "ok"
+    if d_syn is None:
+        return "NOT COMPUTABLE (no synthetic study)"
+    if not np.isfinite(r.sigma_loc_med):
+        return "NOT COMPUTABLE (no v6.1 sigma_loc at this run's Mc)"
+    if r.sigma_loc_med > 1.3:
+        return "NOT COMPUTABLE (sigma_loc above 1.3 km, the largest synthetic level)"
+    return "NOT COMPUTABLE (no synthetic cell at this size)"
+
+
+def exp_condition(d) -> str:
+    """A3.5 / 10.5: the out-group condition 'EXP not CASCADE-CONSISTENT in T1'. Only 'not CASCADE-CONSISTENT' meets it;
+    a missing call or threshold is NOT COMPUTABLE and does not meet it."""
+    e = d[(d.seg == "EXP") & (d.test == "T1")] if len(d) else d
+    if not len(e):
+        return "NOT COMPUTABLE (EXP has no T1 row)"
+    r = e.iloc[0]
+    if not bool(r.use):
+        return "NOT COMPUTABLE (EXP T1 not testable or undetermined)"
+    if not np.isfinite(float(r.q95_ref)):
+        return "NOT COMPUTABLE (EXP T1 has no q95_ref)"
+    return "CASCADE-CONSISTENT" if r.call == "CASCADE-CONSISTENT" else "not CASCADE-CONSISTENT"
+
+
+def _num(x) -> float:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return np.nan
+
+
+def p_sd(r, sizes) -> float:
+    """Monte Carlo SD of a p-value: Besag-Clifford for a sequentially stopped T1, binomial otherwise (F7)."""
+    p = _num(r.get("p_raw", np.nan))
+    p = p if np.isfinite(p) else _num(r.p)
+    if not np.isfinite(p):
+        return np.nan
+    if r.test == "T1" and str(r.get("stopped", False)).lower() == "true":
+        return float(p * np.sqrt(max(1.0 - p, 0.0) / TS.H_SEQ))
+    B = _num(r.get("B", np.nan))
+    if not (B > 0):
+        B = float(sizes["B1"] if r.test == "T1" else sizes["B2"])
+    return float(np.sqrt(p * (1.0 - p) / B))
+
+
+def near_threshold(d, sizes, k=2.0) -> pd.DataFrame:
+    """A3.8 (F7): the calls whose p lies within k SD of a call threshold: the BH comparator Q_BH x rank / m of its
+    family (DRIVEN) or max(P_CC, q95_ref) (CASCADE-CONSISTENT; not T3)."""
+    rows = []
+    u = d[d.use]
+    for (_, _), fam in u.groupby(["role", "descriptive"]):
+        rank = fam.p.rank(method="first")
+        for i, r in fam.iterrows():
+            sd = p_sd(r, sizes)
+            thr = {"DRIVEN": D.Q_BH * rank[i] / len(fam)}
+            if r.test != "T3" and np.isfinite(float(r.q95_ref)):
+                thr["CASCADE-CONSISTENT"] = max(D.P_CC, float(r.q95_ref))
+            for nm, t in thr.items():
+                if np.isfinite(sd) and abs(float(r.p) - t) <= k * sd:
+                    rows.append(dict(run=r.run, seg=r.seg, test=r.test, call=r.call, p=float(r.p), sd=sd,
+                                     threshold=nm, threshold_value=t))
+    return pd.DataFrame(rows)
+
+
+def seed_spread(d, S, out, sizes, workers, spec, families):
+    """A3.8 (F7): two more seeds for each (run, segment) with a call near its threshold; reported, changes no call."""
+    near = near_threshold(d, sizes)
+    if near.empty:
+        return near
+    sdir = Path(out) / "runs" / f"{MAIN}_seed_spread"
+    sdir.mkdir(parents=True, exist_ok=True)
+    segs = {run: dict(S.segments(run)) for run in set(near.run)}
+    jobs = []
+    for run, seg in sorted(set(zip(near.run, near.seg))):
+        ri = 0 if run == "uniform" else 1
+        for j in (1, 2):
+            f = sdir / f"{run}_{seg}_s{j}.json"
+            if not f.exists() and seg in segs[run]:
+                fm = family_members(segs[run][seg], S.fam) if S.fam is not None else None
+                jobs.append((f, (f"{MAIN}_seed_spread", run, ri, seg, segs[run][seg], spec, sizes, fm,
+                                 [seed_of(ri, seg), 0xF7, j])))
+    if jobs:
+        with ProcessPoolExecutor(min(workers, len(jobs))) as ex:
+            futs = {ex.submit(task_segment, a): f for f, a in jobs}
+            for fu in as_completed(futs):
+                res, fit = fu.result()
+                jdump(dict(res, fit=fit), futs[fu])
+    for j in (1, 2):
+        ps = []
+        for r in near.itertuples():
+            f = sdir / f"{r.run}_{r.seg}_s{j}.json"
+            row = [x for x in json.loads(f.read_text()).get("rows", []) if x["test"] == r.test] if f.exists() else []
+            ps.append(float(row[0]["p"]) if row and row[0].get("p") is not None else np.nan)
+        near[f"p_seed{j}"] = ps
+    side = np.sign(near.p - near.threshold_value)
+    near["crosses"] = [bool(any(np.isfinite(q) and np.sign(q - t) != s for q in (a, b)))
+                       for a, b, t, s in zip(near.p_seed1, near.p_seed2, near.threshold_value, side)]
+    return near
+
+
+def window_diagnostic(out, catalog, S, v61, dry_run) -> pd.DataFrame:
+    """A3.8 (S8): per T1 window above the 95th percentile of the null maximum, the new v4B events (no v6.1 row) and
+    the v4 events missing from v4B in that segment and window (a diagnostic, not a call)."""
+    E = S.E0
+    new = E[E.v61_status.ne("joined")]
+    miss = None
+    if not dry_run:                              # a dry run never reads a real catalog
+        ids = set(pd.read_csv(catalog, usecols=["raw_ID"]).raw_ID)
+        V = pd.read_csv(v61, usecols=["raw_ID", "time", "lat", "lon", "depth", "region", "v4_time", "v4_lat",
+                                      "v4_lon", "v4_depth"], low_memory=False)
+        V = V[~V.raw_ID.isin(ids)].copy()
+        for k in ("lat", "lon", "depth", "time"):
+            V[k] = V[k].where(V[k].notna(), V[f"v4_{k}"])
+        V = V[V.lat.notna() & V.lon.notna()]
+        V["tday"] = (pd.to_datetime(V.time, utc=True, format="ISO8601") - C.EPOCH).dt.total_seconds() / 86400.0
+        miss = C.PB.assign_segments(V[["lat", "lon", "depth", "region", "tday"]].reset_index(drop=True))
+    rows = []
+    for f in sorted((Path(out) / "runs" / MAIN).glob("*_*.json")):
+        r = json.loads(f.read_text())
+        t1 = [x for x in r.get("rows", []) if x["test"] == "T1"]
+        if not t1 or not r.get("fit"):
+            continue
+        q95, seg, Mc = t1[0].get("Smax_null_q95", np.nan), r["seg"], r["Mc"]
+        for w in r["fit"].get("top_windows", []):
+            if not (q95 is not None and np.isfinite(q95) and w["LR"] >= q95):
+                continue
+            a, b = w["t0"], w["t1"]
+            g = new[(new.seg == seg) & (new.tday >= a) & (new.tday < b)]
+            row = dict(run=r["run"], seg=seg, start=str((C.EPOCH + pd.Timedelta(days=a)).date()),
+                       days=round(b - a, 3), LR=w["LR"], n_window=w["n"], n_new=int(len(g)),
+                       n_new_ge_Mc=int((g.M >= Mc - 1e-9).sum()))
+            if miss is not None:
+                row["n_v4_missing"] = int(((miss.seg == seg) & (miss.tday >= a) & (miss.tday < b)).sum())
+            else:
+                row["n_v4_missing"] = np.nan
+                row["note"] = "dry run: v6.1 not read"
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def fragile_of(run_k, inert=()):
+    """RULES 10.4: FRAGILE if a mandatory control changes the verdict or more than 20 % of the other controls do
+    (those that leave no test newly NOT TESTABLE). A3.8: on v4B the verdict-inert controls leave the denominator.
+    Returns (fragile, size of the denominator)."""
+    if not len(run_k):
+        return False, 0
+    mand = run_k[run_k.control.isin(MANDATORY)]
+    other = run_k[~run_k.control.isin(MANDATORY) & (run_k.newly_not_testable == "") & ~run_k.control.isin(inert)]
+    return bool(mand.differs.any() or (len(other) and other.differs.mean() > 0.2)), int(len(other))
+
+
 # ------------------------------------------------------------------ main
 def main():
+    global LABEL, MAIN
     ap = argparse.ArgumentParser()
     ap.add_argument("--catalog", required=True)
     ap.add_argument("--md5", required=True)
@@ -536,40 +896,79 @@ def main():
     ap.add_argument("--families", default=FAMILIES)
     ap.add_argument("--v61", default=V61)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--pi-decision", default="", help="A3: decision id of the PI's go for a real-data v4B run")
+    ap.add_argument("--preflight-only", action="store_true", help="run the checks, then stop (run_s1.sh)")
     a = ap.parse_args()
     out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    meta_f = out / "run_meta.json"
-    meta = json.loads(meta_f.read_text()) if meta_f.exists() else {}
-    gs = git_state()
-    if gs["dirty"]:
-        raise SystemExit(f"refusing to run: uncommitted changes in {HERE}:\n{gs['dirty']}")
     m = C.md5(a.catalog)
     if m != a.md5:
         raise SystemExit(f"refusing to run: catalog md5 {m} != {a.md5}")
+    if a.dry_run:                               # A3.7: fake catalogs only, whatever the layout
+        bad = dry_run_guard(a.catalog, m)
+        if bad:
+            raise SystemExit("refusing a dry run (A3.7): " + "; ".join(bad))
+    v4b = C.catalog_kind(a.catalog) == C.V4B_KIND
+    if not v4b:
+        why = v4b_lookalike(a.catalog, m)
+        if why:
+            raise SystemExit(f"refusing to run (A3.7): the file has no catalog_version column but {why}")
+    gs = git_state()
+    if gs["dirty"]:
+        raise SystemExit(f"refusing to run: uncommitted changes in {HERE}:\n{gs['dirty']}")
+    if v4b:                                     # amendment A3: exploratory catalog-version run, no paper claim
+        LABEL, MAIN = C.V4B_LABEL, "v4B_main"
+        bad = v4b_preflight(a.catalog, m, a.dry_run, a.pi_decision, out, head=gs["sha"])
+        if bad:
+            raise SystemExit("refusing to run (A3): " + "; ".join(bad))
+        if a.families == FAMILIES:              # v6.1 family ids are not v4B ids
+            a.families = None
+        elif a.families:
+            ids = set(pd.read_csv(a.catalog, usecols=["ID"]).ID.astype(str))
+            fid = pd.read_csv(a.families, usecols=["event_id"]).event_id.astype(str)
+            if fid.isin(ids).mean() < 0.99:
+                raise SystemExit("refusing to run (A3): the families file is not keyed by the v4B runner-input ID")
+    if a.preflight_only:
+        print("preflight ok" + (f" ({LABEL})" if LABEL else ""))
+        return
+    meta_f = out / "run_meta.json"
+    meta = json.loads(meta_f.read_text()) if meta_f.exists() else {}
+    out.mkdir(parents=True, exist_ok=True)      # after the checks: a refused run makes no folder
     sizes = dict(B1=TS.B1_MAX, B2=TS.B2, N_REFIT2=TS.N_REFIT2, N_CALIB=N_CALIB, B_CALIB=B_CALIB)
     if a.dry_run:
         sizes = dict(B1=50, B2=50, N_REFIT2=10, N_CALIB=10, B_CALIB=20)
     meta.update(catalog=a.catalog, md5=m, git=gs, rules_md5=C.md5(HERE / "RULES_catalog_tests.md"),
                 tests_md5=C.md5(HERE / "s1_tests.py"), sizes=sizes, dry_run=a.dry_run,
                 note="DRY RUN on a fake catalog: not a result" if a.dry_run else "")
+    if v4b:
+        meta.update(catalog_kind=C.V4B_KIND, status="exploratory: no paper claim (RULES A3.1)",
+                    pi_decision=a.pi_decision, main_setting=MAIN,
+                    sigma_loc_rule="A3.5: v6.1 segment median at the run's Mc (C.SIGMA_LOC_V4B, C.SIGMA_LOC_V4B_MCS)",
+                    quality_rule=f"A3.2: n_p_picks + n_s_picks >= {C.QC_MIN_PHASES_V4B}")
+        if not a.dry_run:
+            meta["v4b_input"] = json.loads((V4B_PRIVATE / "input" / "input_meta.json").read_text())
+    else:
+        meta.update(catalog_kind="v6", sigma_loc_rule="RULES 3.6 (h_max, h_min)")
     meta.setdefault("started", now())
     jdump(meta, meta_f)
-    print(f"[{now()}] S1 runner, catalog {a.catalog} md5 {m}, commit {gs['sha'][:8]}"
-          + (" DRY RUN" if a.dry_run else ""), flush=True)
+    say(f"S1 runner, catalog {a.catalog} md5 {m}, commit {gs['sha'][:8]}" + (" DRY RUN" if a.dry_run else ""))
 
     # 1-3: known answer, inventory, epochs
     if "known_answer_etas" not in meta:
         ka = known_answer_etas()
         meta["known_answer_etas"] = ka
         jdump(meta, meta_f)
-        print(f"[{now()}] ETAS known answer: {ka['ok']} {ka['fit']}", flush=True)
+        say(f"ETAS known answer: {ka['ok']} {ka['fit']}")
         if not ka["ok"]:
             raise SystemExit("ETAS known-answer recovery failed: see run_meta.json")
     inv = out / "inventory"
     if not (inv / "epochs.csv").exists():
         subprocess.run([sys.executable, str(HERE / "s1_epochs.py"), "--catalog", a.catalog, "--out", str(inv)],
                        check=True)
+    if LABEL:                                   # the inventory tables are outputs of this run too (A3)
+        for f in inv.glob("*.csv"):
+            t = pd.read_csv(f)
+            if "run_label" not in t:
+                wcsv(t, f)
     E0 = C.load_events(a.catalog)
     meta["n_E0_withM"] = int(len(E0))
     if not a.dry_run and m == C.md5(a.v61) and len(E0) != E0_V61:
@@ -580,41 +979,60 @@ def main():
     if d_syn is None:
         meta["study"]["note"] = "no synthetic study: q95_ref NaN, so no segment can be CASCADE-CONSISTENT"
 
-    # 4: primary runs
-    R, S = run_setting("primary", {}, a.catalog, out, sizes, a.workers, a.families, 0)
-    R.to_csv(out / "segments_primary.csv", index=False)
-    S.mct.to_csv(out / "mc_table.csv", index=False)
+    # 4: main runs (the primary analysis; on v4B the exploratory main setting)
+    R, S = run_setting(MAIN, {}, a.catalog, out, sizes, a.workers, a.families, 0)
+    wcsv(R, out / f"segments_{MAIN}.csv")
+    wcsv(S.mct, out / "mc_table.csv")
     if a.stage == "primary":
         return
     choice = primary_choice(R)
-    # 5: calibration check on the primary runs
+    # 5: calibration check on the main runs
     S_by_run = {run: S.segments(run) for run in set(choice.values()) | {"segment"}}
     cal = calibration_check(R[R.run.isin(list(S_by_run))], S_by_run, out, sizes, a.workers, {})
-    cal.to_csv(out / "calibration_pvalues.csv", index=False)
+    wcsv(cal, out / "calibration_pvalues.csv")
     Rc = apply_calibration(R, cal)
-    Rc.to_csv(out / "segments_primary_calibrated.csv", index=False)
+    wcsv(Rc, out / f"segments_{MAIN}_calibrated.csv")
     if a.stage == "calib":
         return
-    # 6: decision on the primary analysis
+    # 6: decision on the main setting
     d, G, res, ext = verdict_of(Rc, d_syn, am, P)
-    d.to_csv(out / "primary_segment_calls.csv", index=False)
-    G.to_csv(out / "primary_group_calls.csv", index=False)
-    contrasts(d).to_csv(out / "primary_contrasts.csv", index=False)
-    og = d[d.role == "outgroup"]
+    wcsv(d, out / f"{MAIN}_segment_calls.csv")
+    wcsv(G, out / f"{MAIN}_group_calls.csv")
+    wcsv(contrasts(d), out / f"{MAIN}_contrasts.csv")
+    og = d[d.role == "outgroup"] if d is not None else pd.DataFrame()
     exp_cc_t1 = bool(len(og[(og.seg == "EXP") & (og.test == "T1") & (og.call == "CASCADE-CONSISTENT")]))
-    meta.update(primary=dict(res, **ext), finished_primary=now())
+    if v4b and d is not None:                   # A3.5: NOT COMPUTABLE never meets the out-group condition of 10.5
+        exp_status = exp_condition(d)
+        exp_cc_t1 = exp_status != "not CASCADE-CONSISTENT"
+        res["exp_condition_10_5"] = exp_status
+        wcsv(window_diagnostic(out, a.catalog, S, a.v61, a.dry_run), out / "t1_windows_new_missing.csv")
+        sp = seed_spread(d, S, out, sizes, a.workers, {}, a.families)
+        wcsv(sp, out / "seed_spread.csv")
+        res["seed_spread_crossing"] = int(sp.crosses.sum()) if len(sp) else 0
+    meta.update(**{MAIN: dict(res, **ext), f"finished_{MAIN}": now()})
     jdump(meta, meta_f)
-    print(f"[{now()}] primary verdict: {res['verdict']} (H-driven {res['h_driven']}, H-cascade {res['h_cascade']})",
-          flush=True)
+    say(f"{MAIN} verdict: {res['verdict']} (H-driven {res.get('h_driven')}, H-cascade {res.get('h_cascade')})")
     if a.stage == "decide":
         return
 
     # 7: controls
-    names = list(CONTROLS) if a.controls == "all" else a.controls.split(",")
+    allc = {**CONTROLS, **(V4B_CONTROLS if v4b else {})}
+    names = list(allc) if a.controls == "all" else a.controls.split(",")
     rows = []
     Gk8 = None
     for i, nm in enumerate(names):
-        spec = dict(CONTROLS[nm])
+        spec = dict(allc[nm])
+        if v4b and nm in V4B_K3_ML:
+            spec["ml_only"] = True
+        if v4b and nm in V4B_SPEC:
+            spec = dict(V4B_SPEC[nm])
+        if v4b and spec.get("catalog") == "v61":
+            rows.append(dict(control=nm, verdict="NOT RUN (A3.8: K7 reads catalog v6.1)", differs=False,
+                             skipped=True))
+            continue
+        if v4b and spec.get("families") and not a.families:
+            rows.append(dict(control=nm, verdict="NOT RUN (A3: no v4B families file)", differs=False, skipped=True))
+            continue
         cat = a.v61 if spec.get("catalog") == "v61" else a.catalog
         if spec.get("catalog") == "v61" and a.dry_run:      # a dry run never reads a real catalog
             rows.append(dict(control=nm, verdict="SKIPPED IN DRY RUN (real catalog)", differs=False, skipped=True))
@@ -623,11 +1041,11 @@ def main():
             rows.append(dict(control=nm, verdict="SAME CATALOG (v6.1 is the primary)", differs=False, skipped=True))
             continue
         Rk, Sk = run_setting(nm, spec, cat, out, sizes, a.workers, a.families, 10 + 2 * i)
-        # the control's own calibration check (4.6), as for the primary analysis
+        # the control's own calibration check (4.6), as for the main setting
         Sk_by_run = {run: Sk.segments(run) for run in set(primary_choice(Rk).values()) | {"segment"}}
         calk = calibration_check(Rk[Rk.run.isin(list(Sk_by_run))], Sk_by_run, out, sizes, a.workers, spec, nm)
         Rk = apply_calibration(Rk, calk)
-        Rk.to_csv(out / "runs" / nm / "segments_calibrated.csv", index=False)
+        wcsv(Rk, out / "runs" / nm / "segments_calibrated.csv")
         rk = verdict_of(Rk, d_syn, am, P)
         dk, Gk, resk = rk[0], rk[1], rk[2]
         if nm == "K8_largest_out":
@@ -635,10 +1053,11 @@ def main():
         nt = sorted(set(not_testable_tests(Gk)) - set(not_testable_tests(G)))
         rows.append(dict(control=nm, verdict=resk["verdict"], h_driven=resk.get("h_driven"),
                          h_cascade=resk.get("h_cascade"), differs=resk["verdict"] != res["verdict"],
-                         newly_not_testable=";".join(nt), skipped=False))
-        print(f"[{now()}] control {nm}: {resk['verdict']}", flush=True)
+                         newly_not_testable=";".join(nt), skipped=False,
+                         **({"verdict_inert_A3": nm in V4B_INERT} if v4b else {})))
+        say(f"control {nm}: {resk['verdict']}")
     K = pd.DataFrame(rows)
-    K.to_csv(out / "controls_verdicts.csv", index=False)
+    wcsv(K, out / "controls_verdicts.csv")
     # K8 co-primary for H-cascade (9.2), FRAGILE (10.4), permitted claim (10.5)
     if Gk8 is not None:
         res2 = D.overall(G, d, known_ok=res["known_answer_AX_T1"], G_k8=Gk8,
@@ -647,17 +1066,21 @@ def main():
         res.update(verdict_with_k8=res2["verdict"], h_cascade_with_k8=res2["h_cascade"])
         res.update({k: res2[k] for k in ("verdict", "h_driven", "h_cascade")})
     run_k = K[~K.skipped.astype(bool)] if len(K) else K
-    mand = run_k[run_k.control.isin(MANDATORY)]
-    other = run_k[~run_k.control.isin(MANDATORY) & (run_k.newly_not_testable == "")]
-    fragile = bool(mand.differs.any() or (len(other) and other.differs.mean() > 0.2))
+    inert = V4B_INERT if v4b else ()            # A3.8: verdict-inert controls leave the denominator on v4B
+    fragile, n_den = fragile_of(run_k, inert)
+    fragile_with_inert, _ = fragile_of(run_k, ())
     pair = D.transform_pair(d)
     claim = D.permitted_claim(res, fragile, pair, exp_cc_t1)
-    meta.update(final=dict(res, fragile=fragile, changing_controls=list(run_k[run_k.differs].control),
-                           left_out_not_testable=list(run_k[run_k.newly_not_testable != ""].control),
-                           transform_pair=pair, exp_cascade_consistent_t1=exp_cc_t1, claim=claim),
-                finished=now())
+    fin = dict(res, fragile=fragile, changing_controls=list(run_k[run_k.differs].control),
+               left_out_not_testable=list(run_k[run_k.newly_not_testable != ""].control),
+               transform_pair=pair, exp_cascade_consistent_t1=exp_cc_t1, claim=claim)
+    if v4b:                                     # A3.1: no paper claim; the 10.5 row is kept under another key
+        fin.update(claim="none: exploratory (v4B), RULES A3.1", would_be_claim_if_primary=claim,
+                   fragile_with_inert_controls=fragile_with_inert, inert_controls_left_out=list(inert),
+                   fragile_denominator=n_den)
+    meta.update(final=fin, finished=now())
     jdump(meta, meta_f)
-    print(f"[{now()}] final: {res['verdict']}{' FRAGILE' if fragile else ''}; claim: {claim}", flush=True)
+    say(f"final: {res['verdict']}{' FRAGILE' if fragile else ''}; claim: {fin['claim']}")
 
 
 if __name__ == "__main__":

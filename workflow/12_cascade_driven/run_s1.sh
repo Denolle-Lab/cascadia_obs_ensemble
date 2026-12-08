@@ -6,6 +6,10 @@
 #   bash run_s1.sh --dry-run FAKE.csv OUT_DIR      (fake catalogs from s1_fake_catalog.py only)
 #
 # Not to be run on catalog v6.1 or v6.2 before the PI approves the rules (D-B140-D-B149) and v6.2 passes G0.
+# Amendment A3: a v4B runner input (s1_v4b_input.py; header column catalog_version) is an exploratory run. Its output
+# defaults to the private study folder (never inside git), the log starts with its label, and s1_run.py refuses a real
+# v4B run without an adopted PI decision (--pi-decision D-Bnnn) and the committed runner input of s1_v4b/input/.
+# s1_run.py --preflight-only runs first: a refused run writes no folder and no log.
 # Checks, in order: the working tree of workflow/12_cascade_driven has no uncommitted change; the catalog md5 equals
 # the entry in the MD5SUMS file next to the catalog (not needed for --dry-run); the synthetic study outputs exist.
 # Then runs s1_run.py, which records the commit, the md5 of the rules and of s1_tests.py, and resumes from its cache.
@@ -19,7 +23,20 @@ CAT="${1:?usage: run_s1.sh [--dry-run] CATALOG.csv [OUT_DIR] [s1_run.py options]
 CAT="$(readlink -f "$CAT")"
 TAG="$(basename "$CAT" .csv)"
 OUT="/wd1/mdenolle_data/paper_plan/cascade_driven/s1/run_${TAG}"
+LABEL=""
+HDR="$(head -1 "$CAT" | tr -d '\r')"
+if [[ ",$HDR," == *",catalog_version,"* ]]; then                        # A3: v4B runner input
+  LABEL="exploratory (v4B), no paper claim (RULES A3)"
+  OUT="/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b/run_${TAG}"
+fi
 if [[ $# -gt 0 && "$1" != --* ]]; then OUT="$1"; shift; fi      # OUT_DIR is optional; options start with --
+if [[ -n "$LABEL" ]]; then
+  OUT_PARENT="$(dirname "$OUT")"
+  while [[ ! -d "$OUT_PARENT" ]]; do OUT_PARENT="$(dirname "$OUT_PARENT")"; done
+  if [[ "$(git -C "$OUT_PARENT" rev-parse --is-inside-work-tree 2>/dev/null)" == "true" ]]; then
+    echo "refusing to run (A3): $OUT is inside a git work tree; v4B outputs stay private"; exit 1
+  fi
+fi
 if [[ -n "$(git -C "$HERE" status --porcelain -- "$HERE")" ]]; then
   echo "refusing to run: uncommitted changes in $HERE"; git -C "$HERE" status --short -- "$HERE"; exit 1
 fi
@@ -38,7 +55,11 @@ else
   case "$TAG" in fake*|*fake*) ;; *) echo "--dry-run is for fake catalogs (file name must contain 'fake')"; exit 1;; esac
   EXTRA=(--dry-run)
 fi
+# A3.7: the runner's own checks (fake marker for a dry run, v4B guards) run before anything is written
+(cd "$HERE" && LD_LIBRARY_PATH="$PIXI/lib" nice -n 10 "$PY" s1_run.py --catalog "$CAT" --md5 "$MD5" --out "$OUT" \
+  --preflight-only ${EXTRA[@]+"${EXTRA[@]}"} "$@") || { echo "refused by s1_run.py before any output"; exit 1; }
 mkdir -p "$OUT"
+[[ -z "$LABEL" ]] || echo "$LABEL" | tee -a "$OUT/run_s1.log"
 echo "commit $(git -C "$HERE" rev-parse HEAD) catalog $CAT md5 $MD5 out $OUT started $(date '+%Y-%m-%d %H:%M %Z')" \
   | tee -a "$OUT/run_s1.log"
 cd "$HERE"

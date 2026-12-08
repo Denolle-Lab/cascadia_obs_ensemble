@@ -1,8 +1,10 @@
 """S1 (D-B123): real-catalog inputs for the catalog tests (RULES_catalog_tests.md section 3).
 
-Reads a catalog CSV (v6.1 layout; v6.2 is expected to keep the columns used here), builds the event set E0, joins the
-plate-boundary segments (pb_common.assign_segments, boundaries v2, recomputed from the hypocentres of the catalog
-given), fixes the windows, the segment Mc and the uniform Mc, and returns one s1_tests.Seg per segment and Mc.
+Reads a catalog CSV (v6.1 layout; v6.2 is expected to keep the columns used here; or the v4B runner input of amendment
+A3, built by s1_v4b_input.py in the same layout plus catalog_version, above_surface, v61_status and the pick counts),
+builds the event set E0, joins the plate-boundary segments (pb_common.assign_segments, boundaries v2, recomputed from
+the hypocentres of the catalog given), fixes the windows, the segment Mc and the uniform Mc, and returns one
+s1_tests.Seg per segment and Mc.
 """
 from __future__ import annotations
 
@@ -42,6 +44,38 @@ HIST_DAYS = 365.0
 N1_MIN = 200
 COLS = ["ID", "time", "lat", "lon", "depth", "loc_source", "tier", "region", "h_max", "h_min", "event_flag",
         "review_problems", "M", "M_type", "ML", "M_unc"]
+# Amendment A3 (RULES 17): catalog v4B (McBrearty; GENIE + station terms + GraphDD) as an exploratory run. Its runner
+# input (s1_v4b_input.py) has the v6.1 columns plus catalog_version = "v4B", above_surface, v61_status, n_p_picks and
+# n_s_picks. A v4B run makes no paper claim (A3.1); its label says so and avoids the word of the pre-registered run.
+V4B_KIND = "v4B"
+V4B_LABEL = "exploratory (v4B), no paper claim (RULES A3)"
+# A3.5: v4B has no per-event location error (spatial_sigma is the GENIE association value, equal to v4's). Every v4B
+# event takes the v6.1 median sigma_loc of its segment at the Mc of the run (RULES 3.6): planning_table.csv columns
+# sigma_loc_med_McC (uniform run) and sigma_loc_med_Mcs (segment run), data/paper_plan/cascade_driven/s1/inventory,
+# commit 04bfadd0; test_s1_v4b.py checks these copies against the file. EN and SOV have no Mc_s value (NaN): in the
+# segment run their tests use the Mc_C value and their q95_ref lookup is NOT COMPUTABLE (A3.5).
+SIGMA_LOC_V4B = {"AX": 0.24, "JR": 2.25, "EN": 3.07, "EXR": 1.37, "GR": 0.99, "BL": 0.81, "SOV": 1.30, "MSH": 0.09,
+                 "GP": 0.50, "MFZ": 0.62, "MTJ": 0.55, "GS": 0.44, "EXP": 1.31, "JP": 0.98}
+SIGMA_LOC_V4B_MCS = {"AX": 0.36, "JR": 2.53, "EN": np.nan, "EXR": 1.39, "GR": 0.99, "BL": 0.92, "SOV": np.nan,
+                     "MSH": 0.25, "GP": 0.52, "MFZ": 0.70, "MTJ": 0.58, "GS": 0.50, "EXP": 1.26, "JP": 0.98}
+# A3.2 quality rule, v4B-native, fixed from the v6.1 tier definition and not from v4B data: v6.1 rates every event
+# located with 5 phases or fewer tier D (one degree of freedom, D-B066; workflow/08_relocation/a2_build_catalog.py,
+# function tier; data/catalog_v6/v6.1/README_v6.1.md, column tier), and the tier-B floor is 8 phases. v4B has pick
+# counts and no gap or error ellipse, so the pick-count part is the rule: E0 keeps n_p_picks + n_s_picks >= 6 (the
+# floor below which v6.1 has no tier A-C event); control K4_tierAB on v4B uses >= 8; control K4_noqc uses none.
+QC_MIN_PHASES_V4B = 6
+QC_MIN_PHASES_V4B_AB = 8
+# A3.3 recording class: the ridge and transform segments, where most events have no land pick (A3_numbers.md N8).
+# The per-event class is not in the runner input; the K3 recording-class controls shift the moment on these segments.
+OBS_SEGMENTS = ("AX", "JR", "EN", "EXR", "SOV", "GR", "BL")
+# Fake catalogs (s1_fake_catalog.py) carry a marker column and a sidecar <file>.fake.json; s1_run.py --dry-run refuses
+# any file without both (A3.7, FIXLIST item 1). The guard stops a mistaken dry run on real data, not a forgery.
+FAKE_COL = "fake_marker"
+FAKE_VALUE = "FAKE: written by s1_fake_catalog.py, not a catalog"
+
+
+def fake_sidecar(csv) -> Path:
+    return Path(str(csv) + ".fake.json")
 
 
 def md5(path, n=1 << 20):
@@ -64,16 +98,53 @@ def role(seg):
     return "none"
 
 
-def load_events(csv, ml_only=False, tiers=("A", "B", "C"), keep_nomag=False) -> pd.DataFrame:
+def catalog_kind(csv) -> str:
+    """'v4B' for the A3 runner input (column catalog_version), 'v6' for the v6.x layout. s1_run.py also refuses a file
+    that looks like v4B by content or md5 without this column (A3.7)."""
+    return V4B_KIND if "catalog_version" in pd.read_csv(csv, nrows=0).columns else "v6"
+
+
+V4B_COLS = ["catalog_version", "above_surface", "v61_status", "n_p_picks", "n_s_picks"]
+
+
+def load_events(csv, ml_only=False, tiers=None, keep_nomag=False, no_above_surface=False, qc=None,
+                shared_only=False) -> pd.DataFrame:
     """Event set E0 (RULES 3.2) with segments. ml_only: control K3 (ML column instead of M). keep_nomag: control K16
-    (events without a magnitude are kept with M = NaN; make_seg adds them as triggers at Mc)."""
+    (events without a magnitude are kept with M = NaN; make_seg adds them as triggers at Mc).
+    tiers: None = the catalog's own rule (v6.x: tiers A, B, C; v4B, A3: no tier filter); a tuple keeps those tiers
+    (v4B: the joined v6.1 tier, so events new in v4B drop out).
+    v4B only (A3): qc = None is the A3.2 quality rule (n_p_picks + n_s_picks >= QC_MIN_PHASES_V4B), qc = 0 removes it
+    (control K4_noqc), qc = k keeps n_p_picks + n_s_picks >= k; no_above_surface and shared_only (events joined to a
+    v6.1 row, control K_shared) are A3 controls."""
     head = pd.read_csv(csv, nrows=0).columns
-    cols = [c for c in COLS + ["review_not_earthquake"] if c in head]
+    v4b = "catalog_version" in head
+    extra = ["review_not_earthquake"] + (V4B_COLS if v4b else [])
+    cols = [c for c in COLS + extra if c in head]
     c = pd.read_csv(csv, usecols=cols, low_memory=False)
+    if v4b:
+        miss = [k for k in V4B_COLS if k not in c]
+        if miss:
+            raise SystemExit(f"{csv}: the A3 runner input lacks {miss} (rebuild it with s1_v4b_input.py)")
+        if not c.catalog_version.eq(V4B_KIND).all():
+            raise SystemExit(f"{csv}: catalog_version must be '{V4B_KIND}' on every row (A3 runner input)")
+    elif no_above_surface or shared_only or qc is not None:
+        raise SystemExit("no_above_surface, shared_only and qc are A3 controls of the v4B input only")
+    if tiers is None and not v4b:
+        tiers = ("A", "B", "C")
     c = c[c.loc_source.ne("none")].copy()
-    keep = c.event_flag.isna() & c.tier.isin(list(tiers)) & ~c.review_problems.fillna("").str.contains("P1")
+    keep = c.event_flag.isna() & ~c.review_problems.fillna("").str.contains("P1")
+    if tiers is not None:
+        keep &= c.tier.isin(list(tiers))
     if "review_not_earthquake" in c:
         keep &= ~c.review_not_earthquake.astype(str).str.lower().eq("true")
+    if v4b:
+        kmin = QC_MIN_PHASES_V4B if qc is None else int(qc)
+        if kmin > 0:
+            keep &= (c.n_p_picks.fillna(0) + c.n_s_picks.fillna(0)) >= kmin
+        if shared_only:
+            keep &= c.v61_status.eq("joined")
+    if no_above_surface:
+        keep &= ~c.above_surface.astype(str).str.lower().eq("true")
     c = c[keep].copy()
     if ml_only:
         c["M"] = c.ML
@@ -85,6 +156,9 @@ def load_events(csv, ml_only=False, tiers=("A", "B", "C"), keep_nomag=False) -> 
     c = PB.assign_segments(c.reset_index(drop=True))
     c["role"] = c.seg.map(role)
     c["is_mw"] = c.M_type.isin(["Mw", "Mw_cal"])
+    if v4b:                                                # A3.5 location-error rule; make_seg reads them
+        c["sigma_loc_McC"] = c.seg.map(SIGMA_LOC_V4B).astype(float)
+        c["sigma_loc_Mcs"] = c.seg.map(SIGMA_LOC_V4B_MCS).astype(float)
     return c
 
 
@@ -193,11 +267,13 @@ def project(lon, lat, lon0, lat0):
 
 
 def make_seg(E: pd.DataFrame, seg, Mc, k9=False, ex=None, tmem=None, ep_tab=None, gap_tab=None,
-             err_scale=1.0, stic=True, nomag_trig=False, no_gaps=False) -> TS.Seg:
+             err_scale=1.0, stic=True, nomag_trig=False, no_gaps=False, sigma_run="McC") -> TS.Seg:
     """One segment at one Mc: 365-day history, targets in W_s, recording gaps and extra intervals ex excluded, station
     epochs, location error sigma_loc x err_scale, magnitude error = median M_unc of the targets.
     stic=False: control K12. nomag_trig: control K16 (events without magnitude become triggers at Mc, never targets).
-    no_gaps: control K18 (no recording gaps, one station epoch)."""
+    no_gaps: control K18 (no recording gaps, one station epoch).
+    v4B (A3.5): sigma_run "McC" (uniform run) or "Mcs" (segment run) picks the v6.1 median column; where the Mc_s value
+    is missing the tests use the Mc_C value, and s.sigma_lookup (the value of the q95_ref lookup) stays NaN."""
     T0, T1 = window(seg, k9)
     gx, edges = epochs_and_gaps(seg, ep_tab, gap_tab, k9)
     if no_gaps:
@@ -215,7 +291,13 @@ def make_seg(E: pd.DataFrame, seg, Mc, k9=False, ex=None, tmem=None, ep_tab=None
     lat0 = float(g.lat[tg].median()) if tg.any() else float(g.lat.median())
     x, y = project(g.lon.values, g.lat.values, lon0, lat0)
     kw = {} if tmem is None else dict(tmem=tmem)
-    herr = sigma_loc(g.h_max.values, g.h_min.values) * err_scale
+    lookup = None
+    if "sigma_loc_McC" in g:                               # v4B (A3.5)
+        run_sig = g[f"sigma_loc_{sigma_run}"].values.astype(float)
+        herr = np.where(np.isfinite(run_sig), run_sig, g.sigma_loc_McC.values.astype(float)) * err_scale
+        lookup = float(np.median(run_sig * err_scale)) if len(g) else np.nan
+    else:
+        herr = sigma_loc(g.h_max.values, g.h_min.values) * err_scale
     herr = np.where(np.isfinite(herr), herr, np.nanmedian(herr))
     sm = float(np.nanmedian(g.M_unc.values[tg])) if "M_unc" in g and np.isfinite(g.M_unc.values[tg]).any() \
         else TS.SIGMA_M_DEFAULT
@@ -223,6 +305,8 @@ def make_seg(E: pd.DataFrame, seg, Mc, k9=False, ex=None, tmem=None, ep_tab=None
                Mc=float(Mc), is_mw=g.is_mw.values, ex=TS.merge_intervals(gx + list(ex or [])), edges=edges,
                sigma_m=sm, w_seis=W_SEIS.get(seg, 10.0), stic=stic, **kw)
     s.ids = g.ID.values[np.argsort(g.tday.values, kind="stable")]     # same order as the Seg arrays (sorted by t)
+    if lookup is not None:
+        s.sigma_lookup = lookup                            # A3.5: NaN -> q95_ref NOT COMPUTABLE
     return s
 
 

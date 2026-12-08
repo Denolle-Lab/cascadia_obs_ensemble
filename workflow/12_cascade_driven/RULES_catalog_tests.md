@@ -38,6 +38,9 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
   before any real-data run).
 - 2026-12-07 19:26-19:47: code fix CF2, T3 and T4 out of the decision table in s1_decide.py as A2 states; A2 group
   operating characteristics recomputed (section 17; found before any real-data run).
+- 2026-12-07 18:03-18:42 (study 20261207-v4b-downstream): amendment A3 drafted (catalog v4B as an exploratory run,
+  section 17) with additions to section 15; three reviews 18:43-19:19; revised 19:30-20:08 after the
+  reviews (FIXLIST.md Part 1). v4B-derived numbers are kept in the private A3_numbers.md.
 
 ## 1. Question and hypotheses in testable form
 
@@ -576,6 +579,116 @@ No other change. Scenarios and parameters are frozen at commit 0804c68a.
 - No ETAS fit, foreshock count, stress drop, timing of the largest event, scan statistic or sequence count has been
   computed on any real catalog for this stage.
 
+- Added by A3 (2026-12-07, drafted from 18:03 PST, revised from 19:30 PST): what a real-data S1 run on v4B would
+  reveal about the primary run.
+  - The primary is now v6.3 (PI re-declaration pending): the v4 detections relocated with the v6.1 recipe in start
+    model v0.5.2 (D-B162, D-B165), with magnitudes from our own chain.
+  - v4B keeps most of those detections [N2]. Its origin times differ from ours [N9], and its epicentres moved from
+    v4's [N3].
+  - A v4B run would show, before the primary run:
+    1. T1 (time only): per segment, the scan statistic and p-value, and the windows above the 95th percentile of the
+       null maximum (calendar dates, lengths, excess events). Also the AX known-answer result (9.4), which fixes the
+       T1 sensitivity statement for v6.3 too. Shared detections and times make these the same calendar episodes that
+       T1 scans on v6.3. What differs: the magnitude scale (which events are above Mc), the new and missing events
+       [N2], and segment membership near boundaries.
+    2. The calm-fit windows (4.3) and the ETAS parameters per segment (alpha depends on the magnitude scale).
+    3. T2: the mainshock lists and the foreshock shares per segment and window. Mainshocks and foreshock windows are
+       times and epicentres shared with v6.3, so per-mainshock foreshock presence on v4B is close to a direct preview
+       of T2 on v6.3 at the same mainshocks; only Mc and the scale differ.
+    4. T3 and T4 (descriptive): the sequences and the timing of their largest events.
+    5. Mc_s, Mc_C, the testable segments and the run chosen per test, on v4B's scale. By A3.1 these counts by segment
+       are irreversible exposure.
+    6. The calibration check (4.6) at v4B-fitted parameters: which tests get calibrated p-values for segments of the
+       same detections.
+    7. The control verdicts, the FRAGILE label, the overall verdict and the row that 10.5 would give.
+  - Not frozen, and so open to a v4B result seen first: the v6.3 magnitude chain (ocean-bottom station terms,
+    saturation above M 3.5; mag_bias/README.md), the station-term recipe and the Mc estimator. A v4B S1 result seen
+    first could steer those catalog choices. That is a fork outside these rules (review S14). The lead proposes to the
+    PI that they be committed before any v4B statistic.
+  - Consequence: after any of 1-7 is seen, the v6.3 run is no longer a blind application of the rules to these
+    detections.
+    - Section 2 already says S1 is not out of sample (the same picks made the Q1 split). What is lost is the blind
+      application.
+    - The v6.3 run becomes a replication on another location chain and magnitude scale.
+    - Any rule adopted or changed after the v4B run (D-B140-D-B149 are still proposed) is post hoc for both catalogs.
+  - Options for the PI, before any v4B statistic. Irreversible ones are marked.
+    - (a) No real-data v4B run before the primary. S1 on v4B stops at the dry run, and the primary keeps its status. The
+      S1 result waits for v6.3 and its gate. v4B can run after the primary run as a catalog-version comparison.
+      Reversible.
+    - (b) Fix the rules first, then run v4B. Before any v4B statistic, the PI adopts or amends D-B140-D-B149 and the A2
+      statement (with CF2), and declares the headline catalog, the fallback if v6.3 fails G2, and whether v4B can be
+      promoted (A3.1). The v4B run is labelled exploratory. The later v6.3 run is reported as "rules fixed before the
+      v4B run; first data seen: v4B". Irreversible.
+    - (c) Re-declare v4B as the primary, in writing (D-B123 rule). v6.3 then becomes a catalog-version control. v4B is
+      unpublished (McBrearty), has passed no catalog gate, and its origin times are late (A3.6). Irreversible.
+    - (d) Known-answer run only: AX and MSH on v4B (T1 sensitivity on real data). It reveals the 9.4 result for v6.3,
+      a decision-table input, but no hot or cold evidence segment. Irreversible.
+    - (e) Sealed run (review C8). The run is computed now, while v6.3 builds, after the PI's go and the declarations of
+      A3.1. Its whole output, the log included, goes to one folder that the lead encrypts, with a key the PI holds, and
+      records by md5 in the ledger. Nobody reads it until the v6.3 primary S1 run is committed. Reversible while
+      unread; one read makes it (b).
+- Added by A3: what was seen of v4B before the A3 commit. The numbers are in A3_numbers.md, cited by key.
+  - By the PI and the main session, 2026-12-06: the comparison report
+    data/catalog_v4B/compare/catalog_v4_v4B_v61_comparison.html (local). It holds:
+    - whole-catalog numbers [N2-N5]: shared, dropped and new detections; epicentre distances to ComCat; median moves;
+      shares above the surface; counts above M 2 and M 3 against v6.1; yearly counts;
+    - its table by v6.1 region (stats_by_region.csv: events per region, depth medians, above-surface share, ComCat
+      and tensor offsets);
+    - maps of v4B epicentres coloured by depth, and cross-sections (Nootka-Explorer, Blanco, Gorda-Mendocino);
+    - a map of the v4B-v4 and v4B-v6.1 shifts per 0.2-degree cell, and depth profiles by region;
+    - the dropped and new events by region, and magnitude differences by region;
+    - the depth and magnitude comparisons with published catalogs.
+  - mag_bias/README.md (2026-12-06): v4B magnitudes against ComCat, moment magnitudes and the local catalogs [N8].
+  - The tomography pilots D-B158-D-B161 (2026-12-06/07): v4B as the start catalog in two tiles, its late origin times
+    [N9], S-P depth checks.
+  - The public 3D atlas, from 2026-12-07 06:32 (D-B163, gh-pages 15c659bb; at 626d8ef4, D-B164, from 09:08). The
+    A3 author checked it read only between 19:31 and 19:38 PST, in the page source: field names and the v4B catalog
+    entry only; the page and its event arrays were not opened. It shows:
+    - v4B hypocentres and v4B magnitudes;
+    - an origin time per event (one time array for all its catalogs), with a time filter, a colour-by-time mode and a
+      weekly histogram of the events that pass the filters. The filters include a map box and a magnitude floor, so
+      v4B event times and rates by place and magnitude could be seen by anyone who opened it;
+    - a quality filter on v4B's own pick counts (at least 4 P and 4 S);
+    - no Mc map for v4B.
+    Who looked at what there is not recorded.
+  - Catalog v4, which carries the same detections: the v4 swarm, ridge and science reports (data/catalog_v4/swarms,
+    ridge_report, science_report), and the v4 magnitudes and atlas (2026-11-21).
+  - This study:
+    - the escalation EL-021 (events above the surface) [N4];
+    - the ingest tables written from 18:07 (counts.csv, impossible_values_counts.csv; not opened by the A3 author);
+    - the study escalation plans/escalation_F6_v4b.md.
+  - Characterization of v4B (Mc, b, families, swarm typing, largest episodes by segment): the A3 author did not open
+    characterize/; it was empty at 17:57. The lead lists what exists there at the commit, with times. Anything made
+    later is a v4B result under A3.1 and goes into A3_numbers.md with its time.
+  - The A3 drafting (interpretation agent, 2026-12-07 18:03-18:42):
+    - column names and types of the v4B file and its md5 [N1];
+    - whole-catalog completeness [N6]; ID and raw_ID unique; the count of raw_IDs not in v4 [N2];
+    - spatial_sigma and detection_value equal to v4's on the shared raw_IDs [N7];
+    - the text, not the tables, of the comparison report, and the summary of mag_bias/README.md;
+    - column names of the ingest work tables;
+    - runner runs on fake catalogs only.
+  - The trial build of the runner input (18:31) and its whole-catalog checks [N10]: rows, the +1 day fixes, segment
+    mismatches, joined and not-evaluated rows, the above-surface flags per reading and their union, flagged rows, P1
+    rows, the empty review_not_earthquake.
+  - The whole-catalog result of the ingest check above_surface_er01m_bsl, and the header line (column names) of
+    ingest/checks/i4_table.log.
+  - Seen by accident while looking for the definition of the R2 reading: lines of ingest/checks/i2c_diagnosis.log with
+    v4B event counts per tectonic unit of the region config [N11]. These have no magnitude cut, cover the whole period,
+    and give the share of events below each unit's deep bound. The units are not the S1 segments, and the counts are
+    not above Mc and not by window. They are listed because they come close to the counts by segment that the drafting
+    avoided.
+  - A3.10 of the 18:42 draft was written with the whole-catalog count ratio [N5] and these per-unit counts [N11] in
+    view. Its claim that v4B sizes might make H-cascade reachable was wrong (review F2). The revised A3.10 rests on the
+    T2 mechanism of the point-process review test, which depends on neither [N12].
+  - The revision (interpretation agent, 2026-12-07 19:30-20:08 PST): the three reviews and FIXLIST.md; the atlas page
+    source as above; v6.1's row order (CF1); the A2 group operating characteristics recomputed on synthetic data (CF2);
+    no v4B file opened. Fake data only in the tests.
+  - Not seen by anyone for A3: any v4B Mc, rate, family, magnitude distribution or location error by segment or
+    window; any ETAS fit; any T1-T4 quantity.
+  - List closed 2026-12-07 at the time of the revision's last edit (section 0) by the A3 author (interpretation
+    specialist), except the characterization item, which the lead closes at the commit. Anything seen of v4B later is
+    recorded by whoever sees it, as a dated line in A3_numbers.md.
+
 ## 16. Proposed decisions (D-B140-D-B149; the PI adopts)
 - D-B140 Uniform Mc: one Mc_C for both groups (largest segment Mc over the evidence candidates, no iteration); the
   primary run per test by the rule of 3.4; both runs reported.
@@ -730,6 +843,380 @@ What this changes in the A2 outcomes (no rule changes):
   - all null: SUPPORTS H-DRIVEN ONLY rises from 0.3 % to 1.25 % (1.05 % with Holm over four).
 - The full table (23 design-verdict rows) is group_oc_compare.csv in the folder above.
 
+### A3 (2026-12-07, before any v4B T1-T4 statistic): catalog v4B as an exploratory run
+Drafted 18:03-18:42 PST; revised from 19:30 PST after three reviews.
+Written by the interpretation specialist of study 20261207-v4b-downstream (ledger plan EL-020). This is a proposal:
+the PI adopts or rejects it.
+
+Trigger: the PI's request of 2026-12-07 (about 17:45 PST) to run the downstream analysis on catalog v4B while v6.3
+is built. v6.2 is held and replaced by v6.3 (D-B162-D-B165). v6.3 needs more than 10 hours and then gate G2.
+
+What v4B is:
+- the catalog of Ian McBrearty: GENIE association, station terms, GraphDD relocation;
+- file version 2, received 2026-12-06; unpublished and private;
+- it keeps most of the GENIE detections of v4, adds new ones and drops some [N2].
+
+A3 is the third amendment and the first one caused by a catalog change. Shared-cause note:
+distill/runs/cascadia/20261207-v4b-downstream/plans/s3a_shared_cause.md. A3 is written so that it changes nothing of
+the primary analysis.
+
+Numbers:
+- The v4B-derived numbers behind A3 are kept out of git (rules D5 and D6; D-B163: "v4B data stay out of Zenodo and out
+  of the repository's code branches"). These are counts, offsets, md5 values and the n of checks.
+- They are in /wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b/A3_numbers.md, cited
+  here by key ([N1]-[N12]).
+- The values the code needs are in A3_registry.json in the same folder.
+
+A3.1 Status, label, claims, order.
+- v4B is not the primary and not control K7. Section 3.1 still names v6.2. The PI re-declares the primary in writing
+  before any real-data statistic (D-B123). v4B has passed neither G0 nor G2.
+- A v4B run makes no paper claim:
+  - it writes no claim of 10.5;
+  - run_meta.json says status "exploratory: no paper claim (RULES A3.1)" and claim "none: exploratory (v4B), RULES
+    A3.1";
+  - the row that 10.5 would give under the primary's rules is kept under the key would_be_claim_if_primary only, not
+    on a log line.
+- Label: "exploratory (v4B), no paper claim (RULES A3)". It appears as a first column run_label in every table, a key
+  run_label in every JSON file, and a prefix on every log line.
+- No file name, log line or field of a v4B run says "primary". The main setting is named v4B_main: runs/v4B_main/,
+  segments_v4B_main.csv, v4B_main_segment_calls.csv, v4B_main_group_calls.csv, v4B_main_contrasts.csv, and the log
+  line "v4B_main verdict".
+- Outputs go to the private study folder s1_v4b/ (runner default run_<input name>). They do not go into git, public
+  pages, Zenodo, artifacts or outside services. The runner refuses an output folder inside a git work tree.
+- Order (review C4):
+  - Nobody computes a v4B count by segment at Mc until the PI has declared three things in writing: the catalog whose
+    S1 result is the headline of the paper; the fallback if v6.3 fails G2; and whether v4B can ever be promoted to the
+    primary. This covers the characterization of v4B by segment, S1 scoping counts, Mc_s or Mc_C on v4B, and the
+    runner's mc_table.
+  - Such counts are irreversible exposure. They show the sizes that decide which verdicts are reachable (A3.10), so
+    they can steer the choice of the headline catalog. Once made, they are a v4B result under section 15.
+- Steps of a v4B run, in order:
+  1. A3 reviewed (three reviews, 2026-12-07; A3.11) and committed.
+  2. The runner input rebuilt by the committed script (A3.7).
+  3. A dry run on a marked fake catalog in the v4B layout (A3.7).
+  4. The PI's three declarations above.
+  5. The PI's go: an adopted decision of the decision log that names S1 and v4B (A3.7).
+  6. The PI's answer to escalation EL-021 (plugin rule CONSTITUTION A2, two-sided physical bounds: v4B events above the
+     surface; S1 is a downstream use).
+  7. The steps of 13.5, in order.
+
+A3.2 Event set E0 on v4B (3.2, for the v4B run only).
+The runner input is built by s1_v4b_input.py from the ingest table of the study (ingest/v4B_events.parquet). The script
+drops no row and changes no value. It refuses a table that:
+- lost a row, moved a hypocentre or changed a magnitude;
+- moved origin times other than the documented +1 day fixes (utils/fix_catalog_v4.py; their number is in the
+  registry);
+- carries a region label outside the 11 v6.1 labels;
+- misses a joined v6.1 flag in event_flag_v4b;
+- assigns a segment other than pb_common.assign_segments.
+
+It carries the v4B pick counts Num_p_picks and Num_s_picks as n_p_picks and n_s_picks, and refuses negative or
+non-integer counts.
+
+The loader (s1_common.load_events) then applies these rules:
+- Located: every v4B row has a hypocentre (loc_source "v4B"). This rule removes no row.
+- Non-earthquakes: rows with a non-empty event_flag_v4b are removed [N6]. The flag is the union of the rule-based flags
+  that the ingest applies to every v4B row (D-B108 Mount St Helens test signal, D-B071 Texada, ANSS explosion match)
+  and the joined v6.1 event_flag.
+- Quality, a v4B-native rule (review S1; FIXLIST item 6), kept: n_p_picks + n_s_picks >= 6.
+  - Source: the v6.1 tier definition. v6.1 rates tier D every event located with 5 phases or fewer (one degree of
+    freedom, D-B066), and its E0 keeps tiers A-C (workflow/08_relocation/a2_build_catalog.py, function tier;
+    data/catalog_v6/v6.1/README_v6.1.md, column tier). v4B has pick counts but no azimuthal gap and no error ellipse.
+    The pick-count part of the v6.1 rule is therefore the rule here; tier C's other conditions (h_max <= 15 km, gap
+    <= 300 degrees) have no v4B counterpart.
+  - The rule is fixed from the v6.1 definition, not tuned on v4B data. How many rows it removes was not computed for
+    A3 [N6].
+  - The analogy is close, not exact. v4B's counts are GENIE associations used by GraphDD, while v6.1's nphs counts the
+    phases NonLinLoc used.
+  - The project's v4 quality flag (at least 4 P and 4 S picks: atlas, v51_swarms.py) is not part of the v6.1 tier rule
+    and is not used.
+- Quality controls (A3.8):
+  - K4_noqc: no quality filter (the E0 of the 18:42 draft);
+  - K4_tierAB on v4B: n_p_picks + n_s_picks >= 8, the v6.1 tier-B floor;
+  - K4_v61tierABC: the joined v6.1 tier A-C. v61_tier rates the v6.1 NonLinLoc location of the same detection, not
+    v4B's GraphDD location, and events new in v4B have none.
+- Waveform-review set P1: joined rows whose v61_review_problems contains "P1" are removed [N6]. New events were not
+  reviewed ("not evaluated") and stay.
+- review_not_earthquake: a joined v6.1 value True removes the row; new events stay. v6.1 sets this flag on 0 of its
+  172,342 rows, so at present the rule removes no row.
+- Magnitude: rows without a finite v4B magnitude are not targets (K16 adds them as triggers at Mc) [N6]. In v6.1,
+  108,707 of the 135,317 flag-passing events (80.3 %) have one.
+- Above the surface: these events stay in E0 with their flag; no test reads depth.
+  - Control K4_no_above_surface removes the rows that any of the three v4B above-surface flags of the ingest marks:
+    above_surface_R1 (depth read below sea level, the assumed datum), above_surface_R2 (depth read below the local
+    surface) and above_surface_R1_er01m (the below-sea-level reading of the ingest check above_surface_er01m_bsl) [N4].
+  - The union is wider than EL-021 on purpose. The v4B depth datum is not documented, and the control that removes
+    more is the harder one.
+  - v6.1's own flag (v61_above_surface) is not used.
+- New events (raw_ID not in v4): in E0 under these rules; out in K4_v61tierABC and K_shared.
+- Segments: the 3.3 rule unchanged, recomputed from v4B epicentres with the ingest region label.
+  - The rule reads depth in one place. An "Other onshore" event more than 10 km above Slab2, or outside Slab2, is crust
+    (OC), not GS. On v4B that depth is not gated.
+  - The runner input carries v4B depth as read below sea level (reading R1).
+  - An event above the surface or with no depth goes to OC, so the depth datum and K4_no_above_surface move GS
+    membership. The seismology review (test T-B, finding S13) found no other S1 segment that depends on depth.
+
+A3.3 Magnitudes (3.5 on v4B).
+- One scale per analysis: the v4B magnitude only. No v6.1 magnitude (v61_M, tensor substitutions) enters a v4B run,
+  and v4B and v6.1 magnitudes are not compared through Mc or counts.
+- The v4B scale is undocumented. Its offset to the project's references depends on recording class and magnitude
+  [N8]:
+  - regional moment tensors: close for events with land picks; v4B below Mw for the few ocean-bottom-only events;
+  - ComCat offshore: v4B above it at M 2.5-3.5 for ocean-bottom-only events, below it at M 3.5 and above for events
+    without near land picks;
+  - Blanco: close to the local ocean-bottom scales of Lange et al. (2026) and Ren et al. (2023), with an along-strike
+    drift against Lange. The drift is in v4B: v6.1 against Lange is flat along strike;
+  - v6.1 ML: v4B above it on ridges and transforms, near it onshore;
+  - Explorer, Sovanco and Explorer Ridge: at Nootka v4B differs from the Hutchinson ML of land-only events.
+- The local ocean-bottom scales are not a moment reference above Ml 3 (published numbers):
+  - Ren et al. (2023, section 3.3): their Ml is 0.73 above the NEIC ML (9 events), and their Mw is 0.46 below the NEIC
+    value (3 events).
+  - Lange et al. (2026) data release (Zenodo 16879726; computed by the seismology reviewer of A3, test T-A): local
+    Ml - Mw is -0.2 to 0.0 at Ml 1.5-3.0, +0.2 at Ml 3.0-3.5, +0.5 at Ml 3.5-4.0 and +0.7 above Ml 4.0.
+  - So "Ml close to their own Mw" holds only below Ml 3.
+- Explorer: the Canadian ML is 0.62 +/- 0.08 below Mw on oceanic paths (Ristau 2004, section 4.3.3).
+- The literature agent of this study rates the Blanco offset as unsettled (ledger EL-022). The Explorer offset is
+  unsettled too.
+- Reading in the v4B run: M is read as Mw (M_type "Mw"). Moment comes from M directly; the D-B146 conversion is not
+  applied.
+  - Support: only the regional tensors of events with land picks [N8].
+  - Above Ml 3, no reference supports the reading for ocean-bottom-only events. The tensors put v4B below Mw there
+    [N8], while the local Ml that v4B follows offshore lies above the local Mw. The moment of the largest offshore
+    events may therefore be read too high or too low.
+  - Small offshore events (below Mw 3.3) have no moment reference.
+  - The ML reading (D-B146; Deichmann 2017, Munafo et al. 2016, derived for land-network ML) raises every event below
+    M 3 (an M 1.5 event gets Mw = 3 + (2/3)(1.5 - 3) = 2.0) and leaves events above M 3 unchanged. On a scale that
+    sits above the regional ML offshore [N8], it counts the small-magnitude correction twice.
+- K3 on v4B (all verdict-inert, A3.8):
+  - ML reading, small events: K3_ml_only (D-B146: s = 2/3, M_t = 3.0); K3_s060, K3_s075, K3_Mt25 and K3_Mt40 apply
+    their conversion to the ML reading. With M_t = 3.0 they do not move the moment of the events above M 3, which
+    dominate sequence moment.
+  - Recording class, large events, on the ocean-bottom segments AX, JR, EN, EXR, SOV, GR and BL only
+    (s1_common.OBS_SEGMENTS; the per-event class is not in the runner input). The offset is 0 at M 2.0 and linear in M
+    below M_t, as s1_tests.mw_from_m allows (that code is unchanged).
+    - K3_obs_hi: up to +0.6 at M >= 3.5 (s = 1.4, M_t = 3.5, d = +0.6; the size of Ristau's 0.62).
+    - K3_obs_lo: down to -0.7 at M >= 4.0 (s = 0.65, M_t = 4.0, d = -0.7; Lange's Ml - Mw above Ml 4). It also raises
+      events below M 2.0 a little (+0.18 at M 1.5).
+    - The two bracket the tensor offset of ocean-bottom-only events [N8]. The other segments keep the main reading.
+  - The absolute effective stress drop of T3 on v4B is reported only as the range over the main reading and the K3
+    controls (review S5).
+- What the reading changes: the moment only, that is T3 (effective stress drop) and the T4 statistic f_M. Both are
+  descriptive since A2.
+  - T1, T2, Mc, 3.7 and K17 read M on v4B's scale under any reading.
+  - One more path reads raw M: the offspring distance scale of the null catalogs (s1_tests.kernel_d, Wells and
+    Coppersmith 1994). On v4B's scale it is larger for the same ridge event than on v6.1's. It moves T2 null positions
+    for large events only, against T2 windows of 10-20 km.
+  - The reading cannot change a segment call or a verdict.
+- Limitation, stated and not corrected: the offset between v4B's scale and moment varies with recording class,
+  magnitude and deployment [N8]. Its effects:
+  - (a) Uniform run. One Mc_C in v4B units admits ocean-bottom-only events at a smaller physical size than land-tied
+    events. The hot ocean-bottom segments (BL, GR) therefore enter at a smaller physical size than the partly
+    land-tied cold segments (MFZ, MTJ, GS). At b = 1 they gain events per unit physical rate, and the hot-cold
+    asymmetry in power that A2 measured changes in a direction not known. The nearest control is K1_group_mc (a
+    separate uniform Mc per group). A physical-scale Mc is not run.
+  - (b) T2. The mainshock rule (Mc + 1.5) spans different physical magnitude ranges at BL (ocean-bottom) and at MFZ
+    (partly land-tied). The BL-MFZ transform pair of 10.5 then compares unlike ranges, and foreshock shares grow with
+    the range scanned (McGuire et al. 2005). The v4B report gives the magnitude range of each side.
+  - (c) 3.7. After a large event that v4B under-reads by delta, the incomplete interval is shorter by a factor
+    10^(delta/0.75), and an event read below M 4.5 gets none. Around the large Blanco sequences (2012-10, 2015-06),
+    early aftershocks may then fall inside the fitted window. A1 showed that the handling of this rule moves T2-T4
+    rates.
+  - (d) Mixed segments (GP, MFZ, MTJ) change level between deployments. The per-epoch background absorbs part of it;
+    K18 (one epoch) does not.
+- Magnitude error: v4B gives none. sigma_M is the runner default 0.2, reported only (A1: no error is added to null
+  catalogs).
+
+A3.4 Mc on v4B. Rule 3.4 is unchanged and applied to the v4B E0 magnitudes:
+- MAXC + 0.2 per station epoch;
+- Mc_C over the evidence candidates with >= 200 events;
+- the uniform or segment choice per test.
+
+The runner computes it at run time, after the order of A3.1. The v6.1 planning values of 3.4, and the consequences
+written there for v6.1, do not carry over. No v4B Mc or count by segment was computed for A3.
+
+A3.5 Location error (3.6 on v4B).
+- The v4B column spatial_sigma(m) is not used. It equals v4's value on the shared detections, as does detection_value
+  [N7]: it is a GENIE association quantity, not a GraphDD relocation error. v4B has no error ellipse.
+- Rule (3.6, which takes the median at the run's Mc): each v4B event takes the v6.1 median sigma_loc of its segment
+  from planning_table.csv (commit 04bfadd0, seen in section 15):
+  - in the segment run, column sigma_loc_med_Mcs: AX 0.36, JR 2.53, EXR 1.39, GR 0.99, BL 0.92, MSH 0.25, GP 0.52,
+    MFZ 0.70, MTJ 0.58, GS 0.50, EXP 1.26, JP 0.98 km. EN and SOV have no value (too few v6.1 events at Mc_s): their
+    tests use the Mc_C value, and their q95_ref lookup is NOT COMPUTABLE;
+  - in the uniform run (and K1_group_mc), column sigma_loc_med_McC: AX 0.24, JR 2.25, EN 3.07, EXR 1.37, GR 0.99,
+    BL 0.81, SOV 1.30, MSH 0.09, GP 0.50, MFZ 0.62, MTJ 0.55, GS 0.44, EXP 1.31, JP 0.98 km;
+  - copies: s1_common.SIGMA_LOC_V4B_MCS and SIGMA_LOC_V4B; a test checks them against the file;
+  - null catalogs add N(0, sigma^2) per coordinate with that sigma (4.3). T3 subtracts sigma^2 (7).
+- GraphDD relative errors are probably smaller than v6.1's absolute NonLinLoc errors. K5 x0.5 is the side expected
+  for a relative relocation. If v4B errors are smaller, T3 and T4 on v4B lean toward cascade (review S10).
+- q95_ref (9.1), code unchanged. The replicates at f_ref = 0.05 exist only at h = 1.3 km, so s1_power.q95_ref gives no
+  threshold when a segment's sigma exceeds 1.3 km.
+  - Without a threshold: JR, EN and EXR in both runs; EXP in the uniform run (1.31 km); SOV in the segment run (no
+    value).
+  - With a threshold: EXP in the segment run (1.26 km) and SOV in the uniform run (1.30 km).
+  - K5: under x2, segments above 0.65 km lose the threshold; under x0.5, JR, EXR and EXP get one.
+- A missing threshold is NOT COMPUTABLE for that call (column q95_status), never a pass.
+  - The out-group condition of 10.5, "EXP not CASCADE-CONSISTENT in T1", is met only when EXP has a T1 call with a
+    threshold and that call is not CASCADE-CONSISTENT. EXP without a call or without a threshold is NOT COMPUTABLE and
+    does not meet it (run_meta key exp_condition_10_5).
+  - A v4B run makes no 10.5 claim in any case (A3.1). This rule keeps the would-be row honest.
+  - The same defect of the primary's rules (review C6, S9, F4) goes to the PI; it is not changed here.
+- Asymmetry (review F4). T1 reads no location: T1 rejection at N = 1,000 is the same at h = 0.7, 1.3 and 2.5 km
+  (point-process review, test 2). The sigma condition therefore does nothing statistically for T1, yet it decides
+  calls. JR, EN and EXR can be DRIVEN in T1 but never CASCADE-CONSISTENT. In T1 they can only push away from REVERSED
+  and from "H-driven falsified".
+- T2 reads epicentral distances of 10-20 km and the 20-km isolation radius. Against these, sigma is 0.09-1.31 km in
+  the segments other than JR, EN and EXR.
+
+A3.6 Origin times. v4B origin times are later than origin times refitted to our picks [N9]. The delay is a fraction
+of a second to seconds, shared by the events of a tile, with a spread of a fraction of a second. They are not
+corrected: no value is moved. At the resolution of the tests this does not matter:
+- a delay shared by the events of a segment changes no inter-event time, and the spread changes one by at most that
+  spread;
+- T1 windows are 1 hour (3,600 s) to 60 days. Recording gaps, station epochs, windows and K8 intervals are calendar
+  days;
+- T2: a foreshock must come at least 10 s before its mainshock, so only a pair whose time difference lies within the
+  spread of 10 s can cross that line. The isolation window is 30 days; the aftershock count of N_f/N_a uses 1 hour;
+- the ETAS c has a lower bound of 1e-5 day (0.86 s). A fit at that bound is flagged (4.1). For v4B the report puts
+  this note next to such a flag;
+- the nearest-neighbour clustering (4.4) uses times in years. Two events within the spread of each other may swap
+  order.
+
+A3.7 Runner inputs, md5 values and guards.
+- Source: data/catalog_v4B/Cascadia_relocated_file_ver_2.csv of the main tree. Its md5 and row count are in
+  A3_registry.json [N1].
+- Runner input: s1_v4b/input/v4B_s1_input.csv, written by s1_v4b_input.py after the A3 commit by the committed
+  script. Next to it: MD5SUMS (input, source, ingest table) and input_meta.json. input_meta.json holds the commit, the
+  flag script_uncommitted for the whole folder workflow/12_cascade_driven, and the registry md5.
+- The trial build of 18:31 by the uncommitted script (s1_v4b/input_trial/) is withdrawn [N10]:
+  - it lacks the pick counts;
+  - the lead deletes it after the A3 commit;
+  - the runner refuses its md5 (A3_registry.json, withdrawn_inputs).
+- No md5 is kept in the code. A real v4B run refuses in s1_run.py itself (not only in run_s1.sh) unless all of these
+  hold:
+  - the catalog is s1_v4b/input/v4B_s1_input.csv, and its md5 equals the entry of s1_v4b/input/MD5SUMS;
+  - input_meta.json says script_uncommitted false and names the runner's HEAD as code_commit. Any later commit needs a
+    rebuild, which takes seconds; the md5 stays the same if nothing changed;
+  - the source on disk has the registry md5, and the row counts agree;
+  - --pi-decision is a header of the decision log (/home/mdenolle/wt_tomo_res/workflow/10_tomography/DECISIONS.md,
+    read only) marked "(adopted ..., PI)", and the entry names S1 and v4B;
+  - the output folder is outside git;
+  - the md5 is not a withdrawn input.
+- A dry run refuses, in s1_run.py itself, a file that fails any of these:
+  - it carries the fake marker column (fake_marker, same value on every row) and its sidecar <file>.fake.json (fake:
+    true and the file's md5), both written by s1_fake_catalog.py;
+  - its name contains "fake";
+  - it has no input_meta.json next to it;
+  - its md5 is not a registered real input (the v4B registry and input folders, the v6.1 release MD5SUMS).
+  The guard stops a mistaken run, not a forgery.
+- A file without the column catalog_version that carries v4B columns, a loc_source "v4B" or a v4B md5 is refused.
+  Without this check it would run as a v6 catalog, without the A3 checks (review case D).
+- run_s1.sh calls s1_run.py --preflight-only before it writes a folder or a log line.
+- If the ingest table changes after the commit, the lead rebuilds the input with the committed script and writes its
+  md5 as a dated line under N10 of A3_numbers.md, with the reason, before any run. A change of s1_v4b_input.py or of
+  the loader is a new amendment.
+
+A3.8 Controls on v4B (section 11 as it applies).
+- K7 (v6.1) is not run in a v4B run. It is the mandatory control of the primary, and running it computes T1-T4 on
+  v6.1. On v4B, FRAGILE (10.4) has K8 as its one mandatory control; K7 is listed as not run.
+- K6_families: the v6.1 family file is keyed by v6.1 ids and is not used. K6 runs only with a v4B family file keyed by
+  the runner-input ID; the runner refuses a file with less than 99 % of its ids in the input. Otherwise K6 is listed as
+  not run. A v4B family file and its swarm summary are listed in section 15 when made, with the md5 recorded before
+  the S1 run (review C15).
+- K4_tierAB on v4B: n_p_picks + n_s_picks >= 8 (A3.2).
+- Added for v4B, counted in the 20 % rule of 10.4:
+  - K4_noqc: no quality filter;
+  - K4_v61tierABC: joined v6.1 tier A-C;
+  - K4_no_above_surface;
+  - K_shared: E0 limited to the detections shared with v6.1, that is the events with a joined v6.1 row; new events
+    out; the quality rule kept (review S8).
+- Added for v4B: K3_obs_hi and K3_obs_lo (A3.3).
+- Verdict-inert on v4B (s1_run.V4B_INERT; reviews F5, C13):
+  - K3_ml_only, K3_s060, K3_s075, K3_Mt25, K3_Mt40, K3_obs_hi and K3_obs_lo reach the moment only (T3, f_M);
+  - K6_eta_minus, K6_eta_plus, K6_df10, K6_df13 and K6_df20 reach the clustering only (T3, T4).
+  - In T1 and T2 these 12 controls differ from the main setting by Monte Carlo seeds only.
+  - They run and are reported (column verdict_inert_A3). They leave the 20 % denominator of 10.4 for the v4B run.
+  - run_meta.json also gives FRAGILE with them (fragile_with_inert_controls) and the size of the denominator.
+  - The same question for the primary goes to the PI.
+- Seed spread (review F7), a diagnostic that changes no call:
+  - Selected: every v4B call, in all four tests, whose p lies within 2 SD of a call threshold. The thresholds are the
+    Benjamini-Hochberg comparator 0.05 x rank / m of its family (DRIVEN) and max(0.10, q95_ref) (CASCADE-CONSISTENT).
+  - SD: p sqrt((1 - p)/20) for a sequentially stopped T1, sqrt(p(1 - p)/B) otherwise.
+  - Each such segment is rerun with two more seeds. They are numpy seed sequences [4.7 seed, 0xF7, j], j = 1 and 2,
+    disjoint from the integer seeds of 4.7.
+  - seed_spread.csv gives the three p-values and whether a new one crosses the threshold.
+- New and missing events (review S8), a diagnostic, not a call:
+  - For each T1 window above the 95th percentile of the null maximum (main setting, both runs),
+    t1_windows_new_missing.csv gives the events in the window and the new v4B events of that segment and window (all,
+    and at or above Mc).
+  - It also gives the v4 events missing from v4B in that segment and window: v6.1 rows whose raw_ID is not in v4B, at
+    the v6.1 hypocentre (or else the v4 one), any magnitude.
+  - A dry run does not read v6.1, so its missing column is empty.
+- K8: the calendar intervals of section 11, unchanged (v6.1 family starts; the same detections).
+- K1, K2, K5 and K9-K18: unchanged.
+- Each control runs its own calibration check (D-B127).
+
+A3.9 What A3 does not change.
+- No threshold, test, null, decision rule, window, testability floor, q95_ref rule, seed rule, group, K8 date or
+  synthetic-study result of sections 3-12 changes, for the primary.
+- The order of section 13 for the primary stands. D-B140-D-B149 stay proposed.
+- A3 changes the runner for every catalog in two places. Both are guards, and neither changes a statistic:
+  - a dry run reads marked fake files only;
+  - a file that looks like v4B without catalog_version is refused.
+- File names of a v6 run are unchanged.
+- Segments whose status changes: 0 for the primary. In a v4B run the runner computes segment statuses from v4B counts.
+
+A3.10 Power. There is no new synthetic study: A3 changes no test code. The runner reads power and q95_ref from the A2
+tables at v4B sizes. The mechanism, stated for the PI before any decision (review F2):
+- At the v6.1 sizes and at larger cold sizes, H-cascade support is set by T2, not by the T1 threshold.
+  - 10.2 makes H-cascade "supported" need T2 support whenever T2 is usable for 2 or more cold segments.
+  - T2's q95_ref stays at 0.86-0.96 (review F2): 0.936 at 20 mainshocks, 0.932 at 28, 0.861 at 55.
+  - Larger cold segments have more mainshocks, so T2 becomes usable and its bar stays near p = 0.9.
+- Point-process review test 3 (s1_v4b/reviews/pp_test_oc_sizes.py and pp_test_oc_sizes_output.txt). Code at
+  342ef82d, T3 and T4 descriptive, K8 not modelled; hot BL and GR forced at f = 0.2, cold segments drawn from S0.
+  P(H-cascade supported | hot forced, cold null):
+  - 0.001 at the v6.1 sizes;
+  - 0.015 with the 4 cold segments at 1,000 events each (28 mainshocks);
+  - 0.049 at 2,000 events (55 mainshocks);
+  - 0.63-0.67 ("supported by T1 only") only if T2 is not usable for the cold group, that is fewer than 2 cold
+    segments with 10 or more mainshocks.
+- The T1 threshold does fall with size: q95_ref 0.95 at 200 events, 0.87 at 400, 0.67 at 700, 0.43 at 1,000 and
+  0.0099 at 2,000. It binds only when T2 drops out.
+- Scale. The v4B offset between ocean and land [N8] works against reaching large sizes in the land-recorded cold
+  segments: a uniform Mc_C set by offshore segments sits higher in physical terms for MFZ, MTJ and GS, and they lose
+  events (A3.3 a).
+- Magnitude completeness raises counts by at most the ratio of the shares with a magnitude: [N6] for v4B against
+  80.3 % for v6.1.
+- The test used the code at 342ef82d. CF2 removes the block of H-cascade by a cold DRIVEN T4, which can only raise
+  these values. The test was not rerun on the CF2 code.
+- Calibration carried over (seismology review, test T-C). Pure cascades with a v4B-like along-strike magnitude drift
+  [N8] gave T1 false alarms in 5 of 61 catalogs, against 4 of 60 without the drift, at N = 1,000 (limit 0.106).
+  - The A2 calibration therefore carries over for T1 at N = 1,000 only.
+  - Not tested: T2, N = 2,000, and the drift combined with the recording-class offset.
+
+A3.11 Reviews before the commit.
+- Three fresh reviewers read A3 and the runner diff on 2026-12-07:
+  - circularity: NOT READY;
+  - point-process statistics: READY AFTER FIXES;
+  - swarm and transform seismology: READY AFTER FIXES.
+- The reviews and the lead's consolidated list are in s1_v4b/reviews/ (FIXLIST.md).
+- This revision (from 19:30 PST) answers Part 1 of that list.
+- Part 2 is the code fixes CF1 and CF2 (above, each in its own commit).
+- Part 3 goes to the PI from the lead: defects of the primary rules, namely the A2 calibration at the real sizes (F1),
+  a missing threshold in the 10.5 out-group condition (C6, S9, F4), and freezing the v6.3 magnitude chain (S14).
+- The lead writes the outcome of any second review here.
+
+A3.12 Runner. Files that change:
+- s1_v4b_input.py (new);
+- s1_common.py: loader branch with the quality rule and the K4_noqc and K_shared options, the two sigma tables, the
+  recording class, the fake marker, the label;
+- s1_run.py: label and main-setting name, guards, A3 controls, the inert list, seed spread, the T1-window diagnostic,
+  the out-group condition, q95_status, no claim;
+- run_s1.sh: private output folder, label, preflight first;
+- s1_fake_catalog.py: --layout v4b, and the fake marker and sidecar in both layouts;
+- test_s1_v4b.py (new): 16 tests on fake data.
+
+s1_tests.py, s1_etas.py and the synthetic-study code are unchanged. s1_decide.py and s1_power.py change only by CF2.
+
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A
   379, 20200131. doi:10.1098/rsta.2020.0131
@@ -748,6 +1235,9 @@ What this changes in the A2 outcomes (no rule changes):
   forecast models for southern California. Bull. Seismol. Soc. Am. 96(1), 90-106. doi:10.1785/0120050067
 - Kuna, V. M., Nabelek, J. L., & Braunmiller, J. (2019). Mode of slip and crust-mantle interaction at oceanic transform
   faults. Nature Geoscience 12, 138-142.
+- Lange, D., Ren, Y., & Grevemeyer, I. (2026). Seismicity, repeating earthquakes, and tomographic imaging of the Blanco
+  Transform Fault System, Northeast Pacific. J. Geophys. Res. Solid Earth 131, e2025JB031584. doi:10.1029/2025JB031584
+  Data release: Zenodo 16879726.
 - Llenos, A. L., McGuire, J. J., & Ogata, Y. (2009). Modeling seismic swarms triggered by aseismic transients. Earth
   Planet. Sci. Lett. 281, 59-69. doi:10.1016/j.epsl.2009.02.011
 - Llenos, A. L., & McGuire, J. J. (2011). Detecting aseismic strain transients from seismicity data. J. Geophys. Res.
@@ -763,6 +1253,10 @@ What this changes in the A2 outcomes (no rule changes):
   Gofar transform fault, East Pacific Rise. Nature Geoscience 5, 336-341. doi:10.1038/ngeo1454
 - Munafo, I., Malagnini, L., & Chiaraluce, L. (2016). On the relationship between Mw and ML for small earthquakes.
   Bull. Seismol. Soc. Am. 106(5), 2402-2408. doi:10.1785/0120160130
+- Ren, Y., Lange, D., & Grevemeyer, I. (2023). Seismotectonics of the Blanco Transform Fault System, Northeast Pacific:
+  evidence for an immature plate boundary. J. Geophys. Res. Solid Earth 128, e2022JB026045. doi:10.1029/2022JB026045
+- Ristau, J. (2004). Seismotectonics of western Canada from regional moment tensor analysis. PhD thesis, University
+  of Victoria. Cited from the A3 seismology review (section 4.3.3); not re-read for A3.
 - Roland, E., & McGuire, J. J. (2009). Earthquake swarms on transform faults. Geophys. J. Int. 178(3), 1677-1690.
   doi:10.1111/j.1365-246X.2009.04214.x
 - Wells, D. L., & Coppersmith, K. J. (1994). New empirical relationships among magnitude, rupture length, rupture

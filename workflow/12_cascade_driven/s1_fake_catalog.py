@@ -6,11 +6,19 @@ segments, S1 bursts in hot and known segments). Each synthetic event takes the e
 segment at the same rank along the segment's principal axis, so that segment assignment and station distances behave
 and synthetic clustering is kept; nothing else of the real catalog is used (no time, magnitude or clustering). The
 output is not a catalog of anything: it only exercises the runner.
-Run: python s1_fake_catalog.py --out FILE.csv [--hot-forced 0.2] [--seed 7]
+Run: python s1_fake_catalog.py --out FILE.csv [--hot-forced 0.2] [--seed 7] [--layout v4b]
+--layout v4b writes the runner-input layout of amendment A3 (s1_v4b_input.py) instead, with small random shares of
+the A3 cases (no v6.1 tier, P1, flags, above the surface, pick counts below the A3.2 floor) so that every branch of the
+v4B loader is exercised.
+Every fake file carries the column C.FAKE_COL on every row and a sidecar <file>.fake.json (fake: true, its md5):
+s1_run.py --dry-run refuses a file without them (A3.7).
 """
 from __future__ import annotations
 
 import argparse
+import json
+import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -22,6 +30,32 @@ import s1_synth as SY
 SIZES = {"AX": 900, "GR": 700, "BL": 2000, "JR": 300, "MSH": 500, "GP": 700, "MFZ": 600, "MTJ": 800, "GS": 600,
          "EXP": 500}
 MC_FAKE = 2.2
+
+
+def to_v4b_layout(df: pd.DataFrame, rng) -> pd.DataFrame:
+    """The v6.1-layout fake catalog in the A3 runner-input layout (fake values only; nothing is read from v4B)."""
+    n = len(df)
+    d = df.copy()
+    new = rng.random(n) < 0.015                      # events with no v6.1 row ("not evaluated")
+    d["loc_source"] = "v4B"
+    d["tier"] = np.where(new, None, rng.choice(["A", "B", "C", "D"], n, p=[0.3, 0.4, 0.2, 0.1]))
+    d["review_problems"] = np.where(~new & (rng.random(n) < 0.005), "P1", None)
+    d["event_flag"] = np.where(rng.random(n) < 0.003, "explosion", None)
+    d["review_not_earthquake"] = np.where(new, None, np.where(rng.random(n) < 0.002, "True", "False"))
+    d["h_max"] = np.nan
+    d["h_min"] = np.nan
+    d["M_type"] = "Mw"
+    d["ML"] = d["M"]
+    d["M_unc"] = np.nan
+    d["above_surface"] = rng.random(n) < 0.02
+    d["v61_status"] = np.where(new, "not evaluated", "joined")
+    d["n_p_picks"] = rng.integers(2, 30, n)                 # fake counts; about 5 % of rows below the A3.2 floor
+    d["n_s_picks"] = np.where(rng.random(n) < 0.05, 0, rng.integers(2, 20, n))
+    d.loc[rng.random(n) < 0.04, "n_p_picks"] = 3
+    d["catalog_version"] = C.V4B_KIND
+    d["ID"] = np.arange(1, n + 1)
+    d["raw_ID"] = np.arange(1, n + 1) + 50_000_000
+    return d
 
 
 def anchors(real, seg):
@@ -39,6 +73,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--hot-forced", type=float, default=0.2)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--layout", default="v61", choices=["v61", "v4b"])
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
     real = pd.read_csv("/wd1/mdenolle_data/catalog_v6/v6.1/cascadia_catalog_v6.1.csv",
@@ -71,7 +106,15 @@ def main():
                              M_type="ML", ML=M[k]))
             eid += 1
         print(seg, cfg["scen"], len(s.t), "events", info["true_forced"], flush=True)
-    pd.DataFrame(rows).to_csv(a.out, index=False)
+    out = pd.DataFrame(rows)
+    if a.layout == "v4b":
+        out = to_v4b_layout(out, np.random.default_rng(a.seed + 2))
+    out[C.FAKE_COL] = C.FAKE_VALUE
+    out.to_csv(a.out, index=False)
+    C.fake_sidecar(a.out).write_text(json.dumps(dict(
+        fake=True, md5=C.md5(a.out), file=str(Path(a.out).resolve()), layout=a.layout, seed=a.seed,
+        hot_forced=a.hot_forced, script="s1_fake_catalog.py", script_md5=C.md5(__file__),
+        created=time.strftime("%Y-%m-%d %H:%M:%S %Z")), indent=1))
     print(a.out, len(rows))
 
 

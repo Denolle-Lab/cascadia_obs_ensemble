@@ -7,7 +7,7 @@ c 0.01 day, p 1.15, branching ratio n), Gutenberg-Richter magnitudes b = 1 from 
 magnitude error of 0.2 and cut at Mc, epicentres observed with a location error h per coordinate. Scenarios in
 section 12.1. Every replicate runs the exact test code of s1_tests.py on the synthetic catalog treated as one segment.
 
-Run: python s1_synth.py [--workers 48] [--grid main|smoke] [--out DIR]
+Run: python s1_synth.py [--workers 48] [--grid main|smoke|timing|p4_v61m] [--out DIR]
 Outputs: DIR/replicates_partial.jsonl (one line per replicate, resumable), DIR/replicates.csv, DIR/run_meta.json.
 The power table is made by s1_power.py.
 """
@@ -44,6 +44,11 @@ SCALE = 10 ** (0.5 * BVAL)
 # study sizes of the simulations (12.2)
 B1S, H1S, B2S = 100, 20, 200
 SCEN_ID = {"S0": 0, "S1": 1, "S2": 2, "S3": 3, "S4": 4, "S5": 5, "S6": 6, "S7": 7}
+# first replicate id of a grid (A5): ids, and so seeds (SEED + 1,000 x id + scenario index, pool seed + 7), of a later
+# grid never meet those of the A2 grid "main" (ids 0-8,799)
+ID0 = {"p4_v61m": 100_000}
+# longest expected replicates first (A5; costs from the A2 seconds and the P-4 cost probes)
+COST_FIRST = {"p4_v61m": [("S4", 2000), ("S7", 2000), ("S6", 2000), ("S5", 2000), ("S4", 200)]}
 
 
 def gr_pool(rng, n=200000, mc=MC):
@@ -205,6 +210,17 @@ def grid(kind):
         for scen, f in (("S0", 0.0), ("S1", 0.1), ("S3", 0.2), ("S7", 0.0)):
             add(2, scen=scen, N=1000, f=f)
             add(1, scen=scen, N=2000, f=f)
+    elif kind == "p4_v61m":
+        # Amendment A5 (P-4; PI answer to Q7, option B, ledger EL-072): S4-S7 as 12.1 runs them at 400 and 1,000, at
+        # the two cells of the v4B run with v6.1 magnitudes that A2 did not simulate. Scenarios and parameters frozen
+        # at 0804c68a; only N is new. S4 at N = 200 has 200 replicates: calibrate_p needs 30 testable ones, and T1 was
+        # testable in 57 of 100 S4 catalogs at N = 400.
+        for N in (200, 2000):
+            add(200 if N == 200 else 100, scen="S4", N=N)
+            add(100, scen="S5", N=N, alpha=1.0, n_br=0.8, variant="alpha1.0")
+            add(100, scen="S5", N=N, alpha=1.2, n_br=0.8, variant="alpha1.2")
+            add(100, scen="S6", N=N)
+            add(100, scen="S7", N=N)
     else:
         # false-positive rates
         for N in (200, 400, 700, 1000, 2000):
@@ -238,9 +254,19 @@ def grid(kind):
             for h in (0.7, 2.5):
                 add(50, scen=scen, N=1000, f=f, h=h, variant=f"h{h}")
     for k, r in enumerate(rows):
-        r["id"] = k
-        r["seed"] = SEED + 1000 * k + SCEN_ID[r["scen"]]
+        r["id"] = ID0.get(kind, 0) + k
+        r["seed"] = SEED + 1000 * r["id"] + SCEN_ID[r["scen"]]
     return rows
+
+
+def order_todo(todo, kind):
+    """Submission order. A grid in COST_FIRST starts its longest expected replicates first (A5); the others keep the
+    fixed random order of A2, so that interim tables cover every cell of the grid."""
+    if kind in COST_FIRST:
+        rank = {c: i for i, c in enumerate(COST_FIRST[kind])}
+        return sorted(todo, key=lambda r: (rank.get((r["scen"], r["N"]), len(rank)), r["id"]))
+    order = np.random.default_rng(SEED).permutation(len(todo))
+    return [todo[i] for i in order]
 
 
 def main():
@@ -261,9 +287,7 @@ def main():
             except Exception:
                 pass
     todo = [r for r in rows if r["id"] not in done]
-    # fixed random order, so that interim tables cover every cell of the grid
-    order = np.random.default_rng(SEED).permutation(len(todo))
-    todo = [todo[i] for i in order]
+    todo = order_todo(todo, a.grid)
     print(f"{len(rows)} replicates, {len(todo)} to run, {a.workers} workers", flush=True)
     t0 = time.time()
     E.lib()          # compile once before forking

@@ -1134,7 +1134,7 @@ def test_a4r_ax_exday():
     a = R.analyse(ax, spec, np.random.default_rng(1), 3, 3, 2)
     assert a is not None and all(o["testable"] is False for o in a[4:]), a[4:]
     row = dict(seg="AX", p=0.001, call="DRIVEN")
-    for main, ex, rule in ((True, (False, dict(p=0.3)), True), (True, (False, {}), False),   # N2: a raw p must cross
+    for main, ex, rule in ((True, (False, dict(p=0.3)), True), (True, (False, {}), True),    # N2; {}: not testable
                            (True, (True, {}), False), (False, (False, {}), False), (True, None, False)):
         t, r = R.ax_readings(row, main, (True, {}), ex)
         assert len(t) == 3 and bool(r) == rule and (r == "" or "2015-04-24" in r and "+0.86" in r), (main, ex, r)
@@ -1297,7 +1297,8 @@ def test_a4r3_ax_label_rule():
     """Re-check N2 and N3 (A4.3): the label fires only when the calls differ and the raw p crosses 0.05 between the
     two readings, and neither reading is INCOMPLETE. Equal raw p with different 4.6 checks (the v61M fake dry run of
     the A4 author) does not fire it. A K8 reading of an INCOMPLETE K8 is marked. An excluded-day reading without a p
-    (not testable, or its task raised) gives a row and no label (at 2a1f1eee: TypeError, note given twice)."""
+    gives a row (at 2a1f1eee: TypeError, note given twice); a complete one that is not testable fires the second text
+    (lead 14:03), an INCOMPLETE one no label."""
     import s1_run as R
     m = dict(seg="AX", Mc=2.55, n_target=267, testable=True, p=0.0196, call="DRIVEN")
     same_raw = dict(seg="AX", Mc=2.55, n_target=267, testable=True, p=0.091, p_raw=0.0196, calibrated="4.6",
@@ -1316,7 +1317,17 @@ def test_a4r3_ax_label_rule():
     assert rule == R.AX_EXDAY_RULE and bool(k8.incomplete) and k8.note.startswith("INCOMPLETE (CF6)")
     assert not t.iloc[0].incomplete and not t.iloc[2].incomplete
     t, rule = R.ax_readings(m, True, None, (False, dict(note="AX not testable with 2015-04-24 excluded")))
-    assert rule == "" and t.iloc[2].note == "AX not testable with 2015-04-24 excluded"
+    assert rule == R.AX_EXDAY_RULE_NT and t.iloc[2].note == "AX not testable with 2015-04-24 excluded"
+    # lead 14:03: a complete excluded-day reading that is not testable, or has no target, fires the second text
+    nt = dict(seg="AX", Mc=2.55, n_target=0, testable=False, p=np.nan, call="NOT TESTABLE")
+    for x in ({}, nt, dict(nt, testable=True), dict(nt, n_target=120)):
+        assert R.ax_readings(m, True, None, (False, x))[1] == R.AX_EXDAY_RULE_NT, x
+    assert "not testable without it" in R.AX_EXDAY_RULE_NT and "+0.86" in R.AX_EXDAY_RULE_NT
+    assert R.ax_readings(m, False, None, (False, nt))[1] == ""                       # 9.4 not DRIVEN
+    assert R.ax_readings(dict(m, p_raw=0.06), True, None, (False, nt))[1] == ""      # 9.4 raw p not below 0.05
+    assert R.ax_readings(m, True, None, None)[1] == ""                               # not run
+    for inc in (["exday"], ["main"]):                                                # INCOMPLETE never fires it
+        assert R.ax_readings(m, True, None, (False, nt), inc)[1] == "", inc
     t, rule = R.ax_readings(m, True, None, (False, dict(note="")), ["exday"])
     assert rule == "" and t.iloc[2].note.startswith("INCOMPLETE (CF6)") and bool(t.iloc[2].incomplete)
     assert np.isnan(R.raw_p({})) and R.raw_p(dict(p=0.2, p_raw=np.nan)) == 0.2 and R.raw_p(same_raw) == 0.0196

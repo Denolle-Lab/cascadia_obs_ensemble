@@ -132,6 +132,8 @@ AX_EXDAY_SPEC = dict(ex_named={"AX": [(C.day("2015-04-24"), C.day("2015-04-25"))
                      t1_only=True)
 AX_EXDAY_RULE = ("the AX known answer rests on 2015-04-24: AX T1 is DRIVEN with that day in and not without it, and its "
                  "raw p crosses 0.05 (v6.1 Mc 2.2 that day; scale offset +0.86, post hoc; RULES A4.3)")
+AX_EXDAY_RULE_NT = ("the AX known answer rests on 2015-04-24: AX T1 is DRIVEN with that day in and not testable "
+                    "without it (v6.1 Mc 2.2 that day; scale offset +0.86, post hoc; RULES A4.3)")
 AX_LABEL_P = D.Q_BH                 # A4.3 (re-check N2): the raw p of the two readings must cross the level of DRIVEN
 ONLY_SEGS = None                    # CF3: the segments of option D in a v4B run (None: no restriction)
 MAGSRC = ""                         # A4: the magnitude source of a v4B run (C.MAG_V61M or C.MAG_V4BM)
@@ -1354,7 +1356,9 @@ def ax_readings(main_row, main_driven, k8, exday, incomplete=()) -> tuple:
     or None when not run. incomplete: the readings ("main", "k8", "exday") whose setting has a task that raised (CF6),
     marked in the table. The label is written only when AX is DRIVEN with 2015-04-24 in and not DRIVEN without it,
     the raw p crosses AX_LABEL_P between the two readings (re-check N2: a difference of the two 4.6 checks alone does
-    not fire it) and neither reading is INCOMPLETE (re-check N3)."""
+    not fire it) and neither reading is INCOMPLETE (re-check N3). Its second text (AX_EXDAY_RULE_NT, lead 14:03) is
+    written when AX is DRIVEN with raw p below AX_LABEL_P with the day in, and the complete excluded-day reading is
+    not testable: no AX T1 row, testable false or no target."""
     inc = set(incomplete)
     rows = [dict(reading="9.4 (decides)", **main_row, driven=main_driven, incomplete="main" in inc)]
     for key, name, r in (("k8", "K8 AX setting (reported, decides nothing)", k8),
@@ -1365,9 +1369,11 @@ def ax_readings(main_row, main_driven, k8, exday, incomplete=()) -> tuple:
         rows.append(dict(reading=name, **{k: v for k, v in (r[1] if r else {}).items() if k != "note"},
                          driven=r[0] if r else None, incomplete=key in inc, note=note))
     p_in, p_out = raw_p(main_row), raw_p(exday[1]) if exday else np.nan
-    fires = (main_driven and exday is not None and not exday[0] and p_in < AX_LABEL_P <= p_out
-             and not inc & {"main", "exday"})
-    return pd.DataFrame(rows), (AX_EXDAY_RULE if fires else "")
+    base = (main_driven and exday is not None and not exday[0] and p_in < AX_LABEL_P and not inc & {"main", "exday"})
+    xr = exday[1] if exday else {}
+    not_testable = not bool(xr.get("testable")) or not (xr.get("n_target") or 0) > 0
+    rule = AX_EXDAY_RULE if base and AX_LABEL_P <= p_out else AX_EXDAY_RULE_NT if base and not_testable else ""
+    return pd.DataFrame(rows), rule
 
 
 def gs_depth_labels(catalog, S) -> pd.DataFrame:

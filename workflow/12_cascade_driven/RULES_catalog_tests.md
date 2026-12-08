@@ -1642,8 +1642,12 @@ A4.3 Magnitudes (replaces A3.3 in a run with v6.1 magnitudes).
       or above. The raw p is the p before the 4.6 calibration (column p_raw when the check replaced p, else p).
     - neither reading is INCOMPLETE (CF6).
     A difference that comes only from the two readings' own 4.6 checks does not fire the label (re-check N2: on the
-    v61M fake both raw p were 0.0196 and only the calibration differed). An excluded-day reading without a p (not
-    testable, or INCOMPLETE) does not fire it either. The 9.4 call does not change.
+    v61M fake both raw p were 0.0196 and only the calibration differed). A reading that is INCOMPLETE does not fire it.
+    When the 9.4 call is DRIVEN with raw p below 0.05 and the complete excluded-day reading is not testable (no AX T1
+    row, testable false, or no target once the day is removed), the label says instead "the AX known answer rests on
+    2015-04-24: AX T1 is DRIVEN with that day in and not testable without it (v6.1 Mc 2.2 that day; scale offset
+    +0.86, post hoc; RULES A4.3)" (study lead 2026-12-08 14:03 PST; verifier's option (a)). The 9.4 call does not
+    change.
   - A reading at Mc + 0.4 is not used: it does not cover a gap of about 1.8 units (S-F3).
   - Notes, stated and not corrected (run_meta.json magnitude_notes; column magnitude_note of
     v4B_main_segment_calls.csv):
@@ -1799,6 +1803,10 @@ A4.9 Runner and input.
   test_a4r3_ax_label_rule (N2, N3), test_a4r3_empty_setting_stops (N4) and, in test_s1_runctl.py,
   test_a4r3_exday_incomplete_end_to_end (N3); the resume test of test_s1_runctl.py runs from a clone checked out at a
   sha (N8).
+- 2026-12-08 14:11 PST (study lead's answer of 14:03 to the round-3 hand-back): the AX label also fires, with its
+  second text, when the excluded-day reading is complete and not testable (A4.3). Test cases in
+  test_a4r3_ax_label_rule and test_a4r_ax_exday, failing at d0cf15e6. No dry run: the fake catalogs do not reach this
+  case (on the v61M fake the excluded-day reading is testable and DRIVEN, and the 9.4 call is UNDETERMINED).
 - A setting with no result rows (no segment of either run reaches n1_min, or each of its tasks failed) stops the run
   with a message naming the setting (s1_run.rows_or_stop; re-check N4). No rule changes: the main setting stopped the
   run before, with an AttributeError, and a control stops it the same way.

@@ -13,10 +13,11 @@
 #                  mask comparison with the v0.3.1-tile masks, dry-run merge with the new masks (never staged)
 #   s6_v051        start model v0.5.1 = v0.5.0 recipe on v0.4.4 (model/start-v051, b4_v62_model.py build --base-version
 #                  0.4.4 --base-store staging) + NLL fields, qc, tomoDD nodes; base-swap check against v0.5.0
-#   s7_nll_grids   NonLinLoc travel-time grids in the model V63_MODEL (v0.4.4 default, or v0.5.1; D-B164 b) once its
-#                  literature model gate G1 lets it go ahead (gate/v<model>/g1.json): the v6 chain (b4_v6_relocate.sh,
-#                  reloc/v62 code on model/start-v051) stages surface .. gridcheck, scratch /wd4/mdenolle_v63/run
-#                  (v0.4.4) or /wd4/mdenolle_v63_v051/run (v0.5.1)
+#   s7_nll_grids   NonLinLoc travel-time grids in the model V63_MODEL (v0.4.4 default, v0.5.1 or v0.5.2; D-B164 b,
+#                  D-B165) once its literature model gate G1 lets it go ahead (gate/v<model>/g1.json): the v6 chain
+#                  (b4_v6_relocate.sh, reloc/v62 code on model/start-v051, or model/start-v052 for v0.5.2) stages
+#                  surface .. gridcheck, scratch /wd4/mdenolle_v63/run (v0.4.4), /wd4/mdenolle_v63_v051/run (v0.5.1)
+#                  or /wd4/mdenolle_v63_v052/run (v0.5.2)
 #   s8_reloc_v63   after the G1 gate of the grid field itself (gate/v<model>_grids/g1.json, D-B164 b), the same chain
 #                  obs .. acceptance (v6.1 recipe: schedule 9999,16, coherence, v4.1tc picks, v6.1 event
 #                  flags; D-B128 path-scaled SSST) -> catalog v6.3 copied to /wd1/mdenolle_data/catalog_v6/v6.3_staging,
@@ -35,12 +36,17 @@
 #                       the log (no markers, no folders, no lock)
 #   PIN_UPDATE=1        accept new HEADs of the two code branches (the first launch of s2 pins them in <R1>/code_pins;
 #                       every later step refuses other code unless this is set)
-#   V63_MODEL=0.4.4|0.5.1  model v6.3 is relocated in (D-B164 b; default 0.4.4): 0.4.4 = staging_v0.4.4 store, scratch
-#                       /wd4/mdenolle_v63/run; 0.5.1 = start_model_v0.5.1/models store (s6), scratch
-#                       /wd4/mdenolle_v63_v051/run. s7 and s8 refuse to start unless the G1 gate record of that model
+#   V63_MODEL=0.4.4|0.5.1|0.5.2  model v6.3 is relocated in (D-B164 b, D-B165; default 0.4.4): 0.4.4 = staging_v0.4.4
+#                       store, scratch /wd4/mdenolle_v63/run; 0.5.1 = start_model_v0.5.1/models store (s6), scratch
+#                       /wd4/mdenolle_v63_v051/run; 0.5.2 = start_model_v0.5.2/models store (built outside the chain by
+#                       v052/scripts/build_v052.sh, range check PASS), scratch /wd4/mdenolle_v63_v052/run, relocation
+#                       code model/start-v052 (wt_model052: the product's oceanic_rule names variant S052, which only
+#                       that branch implements; relaunch once with PIN_UPDATE=1 to pin it). s7 and s8 refuse to start
+#                       unless the G1 gate record of that model
 #                       (s7: gate/v<model>/g1.json; s8: gate/v<model>_grids/g1.json, the runner on <R63>/work_<TIME>)
 #                       says PASS, or EXPLAIN with gate/<label>/explain.md (the tested explanations)
-#                       v0.5.1 grids are built in the default pixi env (the env s6 wrote v0.5.1_nll in; md5 identity)
+#                       v0.5.1 and v0.5.2 grids are built in the default pixi env (the env that wrote v<model>_nll;
+#                       md5 identity)
 #   V63_GATE_OVERRIDE=D-Bnnn  only for a recorded PI decision that overrides a G1 STOP (D-B164 b); logged in STATUS.md
 # Hold: touch <R1>/HOLD (or <R1>/HOLD_<step>) and the driver stops cleanly before the next step (or before that step).
 # Stop now: kill -TERM -<pgid> (the process group of the driver, in markers/<step>.RUNNING): the step is marked FAILED.
@@ -101,6 +107,10 @@ B26=/wd1/mdenolle_data/tomo_v1/src/frozen_2026-12-07_mins1/from_2026-11-26_inv/b
 BUILD_DONE=$R1/build_checks/build_mins1.DONE
 FWD_DONE=$R1/build_checks/fwd_checks.DONE
 S051=$R1/start_model_v0.5.1
+S052=$R1/start_model_v0.5.2                # D-B165: built by paper_plan/.../rebuild_mins1/v052/scripts/build_v052.sh, not by s6
+V052_BUILD_DONE=/wd1/mdenolle_data/paper_plan/cascade_driven/rebuild_mins1/v052/logs/build_v052.DONE
+V052_RANGE=/wd1/mdenolle_data/paper_plan/cascade_driven/rebuild_mins1/v052/build_checks/rangecheck_v052/range_check.json
+WM051=/home/mdenolle/wt_model051           # s6 builds v0.5.1 with this branch only
 PLATE050=/wd1/mdenolle_data/model_v050_staging/plate_v0.5.0.nc
 PLATE050_SHA=5a585397ee79a7d3d63b8425c0a08a9a3f7f5a314dec58f2a764aea070bd4ee1
 V050=/wd1/mdenolle_data/model_v050_staging/models/cascadia_obs_tomo/v0.5.0.nc
@@ -122,7 +132,14 @@ case $V63_MODEL in
          # (gate/env_check, gate/prep.md). b4_v6_relocate.sh reads MENV=${MENV:-<models env>}.
          V63_MENV=$ENV
          V63_DESC="start model v0.5.1 (the v0.5.0 recipe on v0.4.4: oceanic plate column where v0.4.4 is unresolved offshore; D-B162, D-B164)" ;;
-  *) echo "V63_MODEL must be 0.4.4 or 0.5.1 (got '$V63_MODEL')" >&2; exit 1 ;;
+  0.5.2) V63_STORE=$S052/models               # cascadia_obs_tomo/v0.5.2.nc + v0.5.2_nll (written in the default env)
+         R63=/wd4/mdenolle_v63_v052/run
+         V63_MENV=$ENV
+         # the grids stage rebuilds the field from the product's oceanic_rule (variant S052: forearc_ramp front_ocean,
+         # wedge_law_bsf_km), implemented only on model/start-v052; its reloc/v62 chain code equals model/start-v051's
+         WM=/home/mdenolle/wt_model052; WMW=$WM/workflow/10_tomography
+         V63_DESC="start model v0.5.2 (the v0.5.0 recipe on v0.4.4 with the corrected forearc-wedge rule, variant S052; D-B162, D-B164, D-B165)" ;;
+  *) echo "V63_MODEL must be 0.4.4, 0.5.1 or 0.5.2 (got '$V63_MODEL')" >&2; exit 1 ;;
 esac
 V63_TIME=time_v6_v$V63_MODEL              # the v6 chain's TIME for this model (b4_v6_relocate.sh: time_v6_v<VERSION>)
 G1DIR=/wd1/mdenolle_data/paper_plan/cascade_driven/rebuild_mins1/gate   # literature model gate records (D-B164 a)
@@ -150,7 +167,7 @@ PROTECTED=(/wd1/mdenolle_data/tomo_v1/b2_tomodd /wd1/mdenolle_data/tomo_v1/model
            /wd1/mdenolle_data/catalog_v6/v6.0 /wd1/mdenolle_data/catalog_v6/v6.0_analysis
            /wd1/mdenolle_data/catalog_v6/v6.1_analysis /wd1/mdenolle_data/catalog_v6/_staging_v6.1
            /wd1/mdenolle_data/catalog_v6/catalog_v6.zip /wd4/mdenolle_pilot_m1 /wd4/mdenolle_pilot_p6x
-           /wd4/mdenolle_depthalt /home/mdenolle/cascadia_obs_ensemble /home/mdenolle/wt_tomo_res)
+           /wd4/mdenolle_depthalt /home/mdenolle/cascadia_obs_ensemble /home/mdenolle/wt_tomo_res $S052)
 PINS=$R1/code_pins
 CUR=""
 
@@ -199,7 +216,7 @@ pin_code() {   # first real launch (or PIN_UPDATE=1): pin both code branches for
   [ "$DRY" = 1 ] && return 0
   if [ ! -s $PINS ] || [ "$PINUP" = 1 ]; then
     { echo "$WT $(git -C $WT rev-parse HEAD)"; echo "$WM $(git -C $WM rev-parse HEAD)"; } > $PINS.tmp && mv -f $PINS.tmp $PINS
-    st "code pinned ($PINS): tomo/mins1-rebuild $(git -C $WT rev-parse --short=8 HEAD), model/start-v051 $(git -C $WM rev-parse --short=8 HEAD)"
+    st "code pinned ($PINS): tomo/mins1-rebuild $(git -C $WT rev-parse --short=8 HEAD), $(git -C $WM branch --show-current) $(git -C $WM rev-parse --short=8 HEAD)"
   fi
 }
 wt_params_ok() {   # params on tomo/mins1-rebuild still point at this chain's roots and binaries
@@ -519,6 +536,7 @@ EOF
 }
 
 s6_v051() {
+  [ "$WM" = "$WM051" ] || die "s6_v051 builds v0.5.1 with model/start-v051 ($WM051); V63_MODEL=$V63_MODEL selects $WM"
   git_ok $WM workflow scale; disk_ok 5
   fresh s6_v051 $S051
   [ -e $STG/cascadia_obs_tomo/v0.4.4.nc ] || die "no staged v0.4.4 ($STG)"
@@ -658,6 +676,24 @@ s7_nll_grids() {
              die "no v0.5.1 product + NLL reference field ($V63_STORE/cascadia_obs_tomo)"
            ( cd $V63_STORE/cascadia_obs_tomo && sha256sum -c --quiet $S051/SHA256SUMS ) ||
              die "v0.5.1 files differ from $S051/SHA256SUMS (written at s6)" ;;
+    0.5.2) [ -e $V052_BUILD_DONE ] || die "no v0.5.2 build marker $V052_BUILD_DONE"
+           [ -e $V63_STORE/cascadia_obs_tomo/v0.5.2.nc ] && [ -e $V63_STORE/cascadia_obs_tomo/v0.5.2_nll/reference.json ] ||
+             die "no v0.5.2 product + NLL reference field ($V63_STORE/cascadia_obs_tomo)"
+           # SHA256SUMS of v0.5.2 lists inputs/ and tomodd_nodes/ relative to $S052, the rest to models/cascadia_obs_tomo
+           ( cd $S052 && awk '$2 ~ /^(inputs|tomodd_nodes)\//' SHA256SUMS | sha256sum -c --quiet ) &&
+           ( cd $V63_STORE/cascadia_obs_tomo && awk '$2 !~ /^(inputs|tomodd_nodes)\//' $S052/SHA256SUMS | sha256sum -c --quiet ) ||
+             die "v0.5.2 files differ from $S052/SHA256SUMS (written at the build)"
+           # D-B165: the physical-range check of this very product must be PASS before its grids are built
+           $ENV/bin/python - "$V052_RANGE" "$V63_STORE/cascadia_obs_tomo/v0.5.2.nc" <<'EOF' || die "v0.5.2 range check record $V052_RANGE is not PASS for this product"
+import hashlib, json, os, sys
+r = json.load(open(sys.argv[1])); nc = sys.argv[2]
+h = hashlib.sha256(open(nc, "rb").read()).hexdigest()
+ok = r.get("verdict") == "PASS" and not r.get("stops") and os.path.realpath(r.get("product", "")) == os.path.realpath(nc) \
+    and r.get("product_sha256") == h
+print(f"range check {r.get('verdict')} stops {r.get('stops')} product sha256 {'matches' if r.get('product_sha256') == h else 'DIFFERS'}")
+sys.exit(0 if ok else 1)
+EOF
+           ;;
   esac
   g1_ok v$V63_MODEL $V63_STORE/cascadia_obs_tomo/v$V63_MODEL.nc
   log "v6.3 in $V63_DESC: VERSION=$V63_MODEL MODEL_STORE=$V63_STORE MENV=$V63_MENV V6_ROOT=$R63 TIME=$V63_TIME"
@@ -672,7 +708,7 @@ s7_nll_grids() {
                                  echo 4 > $R63/control/nproc_heldout; echo "auto 32 84" > $R63/control/nproc_grid; }
   [ -e $(dirname $R63)/README.md ] || printf '%s\n' "# $(dirname $R63): scratch of catalog v6.3 (D-B162), PI Marine Denolle's project" \
     "Reproducible intermediates (NonLinLoc grids, SSST grids, NLLoc work folders). Products go to $STG63." \
-    "/wd1 must keep 500 GB free (PI rule; D-B126 precedent). Code: branch model/start-v051 ($WM). Driver: $R1/run_chain.sh." \
+    "/wd1 must keep 500 GB free (PI rule; D-B126 precedent). Code: branch $(git -C $WM branch --show-current) ($WM). Driver: $R1/run_chain.sh." \
     > $(dirname $R63)/README.md
   v6_chain gridcheck || die "v6 chain grids part (log $R63/b4_v6_relocate.log)"
   log "grids: $(grep -h 'grids:' $R63/b4_v6_relocate.log | tail -1 | cut -c1-400)"
@@ -785,7 +821,7 @@ for ((i = start; i <= stop; i++)); do
     continue
   fi
   rm -f $MK/$CUR.FAILED; echo "$$ $(ps -o pgid= $$ | tr -d ' ') $(now)" > $MK/$CUR.RUNNING
-  st "step $CUR started (pid $$; code tomo/mins1-rebuild $(git -C $WT rev-parse --short=8 HEAD), model/start-v051 $(git -C $WM rev-parse --short=8 HEAD); log $LG/$CUR.log; markers $MK/$CUR.*)"
+  st "step $CUR started (pid $$; code tomo/mins1-rebuild $(git -C $WT rev-parse --short=8 HEAD), $(git -C $WM branch --show-current) $(git -C $WM rev-parse --short=8 HEAD); V63_MODEL=$V63_MODEL; log $LG/$CUR.log; markers $MK/$CUR.*)"
   log "step started"
   t0=$(date +%s)
   set +e; ( set -eE; trap 'log "ERROR: exit $? at line $LINENO: $BASH_COMMAND"' ERR; $CUR ) >> $LG/$CUR.log 2>&1 & spid=$!

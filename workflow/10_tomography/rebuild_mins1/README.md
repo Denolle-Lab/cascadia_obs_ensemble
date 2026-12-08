@@ -49,3 +49,21 @@ passes `MENV=<default env>` for 0.5.1.
 
 v0.4.4 is unaffected: its grids stage builds its own identity reference in the same 'models' env. The G1 runner
 picks the same environment for each model (`--field-python auto`).
+
+## V63_MODEL=0.5.2 (D-B165)
+
+The PI chose "Fix wedge first" (D-B165, 2026-12-07 13:57 PST): v6.3 is not relocated in v0.5.1, because 47 cells of
+its 1 km NonLinLoc field had Vp/Vs below 1.414. Start model v0.5.2 (variant S052, branch model/start-v052) corrects
+the forearc-wedge rule at its root. It was built outside the chain (v052/scripts/build_v052.sh), passed its
+physical-range check and G1 (gate/v0.5.2/g1.json, PASS).
+
+The third commit on this branch adds the `0.5.2` case:
+- store start_model_v0.5.2/models, scratch /wd4/mdenolle_v63_v052/run, grids in the default pixi env (the env that
+  wrote v0.5.2_nll; md5 identity);
+- relocation code model/start-v052 (/home/mdenolle/wt_model052). The grids stage rebuilds the field from the
+  product's `oceanic_rule` attribute, which names variant S052, and only that branch implements it. Its reloc/v62
+  chain code is the same as model/start-v051's. The first launch with 0.5.2 needs PIN_UPDATE=1;
+- s7 also checks the build marker, the SHA256SUMS of the build (two path roots) and that the range-check record
+  (v052/build_checks/rangecheck_v052/range_check.json) is PASS for this very product (path and sha256);
+- s6 refuses to run unless the code is model/start-v051 (s6 builds v0.5.1 only);
+- start_model_v0.5.2 is a protected folder (no step may write under it).

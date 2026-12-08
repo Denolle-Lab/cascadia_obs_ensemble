@@ -429,20 +429,21 @@ def decide(R, choice, d_syn=None, am=None, P=None):
     prim["study_calibrated"] = lab
     prim["q95_ref"] = q
     prim["role"] = prim.seg.map(C.role)          # hot = hot evidence; AX, MSH = known (s1_common.role)
-    d = D.segment_calls(prim)
+    desc = tuple(am.get("descriptive", ()))      # A2: T3, T4 are reported and leave the decision table (CF2)
+    d = D.segment_calls(prim, descriptive=desc)
     seg_primary = tuple(T for T in D.TESTS if choice[T] == "segment")
     same = {}
     for T in seg_primary:       # sign of Delta in the uniform run (10.1 SEPARATES)
         u = R[(R.run == "uniform") & (R.test == T)].copy()
         if len(u):
             u["role"] = np.where(u.seg.isin(C.HOT_EVIDENCE), "hot", u.seg.map(C.role))
-            du = D.segment_calls(u.assign(q95_ref=np.nan))
-            Gu = D.group_calls(du)
-            gp = D.group_calls(d)
+            du = D.segment_calls(u.assign(q95_ref=np.nan), descriptive=desc)
+            Gu = D.group_calls(du, descriptive=desc)
+            gp = D.group_calls(d, descriptive=desc)
             a = Gu[Gu.test == T].delta.iloc[0]
             b = gp[gp.test == T].delta.iloc[0]
             same[T] = bool(np.isfinite(a) and np.isfinite(b) and np.sign(a) == np.sign(b))
-    G = D.group_calls(d, same_sign_uniform=same, segment_primary=seg_primary)
+    G = D.group_calls(d, same_sign_uniform=same, segment_primary=seg_primary, descriptive=desc)
     # known answer (9.4): AX in the segment run, T1, within the known family
     ax = R[(R.run == "segment") & (R.test == "T1") & R.seg.isin(C.KNOWN)].copy()
     known_ok = False
@@ -452,9 +453,8 @@ def decide(R, choice, d_syn=None, am=None, P=None):
         dk = D.segment_calls(ax.assign(q95_ref=np.nan))
         a = dk[dk.seg == "AX"]
         known_ok = bool(len(a) and (a.call == "DRIVEN").iloc[0])
-    res = D.overall(G, d, known_ok=known_ok, descriptive=tuple(am.get("descriptive", ())),
-                    dependent=tuple(am.get("dependent", ())))
-    res.update(D.falsified(G, d))
+    res = D.overall(G, d, known_ok=known_ok, descriptive=desc, dependent=tuple(am.get("dependent", ())))
+    res.update(D.falsified(G, d, desc))
     res["known_answer_AX_T1"] = known_ok
     return d, G, res, dict(choice=choice, same_sign_uniform=same)
 
@@ -643,7 +643,7 @@ def main():
     if Gk8 is not None:
         res2 = D.overall(G, d, known_ok=res["known_answer_AX_T1"], G_k8=Gk8,
                          descriptive=tuple(am.get("descriptive", ())), dependent=tuple(am.get("dependent", ())))
-        res2.update(D.falsified(G, d))
+        res2.update(D.falsified(G, d, tuple(am.get("descriptive", ()))))
         res.update(verdict_with_k8=res2["verdict"], h_cascade_with_k8=res2["h_cascade"])
         res.update({k: res2[k] for k in ("verdict", "h_driven", "h_cascade")})
     run_k = K[~K.skipped.astype(bool)] if len(K) else K

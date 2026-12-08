@@ -36,6 +36,8 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
 - 20:07 s1_power.py on the full study; 20:08 amendment A2 (section 17).
 - 2026-12-07 (branch analysis/v4b-downstream): code fix CF1, segment event ids in time order (section 17; found
   before any real-data run).
+- 2026-12-07 19:26-19:47: code fix CF2, T3 and T4 out of the decision table in s1_decide.py as A2 states; A2 group
+  operating characteristics recomputed (section 17; found before any real-data run).
 
 ## 1. Question and hypotheses in testable form
 
@@ -673,6 +675,60 @@ v6.1 family, so K6 had no sequences there, and no real-data run exists.
   time gives the same ids before and after the fix.
 - Found by the A3 author while drafting A3 (2026-12-07); separate commit, so that it stands whatever the PI decides
   on A3.
+
+### Code fix CF2 (2026-12-07, code error found before any real-data run): T3 and T4 leave the decision table in the code
+Not an amendment: A2 made T3 and T4 descriptive. They "are computed and reported for every segment and leave the
+decision table of section 10". s1_decide.py applied this in one place only (levels()). In the code at 342ef82d, T3 and
+T4 still:
+- entered the Benjamini-Hochberg families of 9.1 together with T1 and T2, which changes the q of T1 and T2 calls;
+- set REVERSED and SEPARATES, and so CONFLICTING, in the overall verdict of 10.2;
+- entered the MIXED count of 10.2;
+- entered the falsification rules of 10.3 through "the same in two of T2, T4";
+- entered the block of H-cascade by a cold DRIVEN segment, and the UNDERPOWERED share of 10.2;
+- entered the Holm set of 9.2.
+
+Fix (s1_decide.py; the calls in s1_run.py and s1_power.group_oc pass the descriptive tests). A descriptive test gets
+Benjamini-Hochberg families and a Holm set of its own, so its calls are still reported. It enters 0 of the 6 places
+listed above. The T2-T4 clause of 10.3 applies only when T2 and T4 are both decision tests.
+
+One reading for the PI to confirm. 9.1 names the families "T1-T4" and 9.2 "the Holm threshold over the four tests".
+The fix reads both as "the decision tests" after A2: T1 and T2. The lead's fix list names the Benjamini-Hochberg
+families (A3 review F3), not the Holm set. Holm over the four tests is the arm "CF2, Holm over four" below, a one-line
+change in s1_decide.group_calls.
+
+Test (test_s1_decide.py): the code at 342ef82d, called as the runner called it, against the fix, on 7 hand-built cases.
+One is the reviewer's case (A3 review F3): T1 hot DRIVEN only (BL, GR p 0.001), T4 cold p 0.001 and hot p 0.99. The
+verdict goes from REVERSED to SUPPORTS H-DRIVEN ONLY, and the BL T1 q from 0.002 to 0.001; T4 is still reported
+REVERSED.
+
+Group operating characteristics of 12.3, recomputed:
+- Same replicates, seed 11, 2,000 draws per design. Run 2026-12-07 19:26-19:47 PST, 1.0 core-hour.
+- Outputs in /wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b/a2_group_oc_rerun/.
+- The code at 342ef82d reproduces the A2 table (synthetic/group_oc.csv) exactly. That table is not overwritten: it stays
+  as computed.
+
+| design | verdict | A2 (342ef82d) | CF2 | CF2, Holm over four |
+|---|---|---|---|---|
+| hot forced, cold null | SUPPORTS H-DRIVEN ONLY | 0.9675 | 0.998 | 0.998 |
+| | NEITHER (UNDERPOWERED) | 0.0315 | 0 | 0 |
+| | SUPPORTS BOTH | 0.001 | 0.001 | 0.001 |
+| all forced | SUPPORTS H-DRIVEN ONLY | 0.814 | 0.781 | 0.781 |
+| | MIXED | 0.155 | 0.219 | 0.219 |
+| all null | NEITHER (UNDERPOWERED) | 0.9955 | 0.983 | 0.985 |
+| | SUPPORTS H-DRIVEN ONLY | 0.003 | 0.0125 | 0.0105 |
+| | REVERSED | 0.0005 | 0.0025 | 0.0025 |
+| one hot forced (BL) | SUPPORTS H-DRIVEN ONLY | 0.2245 | 0.649 | 0.4845 |
+| one hot forced (GR) | SUPPORTS H-DRIVEN ONLY | 0.085 | 0.5515 | 0.3285 |
+
+What this changes in the A2 outcomes (no rule changes):
+- The 12.3 statement stands. P(SEPARATES or SUPPORTS BOTH | hot forced, cold null) is 0.001 in each of the 3 arms, so at the
+  v6.1 sizes H-cascade cannot be supported.
+- The best reachable verdict is SUPPORTS H-DRIVEN ONLY. It still cannot tell "cold boundaries cascade" from "every
+  boundary is driven": 78 % of draws give it when every segment is forced.
+- With T3 and T4 out of the Holm set and of the UNDERPOWERED share, T1 alone carries H-driven more often:
+  - one hot segment forced: NEITHER falls from 78 % (BL) and 91 % (GR) to 35 % and 45 %;
+  - all null: SUPPORTS H-DRIVEN ONLY rises from 0.3 % to 1.25 % (1.05 % with Holm over four).
+- The full table (23 design-verdict rows) is group_oc_compare.csv in the folder above.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

@@ -247,8 +247,8 @@ def group_oc(d, n_draw=2000, seed=11, descriptive=(), dependent=(), calibrated=(
             if not rows or len({x["seg"] for x in rows}) < len(PLAN):
                 continue
             n_ok += 1
-            dd = D.segment_calls(pd.DataFrame(rows))
-            G = D.group_calls(dd)
+            dd = D.segment_calls(pd.DataFrame(rows), descriptive=descriptive)
+            G = D.group_calls(dd, descriptive=descriptive)
             ax = dd[(dd.seg == "AX") & (dd.test == "T1")]
             known_ok = bool(len(ax) and (ax.call == "DRIVEN").iloc[0])
             v = D.overall(G, dd, known_ok=known_ok, descriptive=descriptive, dependent=dependent)["verdict"]

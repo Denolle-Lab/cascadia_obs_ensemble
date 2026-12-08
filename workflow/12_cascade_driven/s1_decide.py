@@ -5,6 +5,11 @@ Input: a table with one row per (test, segment) of the primary run of each test,
   p (one-sided p in the driven direction, (1 + #>=) / (B + 1)), p_mid (mid-p), q95_ref (equivalence threshold of
   RULES 9.1 from the synthetic study; NaN when unavailable).
 Roles: hot = hot evidence (hot group without AX and MSH); known = AX, MSH; outgroup = EXP, JP.
+descriptive: the tests that 12.4 made descriptive (amendment A2: T3 and T4). They are computed and reported, and they
+leave the decision table: they are kept out of the BH families of the other tests (9.1), out of the Holm set of
+9.2, out of the overall verdict and its MIXED count (10.2), out of the cold-DRIVEN block and the UNDERPOWERED label,
+and out of the falsification rules (10.3). Their own calls use families and a Holm set of their own (reported only).
+Code fix of 2026-12-07 (RULES section 17, code fix CF2): before it, only levels() left them out.
 Every function is pure; test_s1_decide.py runs the truth table.
 """
 from __future__ import annotations
@@ -53,8 +58,9 @@ def holm(p):
     return out
 
 
-def segment_calls(df: pd.DataFrame) -> pd.DataFrame:
-    """RULES 9.1: DRIVEN (BH within the role family), CASCADE-CONSISTENT (equivalence), UNDETERMINED."""
+def segment_calls(df: pd.DataFrame, descriptive=()) -> pd.DataFrame:
+    """RULES 9.1: DRIVEN (BH within the role family), CASCADE-CONSISTENT (equivalence), UNDETERMINED.
+    A descriptive test (A2) is not in the family of the decision tests; it gets a family of its own (reported)."""
     d = df.copy()
     for c, v in (("undetermined", False), ("q95_ref", np.nan), ("p_mid", np.nan)):
         if c not in d:
@@ -64,11 +70,13 @@ def segment_calls(df: pd.DataFrame) -> pd.DataFrame:
     d["z"] = [float(np.clip(norm.isf(p), -Z_CLIP, Z_CLIP)) if np.isfinite(p) else np.nan for p in d.p_mid]
     use = d.testable.astype(bool) & d.p.notna() & ~d.undetermined
     d["use"] = use
+    d["descriptive"] = d.test.isin(tuple(descriptive))
     d["q"] = np.nan
     for role in ("hot", "cold", "known", "outgroup"):
-        fam = use & d.role.eq(role)
-        if fam.any():
-            d.loc[fam, "q"] = bh(d.loc[fam, "p"].values)
+        for desc in (False, True):
+            fam = use & d.role.eq(role) & d.descriptive.eq(desc)
+            if fam.any():
+                d.loc[fam, "q"] = bh(d.loc[fam, "p"].values)
     thr = np.maximum(P_CC, d.q95_ref.values.astype(float))          # NaN q95_ref -> NaN -> never CC
     thr = np.where(np.isfinite(d.q95_ref.values.astype(float)), thr, np.inf)
     cc = use & (d.p.values >= thr) & ~d.test.eq("T3")
@@ -79,9 +87,10 @@ def segment_calls(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def group_calls(d: pd.DataFrame, same_sign_uniform: dict | None = None,
-                segment_primary: tuple = ()) -> pd.DataFrame:
+                segment_primary: tuple = (), descriptive=()) -> pd.DataFrame:
     """RULES 9.2 and 10.1 for each test. same_sign_uniform[test]: does the uniform run give the same sign of Delta
-    (needed for SEPARATES when the segment run is primary for that test, listed in segment_primary)."""
+    (needed for SEPARATES when the segment run is primary for that test, listed in segment_primary).
+    The Holm set of 9.2 holds the decision tests; descriptive tests (A2) get a Holm set of their own (reported)."""
     rows = []
     for T in TESTS:
         g = d[(d.test == T) & d.use]
@@ -106,7 +115,12 @@ def group_calls(d: pd.DataFrame, same_sign_uniform: dict | None = None,
                                       and r["cold_cc"] >= nc / 2.0 and r["Z_cold"] < Z_COLD)
         rows.append(r)
     G = pd.DataFrame(rows)
-    G["p_Z_hot_holm"] = holm(G.p_Z_hot.values)
+    G["descriptive"] = G.test.isin(tuple(descriptive))
+    G["p_Z_hot_holm"] = np.nan
+    for desc in (False, True):
+        m = G.descriptive.eq(desc).values
+        if m.any():
+            G.loc[m, "p_Z_hot_holm"] = holm(G.p_Z_hot.values[m])
     G["driven_supported"] = (G.n_hot >= 2) & (G.hot_driven >= G.n_hot / 2.0) & (G.p_Z_hot_holm < ALPHA)
     same = same_sign_uniform or {}
     G["sign_ok"] = [bool(same.get(T, True)) if T in segment_primary else True for T in G.test]
@@ -154,8 +168,8 @@ def levels(G: pd.DataFrame, d: pd.DataFrame, G_k8: pd.DataFrame | None = None, d
             hd = "not supported"
     else:
         hd = "not supported"
-    # H-cascade (K8 co-primary; no cold DRIVEN in any test)
-    any_cold_driven = bool(((d.role == "cold") & (d.call == "DRIVEN")).any())
+    # H-cascade (K8 co-primary; no cold DRIVEN in any test of the decision table)
+    any_cold_driven = bool(((d.role == "cold") & (d.call == "DRIVEN") & ~d.test.isin(tuple(descriptive))).any())
     c_ok = lambda T: bool(gi.loc[T, "cascade_supported"] and k8.loc[T, "cascade_supported"])
     oc = [T for T in ("T2", "T4") if T in others]
     if c_ok("T1") and not any_cold_driven and "T1" not in descriptive:
@@ -171,11 +185,12 @@ def levels(G: pd.DataFrame, d: pd.DataFrame, G_k8: pd.DataFrame | None = None, d
 
 
 def overall(G: pd.DataFrame, d: pd.DataFrame, known_ok=True, G_k8=None, descriptive=(), dependent=()) -> dict:
-    """RULES 10.2, in order."""
-    v = list(G.verdict)
+    """RULES 10.2, in order. Descriptive tests (A2) do not enter it."""
+    Gd = G[~G.test.isin(tuple(descriptive))]
+    v = list(Gd.verdict)
     hd, hc = levels(G, d, G_k8, descriptive, dependent)
     out = dict(h_driven=hd, h_cascade=hc)
-    n_both = sum(1 for _, r in G.iterrows() if r["hot_driven"] >= 1 and r["cold_driven"] >= 1)
+    n_both = sum(1 for _, r in Gd.iterrows() if r["hot_driven"] >= 1 and r["cold_driven"] >= 1)
     if not known_ok:
         out["verdict"] = "NEITHER (T1 INSENSITIVE)"
     elif "SEPARATES" in v and "REVERSED" in v:
@@ -190,15 +205,15 @@ def overall(G: pd.DataFrame, d: pd.DataFrame, known_ok=True, G_k8=None, descript
                           "SUPPORTS H-CASCADE ONLY" if sc else "NEITHER")
         if out["verdict"] == "NEITHER":
             t1 = G[G.test == "T1"].iloc[0]
-            ev = d[d.role.isin(["hot", "cold"]) & d.use]
+            ev = d[d.role.isin(["hot", "cold"]) & d.use & ~d.test.isin(tuple(descriptive))]
             if t1.verdict == "NOT TESTABLE" or (ev.call == "UNDETERMINED").mean() > 0.5:
                 out["verdict"] = "NEITHER (UNDERPOWERED)"
-    out.update(falsified(G, d))
+    out.update(falsified(G, d, descriptive))
     return out
 
 
-def falsified(G: pd.DataFrame, d: pd.DataFrame) -> dict:
-    """RULES 10.3."""
+def falsified(G: pd.DataFrame, d: pd.DataFrame, descriptive=()) -> dict:
+    """RULES 10.3. The clause "the same in two of T2, T4" needs both tests in the decision table (A2)."""
     def hot_fals(T):
         r = G[G.test == T].iloc[0]
         return r["n_hot"] >= 2 and r["hot_cc"] >= r["n_hot"] / 2.0 and r["hot_driven"] == 0
@@ -206,8 +221,9 @@ def falsified(G: pd.DataFrame, d: pd.DataFrame) -> dict:
     def cold_fals(T):
         r = G[G.test == T].iloc[0]
         return r["n_cold"] >= 2 and r["cold_driven"] >= r["n_cold"] / 2.0
-    fd = hot_fals("T1") or (hot_fals("T2") and hot_fals("T4"))
-    fc = cold_fals("T1") or (cold_fals("T2") and cold_fals("T4"))
+    pair_ok = not ({"T2", "T4"} & set(descriptive))
+    fd = hot_fals("T1") or (pair_ok and hot_fals("T2") and hot_fals("T4"))
+    fc = cold_fals("T1") or (pair_ok and cold_fals("T2") and cold_fals("T4"))
     return dict(h_driven_falsified=bool(fd), h_cascade_falsified=bool(fc))
 
 

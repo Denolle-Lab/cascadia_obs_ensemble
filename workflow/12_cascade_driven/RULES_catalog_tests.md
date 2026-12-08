@@ -48,6 +48,8 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
   CF4, exact magnitude bins and K1_mc_plus as section 11 writes it (section 17; found before any real-data run).
 - 2026-12-08 06:36 onward (same plan): code fix CF5, one task pool across settings, progress markers and atomic JSON
   writes (section 17; found before any real-data run).
+- 2026-12-08 07:42 onward (same plan; review of CF4, ledger EL-058): code fix CF4b, corrections of the CF4 text and a
+  preflight that refuses segments without the v2 axes (section 17; found before any real-data run).
 
 ## 1. Question and hypotheses in testable form
 
@@ -1323,8 +1325,12 @@ file was read for CF4.
    same count, this moved the mode, and Mc_s or Mc_C, by 0.1 or more.
    Fix (s1_common.tenth_bin, s1_common.mc_maxc): bin k holds k/10 <= M < (k+1)/10, computed as floor(10 M + 1e-6), so
    a magnitude on a tenth goes in the upper bin and a magnitude within 1e-7 below a tenth (2.9999999999) counts as on
-   it. The range stays -2.0 <= M < 8.0, and a tie between bins still goes to the lower bin. Mc keeps the float value
-   of the old lower edge (s1_common.MC_EDGES), so Mc is bit-identical wherever the mode bin does not change.
+   it. The range is -2.0 <= M < 8.0; before CF4 the top bin closed at 7.9, as np.arange(-2, 8, 0.1) gives 99 bins
+   (corrected in CF4b, review F4). Ties: when two bins hold the same count, the mode is the lower bin (np.argmax takes
+   the first maximum), as before CF4. This is what the code does; 3.4 does not say it. On v6.1, breaking ties upward
+   would change Mc_s of JR (1.95 to 2.05) and EXR (2.05 to 2.25) only, both below N1_min (CF4b, review F7). Mc keeps
+   the float value of the old lower edge (s1_common.MC_EDGES), so Mc is bit-identical wherever the mode bin does not
+   change.
    s1_inventory.py (the planning inventory) now imports the same function; it had its own copy of the old code.
    Not changed: the selections M >= Mc, M >= Mc + 1.5 and the isolation rule already allow 1e-9 below the threshold;
    the T3 classes floor(Mw_cum / 0.5) (s1_tests, MW_BIN) bin the cumulative Mw of a sequence of at least NMIN_T3
@@ -1341,9 +1347,17 @@ file was read for CF4.
    the 12 segments that have one:
    - MFZ: 1.95 to 2.15 (events >= Mc_s outside gaps 652 to 356);
    - GS: 1.45 to 1.55 (1,815 to 1,376).
-   Mc_C stays 2.15, so the uniform run does not change. In the runner's own count at the new Mc_s, MFZ keeps 353
-   targets and 11 isolated mainshocks and GS 1,365 and 37, so T1 and T2 testability do not change at the planning
-   sizes. The planning table of 3.4 is not rewritten: the v6.3 values replace it. One estimator flip of 0.2 from
+   Mc_C stays 2.15, so the uniform run does not change. At the same code (ef806ae0), MFZ goes from 643 targets and
+   16 isolated mainshocks at Mc_s 1.95 to 353 and 11 at 2.15, 1 above the T2 floor of 10 (section 6), and GS from
+   1,802 and 43 at 1.45 to 1,365 and 37 at 1.55 (corrected in CF4b, review F2; the 11 and 40 of the 3.4 planning table
+   come from the code at 04bfadd0). T1 and T2 stay testable in both segments at the planning sizes. The planning table
+   of 3.4 is not rewritten: the v6.3 values replace it. s1_power.PLAN and SIGMA and s1_common.SIGMA_LOC_V4B_MCS still
+   hold the pre-CF4 v6.1 planning values (MFZ N_s 652, 11 mainshocks, sigma_loc 0.70 km; GS 1,815, 40 and 0.50 km; at
+   the CF4 Mc_s the v6.1 sigma_loc medians are 0.62 and 0.49 km). The CF4 reviewer recomputed A2 from the committed
+   replicates with the CF4 sizes: the A2 outcomes are the same in 4 of 4 size variants, and the group shares of 12.3
+   move by at most 0.002 over 22 rows (P(SEPARATES or SUPPORTS BOTH | hot forced, cold null) 0.001 to 0.002, below
+   0.5), so the 12.3 statement stands (CF4b, review F3). The runner reads 0 of these constants on the v6.1 and v6.3
+   path; the v4B path reads SIGMA_LOC_V4B_MCS (A3.5). One estimator flip of 0.2 from
    about 1 % of magnitudes shows how close the maximum-curvature mode can be to a tie in one epoch; the runner applies
    the rule as written, and the Mc controls (K1) stay the check on it.
 Tests (test_s1_common.py; synthetic magnitudes):
@@ -1413,6 +1427,25 @@ Tests (test_s1_pool.py; fake data, tiny Monte Carlo sizes):
 Results, 2026-12-08 07:20 PST: test_s1_pool.py 7 of 7 OK, test_s1_common.py 6 of 6, test_s1_decide.py 22 of 22,
 test_s1_v4b.py 20 of 20. The dry runs at the CF5 commit (v4B layout against the CF4 run, v6.1 layout against EL-031)
 are recorded in the experiment ledger under plan EL-055.
+
+### Code fix CF4b (2026-12-08 07:42 PST onward, after the review of CF4): text corrections; segment-axes preflight
+Not an amendment: no rule changes. A fresh reviewer checked CF4 (ledger EL-058: READY AFTER FIXES; the bin fix is
+correct). CF4b makes the fixes the study lead listed at 07:40 PST.
+1. F2, F3, F4 and F7: the CF4 entry above is corrected in place (MFZ and GS counts before and after CF4 at the same
+   code; the planning constants that still hold pre-CF4 values, with the reviewer's A2 recompute; the range of the
+   estimator; the tie rule as the code applies it). The comment on the range in s1_common.py is corrected. No computed
+   value changes.
+2. F9 (s1_run.segment_axes_state). pb_common uses the PB2002 traces, with no error, when the v2 axes file is missing
+   or when PB_AXES or PB_AXES_FILE names another set, and the segments (3.3, D-B117) then change. The runner now
+   refuses such a run before it writes anything, a real run and a dry run alike, and writes the axes set, file and
+   md5 into run_meta.json (segment_axes). pb_common itself is not changed (workflow/11_paper_plan).
+3. Not in CF4b: review finding F1 (K1_mc_plus) is PI question Q6 (ledger EL-059). The code keeps the K1 of CF4 until
+   the PI answers.
+Test (test_s1_v4b.py): test_cf4b_segment_axes_preflight. A missing axes file, PB_AXES=pb2002 and the v2 proposal file
+are each refused, for a file in the real-input layout and for a marked fake (6 of 6 refusals, no output folder made);
+the adopted file passes. The test fails on the code at 531cfb52, which has no such check.
+Results, 2026-12-08 08:00 PST: test_s1_v4b.py 21 of 21 OK, test_s1_common.py 6 of 6, test_s1_decide.py 22 of 22,
+test_s1_pool.py 7 of 7. No dry run: CF4b changes no computed value; run_meta.json gains the key segment_axes.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

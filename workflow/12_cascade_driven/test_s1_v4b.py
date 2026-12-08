@@ -615,6 +615,34 @@ def test_runner_cli_refusals():
     assert not (TMP / "cli_out").exists()
 
 
+def test_cf4b_segment_axes_preflight():
+    """CF4b (CF4 review F9): with the v2 axes file missing or another axes set named, pb_common would use the PB2002
+    traces with no error; the runner refuses before writing anything, a real run and a dry run alike."""
+    import s1_run as R
+    st = R.segment_axes_state()
+    assert st["problems"] == [] and st["axes"] == "v2" and st["md5"], st         # this checkout has the v2 file
+    real = TMP / "cf4b_real.csv"
+    derived(9)[1].to_csv(real, index=False)
+    ok = make_fake("fake_cf4b.csv")
+    env0 = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    cases = [(dict(PB_AXES_FILE=str(TMP / "no_such_axes.csv")), "PB2002 traces"),
+             (dict(PB_AXES="pb2002"), "uses the v2 axes"),
+             (dict(PB_AXES_FILE=str(C.PB.AXES_FILES["v2proposal"])), "is not the adopted v2 axes file")]
+    for extra, msg in cases:
+        for cat, flags in ((real, ()), (ok, ("--dry-run",))):
+            out = TMP / "cf4b_out"
+            r = subprocess.run([sys.executable, "-B", str(HERE / "s1_run.py"), "--catalog", str(cat), "--md5",
+                                C.md5(cat), "--out", str(out), "--preflight-only", *flags], capture_output=True,
+                               text=True, cwd=HERE, env=dict(env0, **extra))
+            txt = r.stdout + r.stderr
+            assert r.returncode != 0 and "refusing to run (CF4b)" in txt and msg in txt, (extra, flags, txt[-400:])
+            assert not out.exists()
+    r = subprocess.run([sys.executable, "-B", str(HERE / "s1_run.py"), "--catalog", str(ok), "--md5", C.md5(ok),
+                        "--out", str(TMP / "cf4b_out"), "--preflight-only", "--dry-run"], capture_output=True,
+                       text=True, cwd=HERE, env=env0)
+    assert "CF4b" not in r.stdout + r.stderr, (r.stdout + r.stderr)[-400:]   # the adopted file passes
+
+
 def test_exp_condition_and_q95_status():
     """A3.5: a missing threshold or call is NOT COMPUTABLE and never meets the out-group condition of 10.5."""
     import s1_decide as D

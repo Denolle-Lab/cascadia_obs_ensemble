@@ -172,6 +172,21 @@ def seg_rows(t):
     return t if ONLY_SEGS is None or "seg" not in t else t[t.seg.isin(ONLY_SEGS)]
 
 
+# Code fix CF4b (RULES 17; CF4 review F9): the segment rule (3.3) uses the plate boundaries v2 (D-B117). pb_common
+# uses the PB2002 traces, without an error, when the axes file is missing or PB_AXES names another set, and the
+# segments then change. The runner refuses such a run, dry runs included, and records the axes file in run_meta.
+def segment_axes_state() -> dict:
+    f, v2 = Path(C.PB.AXES_FILE), Path(C.PB.AXES_FILES["v2"])
+    bad = []
+    if C.PB.AXES != "v2":
+        bad.append(f"PB_AXES={C.PB.AXES!r}: the segment rule (3.3) uses the v2 axes (D-B117)")
+    elif f.resolve() != v2.resolve():
+        bad.append(f"PB_AXES_FILE={f} is not the adopted v2 axes file {v2}")
+    if not f.exists():
+        bad.append(f"axes file {f} not found: pb_common would use the PB2002 traces, so other segments, with no error")
+    return dict(axes=C.PB.AXES, file=str(f), md5=C.md5(f) if f.exists() else None, problems=bad)
+
+
 def git_state():
     def g(*a):
         return subprocess.run(["git", "-C", str(HERE), *a], capture_output=True, text=True).stdout.strip()
@@ -1293,6 +1308,9 @@ def main():
     m = C.md5(a.catalog)
     if m != a.md5:
         raise SystemExit(f"refusing to run: catalog md5 {m} != {a.md5}")
+    axes = segment_axes_state()                 # CF4b (review F9): no silent PB2002 segments
+    if axes["problems"]:
+        raise SystemExit("refusing to run (CF4b): " + "; ".join(axes["problems"]))
     if a.dry_run:                               # A3.7: fake catalogs only, whatever the layout
         bad = dry_run_guard(a.catalog, m)
         if bad:
@@ -1345,6 +1363,7 @@ def main():
         sizes = dict(B1=50, B2=50, N_REFIT2=10, N_CALIB=10, B_CALIB=20)
     meta.update(catalog=a.catalog, md5=m, git=gs, rules_md5=C.md5(HERE / "RULES_catalog_tests.md"),
                 tests_md5=C.md5(HERE / "s1_tests.py"), sizes=sizes, dry_run=a.dry_run,
+                segment_axes={k: axes[k] for k in ("axes", "file", "md5")},
                 note="DRY RUN on a fake catalog: not a result" if a.dry_run else "")
     if v4b:
         meta.update(catalog_kind=C.V4B_KIND, status="exploratory: no paper claim (RULES A3.1)",

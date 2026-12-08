@@ -212,7 +212,7 @@ def epochs_and_gaps(seg, ep_tab=None, gap_tab=None, k9=False):
 # (98 of 100 edges, e.g. 2.600000000000004), which put every magnitude written on a tenth in the bin below.
 # TENTH_TOL (in tenths) absorbs float error: M within 1e-7 below a tenth (2.9999999999) counts as on that tenth.
 TENTH_TOL = 1e-6
-MC_K_LO, MC_K_HI = -20, 80                     # the estimator's range in tenths: -2.0 <= M < 8.0, as before
+MC_K_LO, MC_K_HI = -20, 80                     # range in tenths: -2.0 <= M < 8.0 (before CF4 the top bin closed at 7.9)
 # Lower edge of each bin as the old code wrote it (np.arange): Mc keeps the same float value wherever the mode bin is
 # unchanged, so results that do not depend on a magnitude on a tenth stay bit-identical.
 MC_EDGES = np.arange(-2, 8, 0.1)

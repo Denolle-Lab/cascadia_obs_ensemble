@@ -14,6 +14,14 @@
 # Checks, in order: the working tree of workflow/12_cascade_driven has no uncommitted change; the catalog md5 equals
 # the entry in the MD5SUMS file next to the catalog (not needed for --dry-run); the synthetic study outputs exist.
 # Then runs s1_run.py, which records the commit, the md5 of the rules and of s1_tests.py, and resumes from its cache.
+#
+# Code fix CF6 (RULES 17, s1_runctl.py). Start detached:
+#   setsid nohup bash run_s1.sh ... > OUT.stdout 2>&1 < /dev/null &
+# The process group (PGID) is printed in the log, in progress.json and in OUT/.s1_run.lock. Stop:
+#   kill -TERM -- -<PGID>
+# (the runner logs the stop, writes progress state "stopped", terminates its workers and exits 143; the workers also
+# die if the main process is killed). Resume: the same command on the same OUT, from a clean clone at the same commit;
+# a resume at other code or inputs, and a second runner on OUT, are refused before the log is touched.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PIXI=/home/mdenolle/cascadia_obs_ensemble/.pixi/envs/default
@@ -60,10 +68,16 @@ fi
 # A3.7: the runner's own checks (fake marker for a dry run, v4B guards) run before anything is written
 (cd "$HERE" && LD_LIBRARY_PATH="$PIXI/lib" nice -n 10 "$PY" s1_run.py --catalog "$CAT" --md5 "$MD5" --out "$OUT" \
   --preflight-only ${EXTRA[@]+"${EXTRA[@]}"} "$@") || { echo "refused by s1_run.py before any output"; exit 1; }
+# CF6: no second runner on OUT, no resume at other code or inputs (s1_run.py checks again, under its lock)
+(cd "$HERE" && LD_LIBRARY_PATH="$PIXI/lib" nice -n 10 "$PY" s1_runctl.py --check "$OUT" --md5 "$MD5" --label "$LABEL" \
+  "$@") || { echo "${LABEL:+$LABEL: }refused by s1_runctl.py before any output"; exit 1; }
 mkdir -p "$OUT"
 [[ -z "$LABEL" ]] || echo "$LABEL" | tee -a "$OUT/run_s1.log"
 echo "${LABEL:+$LABEL: }commit $(git -C "$HERE" rev-parse HEAD) catalog $CAT md5 $MD5 out $OUT" \
   "started $(date '+%Y-%m-%d %H:%M %Z')" | tee -a "$OUT/run_s1.log"
 cd "$HERE"
+# CF6: on kill -TERM -- -<PGID> this script waits for s1_run.py (trap), and tee ignores the signal, so the runner's
+# stop lines reach the log; the exit status is the runner's (143 after a stop).
+trap ':' TERM INT
 LD_LIBRARY_PATH="$PIXI/lib" nice -n 10 "$PY" s1_run.py --catalog "$CAT" --md5 "$MD5" --out "$OUT" ${EXTRA[@]+"${EXTRA[@]}"} "$@" \
-  2>&1 | tee -a "$OUT/run_s1.log"
+  2>&1 | (trap '' TERM INT; exec tee -a "$OUT/run_s1.log")

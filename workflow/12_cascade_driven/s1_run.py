@@ -18,6 +18,10 @@ Code fix CF5 (RULES 17): steps 4-7 share one process pool (TaskPool): a setting'
 main runs have ended, its decision when its calibration has ended, while other settings use the free workers; seeds and
 outputs are those of the barrier version. OUT/progress.json (Progress) tells a monitor the tasks done per setting and
 stage; JSON outputs are written atomically.
+Code fix CF6 (RULES 17, s1_runctl.py): sessions in run_meta.json and no resume across code or inputs; one runner per
+output folder (lock); stop with kill -TERM -- -<PGID>; workers die with the main process; failures logged at once;
+fsync and quarantine of unreadable cached files; task exceptions not cached, retried once, settings flagged INCOMPLETE;
+memory per task and a submission hold; pid, pgid, host, memory and rates in progress.json.
 
 Run: python s1_run.py --catalog CSV --md5 MD5 --out DIR [--stage all|primary|calib|controls|decide]
        [--controls K1_mc_plus,...] [--workers N] [--syn DIR] [--families CSV.GZ] [--v61 CSV] [--dry-run]
@@ -70,6 +74,7 @@ import pandas as pd  # noqa: E402
 import s1_common as C  # noqa: E402
 import s1_decide as D  # noqa: E402
 import s1_etas as E  # noqa: E402
+import s1_runctl as ctl  # noqa: E402
 import s1_tests as TS  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -208,7 +213,7 @@ def wcsv(df, path):
     if LABEL and "run_label" not in df:
         df = df.copy()
         df.insert(0, "run_label", LABEL)
-    df.to_csv(path, index=False)
+    ctl.write_atomic(path, lambda p: df.to_csv(p, index=False))     # CF6 F4: fsync, rename, fsync of the folder
 
 
 def seg_rows(t):
@@ -253,12 +258,7 @@ def jdump(obj, path):
         obj = {"run_label": LABEL, **obj}
     path = Path(path)                           # CF5: written atomically, so a stopped run never leaves half a file
     txt = json.dumps(obj, indent=1, default=conv)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    try:
-        tmp.write_text(txt)
-        os.replace(tmp, path)
-    finally:
-        tmp.unlink(missing_ok=True)
+    ctl.write_atomic(path, txt)                 # CF6 F4: the file fsynced before the rename, the folder after
 
 
 def k17_intervals(Eall, seg, T0, T1):
@@ -462,8 +462,10 @@ def setting_main_jobs(name, spec, catalog, out, sizes, families, run_idx0):
     for ri, run in enumerate(("uniform", "segment")):
         for s, sg in S.segments(run):
             f = rdir / f"{run}_{s}.json"
-            if f.exists():
+            if ctl.cached(f):                   # CF6 F4: parsed; an unreadable file goes to quarantine, recomputed
                 n_cached += 1
+                continue
+            if not ctl.runnable(f):             # CF6 F5: raised in two sessions: not run again (INCOMPLETE)
                 continue
             fm = family_members(sg, S.fam) if S.fam is not None else None
             jobs.append((f, (name, run, run_idx0 + ri, s, sg, spec, sizes, fm)))
@@ -516,13 +518,6 @@ def est_cpu(kind, seg, n):
     return float(np.exp(a) * max(float(n), 1.0) ** b)
 
 
-def _timed(fn, args):
-    """Worker side of the pool: the task's result and the CPU seconds the worker spent on it."""
-    c0 = time.process_time()
-    r = fn(args)
-    return r, time.process_time() - c0
-
-
 class TaskPool:
     """CF5 (P-10 option 2): one process pool for the tasks of every setting. A task is queued with a callback that
     runs in the main process when it ends and may queue the next stage of its setting, so the dependencies stay as in
@@ -565,20 +560,24 @@ class TaskPool:
 
     def fill(self):
         while self.ready and len(self.running) < self.cap:
+            if ctl.hold(len(self.running), len(self.ready)):     # CF6 F6: no new task while memory is short
+                break
             _, _, fn, args, done = heapq.heappop(self.ready)
-            if self.ex is None:
-                self.ex = ProcessPoolExecutor(self.workers)
-            self.running[self.ex.submit(_timed, fn, args)] = done
+            if self.ex is None:                 # CF6 F2: workers die with the main process (ctl.worker_init)
+                self.ex = ProcessPoolExecutor(self.workers, initializer=ctl.worker_init, initargs=(os.getpid(),))
+            self.running[self.ex.submit(ctl.timed, fn, args)] = done
 
     def step(self, timeout=None):
         """Start ready tasks, wait until one ends (or the timeout), run the callbacks of the ended ones."""
         self.fill()
         if not self.running:
+            ctl.idle(timeout)                   # CF6 F6: waits while submission is held
             return 0
         fin, _ = wait(list(self.running), timeout=timeout, return_when=FIRST_COMPLETED)
         for fu in fin:
             done = self.running.pop(fu)
-            res, cpu = fu.result()
+            res, cpu, info = fu.result()
+            ctl.task_info(info)                 # CF6: peak RSS and kernel of the task, read by ctl.task_done
             done(res, cpu)
         self.fill()
         return len(fin)
@@ -663,7 +662,8 @@ class Progress:
                   for k, v in d.items()} for nm, d in self.S.items()}
         jdump(dict(progress="CF5 task pool", started=self.started, updated=now(), finished=self.finished,
                    workers=self.workers, totals=sm, settings=S,
-                   note="tasks known: settings not yet built and calibration stages not yet started are not counted"),
+                   note="tasks known: settings not yet built and calibration stages not yet started are not counted",
+                   **ctl.progress_extra(sm, self.t0)),      # CF6 F7: state, pid, pgid, host, memory, rates
               self.f)
         if t - self.last_log >= PROGRESS_LOG_EVERY:
             self.last_log = t
@@ -683,7 +683,8 @@ def queue_setting(pool, prog, name, spec, catalog, out, sizes, families, run_idx
 
     def saver(f, est):
         def cb(res, cpu):
-            save_segment(name, f, res)
+            if ctl.task_done(name, "main", f, res[0]):      # CF6 F5: an exception is logged, not cached
+                save_segment(name, f, res)
             prog.task(name, "main", cpu, est, error="error" in res[0])
         return cb
     tasks = []
@@ -700,7 +701,8 @@ def queue_calibration(pool, prog, prim, S_by_run, out, sizes, spec, name, then):
 
     def saver(f, est):
         def cb(res, cpu):
-            jdump(res, f)
+            if ctl.task_done(name or MAIN, "calib", f, res):    # CF6 F5
+                jdump(res, f)
             prog.task(name or MAIN, "calib", cpu, est, error="error" in res)
         return cb
     tasks = []
@@ -717,7 +719,8 @@ def queue_seed_spread(pool, prog, d, S, out, sizes, spec, then):
 
     def saver(f, est):
         def cb(res, cpu):
-            jdump(dict(res[0], fit=res[1]), f)
+            if ctl.task_done(MAIN, "seed_spread", f, res[0]):     # CF6 F5
+                jdump(dict(res[0], fit=res[1]), f)
             prog.task(MAIN, "seed_spread", cpu, est, error="error" in res[0])
         return cb
     tasks = []
@@ -791,9 +794,9 @@ def calib_jobs(prim, S_by_run, out, sizes, spec, name=None):
             st = fits[(run, s)]
             for k in range(sizes["N_CALIB"]):
                 f = cdir / f"{run}_{s}_{k:03d}.json"
-                if f.exists():
+                if ctl.cached(f):               # CF6 F4, F5 (as in setting_main_jobs)
                     n_cached += 1
-                else:
+                elif ctl.runnable(f):
                     jobs.append((f, (s, sg, st, k, seed_of(7, s, 0, k), sizes, spec)))
     return cdir, jobs, n_cached
 
@@ -1472,9 +1475,9 @@ def seed_jobs(d, S, out, sizes, spec):
         ri = 0 if run == "uniform" else 1
         for j in (1, 2):
             f = sdir / f"{run}_{seg}_s{j}.json"
-            if f.exists():
+            if ctl.cached(f):                   # CF6 F4, F5 (as in setting_main_jobs)
                 n_cached += 1
-            elif seg in segs[run]:
+            elif seg in segs[run] and ctl.runnable(f):
                 fm = family_members(segs[run][seg], S.fam) if S.fam is not None else None
                 jobs.append((f, (f"{MAIN}_seed_spread", run, ri, seg, segs[run][seg], spec, sizes, fm,
                                  [seed_of(ri, seg), 0xF7, j])))
@@ -1648,7 +1651,7 @@ def main():
         print("preflight ok" + (f" ({LABEL})" if LABEL else ""))
         return
     meta_f = out / "run_meta.json"
-    meta = json.loads(meta_f.read_text()) if meta_f.exists() else {}
+    meta = ctl.read_meta(meta_f)                # CF6 F4: an unreadable run_meta.json refuses the run
     if v4b and meta.get("pi_go") and meta["pi_go"].get("option") != go["option"]:
         raise SystemExit(f"refusing to run (CF3): {out} holds a run under option {meta['pi_go'].get('option')}, "
                          f"not {go['option']}; use a new output folder")
@@ -1656,6 +1659,9 @@ def main():
     sizes = dict(B1=TS.B1_MAX, B2=TS.B2, N_REFIT2=TS.N_REFIT2, N_CALIB=N_CALIB, B_CALIB=B_CALIB)
     if a.dry_run:
         sizes = dict(B1=50, B2=50, N_REFIT2=10, N_CALIB=10, B_CALIB=20)
+    # CF6 (F2, F3): lock of the output folder, session record, no resume across code or inputs, stop handlers
+    ctl.begin(out, meta, meta_f, say=say, dump=jdump, sha=gs["sha"], sizes=sizes, syn=a.syn, label=LABEL,
+              inputs=ctl.inputs_of(m, a.families, None if (v4b or a.dry_run) else a.v61))
     meta.update(catalog=a.catalog, md5=m, git=gs, rules_md5=C.md5(HERE / "RULES_catalog_tests.md"),
                 tests_md5=C.md5(HERE / "s1_tests.py"), sizes=sizes, dry_run=a.dry_run,
                 segment_axes={k: axes[k] for k in ("axes", "file", "md5")},
@@ -1688,12 +1694,14 @@ def main():
             raise SystemExit("ETAS known-answer recovery failed: see run_meta.json")
     inv = out / "inventory"
     if not (inv / "epochs.csv").exists():
-        ep = subprocess.run([sys.executable, str(HERE / "s1_epochs.py"), "--catalog", a.catalog, "--out", str(inv)],
-                            capture_output=True, text=True)
+        part = ctl.partial_dir(inv)             # CF6 F4: built in inventory.partial, renamed when complete
+        ep = subprocess.run([sys.executable, str(HERE / "s1_epochs.py"), "--catalog", a.catalog, "--out", str(part)],
+                            capture_output=True, text=True, preexec_fn=ctl.child_guard())
         for line in (ep.stdout + ep.stderr).splitlines():   # A3.1: every log line of a v4B run carries the label
             print((f"{LABEL}: " if LABEL else "") + line, flush=True)
         if ep.returncode:
             raise SystemExit(f"s1_epochs.py failed (exit {ep.returncode})")      # labelled() adds the label
+        ctl.publish_dir(part, inv)
     if LABEL:                                   # the inventory tables are outputs of this run too (A3)
         for f in inv.glob("*.csv"):
             t = pd.read_csv(f)
@@ -1718,6 +1726,7 @@ def main():
     with_controls = a.stage not in ("primary", "calib", "decide")
     prog = Progress(out, a.workers, [MAIN] + (names if with_controls else []))
     pool = TaskPool(a.workers)
+    ctl.attach(pool, prog)                      # CF6: abort() terminates this pool's workers
     feed = 2 * pool.workers
     st = dict(main_done=False)
     krow, kG = {}, {}                           # control name -> row of controls_verdicts.csv, group calls
@@ -1811,6 +1820,7 @@ def main():
         if sp is not None:
             wcsv(sp, out / "seed_spread.csv")
             res["seed_spread_crossing"] = int(sp.crosses.sum()) if len(sp) else 0
+        ctl.flag(MAIN, res)                     # CF6 F5: INCOMPLETE if a task of the main setting raised
         meta.update(**{MAIN: dict(res, **ext), f"finished_{MAIN}": now()})
         jdump(meta, meta_f)
         say(f"{MAIN} verdict: {res['verdict']} (H-driven {res.get('h_driven')}, H-cascade {res.get('h_cascade')})")
@@ -1853,6 +1863,7 @@ def main():
             kG[nm] = rk[1]
             krow[nm] = dict(control=nm, verdict=rk[2]["verdict"], h_driven=rk[2].get("h_driven"),
                             h_cascade=rk[2].get("h_cascade"), skipped=False, choice=rk[3].get("choice"))
+            ctl.flag(nm)                        # CF6 F5: INCOMPLETE (run_meta.json settings_incomplete, log)
             if v61m and nm == "K8_largest_out":     # A4.3: AX T1 in the K8 setting, reported beside 9.4
                 axr["k8"] = known_answer_ax(Rk)
                 write_ax_readings()
@@ -1870,9 +1881,8 @@ def main():
             if pool.busy():
                 pool.step(PROGRESS_EVERY)
                 prog.write()
-    except BaseException:
-        pool.close(error=True)
-        raise
+    except BaseException as e:
+        ctl.abort(e)                            # CF6 F1, F2: logged at once, progress failed or stopped, no wait
     pool.close()
     prog.close()
     if not st["main_done"]:
@@ -1899,7 +1909,7 @@ def main():
             repeat.append(nm)
         rows.append(r)
     Gk8 = kG.get("K8_largest_out")
-    K = pd.DataFrame(rows)
+    K = ctl.mark_incomplete(pd.DataFrame(rows))     # CF6 F5: column 'incomplete' only when a control is
     wcsv(K, out / "controls_verdicts.csv")
     # K8 co-primary for H-cascade (9.2), FRAGILE (10.4), permitted claim (10.5)
     if Gk8 is not None:
@@ -1916,6 +1926,7 @@ def main():
     fin = dict(res, fragile=fragile, changing_controls=list(run_k[run_k.differs].control),
                left_out_not_testable=list(run_k[run_k.newly_not_testable != ""].control),
                transform_pair=pair, exp_cascade_consistent_t1=exp_cc_t1, claim=claim)
+    ctl.final_flags(fin)                        # CF6 F5: incomplete_settings
     if v4b:                                     # A3.1: no paper claim; the 10.5 row is kept under another key
         fin.update(claim="none: exploratory (v4B), RULES A3.1", would_be_claim_if_primary=claim,
                    fragile_with_inert_controls=fragile_with_inert, inert_controls_left_out=list(inert),
@@ -1950,4 +1961,4 @@ def labelled(fn):
 
 
 if __name__ == "__main__":
-    labelled(main)
+    labelled(ctl.guarded(main))                 # CF6: state done, failed or stopped in progress.json

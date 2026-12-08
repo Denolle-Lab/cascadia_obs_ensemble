@@ -1517,3 +1517,12 @@ S1-v4B-magnitude: v6.1 M on v4B epicentres and times (variant v61M); events with
 Compute: after code fixes P-16 (exact magnitude bins, K1 aligned with RULES section 11) and P-10 option 2 (one task
 pool), each tested and shown to give identical values on the marked fake catalog; at most 64 cores, nice -n 10,
 detached. The real run starts only after amendment A4 (v61M), CF4 and CF5 are committed and reviewed.
+
+### D-B169 S1 control K1_mc_plus raises the magnitude threshold by 0.3 in both the uniform and the segment run (amendment to RULES section 11) (adopted 2026-12-08 10:41 PST, PI)
+PI answer of 2026-12-08 10:41 PST in the main session to Q6 of study 20261207-v4b-downstream (ledger EL-059; CF4
+review EL-058): option (b). Read literally, RULES section 11 shifts K1 only in the uniform run (Mc_C + 0.3), where only
+BL and MTJ keep 200 events, so for most tests K1 repeats the main segment run. Under this amendment K1 also shifts the
+segment run to Mc_s + 0.3, which is what the code did before CF4 and what the A2 planning and every dry run used. It
+applies to the v6.3 primary and to the v4B exploratory run, and replaces "K1 aligned with RULES section 11" in the
+Compute line of D-B168. The code change comes with a test of the K1 shift. Fixed before any real-data S1 statistic was
+computed.

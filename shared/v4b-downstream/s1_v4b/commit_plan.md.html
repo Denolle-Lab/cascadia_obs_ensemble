@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>s1_v4b/commit_plan.md (v4B study)</title><style>body{font-family:Georgia,'Times New Roman',serif;max-width:1180px;margin:2em auto;padding:0 1.2em;color:#1a1a1a;
+line-height:1.45;font-size:15px}h1{font-size:1.6em;border-bottom:2px solid #333}h2{font-size:1.25em;margin-top:1.6em;
+border-bottom:1px solid #999}h3{font-size:1.08em}table{border-collapse:collapse;margin:.8em 0;font-size:12.5px;
+font-family:Helvetica,Arial,sans-serif}th,td{border:1px solid #bbb;padding:3px 6px;vertical-align:top;text-align:left}
+th{background:#eceff3}code{font-family:Menlo,Consolas,monospace;font-size:.9em;background:#f3f3f3;padding:0 2px}
+pre{background:#f5f5f5;border:1px solid #ddd;padding:.6em;overflow-x:auto;font-size:12px}img{max-width:100%}
+.notice{border:2px solid #b3541e;background:#fff4ec;padding:.5em .9em;margin:1em 0;font-size:.92em}
+.small{font-size:12px;color:#555}li{margin:.15em 0}</style></head><body><p class="small"><a href="../index.html">v4B study mirror: index</a></p><div class="notice">Unpublished data: catalog v4B is Ian McBrearty's unpublished catalog. This is a read-only mirror of the Denolle group's working study folder (drafts, exploratory, not gated). Please do not redistribute.</div><h1>Commit plan: CF1, CF2 and A3 in three commits (for the study lead)</h1>
+<p>Written 2026-12-07 20:04-20:12 PST by the interpretation specialist of study 20261207-v4b-downstream (plan EL-020). Nothing is committed, staged or pushed. Work tree: [home]/wt_v4b_ds, branch analysis/v4b-downstream, HEAD fe4d1515. Index: nothing staged (checked 20:01). The 11 changed files are in workflow/12_cascade_driven/.</p>
+<h2>1. What is where</h2>
+<p>The work tree holds the end state of the three commits: HEAD + commit1.patch + commit2.patch + commit3.patch. Three files have hunks in more than one commit, so the patches are needed:</p>
+<table><thead><tr><th>file</th><th>commit 1 (CF1)</th><th>commit 2 (CF2)</th><th>commit 3 (A3)</th></tr></thead><tbody><tr><td>s1_common.py</td><td>1 hunk: make_seg, <code>s.ids</code> in time order (HEAD line 225)</td><td>-</td><td>the rest: docstring, v4B constants and sigma tables, OBS_SEGMENTS, fake marker, loader branch (quality rule, qc, shared_only), make_seg sigma_run and sigma_lookup</td></tr><tr><td>s1_run.py</td><td>-</td><td>3 hunks: the descriptive tests passed to segment_calls, group_calls and falsified in decide() and in the K8 path of main()</td><td>the rest: A3 docstring, constants, controls, guards, preflight, seed spread, window diagnostic, q95_status, no claim</td></tr><tr><td>RULES_catalog_tests.md</td><td>section 0 line and section 17 entry CF1</td><td>section 0 line and section 17 entry CF2</td><td>section 0 line, section 15 additions, section 17 amendment A3, 3 references</td></tr><tr><td>test_s1_common.py (new)</td><td>whole file</td><td>-</td><td>-</td></tr><tr><td>s1_decide.py</td><td>-</td><td>whole diff</td><td>-</td></tr><tr><td>s1_power.py</td><td>-</td><td>1 hunk (group_oc passes the descriptive tests)</td><td>-</td></tr><tr><td>test_s1_decide.py</td><td>-</td><td>whole diff (7 CF2 cases)</td><td>-</td></tr><tr><td>s1_v4b_input.py (new)</td><td>-</td><td>-</td><td>whole file</td></tr><tr><td>s1_fake_catalog.py</td><td>-</td><td>-</td><td>whole diff</td></tr><tr><td>run_s1.sh</td><td>-</td><td>-</td><td>whole diff</td></tr><tr><td>test_s1_v4b.py (new)</td><td>-</td><td>-</td><td>whole file</td></tr></tbody></table>
+<p>Patches (made with <code>git diff</code> from fe4d1515 in a scratch clone; each applies on the state the one before leaves):</p>
+<pre>bb5078b11abec3344ba54a6a344d9a67  commit1.patch   3 files, +114 -1
+8c4d0c62dd63783543fe41f43db1f123  commit2.patch   5 files, +181 -30
+543eb6402897830e8d8c748e54d78326  commit3.patch   7 files, +1957 -63</pre>
+<p>(commit_patches.md5 in this folder.) Tree ids after each patch, from fe4d1515: 206637cd (1), 5917792f (2), a34ec118 (3). After patch 3 the folder equals the work tree file by file (checked with diff -r at 20:08, after the last text edit; md5 values of the final files in commit_final_files.md5).</p>
+<h2>2. How to commit without touching the work-tree files</h2>
+<p><code>git apply --cached</code> changes the index only. The work-tree files are already at the end state and stay as they are.</p>
+<pre>cd [home]/wt_v4b_ds
+P=[data]/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b
+(cd $P &amp;&amp; md5sum -c commit_patches.md5)
+git diff --cached --quiet &amp;&amp; echo &quot;index clean&quot;            # must print &quot;index clean&quot;
+git apply --cached --check $P/commit1.patch &amp;&amp; git apply --cached $P/commit1.patch
+git commit -m &quot;&lt;message 1&gt;&quot;
+git apply --cached --check $P/commit2.patch &amp;&amp; git apply --cached $P/commit2.patch
+git commit -m &quot;&lt;message 2&gt;&quot;
+git apply --cached --check $P/commit3.patch &amp;&amp; git apply --cached $P/commit3.patch
+git commit -m &quot;&lt;message 3&gt;&quot;
+git status --short -- workflow/12_cascade_driven             # must print nothing
+(cd workflow/12_cascade_driven &amp;&amp; md5sum -c $P/commit_final_files.md5)</pre>
+<p>This sequence was run in a scratch clone at fe4d1515 with the work tree at the end state (20:00, again at 20:08): each patch applied, the tree ids matched, and <code>git diff</code> of the folder was empty after patch 3.</p>
+<p>Proposed subjects (the lead writes the messages):</p>
+<ol><li>"S1 code fix CF1: make_seg event ids in the time order of the segment arrays (found before any real-data run)"</li><li>"S1 code fix CF2: T3 and T4 leave the decision table as A2 states; A2 group operating characteristics recomputed (found before any real-data run)"</li><li>"S1 amendment A3: catalog v4B as an exploratory run; runner guards, controls and tests (no v4B data)"</li></ol>
+<h2>3. Tests at each state</h2>
+<p>Run in the scratch clone with <code>OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1</code> set before Python, <code>nice -n 10</code>, one process, fake data only.</p>
+<table><thead><tr><th>state</th><th>test_s1_common.py</th><th>test_s1_decide.py</th><th>test_s1_v4b.py</th></tr></thead><tbody><tr><td>HEAD fe4d1515</td><td>(not in HEAD)</td><td>ALL OK</td><td>(not in HEAD)</td></tr><tr><td>after commit 1</td><td>ALL OK: fixed 159 of 159, 342ef82d 0 of 134</td><td>ALL OK</td><td>-</td></tr><tr><td>after commit 2</td><td>ALL OK</td><td>ALL OK (7 CF2 cases among them)</td><td>-</td></tr><tr><td>after commit 3</td><td>ALL OK</td><td>ALL OK</td><td>ALL OK (16 tests, about 18 s)</td></tr><tr><td>work tree, 20:08</td><td>ALL OK</td><td>ALL OK</td><td>ALL OK</td></tr></tbody></table>
+<p>The reviewer's numbers for CF1 were 158 of 158 and 0 of 119; the test here shuffles the 12-05 fake catalog with another seed, so the counts differ.</p>
+<p>After the commits, in the work tree:</p>
+<pre>cd [home]/wt_v4b_ds/workflow/12_cascade_driven
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export LD_LIBRARY_PATH=[home]/cascadia_obs_ensemble/.pixi/envs/default/lib
+PY=[home]/cascadia_obs_ensemble/.pixi/envs/default/bin/python
+for t in test_s1_common.py test_s1_decide.py test_s1_v4b.py; do nice -n 10 $PY $t | tail -1; done</pre>
+<h2>4. Privacy check of the patches</h2>
+<p>The patches carry no v4B-derived number: no md5 of a v4B file, no v4B count, offset or n of checks. Checked with grep for the md5 prefixes of [N1] and [N10], 32-hex strings, and the counts of [N2], [N4], [N6] and [N10]: 0 hits in the added lines. The RULES text cites A3_numbers.md by key. The sigma tables in s1_common.py are copies of the v6.1 planning table (commit 04bfadd0), checked against the file by test_s1_v4b.py.</p>
+<h2>5. After the three commits (lead)</h2>
+<ol><li>Delete s1_v4b/input_trial/ (FIXLIST item 1). The runner refuses its md5 (A3_registry.json, withdrawn_inputs).</li><li>Rebuild the runner input with the committed script into s1_v4b/input/ (A3.7): <code>nice -n 10 $PY s1_v4b_input.py --parquet &lt;study&gt;/ingest/v4B_events.parquet --out-dir $P/input</code> (threads set first). input_meta.json must say script_uncommitted false and name the commit-3 hash. Add a dated line with its md5 to A3_numbers.md, N10. The builder reports whole-catalog pick-count completeness; no count by segment.</li><li>Regenerate the fake catalogs with the committed s1_fake_catalog.py (both layouts). The fakes in s1_v4b/dryrun/ were written before the fake marker and sidecar existed; the dry-run guard refuses them.</li><li>Post-commit dry run on a new fake v4B-layout catalog, with the output folder given explicitly under s1_v4b/dryrun/. Record its wall time and core-hours: that is the cost estimate that options B and E of pi_question_draft.md need.</li><li>List in RULES section 15 what exists in characterize/ with times (the A3 author did not open it). Anything made there by segment is a v4B result under A3.1.</li><li>Section 17, A3.11: the lead writes the outcome of any second review. The circularity review said NOT READY.</li><li>Part 3 of FIXLIST.md (the lead's proposals to the PI) is not in these commits. The cascade-driven stream (paper/cascade-driven) should take commits 1 and 2: CF1 and CF2 change the primary's code.</li></ol>
+<h2>6. Files of this folder that the commits supersede</h2>
+<p>A3_draft.md, A3_section15.md, A3_section17.md and runner_changes.md hold the 18:38-18:42 text that the three reviews read. Each now starts with a line that says so. The current text is RULES_catalog_tests.md in the work tree (and commit3.patch). pi_question_draft.md was revised at 20:02-20:10.</p></body></html>

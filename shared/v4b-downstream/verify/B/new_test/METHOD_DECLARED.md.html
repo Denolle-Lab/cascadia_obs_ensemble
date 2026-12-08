@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>verify/B/new_test/METHOD_DECLARED.md (v4B study)</title><style>body{font-family:Georgia,'Times New Roman',serif;max-width:1180px;margin:2em auto;padding:0 1.2em;color:#1a1a1a;
+line-height:1.45;font-size:15px}h1{font-size:1.6em;border-bottom:2px solid #333}h2{font-size:1.25em;margin-top:1.6em;
+border-bottom:1px solid #999}h3{font-size:1.08em}table{border-collapse:collapse;margin:.8em 0;font-size:12.5px;
+font-family:Helvetica,Arial,sans-serif}th,td{border:1px solid #bbb;padding:3px 6px;vertical-align:top;text-align:left}
+th{background:#eceff3}code{font-family:Menlo,Consolas,monospace;font-size:.9em;background:#f3f3f3;padding:0 2px}
+pre{background:#f5f5f5;border:1px solid #ddd;padding:.6em;overflow-x:auto;font-size:12px}img{max-width:100%}
+.notice{border:2px solid #b3541e;background:#fff4ec;padding:.5em .9em;margin:1em 0;font-size:.92em}
+.small{font-size:12px;color:#555}li{margin:.15em 0}</style></head><body><p class="small"><a href="../../../index.html">v4B study mirror: index</a></p><div class="notice">Unpublished data: catalog v4B is Ian McBrearty's unpublished catalog. This is a read-only mirror of the Denolle group's working study folder (drafts, exploratory, not gated). Please do not redistribute.</div><h1>New test (rule E5): hot/cold swarm split with a second clustering method</h1>
+<p>Exploratory (v4B), not gated. PRIVATE (v4B is McBrearty's unpublished GENIE/GraphDD catalog). Verifier B, study 20261207-v4b-downstream, plan EL-039. Declared 2026-12-08 00:22 PST (<code>date</code>), before any statistic of this test was computed. Nothing below is changed after the results; any later change is labelled "post hoc" in results/README.</p>
+<h2>Question</h2>
+<p>Claim C01: swarm share separates hot segments (BL, GR, AX, JR, MSH) from cold ones (GP, MFZ, MTJ, GS, EXP). It was shown with ZBZ nearest-neighbour clustering only, typed by 2 of 3 indicators (M1-M2 &lt; 0.5, &gt;= 20 % of events before the largest, chain-like tree). Does the split survive a clustering method that shares neither the ZBZ linking nor its eta threshold?</p>
+<h2>Inputs (shared with the product: event set rules, segment labels, magnitudes; not shared: clustering, threshold, typing B)</h2>
+<ol><li>v6.1: [data]/catalog_v6/v6.1/cascadia_catalog_v6.1.csv joined with characterize/inputs/v61_segments.csv on ID. Event set: event_flag empty, tier A-C, review_problems does not contain "P1". Magnitude M (v6.1 scale).</li><li>v4B_v61M: characterize/inputs/v4B_bundle_main.csv. Event set: event_flag empty, v61_P1 False, n_P + n_S &gt;= 6. Magnitude := M_v61 (rows without M_v61 dropped). Epicentres and times are v4B.</li><li>v4B_own (descriptive only; v4B magnitude gate failed): same rows, magnitude := v4B M.</li></ol>
+<p>No depth is read. Segment from the <code>seg</code> column. GS also reported on its depth-free subset (catalog region not "Other onshore" or "Puget/Georgia"), as in interpret e5.</p>
+<h2>Magnitude cut</h2>
+<p>Per catalog variant and segment: Mc = MAXC (0.1-unit bins of the segment's event-set magnitudes, all years) + 0.2. Sensitivity: Mc + 0.3 above that.</p>
+<h2>Clustering methods</h2>
+<p>W (primary, magnitude-free): single-link space-time windows. Two events are linked when epicentral distance &lt;= 5 km AND |dt| &lt;= 1 day. Clusters are connected components. Sensitivity: (3 km, 0.5 day), (10 km, 3 days). Linking crosses segment borders only within one segment's event list (clustering is run per segment).</p>
+<p>GK (secondary): Gardner &amp; Knopoff (1974) windows in the van Stiphout et al. (2012, CORSSA) form: L(M) = 10^(0.1238 M + 0.983) km; T(M) = 10^(0.032 M + 2.7389) days if M &gt;= 6.5, else 10^(0.5409 M - 0.547) days. Events sorted by decreasing M; each unassigned event opens a cluster holding every unassigned event within L(M) and within [-T(M), +T(M)] of it. Run per segment.</p>
+<h2>Typing (clusters of &gt;= 5 events above Mc)</h2>
+<p>TA (magnitude typing, the ZBZ indicators S1 and S2 both required): swarm if M1 - M2 &lt; 0.5 AND &gt;= 20 % of the cluster's events precede the largest event. TB (time-only typing, not used by ZBZ): F10 = share of the cluster's events in the first 10 % of its duration. Swarm if F10 &lt; 0.5 (no front-loaded, Omori-like decay). Clusters of duration 0 are not swarms. Primary pairing: W + TB (no magnitude use beyond the cut). Also reported: W + TA, GK + TA, GK + TB.</p>
+<p>Swarm share per segment = 100 x events in swarm clusters / events in the segment's event set above Mc. Also reported: clustered share (events in clusters of &gt;= 5), count of swarm clusters, n per segment.</p>
+<h2>Control (null)</h2>
+<p>Per segment time shuffle: times permuted among the segment's events (epicentres and magnitudes kept), seeds 1-10. Swarm share of the shuffled catalogs (mean, min, max). Excess = real - null mean. A segment whose real share is inside the null range has no swarm excess under that method. Seed spread reported (rule C3).</p>
+<h2>Decision rule (declared)</h2>
+<p>Split holds under a method/typing if min over hot segments &gt; max over cold segments, for the swarm share and separately for the excess over the null. Segments with fewer than 3 swarm clusters are marked small-number. "Holds" in the primary pairing (W + TB) on v6.1 AND v4B_v61M = C01 reproduced by a second method. "Holds" in neither = C01 is method-dependent (the claim must say "ZBZ only"). Mixed = method-dependent, report which segments cross.</p>
+<p>Compute: one process, nice 10, threads 1, under 0.5 core-h.</p></body></html>

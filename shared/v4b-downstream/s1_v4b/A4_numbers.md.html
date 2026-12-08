@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>s1_v4b/A4_numbers.md (v4B study)</title><style>body{font-family:Georgia,'Times New Roman',serif;max-width:1180px;margin:2em auto;padding:0 1.2em;color:#1a1a1a;
+line-height:1.45;font-size:15px}h1{font-size:1.6em;border-bottom:2px solid #333}h2{font-size:1.25em;margin-top:1.6em;
+border-bottom:1px solid #999}h3{font-size:1.08em}table{border-collapse:collapse;margin:.8em 0;font-size:12.5px;
+font-family:Helvetica,Arial,sans-serif}th,td{border:1px solid #bbb;padding:3px 6px;vertical-align:top;text-align:left}
+th{background:#eceff3}code{font-family:Menlo,Consolas,monospace;font-size:.9em;background:#f3f3f3;padding:0 2px}
+pre{background:#f5f5f5;border:1px solid #ddd;padding:.6em;overflow-x:auto;font-size:12px}img{max-width:100%}
+.notice{border:2px solid #b3541e;background:#fff4ec;padding:.5em .9em;margin:1em 0;font-size:.92em}
+.small{font-size:12px;color:#555}li{margin:.15em 0}</style></head><body><p class="small"><a href="../index.html">v4B study mirror: index</a></p><div class="notice">Unpublished data: catalog v4B is Ian McBrearty's unpublished catalog. This is a read-only mirror of the Denolle group's working study folder (drafts, exploratory, not gated). Please do not redistribute.</div><h1>A4 numbers: the v4B-derived values behind amendment A4 (private)</h1>
+<p>RULES_catalog_tests.md, section 17, amendment A4 (draft), cites these values by key ([M1] to [M7]). They stay out of git (rules D5 and D6; D-B163). Written 2026-12-08 07:00 PST by the A4 author (interpretation specialist, study 20261207-v4b-downstream, plan EL-056). Every value below was computed before A4 by others and is copied here with its source; the A4 author computed no count on v4B. The S1 verifier's recount (verify/S1, ledger EL-047, 2026-12-08 01:15-01:30 PST) ran on the runner input md5 a6cb4c686132fe5737990a57aefbb1bc (171,459 rows) with the Mc estimator before CF4 (float bin edges) and is counts only.</p>
+<h2>M1. E0 with v6.1 magnitudes</h2>
+<ul><li>Main setting, A3.2 rules with the joined v6.1 M in place of the v4B M: 121,658 events (verify/S1/out/recount_meta_v61M.json, key E0_main). For comparison, E0 on v6.1 itself is 108,707 (RULES 3.2).</li></ul>
+<h2>M2. Events without a v6.1 row</h2>
+<ul><li>2,502 v4B raw_IDs are not in v4 (A3_numbers.md N2), so they have no v6.1 row and no v6.1 M. The PI's answer of 2026-12-08 06:22 PST names this number.</li></ul>
+<h2>M3. Mc and sizes on v6.1 M (verify/S1/out/recount_mc_v61M.csv, setting v4B_main)</h2>
+<ul><li>Mc_C 2.15 (on v4B M: 2.75-2.95 in 4 Mc variants; verify/S1 verification_table item 6.02).</li><li>Cold group, events at Mc_C (n_ge_McC): GP 425, MFZ 386, MTJ 462, GS 258. Verification table 6.02 gives the cold sizes as 280/383/453/258 (its own count unit).</li><li>Mc_s and events at Mc_s: AX 0.65 / 3,738; JR 2.15 / 112; EN none / 0; EXR 2.05 / 49; GR 2.15 / 474; BL 1.75 / 7,221; SOV 2.35 / 47; MSH 0.55 / 1,243; GP 2.05 / 564; MFZ 2.15 / 386; MTJ 1.75 / 1,196; GS 1.55 / 1,371; EXP 2.25 / 208; JP 2.15 / 103.</li></ul>
+<h2>M4. Run chosen per test</h2>
+<ul><li>v6.1 M: the uniform run is primary for T1 in 37 of 39 settings (verification table 6.02).</li><li>v4B M: the segment run is primary for T1 in 38 of 39 settings and for T2 in 39 of 39 (verify/S1 README item 2).</li><li>T2 is NOT TESTABLE for the hot group in 39 of 39 settings under each of 5 variants, v6.1 M among them (verification table 6.01).</li></ul>
+<h2>M5. JR</h2>
+<ul><li>112 events with v6.1 M (below the testability floor of 200); 354 with v4B M (verification table 6.03).</li></ul>
+<h2>M6. Axial and the v4B scale (escalation EL-038; verification table 6.04)</h2>
+<ul><li>16 AX events of v4B M &gt;= 5.0 in the S1 window and history, largest 5.85; ComCat's largest is mb 4.2.</li><li>AX events of M &gt;= 4.5: 48 on v4B M (47 on 2015-04-24), 3 on v6.1 M (largest 4.92).</li><li>The 3.7 intervals remove 852 of the 1,259 AX targets of 2015-04-24 to 05-21 on v4B M, and 518 of 893 on v6.1 M.</li><li>AX targets: 6,720 at Mc_s 1.25 on v4B M; 3,220 on v6.1 M.</li></ul>
+<h2>M7. The Axial anchor (v6.1, not v4B; listed for completeness)</h2>
+<ul><li>D-B091 open anchor gap +0.39; checks CK-SEQ-AX-n2pre and CK-SEQ-AX-n25 of this study (interpret/README.md): v6.1 +0.40 before the eruption, +0.86 on the eruption day (post hoc). These are v6.1 values and may appear in git.</li></ul>
+<h2>Dated lines</h2></body></html>

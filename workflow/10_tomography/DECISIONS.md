@@ -1492,3 +1492,28 @@ reported with the v6.3 results;
 code (tomo/mins1-rebuild 210e484c, model/start-v052 6780325c);
 (c) G2 runs on v6.3 before any registration; v6.3 is not registered or published without the PI;
 (d) the scoring label "in v0.4.4" in acceptance_scripts/score_v63.py is corrected to "in v0.5.2" before s9 (label only).
+
+### D-B167 v4B depth-free characterization allowed with two controls; v6.3 stays the S1 primary and v4B is never promoted (adopted, 2026-12-07 22:40 PST, PI)
+Study 20261207-v4b-downstream (seismo-agents study lead, private; ledger EL-028, EL-029) asked two questions; the PI
+answered in the main session (AskUserQuestion, 2026-12-07 22:40 PST).
+(a) Exception to the plugin's rule A2 for catalog v4B: with depths read below sea level, 4,189 of 171,459 v4B events
+(2.44 %) lie above the surface and 6,932 beyond the deep bound of their unit. The depth-free characterization (Mc, b,
+ZBZ clustering, families, swarm typing, migration) runs on v4B with these events kept and flagged, with two controls
+(without the impossible-value events; without the 2,502 v4B events that have no v4 or v6.1 row), and every result is
+labelled "exploratory (v4B), not gated". Nothing is registered or published.
+(b) The S1 headline catalog is v6.3 once it passes G2; if v6.3 fails G2, S1 waits; v4B is never promoted to primary;
+any S1 result on v4B is a catalog-version comparison only. Fixed before any v4B per-segment count was seen.
+
+### D-B168 S1 on catalog v4B: exploratory T1-T4 run, v4B places with v6.1 magnitudes (adopted 2026-12-08 06:22 PST, PI)
+PI answers of 2026-12-08 06:18-06:22 PST in the main session (study 20261207-v4b-downstream, ledger EL-052, EL-053,
+EL-054): "run the test battery T1-T4 to answer the question on v4b: cascade vs driven"; magnitudes "v4B places + v6.1
+M"; compute "fix code first, 64 cores". The v4B magnitudes failed a plausibility check (Axial 2015-04-24 events of
+M 5.0-5.85 without ComCat counterparts; large events off ComCat Mw by 0.5 or more, both signs) and are not used.
+S1-v4B: GO option=B
+S1-headline: v6.3, once it passes G2 (EL-029, D-B167)
+S1-fallback: if v6.3 fails G2, S1 waits (EL-029, D-B167)
+v4B-promotion: never; any S1 result on v4B is a catalog-version comparison only (EL-029, D-B167)
+S1-v4B-magnitude: v6.1 M on v4B epicentres and times (variant v61M); events without a v6.1 M left out; v4B M not used
+Compute: after code fixes P-16 (exact magnitude bins, K1 aligned with RULES section 11) and P-10 option 2 (one task
+pool), each tested and shown to give identical values on the marked fake catalog; at most 64 cores, nice -n 10,
+detached. The real run starts only after amendment A4 (v61M), CF4 and CF5 are committed and reviewed.

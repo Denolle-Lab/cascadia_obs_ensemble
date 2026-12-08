@@ -207,12 +207,33 @@ def epochs_and_gaps(seg, ep_tab=None, gap_tab=None, k9=False):
     return ex, edges
 
 
+# Code fix CF4 (RULES 17; P-16): exact integer-tenth magnitude bins. Bin k holds k/10 <= M < (k+1)/10, so a magnitude
+# on a tenth goes in the upper bin. The float edges np.arange(-2, 8, 0.1) used before sit above the decimal tenth
+# (98 of 100 edges, e.g. 2.600000000000004), which put every magnitude written on a tenth in the bin below.
+# TENTH_TOL (in tenths) absorbs float error: M within 1e-7 below a tenth (2.9999999999) counts as on that tenth.
+TENTH_TOL = 1e-6
+MC_K_LO, MC_K_HI = -20, 80                     # the estimator's range in tenths: -2.0 <= M < 8.0, as before
+# Lower edge of each bin as the old code wrote it (np.arange): Mc keeps the same float value wherever the mode bin is
+# unchanged, so results that do not depend on a magnitude on a tenth stay bit-identical.
+MC_EDGES = np.arange(-2, 8, 0.1)
+
+
+def tenth_bin(m):
+    """Integer tenth bin of each magnitude: floor(10 M), with a magnitude on a tenth in the upper bin (CF4)."""
+    return np.floor(np.asarray(m, float) * 10.0 + TENTH_TOL).astype(np.int64)
+
+
 def mc_maxc(m, corr=0.2, nmin=50):
+    """Maximum curvature + corr (RULES 3.4): the lower edge of the most populated 0.1 bin + 0.05 + corr; ties go to
+    the lower bin, as np.argmax did before CF4."""
+    m = np.asarray(m, float)
     m = m[np.isfinite(m)]
     if len(m) < nmin:
         return np.nan
-    h, ed = np.histogram(m, bins=np.arange(-2, 8, 0.1))
-    return float(ed[np.argmax(h)] + 0.05 + corr)
+    k = tenth_bin(m)
+    k = k[(k >= MC_K_LO) & (k < MC_K_HI)]
+    h = np.bincount(k - MC_K_LO, minlength=MC_K_HI - MC_K_LO)
+    return float(MC_EDGES[np.argmax(h)] + 0.05 + corr)
 
 
 def segment_mc(E: pd.DataFrame, seg, k9=False, ep_tab=None, gap_tab=None):

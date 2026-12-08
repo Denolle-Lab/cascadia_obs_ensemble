@@ -1306,6 +1306,56 @@ Tests (test_s1_v4b.py; fake data and scratch decision logs; the real log is read
 - test_pi_decision_ids and test_real_run_preflight now use a well-formed entry.
 Results, 2026-12-07 23:03 PST: test_s1_v4b.py 20 of 20 OK, test_s1_decide.py 22 of 22 OK, test_s1_common.py 1 of 1 OK.
 
+### Code fix CF4 (2026-12-08 06:32 PST, found before any real-data run): exact magnitude bins; K1 as section 11 writes it
+Proposal P-16, adopted by the PI on 2026-12-08 (ledger EL-054) with P-10 option 2 (CF5) before any S1 run. Not an
+amendment: no rule changes; the code now does what 3.4 and section 11 say. Found by the S1 verifier of the v4B
+scoping (ledger EL-047): its recount from the rules text disagreed with the runner where magnitudes on a tenth
+decided the mode (its counts are private, as v4B is). Synthetic magnitudes and the v6.1 planning catalog only; no v4B
+file was read for CF4.
+
+1. Magnitude bins of the Mc estimator (3.4: maximum curvature + 0.2, 0.1-unit bins). The code binned magnitudes with
+   the float edges np.arange(-2, 8, 0.1). 98 of these 100 edges lie above the decimal tenth they stand for (2.6 is
+   2.600000000000004), so every magnitude written on a tenth went in the bin below. Where two bins held nearly the
+   same count, this moved the mode, and Mc_s or Mc_C, by 0.1 or more.
+   Fix (s1_common.tenth_bin, s1_common.mc_maxc): bin k holds k/10 <= M < (k+1)/10, computed as floor(10 M + 1e-6), so
+   a magnitude on a tenth goes in the upper bin and a magnitude within 1e-7 below a tenth (2.9999999999) counts as on
+   it. The range stays -2.0 <= M < 8.0, and a tie between bins still goes to the lower bin. Mc keeps the float value
+   of the old lower edge (s1_common.MC_EDGES), so Mc is bit-identical wherever the mode bin does not change.
+   s1_inventory.py (the planning inventory) now imports the same function; it had its own copy of the old code.
+   Not changed: the selections M >= Mc, M >= Mc + 1.5 and the isolation rule already allow 1e-9 below the threshold;
+   the T3 classes floor(Mw_cum / 0.5) (s1_tests, MW_BIN) bin the cumulative Mw of a sequence of at least NMIN_T3
+   events, a sum of moments that lands on a multiple of 0.5 by chance only, and T3 is descriptive (A2).
+2. K1_mc_plus. Section 11 writes "K1 completeness: Mc_C + 0.3". The code added 0.3 to Mc_C in the uniform run and to
+   each Mc_s in the segment run. Fix (s1_run.Setting.mc_of): the uniform run of K1_mc_plus uses Mc_C + 0.3; its
+   segment run keeps each Mc_s. Reading, for the reviewers: "Mc_C + 0.3" names the uniform Mc, and section 11 lists
+   "the other of the two runs of 3.4" as a separate part of K1, so the segment run is not part of the + 0.3 control.
+   Consequences: the segment run of K1_mc_plus repeats the main setting's segment run with other seeds (run index
+   10 + 2i), so where the segment run is primary for a test (T2 on v6.1 at the planning sizes), K1_mc_plus checks
+   that test against Monte Carlo seeds only. K1_group_mc is unchanged.
+3. Effect on the v6.3 primary path (the same code serves it). On the v6.1 planning catalog (E0, 108,707 events with a
+   magnitude; checked 2026-12-08 06:32 PST), 1,089 magnitudes (1.0 %) sit on a tenth. With CF4, Mc_s changes in 2 of
+   the 12 segments that have one:
+   - MFZ: 1.95 to 2.15 (events >= Mc_s outside gaps 652 to 356);
+   - GS: 1.45 to 1.55 (1,815 to 1,376).
+   Mc_C stays 2.15, so the uniform run does not change. In the runner's own count at the new Mc_s, MFZ keeps 353
+   targets and 11 isolated mainshocks and GS 1,365 and 37, so T1 and T2 testability do not change at the planning
+   sizes. The planning table of 3.4 is not rewritten: the v6.3 values replace it. One estimator flip of 0.2 from
+   about 1 % of magnitudes shows how close the maximum-curvature mode can be to a tie in one epoch; the runner applies
+   the rule as written, and the Mc controls (K1) stay the check on it.
+Tests (test_s1_common.py; synthetic magnitudes):
+- test_cf4_tenth_bins: 0.3, 4.85, 2.9999999999, -0.1, 2.6, 2.95, 0.0, -2.0, 2.9999994 and 7.95 go in bins 3, 48, 30,
+  -1, 26, 29, 0, -20, 29 and 79; the old edges put 0.3, -0.1, 2.6 and 0.0 one bin lower.
+- test_cf4_mc_on_tenths: 60 events at M 3.1 and 59 at 3.05 give Mc 3.35 (the code at 718fc1ad: 3.25); for magnitudes
+  written to 0.01, each value on a tenth moves up one bin and the others stay.
+- test_cf4_mc_unchanged_off_tenths: for continuous magnitudes, Mc equals the code at 718fc1ad bit for bit in 300 of
+  300 samples.
+- test_cf4_one_estimator: s1_inventory uses s1_common.mc_maxc; the S1 modules hold no other copy of the old edges.
+- test_cf4_k1_uniform_only: K1_mc_plus gives Mc_C + 0.3 in the uniform run and each Mc_s in the segment run (the code
+  at 718fc1ad: Mc_s + 0.3); K1_group_mc unchanged.
+On the code at 718fc1ad, 4 of these 5 tests fail; test_cf4_mc_unchanged_off_tenths passes on both, as a
+non-regression test should.
+Results, 2026-12-08 06:32 PST: test_s1_common.py 6 of 6 OK, test_s1_decide.py 22 of 22 OK, test_s1_v4b.py 20 of 20 OK.
+
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A
   379, 20200131. doi:10.1098/rsta.2020.0131

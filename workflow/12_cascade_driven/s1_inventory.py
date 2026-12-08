@@ -46,12 +46,9 @@ def md5(p, n=1 << 20):
     return h.hexdigest()
 
 
-def mc_maxc(m, corr=0.2, nmin=50):
-    m = m[np.isfinite(m)]
-    if len(m) < nmin:
-        return np.nan
-    h, ed = np.histogram(m, bins=np.arange(-2, 8, 0.1))
-    return float(ed[np.argmax(h)] + 0.05 + corr)
+# Code fix CF4 (RULES 17): one Mc estimator for the planning inventory and the runner, with exact integer-tenth bins
+# (s1_common.mc_maxc; a magnitude on a tenth goes in the upper bin).
+from s1_common import mc_maxc  # noqa: E402
 
 
 def mc_boot(m, nb=200, rng=None):

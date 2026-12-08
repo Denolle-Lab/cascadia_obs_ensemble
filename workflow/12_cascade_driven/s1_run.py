@@ -87,6 +87,12 @@ V61 = "/wd1/mdenolle_data/catalog_v6/v6.1/cascadia_catalog_v6.1.csv"
 # (registered 2026-11-27, D-B085). A v61M runner input must name it (input_meta.json v61_catalog_md5).
 V61_MD5 = "1cd909b59cb8493bc823ad60a07fbcde"
 SYN = "/wd1/mdenolle_data/paper_plan/cascade_driven/s1/synthetic"
+# Amendment A5 (P-4, RULES 17): a run on an input with the v6.1 magnitude (column mag_source "v61M", A4) reads the A2
+# replicates plus the P-4 replicates (S4-S7 at N 200 and 2,000), with amendments.json recomputed at the cells of a
+# v61M run. Private study output, not in git; a run refuses the folder unless its files have these md5s.
+SYN_V61M = "/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b/p4/combined"
+SYN_V61M_MD5 = {"replicates_partial.jsonl": "5c0b7da52efa97625a61719cb02b58f3",
+                "amendments.json": "d4815163f706b71b1bed21d2f4076a69"}
 FAMILIES = "/wd1/mdenolle_data/catalog_v6/v6.1_analysis/clusters/events_zbz_v61.csv.gz"
 N_CALIB, B_CALIB, CALIB_MAX = 100, 99, 0.094      # RULES 4.6
 # Amendment A3 (RULES 17): catalog v4B, exploratory, no paper claim. No v4B-derived value is kept in git (D6): the
@@ -752,6 +758,23 @@ def primary_choice(R):
         nc = g.seg.isin(C.COLD).sum()
         ch[T] = "uniform" if (nh >= 2 and nc >= 2) else "segment"
     return ch
+
+
+def study_for(magsrc, syn, dry_run=False):
+    """A5: the synthetic study a run reads. A v4B input with magnitude source v61M (A4) reads SYN_V61M; the run is
+    refused when a file of that folder differs from SYN_V61M_MD5, and when --syn names another folder outside a dry
+    run. Any other input reads --syn (default SYN, as before A5)."""
+    if magsrc != C.MAG_V61M:
+        return syn
+    if syn not in (SYN, SYN_V61M):
+        if dry_run:
+            return syn
+        raise SystemExit(f"refusing to run (A5): a v61M input reads the study {SYN_V61M}, not {syn}")
+    bad = [f for f, h in SYN_V61M_MD5.items()
+           if not (Path(SYN_V61M) / f).exists() or C.md5(Path(SYN_V61M) / f) != h]
+    if bad:
+        raise SystemExit(f"refusing to run (A5): {SYN_V61M}: {bad} missing or not the registered md5 (SYN_V61M_MD5)")
+    return SYN_V61M
 
 
 def load_study(syn):
@@ -1673,6 +1696,7 @@ def main():
             fid = pd.read_csv(a.families, usecols=["event_id"]).event_id.astype(str)
             if fid.isin(ids).mean() < 0.99:
                 raise SystemExit("refusing to run (A3): the families file is not keyed by the v4B runner-input ID")
+    a.syn = study_for(MAGSRC, a.syn, a.dry_run)          # A5: before the session record (CF6) names the study
     if a.preflight_only:
         print("preflight ok" + (f" ({LABEL})" if LABEL else ""))
         return
@@ -1739,7 +1763,8 @@ def main():
         raise SystemExit(f"E0 on v6.1 has {len(E0)} events, inventory {E0_V61}")
     jdump(meta, meta_f)
     d_syn, am, P = load_study(a.syn)
-    meta["study"] = dict(path=a.syn, replicates=0 if d_syn is None else int(len(d_syn)), amendments=am)
+    meta["study"] = dict(path=a.syn, replicates=0 if d_syn is None else int(len(d_syn)), amendments=am,
+                         md5={f: C.md5(Path(a.syn) / f) for f in SYN_V61M_MD5 if (Path(a.syn) / f).exists()})
     if d_syn is None:
         meta["study"]["note"] = "no synthetic study: q95_ref NaN, so no segment can be CASCADE-CONSISTENT"
 

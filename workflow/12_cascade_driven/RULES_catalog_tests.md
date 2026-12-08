@@ -61,6 +61,9 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
   the v6.1 basis, the Axial readings beside 9.4, the seed-repeat rule, the reachable levels, the label, the later-entry
   and v6.1-release checks, the 3.2 report beside the T1 windows for each run, and the completed section 15. 11:11 PST:
   the PI adopted P-4 (Q7 option B, D-B170, ledger EL-072); amendment A5 follows A4.
+- 2026-12-08 10:52-13:05 PST (CF5 review EL-066; ledger plan EL-070, outcome EL-075, EL-077): code fix CF6, run
+  control for a long detached run (sessions, lock, stop, resume condition, failures logged at once, fsync and
+  quarantine, INCOMPLETE flag, memory hold; section 17; before any real-data run; no value changes).
 
 ## 1. Question and hypotheses in testable form
 
@@ -1789,6 +1792,96 @@ A4.10 What A4 does not change.
   - v61M fake (s1_fake_catalog.py --layout v61m): the run reached each A4 branch (label, K3_obs_lo not run, seed
     repeats before and after running, the excluded-day setting and ax_readings.csv, the 3.2 columns, the GS depth
     table). 466 of 466 log lines and 86 of 86 CSV files carry the A4 label.
+
+### Code fix CF6 (2026-12-08, before any real-data run): run control for a long detached run
+Not an amendment: no rule, seed, test or output value changes. A fresh reviewer checked CF5 (verify/CF5, ledger EL-066):
+values correct, but a run of 4-5 days could fail or stop without a trace, leave workers behind, mix code versions on a
+resume, or read back a damaged file. CF6 (plan EL-070) adds the run control in a new module, s1_runctl.py, with small
+hooks in s1_run.py and run_s1.sh. Review findings F1-F7 and F9.
+1. Start. Run detached from a clean clone:
+   `setsid nohup bash run_s1.sh ... > OUT.stdout 2>&1 < /dev/null &`.
+   run_s1.sh runs its checks, then `s1_runctl.py --check`, before it writes anything to OUT: a folder held by another
+   runner and a resume at other code or inputs are refused there (exit 1). s1_run.py repeats the check under its lock.
+   Each start is a session. Its record is appended to run_meta.json["sessions"]: start time, host, pid, pgid, git sha,
+   md5 of each S1 code file (s1_*.py, run_s1.sh, pb_common.py), md5 of the ETAS kernel source and of the built .so (and
+   of the .so the main process has mapped), md5 of the rules, of amendments.json, of the synthetic study and of the
+   segment axes, md5 of the catalog (and of the families file and v6.1 catalog when the run reads them), the Monte
+   Carlo sizes, and the Python and library versions. The first record is never changed. The pid, the process group
+   (PGID) and the stop command are written in the first log line of the session, in progress.json and in the lock
+   file OUT/.s1_run.lock.
+2. Lock. The runner holds OUT/.s1_run.lock (flock) for the whole session. The forked workers share it, so the lock is
+   free only when the runner and all its workers are gone. A second runner on the same OUT is refused with a labelled
+   message.
+3. Stop. `kill -TERM -- -<PGID>` (SIGINT, Ctrl-C, works the same). The runner logs "STOPPED by SIGTERM", writes
+   progress state "stopped", terminates its workers without waiting for their tasks and exits 143 (130 for SIGINT);
+   run_s1.sh waits for it and returns its status, and the stop lines reach run_s1.log. The tasks that were running
+   are lost and recomputed on resume. The workers also die when the main process is killed with SIGKILL
+   (PR_SET_PDEATHSIG, then a check of the parent pid); progress.json then still says "running" with the dead pid, and
+   the free lock shows that no runner holds the folder.
+4. Resume. The same command on the same OUT. Condition: the new session's record equals the first session's in the
+   compared keys (git sha, code md5s, kernel source and .so md5, rules, amendments, synthetic study, segment axes,
+   inputs, Monte Carlo sizes, Python and library versions). Otherwise the resume is refused with a message that names
+   each difference; the remedy is a clean clone at the first session's commit, or a new output folder. A folder
+   written before CF6 has no session record and is refused. Every cached result file is parsed before it is trusted;
+   an empty or unreadable file is moved to OUT/quarantine/ (never deleted), logged, and its task is recomputed.
+   Temporary files left by a stop are moved to quarantine too.
+5. Failure. An exception in the main process is logged at once with the run label ("FAILED: ..." and the traceback),
+   progress state "failed", pending tasks are dropped, the workers are terminated without waiting, exit 1. A worker
+   that maps another ETAS kernel than the main process stops the run the same way.
+6. Task errors. A task whose exception was caught in the worker (main runs, calibration, seed spread) is not cached.
+   It is logged at once, written to OUT/errors.jsonl (fsynced), and retried once on the next resume; after two
+   sessions it is not run again. A setting decided without such a task is flagged INCOMPLETE: "incomplete" and
+   "incomplete_tasks" in its verdict JSON, run_meta.json["settings_incomplete"], final.incomplete_settings, a column
+   "incomplete" in controls_verdicts.csv (only when a control is incomplete), and an "INCOMPLETE" log line. Its
+   verdict is not a result until the tasks are recomputed. The designed outcome rows of the rules ("capped or too
+   small", "ETAS fit failed", "fit failed") are results and are cached as before.
+7. Memory. Each task writes 5 to /proc/self/clear_refs when it starts and reads VmHWM when it ends (peak resident
+   memory of the task; shared pages are counted). Each task's peak goes to OUT/task_log.jsonl, the largest per
+   setting and stage to progress.json. No new task is handed to the pool while MemAvailable is below the larger of
+   40 GiB (a constant) and 1.2 x the largest task peak measured in the session; holding and resuming are logged (and
+   every 10 min while holding). Tasks already handed to the executor (at most max(2, workers/4) beyond the workers)
+   still start.
+8. Monitor. progress.json adds state (running, stopped, failed, done), pid, pgid, host, stop_command, run_started,
+   session, session_started, MemAvailable_GiB, error, rate (CPU hours per wall hour, tasks done per hour, this
+   session), memory and task_errors. The run does not read this file.
+9. What "atomic" covers. Every result JSON, table (CSV), run_meta.json and progress.json is written to a temporary
+   file in the same folder, fsynced, renamed over the target (os.replace) and the folder fsynced. A reader sees the
+   old file or the new one, never a part, and a renamed file survives a power loss. The inventory is built in
+   OUT/inventory.partial and renamed when complete. Not covered: run_s1.log, task_log.jsonl and errors.jsonl are
+   appended (errors.jsonl is fsynced at each line; a line cut by a power loss is skipped when read); a result written
+   at the moment of a power loss may be lost, and its task is recomputed on resume.
+Tests (test_s1_runctl.py, 17 tests; fake data, tiny Monte Carlo sizes): failure logged within 2 s while a 60 s task
+runs (test_cf6_failure_logged_at_once); SIGTERM to the main process and to the group, SIGINT, SIGKILL to the main
+process and to the group, each leaving no process alive (test_cf6_sigterm_main, _sigterm_group, _sigint_main,
+_sigkill_main, _sigkill_group); a second runner refused (test_cf6_lock_refuses_second_runner); a resume after a commit
+in a clone refused by run_s1.sh and by s1_run.py, with OUT unchanged (test_cf6_resume_refused_after_commit); session
+differences and pre-CF6 folders (test_cf6_session_differences_and_old_folders); fsync and temporary files
+(test_cf6_fsync_and_tmp, test_cf6_stray_tmp_and_partial_inventory); a corrupt cached file quarantined and recomputed
+(test_cf6_corrupt_cache_quarantined); task exceptions retried once and flagged INCOMPLETE, in unit form and end to end
+(test_cf6_task_exception_incomplete, test_cf6_incomplete_end_to_end); a worker with another kernel stops the run
+(test_cf6_kernel_mismatch_stops); the memory hold (test_cf6_memory_hold); peak memory and rate in progress.json
+(test_cf6_peak_rss_per_task).
+Results, 2026-12-08 11:29 PST at the CF6 commit on 2ac9fcec (376cae60): test_s1_runctl.py 17 of 17 OK, test_s1_pool.py
+7 of 7, test_s1_common.py 6 of 6, test_s1_decide.py 22 of 22, test_s1_v4b.py 21 of 21. Rebased on 4b45e41f (3d9ca3cd),
+12:10 PST: the same counts. Dry runs at 376cae60 on the marked fakes through run_s1.sh, compared with the CF5 dry runs
+(dryrun/cf5_531cfb52) by compare_runs.py: v4B layout, identical values (90 of 90 CSV; 6,234 of 6,236 JSON equal
+outright; the other 2 are run_meta.json, new keys only, and the monitor file progress.json); v6.1 layout, stopped by
+the 20 core-hour budget one task before its end (5,482 of 5,483 tasks), no value differs in the files written (76 of
+76 CSV, 5,482 of 5,484 JSON equal outright), the last calibration file and the files after it are not yet written. A
+shift of 1e-12 in one p-value is detected (negative control). A detached run (option D, 6 controls) was stopped with
+kill -TERM -- -PGID (exit 143, workers terminated in 0.1 s, nothing left), then resumed, and a second runner was
+refused. Its main process was then killed with SIGKILL (6 of 6 workers dead 3 s later, lock free), and the run resumed
+to the end. Its outputs equal the reviewer's uninterrupted CF5 run (24 of 24 CSV; 146 of 148 JSON equal outright;
+run_meta.json has new keys only, progress.json is the monitor file).
+Changelog: CF6 (2026-12-08): run control (s1_runctl.py); sessions in run_meta.json, resume only at the same code and
+inputs; lock; stop by kill -TERM -- -PGID; failures logged at once; fsync and quarantine; task exceptions retried once
+and flagged INCOMPLETE; memory per task and a submission hold; monitor fields in progress.json. No value changes.
+The v6.1-layout dry run was resumed by the study lead from the clone at 376cae60 (2026-12-08 12:53-12:55 PST, under
+0.1 core-hour, ledger EL-077): exit 0; compared with the CF5 dry run, identical values (78 of 78 CSV; 5,483 of 5,485
+JSON equal outright; run_meta.json new keys only; progress.json the monitor file). CF6 was applied on amendment A4
+(70a15f85) as e64bd441 with one conflict resolved in s1_run.py (calib_done: A4's choice field and AX K8 reading and
+CF6's INCOMPLETE flag both kept). Tests after the merge: test_s1_runctl.py 17 of 17, test_s1_common.py 6 of 6,
+test_s1_v4b.py 37 of 37, test_s1_decide.py 22 of 22, test_s1_pool.py 7 of 7.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

@@ -1526,3 +1526,14 @@ segment run to Mc_s + 0.3, which is what the code did before CF4 and what the A2
 applies to the v6.3 primary and to the v4B exploratory run, and replaces "K1 aligned with RULES section 11" in the
 Compute line of D-B168. The code change comes with a test of the K1 shift. Fixed before any real-data S1 statistic was
 computed.
+
+### D-B170 S1 on catalog v4B: calibrate T1/T2 at the run's own size cells before the run (P-4 at 200 and 2,000 events; amendment A5) (adopted 2026-12-08 11:11 PST, PI)
+PI answer of 2026-12-08 11:11 PST, typed in the study-lead session of study 20261207-v4b-downstream ("open B";
+session 4029390c, transcript line 3158, external user; ledger EL-071 question, EL-072 answer), to Q7: option B. Before
+the v4B run, the misfit scenarios S4-S7 (Omori misfit, alpha, incompleteness, detection steps) are simulated at the
+200- and 2,000-event cells. That is 500 replicates each, as in A2, plus 100 more S4 at 200. The cells were chosen
+from event counts only, which is disclosed. Amendment A5 then recomputes, at these cells, the calibrated list, the
+group table and the reachable levels. A fresh point-process reviewer reads A5 before the run. Calibration can only
+raise p. About 75-110 core-h at no more than 24 workers, within the 64-core cap of D-B168. The same cells serve the
+v6.3 primary. Reversible until the run starts. Fixed before any real-data S1 statistic was computed. Not decided by
+this entry: P-5, P-8 and the other proposals.

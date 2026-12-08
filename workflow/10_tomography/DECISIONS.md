@@ -1477,7 +1477,7 @@ counts reported, before its grids are built; the grids are gated again before s8
 Thin row to report with the v6.3 results: Explorer vertical S time 5.46 s passes the consolidated window (to 5.54 s) but
 is MARGINAL under the gradient reading of Au & Clowes (1984) (to 5.27 s).
 
-### D-B166 The grid-gate S7 stop on v0.5.2 is accepted as column A's plate-top design; s8 is released and v6.3 is relocated in v0.5.2 (adopted, 2026-12-07 22:46 PST, PI)
+### D-B166 The grid-gate S7 stop on v0.5.2 is accepted as column A's plate-top design; s8 is released and v6.3 is relocated in v0.5.2 (adopted, 2026-12-07 22:58 PST, PI)
 The v0.5.2 NonLinLoc grids (s7, done 19:43) pass G1 on the grid field (39 of 39 rows unchanged, both implementations) and
 have no impossible value (0 cells with Vp/Vs below 1.5 or Vs >= Vp, at 1 km and 0.5 km). The range check passes on the
 1 km field and stops on rule S7 at 10 cells of the 0.5 km field: Vp/Vs 2.300-2.325 against the 2.3 top of the

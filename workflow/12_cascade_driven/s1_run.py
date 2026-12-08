@@ -130,8 +130,9 @@ KNOWN_KEYS = EVENT_KEYS | {"durs", "full_fit", "dscale", "q", "t2_windows", "eta
 AX_EXDAY = "v4B_AX_ex20150424"
 AX_EXDAY_SPEC = dict(ex_named={"AX": [(C.day("2015-04-24"), C.day("2015-04-25"))]}, segs=("AX",), runs=("segment",),
                      t1_only=True)
-AX_EXDAY_RULE = ("the AX known answer rests on 2015-04-24: AX T1 is DRIVEN with that day in and not without it (v6.1 "
-                 "Mc 2.2 that day; scale offset +0.86, post hoc; RULES A4.3)")
+AX_EXDAY_RULE = ("the AX known answer rests on 2015-04-24: AX T1 is DRIVEN with that day in and not without it, and its "
+                 "raw p crosses 0.05 (v6.1 Mc 2.2 that day; scale offset +0.86, post hoc; RULES A4.3)")
+AX_LABEL_P = D.Q_BH                 # A4.3 (re-check N2): the raw p of the two readings must cross the level of DRIVEN
 ONLY_SEGS = None                    # CF3: the segments of option D in a v4B run (None: no restriction)
 MAGSRC = ""                         # A4: the magnitude source of a v4B run (C.MAG_V61M or C.MAG_V4BM)
 V4B_CONTROLS = {"K4_noqc": dict(qc=0),                               # A3.2 quality rule removed
@@ -730,6 +731,15 @@ def queue_seed_spread(pool, prog, d, S, out, sizes, spec, then):
     pool.group(tasks, lambda: then(seed_table(near, sdir)))
 
 
+def rows_or_stop(R, name):
+    """Re-check N4: a setting whose rows table is empty stops the run with a message naming it (CF6 logs it at once
+    with the run label), in place of an AttributeError in primary_choice. No rule changes: the run stopped before too."""
+    if not len(R) or "run" not in R:
+        raise RuntimeError(f"setting {name}: no result rows (no segment of either run reaches n1_min, or every task of "
+                           "the setting failed); the run stops (re-check N4)")
+    return R
+
+
 def primary_choice(R):
     """RULES 3.4: the uniform run is primary for a test when it has >= 2 testable segments in both the hot evidence
     and the cold group in the test's own unit; otherwise the segment run."""
@@ -1303,23 +1313,15 @@ def setting_fingerprint(S) -> dict:
 
 def seed_repeat_tests(spec, fp_k, fp_main, choice_k, choice_main, tests) -> list:
     """A4.6 (reviews R3, P-F4), a v61M run only: the decision tests whose input in the control equals the main
-    setting's: no spec key acts in the test itself (ACTS_IN; a key outside KNOWN_KEYS always acts), the same run chosen
-    by 3.4, the same Mc per segment and the same segments with the same events and the rest of their inputs
-    (seg_fingerprint). choice None: both runs must be equal (the check before a control runs)."""
+    setting's: no spec key acts in the test itself (ACTS_IN; a key outside KNOWN_KEYS always acts), and in both runs
+    (uniform and segment) the same Mc per segment and the same segments with the same events and the rest of their
+    inputs (seg_fingerprint). Re-check N1: both runs are compared whatever run 3.4 chooses, as before a control runs,
+    because the decision also reads the run not chosen (9.4: AX T1 in the segment run; 10.1 SEPARATES: the sign in the
+    uniform run). choice_k and choice_main are not read; they stay in the signature for the callers."""
     if not fp_k or not fp_main or not set(spec) <= KNOWN_KEYS:
         return []
-    out = []
-    for T in tests:
-        if set(spec) & ACTS_IN.get(T, KNOWN_KEYS - EVENT_KEYS):
-            continue
-        if choice_k is None:
-            same = all(fp_k[r] == fp_main[r] for r in ("uniform", "segment"))
-        else:
-            r = choice_main.get(T)
-            same = choice_k.get(T) == r and fp_k.get(r) == fp_main.get(r)
-        if same:
-            out.append(T)
-    return out
+    same = all(fp_k.get(r) == fp_main.get(r) for r in ("uniform", "segment"))
+    return [T for T in tests if same and not set(spec) & ACTS_IN.get(T, KNOWN_KEYS - EVENT_KEYS)]
 
 
 def known_answer_ax(R):
@@ -1338,16 +1340,34 @@ def known_answer_ax(R):
     return bool(r.call == "DRIVEN"), {k: (r[k].item() if hasattr(r[k], "item") else r[k]) for k in keep if k in r}
 
 
-def ax_readings(main_row, main_driven, k8, exday) -> tuple:
+def raw_p(row) -> float:
+    """The p of an AX reading before the 4.6 calibration: p_raw when the check replaced p, else p (NaN if none)."""
+    for k in ("p_raw", "p"):
+        v = (row or {}).get(k)
+        if v is not None and np.isfinite(float(v)):
+            return float(v)
+    return np.nan
+
+
+def ax_readings(main_row, main_driven, k8, exday, incomplete=()) -> tuple:
     """A4.3: the AX T1 readings beside the 9.4 call (table) and the label rule (text or ''). k8, exday: (DRIVEN, row)
-    or None when not run. The label is written only when AX is DRIVEN with 2015-04-24 in and not DRIVEN without it."""
-    rows = [dict(reading="9.4 (decides)", **main_row, driven=main_driven)]
-    for name, r in (("K8 AX setting (reported, decides nothing)", k8),
-                    ("2015-04-24 excluded (reported, decides nothing)", exday)):
-        rows.append(dict(reading=name, **(r[1] if r else {}), driven=r[0] if r else None,
-                         note="" if r else "not run"))
-    rule = AX_EXDAY_RULE if (main_driven and exday is not None and not exday[0]) else ""
-    return pd.DataFrame(rows), rule
+    or None when not run. incomplete: the readings ("main", "k8", "exday") whose setting has a task that raised (CF6),
+    marked in the table. The label is written only when AX is DRIVEN with 2015-04-24 in and not DRIVEN without it,
+    the raw p crosses AX_LABEL_P between the two readings (re-check N2: a difference of the two 4.6 checks alone does
+    not fire it) and neither reading is INCOMPLETE (re-check N3)."""
+    inc = set(incomplete)
+    rows = [dict(reading="9.4 (decides)", **main_row, driven=main_driven, incomplete="main" in inc)]
+    for key, name, r in (("k8", "K8 AX setting (reported, decides nothing)", k8),
+                         ("exday", "2015-04-24 excluded (reported, decides nothing)", exday)):
+        note = (r[1].get("note", "") if r else "not run") or ""
+        if key in inc:
+            note = "INCOMPLETE (CF6): a task of this setting raised" + (f"; {note}" if note else "")
+        rows.append(dict(reading=name, **{k: v for k, v in (r[1] if r else {}).items() if k != "note"},
+                         driven=r[0] if r else None, incomplete=key in inc, note=note))
+    p_in, p_out = raw_p(main_row), raw_p(exday[1]) if exday else np.nan
+    fires = (main_driven and exday is not None and not exday[0] and p_in < AX_LABEL_P <= p_out
+             and not inc & {"main", "exday"})
+    return pd.DataFrame(rows), (AX_EXDAY_RULE if fires else "")
 
 
 def gs_depth_labels(catalog, S) -> pd.DataFrame:
@@ -1744,7 +1764,9 @@ def main():
         """A4.3: ax_readings.csv and run_meta keys ax_readings, ax_known_answer_label (rewritten as readings end)."""
         if not v61m or "main" not in axr:
             return
-        t, rule = ax_readings(axr["main"][1], axr["main"][0], axr.get("k8"), axr.get("exday"))
+        inc = [k for k, nm in (("main", MAIN), ("k8", "K8_largest_out"), ("exday", AX_EXDAY))     # N3 (CF6)
+               if set(ctl.incomplete(nm)) & {"main", "calib"}]
+        t, rule = ax_readings(axr["main"][1], axr["main"][0], axr.get("k8"), axr.get("exday"), inc)
         wcsv(t, out / "ax_readings.csv")
         meta.update(ax_readings=t.to_dict("records"), ax_known_answer_label=rule)
         jdump(meta, meta_f)
@@ -1757,8 +1779,9 @@ def main():
             return
 
         def runs_done(Rx, Sx):
-            if not len(Rx):
-                axr["exday"] = (False, dict(note="AX not testable with 2015-04-24 excluded"))
+            if not len(Rx):                     # N3: a task that raised is INCOMPLETE (CF6), not "not testable"
+                inc = ctl.flag(AX_EXDAY)
+                axr["exday"] = (False, dict(note="" if inc else "AX not testable with 2015-04-24 excluded"))
                 prog.state(AX_EXDAY, "done")
                 return write_ax_readings()
             queue_calibration(pool, prog, Rx[Rx.run == "segment"], {"segment": Sx.segments("segment")}, out, sizes,
@@ -1767,6 +1790,7 @@ def main():
         def calib_done(Rx, cal):
             Rx = apply_calibration(Rx, cal)
             wcsv(Rx, out / "runs" / AX_EXDAY / "segments_calibrated.csv")
+            ctl.flag(AX_EXDAY)                  # N3: CF6 F5 for this setting (run_meta.json settings_incomplete, log)
             axr["exday"] = known_answer_ax(Rx)
             prog.state(AX_EXDAY, "done")
             say(f"AX T1 with 2015-04-24 excluded (A4.3, decides nothing): DRIVEN {axr['exday'][0]}")
@@ -1779,6 +1803,7 @@ def main():
         wcsv(seg_rows(S.mct), out / "mc_table.csv")
         if a.stage == "primary":
             return main_finished()
+        R = rows_or_stop(R, MAIN)               # N4: before primary_choice
         if v61m and a.stage != "calib":         # A4.3: beside the 9.4 call (main setting's seeds, run index 0)
             start_ax_exday()
         # 5: calibration check on the main runs
@@ -1850,6 +1875,7 @@ def main():
             return
 
         def runs_done(Rk, Sk):
+            Rk = rows_or_stop(Rk, nm)
             if v61m and nm not in MANDATORY and set(spec) <= KNOWN_KEYS:
                 kfp[nm] = (spec, setting_fingerprint(Sk))
             Sk_by_run = {run: Sk.segments(run) for run in set(primary_choice(Rk).values()) | {"segment"}}
@@ -1896,7 +1922,7 @@ def main():
         r = krow[nm]
         if not r["skipped"]:
             nt = sorted(set(not_testable_tests(kG[nm])) - set(not_testable_tests(G)))
-            rt = seed_repeat_tests(kfp[nm][0], kfp[nm][1], main_fp(), r.get("choice"), st.get("choice") or {},
+            rt = seed_repeat_tests(kfp[nm][0], kfp[nm][1], main_fp(), None, None,     # N1: both runs compared
                                    dec_tests) if v61m and nm in kfp else []
             if dec_tests and rt == dec_tests:   # A4.6: a seed repeat leaves the 20 % denominator
                 repeat.append(nm)

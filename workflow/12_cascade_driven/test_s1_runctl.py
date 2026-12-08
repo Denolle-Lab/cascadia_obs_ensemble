@@ -301,17 +301,18 @@ def _git(*a, cwd):
 
 
 def _clone_here(dest):
-    """A shared, sparse clone of this repository at HEAD (the runner code and the small tables it reads)."""
+    """A shared, sparse clone of this repository at HEAD (the runner code and the small tables it reads), checked out
+    by sha on a branch of its own, so that it works from a clone on a branch or in detached HEAD (re-check N8)."""
     top = Path(_git("rev-parse", "--show-toplevel", cwd=HERE))
-    br = _git("rev-parse", "--abbrev-ref", "HEAD", cwd=HERE)
+    sha = _git("rev-parse", "HEAD", cwd=HERE)
     if dest.exists():
         shutil.rmtree(dest)
-    _git("clone", "-q", "--shared", "--no-checkout", "--branch", br, str(top), str(dest), cwd=TMP)
+    _git("clone", "-q", "--shared", "--no-checkout", str(top), str(dest), cwd=TMP)
     _git("sparse-checkout", "set", "workflow/12_cascade_driven", "workflow/11_paper_plan",
          "data/paper_plan/plate_boundaries", "data/paper_plan/plate_boundaries_v2",
          "data/paper_plan/cascade_driven/s1/inventory", cwd=dest)
-    _git("checkout", "-q", br, cwd=dest)
-    assert _git("rev-parse", "HEAD", cwd=dest) == _git("rev-parse", "HEAD", cwd=HERE)
+    _git("checkout", "-q", "-b", "runctl_test", sha, cwd=dest)
+    assert _git("rev-parse", "HEAD", cwd=dest) == sha
     return dest / "workflow/12_cascade_driven"
 
 
@@ -602,6 +603,42 @@ def test_cf6_incomplete_end_to_end():
     assert errs and all(e["setting"] in ("v4B_main", "K2_n100") and "AX" in e["file"] for e in errs)
     assert (out / ctl.TASK_LOG).exists() and not (out / "inventory.partial").exists()
 
+
+# the marked v61M-layout fake of the A4 dry runs (s1_fake_catalog.py --layout v61m; read only)
+DRY_FAKE_V61M = DRY_FAKE.parent / "fake_v61m_layout.csv"
+
+
+def test_a4r3_exday_incomplete_end_to_end():
+    """Re-check N3 through s1_run.main(): a v61M dry run (control K8_largest_out) whose AX excluded-day task raises.
+    The setting v4B_AX_ex20150424 is INCOMPLETE in run_meta.json (settings_incomplete, final.incomplete_settings) and
+    in the log; its ax_readings.csv row says INCOMPLETE and no label is written; the run ends 'done'. At 2a1f1eee the
+    setting was never flagged and the empty reading stopped the run (TypeError in ax_readings)."""
+    if not DRY_FAKE_V61M.exists():
+        print("SKIP test_a4r3_exday_incomplete_end_to_end: no", DRY_FAKE_V61M)
+        return
+    out = fresh("e2e_exday")
+    code = ("import sys, s1_run as R, s1_runctl as ctl; keep = R.analyse\n"
+            "def boom(seg, spec, *a, **k):\n"
+            "    if spec.get('t1_only'):\n"
+            "        raise ValueError('injected A4 N3 test failure')\n"
+            "    return keep(seg, spec, *a, **k)\n"
+            "R.analyse = boom; sys.argv = ['s1_run.py'] + sys.argv[1:]; R.labelled(ctl.guarded(R.main))")
+    r = subprocess.run([sys.executable, "-B", "-c", code, "--catalog", str(DRY_FAKE_V61M), "--md5",
+                        R.C.md5(DRY_FAKE_V61M), "--out", str(out), "--dry-run", "--controls", "K8_largest_out",
+                        "--workers", "4"], cwd=HERE, env=ENV, capture_output=True, text=True, timeout=3600)
+    txt = r.stdout + r.stderr
+    assert r.returncode == 0, txt[-3000:]
+    meta = json.loads((out / "run_meta.json").read_text())
+    assert R.AX_EXDAY in meta["settings_incomplete"] and R.AX_EXDAY in meta["final"]["incomplete_settings"], meta
+    assert "v4B_main" not in meta["settings_incomplete"] and "K8_largest_out" not in meta["settings_incomplete"]
+    lab = R.C.V4B_LABEL_V61M + ": "
+    assert any(lab + "INCOMPLETE: " + R.AX_EXDAY in x for x in txt.splitlines()), txt[-2000:]
+    t = pd.read_csv(out / "ax_readings.csv").set_index("reading")
+    ex = t.loc["2015-04-24 excluded (reported, decides nothing)"]
+    assert bool(ex.incomplete) and str(ex.note).startswith("INCOMPLETE (CF6)"), t
+    assert not t.incomplete.loc[["9.4 (decides)", "K8 AX setting (reported, decides nothing)"]].any(), t
+    assert meta["ax_known_answer_label"] == "" and meta["final"]["ax_known_answer_label"] == ""
+    assert progress(out)["state"] == "done"
 
 def test_cf6_kernel_mismatch_stops():
     """F3: a worker that maps another ETAS kernel than the main process stops the run."""

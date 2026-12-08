@@ -1102,8 +1102,8 @@ def test_a4r_seed_repeat():
         assert R.seed_repeat_tests(spec, fm, fm, None, None, T12) == want, spec
     half = dict(uniform=fm["uniform"], segment=("other", {}))                               # equal in one run only
     assert R.seed_repeat_tests(sh, half, fm, None, None, T12) == []
-    ch = dict(T1="uniform", T2="segment")
-    assert R.seed_repeat_tests(sh, half, fm, ch, ch, T12) == ["T1"]
+    ch = dict(T1="uniform", T2="segment")              # re-check N1: both runs compared whatever the choice
+    assert R.seed_repeat_tests(sh, half, fm, ch, ch, T12) == []
     assert R.seed_repeat_tests(sh, half, fm, dict(T1="segment", T2="segment"), ch, T12) == []
     p3 = fl[C.MAG_V4BM]                                                                       # v4B M: new events out
     assert R.setting_fingerprint(R.Setting(p3, sh, od)) != R.setting_fingerprint(R.Setting(p3, dict(n1_min=30), od))
@@ -1134,8 +1134,8 @@ def test_a4r_ax_exday():
     a = R.analyse(ax, spec, np.random.default_rng(1), 3, 3, 2)
     assert a is not None and all(o["testable"] is False for o in a[4:]), a[4:]
     row = dict(seg="AX", p=0.001, call="DRIVEN")
-    for main, ex, rule in ((True, (False, {}), True), (True, (True, {}), False), (False, (False, {}), False),
-                           (True, None, False)):
+    for main, ex, rule in ((True, (False, dict(p=0.3)), True), (True, (False, {}), False),   # N2: a raw p must cross
+                           (True, (True, {}), False), (False, (False, {}), False), (True, None, False)):
         t, r = R.ax_readings(row, main, (True, {}), ex)
         assert len(t) == 3 and bool(r) == rule and (r == "" or "2015-04-24" in r and "+0.86" in r), (main, ex, r)
     t, _ = R.ax_readings(row, True, None, None)
@@ -1251,6 +1251,89 @@ def test_a4r_fake_v61m_layout():
     f = TMP / "fakes" / "fake_v61m_layout.csv"
     v.to_csv(f, index=False)
     assert C.mag_source(f) == C.MAG_V61M and C.catalog_kind(f) == C.V4B_KIND
+
+
+def _syn_rows(ax_p):
+    """Synthetic result rows for decide (re-check E5 P2b): hot GR, BL driven in T1 and T2, cold segments null, both
+    runs; AX T1 in the segment run with p ax_p."""
+    r = []
+    segs = dict(GR="hot", BL="hot", GP="cold", MFZ="cold", MTJ="cold", GS="cold")
+    for run in ("uniform", "segment"):
+        for s, role in segs.items():
+            for t in ("T1", "T2", "T3", "T4"):
+                pv = 0.001 if role == "hot" and t in ("T1", "T2") else 0.5
+                r.append(dict(run=run, seg=s, role=role, test=t, testable=True, p=pv, p_mid=pv, n_target=500,
+                              size=500, sigma_loc_med=0.5, undetermined=False))
+        if run == "segment":
+            r.append(dict(run=run, seg="AX", role="known", test="T1", testable=True, p=ax_p, p_mid=ax_p,
+                          n_target=3000, size=3000, sigma_loc_med=0.4, undetermined=False))
+    return pd.DataFrame(r)
+
+
+def test_a4r3_seed_repeat_both_runs():
+    """Re-check N1 (its E5 cases P2a and P2b): the end-of-run seed-repeat check compares both runs, whatever run 3.4
+    chooses, as the pre-run check does. A control equal to the main setting in the chosen run and different in the
+    other run keeps its place in the 20 % denominator. Fails at 2a1f1eee (the check compared the chosen run only)."""
+    import s1_run as R
+    od = setting_dir("setting_rep_n1")
+    p = fake_layouts()[C.MAG_V61M]
+    T12 = ["T1", "T2"]
+    base = dict(n1_min=30)
+    fm = R.setting_fingerprint(R.Setting(p, base, od))
+    spec = dict(base, group_mc=True)                    # P2a: the uniform run differs, the segment run is equal
+    fg = R.setting_fingerprint(R.Setting(p, spec, od))
+    assert fg["uniform"] != fm["uniform"] and fg["segment"] == fm["segment"]
+    ss = dict(T1="segment", T2="segment")
+    assert R.seed_repeat_tests(spec, fg, fm, ss, ss, T12) == []
+    am = dict(descriptive=["T3", "T4"])         # P2b: equal in the uniform run, AX T1 differs in the segment run
+    vm, vk = R.verdict_of(_syn_rows(0.001), None, am, None), R.verdict_of(_syn_rows(0.6), None, am, None)
+    assert vm[2]["verdict"] != vk[2]["verdict"] and vm[3]["choice"] == vk[3]["choice"], (vm[2], vk[2])
+    fk = dict(uniform=fm["uniform"], segment=("AX differs", {}))
+    assert R.seed_repeat_tests(dict(base, qc=6), fk, fm, vk[3]["choice"], vm[3]["choice"], T12) == []
+    assert R.seed_repeat_tests(dict(base, qc=6), fm, fm, vk[3]["choice"], vm[3]["choice"], T12) == T12
+
+
+def test_a4r3_ax_label_rule():
+    """Re-check N2 and N3 (A4.3): the label fires only when the calls differ and the raw p crosses 0.05 between the
+    two readings, and neither reading is INCOMPLETE. Equal raw p with different 4.6 checks (the v61M fake dry run of
+    the A4 author) does not fire it. A K8 reading of an INCOMPLETE K8 is marked. An excluded-day reading without a p
+    (not testable, or its task raised) gives a row and no label (at 2a1f1eee: TypeError, note given twice)."""
+    import s1_run as R
+    m = dict(seg="AX", Mc=2.55, n_target=267, testable=True, p=0.0196, call="DRIVEN")
+    same_raw = dict(seg="AX", Mc=2.55, n_target=267, testable=True, p=0.091, p_raw=0.0196, calibrated="4.6",
+                    call="UNDETERMINED")
+    assert R.ax_readings(m, True, None, (False, same_raw))[1] == ""
+    crossed = dict(seg="AX", Mc=2.55, n_target=240, testable=True, p=0.21, call="UNDETERMINED")
+    assert R.ax_readings(m, True, None, (False, crossed))[1] == R.AX_EXDAY_RULE
+    assert R.ax_readings(dict(m, p=0.03, p_raw=0.0196, calibrated="4.6"), True, None, (False, crossed))[1] \
+        == R.AX_EXDAY_RULE                              # the 9.4 reading's raw p is read through p_raw
+    assert R.ax_readings(m, False, None, (False, crossed))[1] == ""          # the calls do not differ
+    for inc in (["main"], ["exday"], ["main", "exday"]):
+        t, rule = R.ax_readings(m, True, None, (False, crossed), inc)
+        assert rule == "" and t.set_index("reading").incomplete.sum() == len(inc), (inc, t)
+    t, rule = R.ax_readings(m, True, (True, m), (False, crossed), ["k8"])
+    k8 = t.iloc[1]
+    assert rule == R.AX_EXDAY_RULE and bool(k8.incomplete) and k8.note.startswith("INCOMPLETE (CF6)")
+    assert not t.iloc[0].incomplete and not t.iloc[2].incomplete
+    t, rule = R.ax_readings(m, True, None, (False, dict(note="AX not testable with 2015-04-24 excluded")))
+    assert rule == "" and t.iloc[2].note == "AX not testable with 2015-04-24 excluded"
+    t, rule = R.ax_readings(m, True, None, (False, dict(note="")), ["exday"])
+    assert rule == "" and t.iloc[2].note.startswith("INCOMPLETE (CF6)") and bool(t.iloc[2].incomplete)
+    assert np.isnan(R.raw_p({})) and R.raw_p(dict(p=0.2, p_raw=np.nan)) == 0.2 and R.raw_p(same_raw) == 0.0196
+
+
+def test_a4r3_empty_setting_stops():
+    """Re-check N4: a setting with an empty rows table stops the run with a message naming the setting, not an
+    AttributeError in primary_choice. No rule changes (the run stopped before too)."""
+    import s1_run as R
+    for rows in (pd.DataFrame(), pd.DataFrame([dict(setting="K2_n400", error="ETAS fit failed")])):
+        try:
+            R.rows_or_stop(rows, "K2_n400")
+            raise AssertionError("no stop")
+        except RuntimeError as e:
+            assert "setting K2_n400: no result rows" in str(e) and "N4" in str(e), e
+    ok = pd.DataFrame([dict(run="segment", seg="AX", test="T1", testable=True, p=0.5)])
+    assert R.rows_or_stop(ok, "x") is ok
 
 
 def main():

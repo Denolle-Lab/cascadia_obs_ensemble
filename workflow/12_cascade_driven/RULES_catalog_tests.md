@@ -64,6 +64,10 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
 - 2026-12-08 10:52-13:05 PST (CF5 review EL-066; ledger plan EL-070, outcome EL-075, EL-077): code fix CF6, run
   control for a long detached run (sessions, lock, stop, resume condition, failures logged at once, fsync and
   quarantine, INCOMPLETE flag, memory hold; section 17; before any real-data run; no value changes).
+- 2026-12-08 13:30-13:35 PST (re-check of A4 and CF6, ledger EL-079, READY AFTER FIXES; plan EL-056): A4 round 3.
+  The seed-repeat check at the end of the run compares both runs (A4.6, N1); the AX label needs a raw p that crosses
+  0.05 and two complete readings (A4.3, N2, N3); the excluded-day setting carries the CF6 INCOMPLETE flag (N3); a
+  setting with no result rows stops with a labelled message (A4.9, N4); section 15 lines for 10:44-13:35 (N5).
 
 ## 1. Question and hypotheses in testable form
 
@@ -723,7 +727,8 @@ No other change. Scenarios and parameters are frozen at commit 0804c68a.
     comparison only). Any S1 run on v4B is not blind to those counts either. The counts stay in private files
     (D6), not here.
   - Added 2026-12-08 07:00 PST and completed 2026-12-08 12:37 PST (interpretation specialist, A4 drafting and
-    revision, plan EL-056; reviews R1, R13, S-F6, P-F14): what was seen of v4B before the A4 run, by anyone, in time
+    revision, plan EL-056; reviews R1, R13, S-F6, P-F14); lines for 10:44-13:35 added 2026-12-08 13:35 PST (A4 round
+    3, re-check EL-079, item N5): what was seen of v4B before the A4 run, by anyone, in time
     order (times PST, from file times and the records named). The numbers are in A4_numbers.md, cited by key. Any S1
     run with v6.1 magnitudes on v4B is not blind to any of them.
     - 2026-12-07 22:54-22:55: the characterization's v61M variant (EL-030): completeness, b, families and summary per
@@ -766,6 +771,22 @@ No other change. Scenarios and parameters are frozen at commit 0804c68a.
     - 2026-12-08 11:00-12:37: the A4 revision read the three reviews and their counts [M8]-[M13], and [M3] again for
       the cost estimate; its author made no count on v4B. Its tests and dry runs (s1_v4b/dryrun/a4r_014787dc/) use
       fake data only. The check of the go D-B168 read the decision log's headers and key lines only.
+    - 2026-12-08 10:44-10:50: the study lead read four review hand-backs with their counts.
+    - 2026-12-08 11:00: the study lead read s1_v4b/reviews/A4_pp/p4_cost_estimate.md, with the T1 and T2 sizes per
+      segment under v6.1 M.
+    - 2026-12-08 11:35: the P-4 author's counts-only cells (s1_v4b/p4/cells/, files of 11:20), with a note in
+      STATUS.md of the K8_largest_out uniform-run T1 size at BL [M14], read there by the lead.
+    - 2026-12-08 12:57: the study lead's scan listed the numbers of A4_numbers.md and A3_numbers.md that also occur in
+      the A4 patch; it showed them as bare numbers, without their context.
+    - 2026-12-08 13:07-13:20: the re-check of A4 and CF6 (plan EL-078, ledger EL-079) read the last 30 lines of
+      STATUS.md (with the 11:35 note), the point-process review's run choice per test, E0 composition, count log and
+      the first 5 rows of its count table, the seismology review's tier-D table [M8], the finding tables of the two
+      reviews and the dated lines of A4_numbers.md. At 13:11:38 it made a new count from the point-process review's
+      table: segments at the testability floor per setting and run, sizes only [M15].
+    - 2026-12-08 13:30-13:35: the A4 round-3 author read the re-check README, with its floor counts [M15] and its
+      lines for this section, and the dated lines of A4_numbers.md; no count on v4B. Its tests and dry run use fake
+      data only.
+    - No statistic was in any view of 10:44-13:35: no p, no rate excess and no verdict on v4B; sizes and counts only.
 
 ## 16. Proposed decisions (D-B140-D-B149; the PI adopts)
 - D-B140 Uniform Mc: one Mc_C for both groups (largest segment Mc over the evidence candidates, no iteration); the
@@ -1610,10 +1631,19 @@ A4.3 Magnitudes (replaces A3.3 in a run with v6.1 magnitudes).
     - AX T1 with the UTC day 2015-04-24 as an excluded calendar interval, applied alike to the real catalog and the
       null catalogs, as K8's intervals are. One extra setting, v4B_AX_ex20150424: AX only, segment run only, T1 only,
       its own 4.6 check, the main setting's seeds (s1_run.AX_EXDAY_SPEC).
-  - Label rule: if AX is DRIVEN with that day in and not DRIVEN without it, run_meta.json (keys
-    ax_known_answer_label and final.ax_known_answer_label) says "the AX known answer rests on 2015-04-24: AX T1 is
-    DRIVEN with that day in and not without it (v6.1 Mc 2.2 that day; scale offset +0.86, post hoc; RULES A4.3)". The
-    9.4 call does not change.
+    - CF6 (re-check N3): v4B_AX_ex20150424 is flagged as the controls are. A task of it that raised makes it
+      INCOMPLETE in run_meta.json settings_incomplete and in the log, and its row in ax_readings.csv says INCOMPLETE,
+      not "not testable". The K8 row is marked INCOMPLETE when K8_largest_out is (column incomplete).
+  - Label rule. run_meta.json (keys ax_known_answer_label and final.ax_known_answer_label) says "the AX known answer
+    rests on 2015-04-24: AX T1 is DRIVEN with that day in and not without it, and its raw p crosses 0.05 (v6.1 Mc 2.2
+    that day; scale offset +0.86, post hoc; RULES A4.3)" only when the 3 conditions below hold (s1_run.ax_readings):
+    - the calls differ: the 9.4 call is DRIVEN and the excluded-day call is not;
+    - the raw p crosses 0.05 between the two readings: the 9.4 raw p is below 0.05 and the excluded-day raw p is 0.05
+      or above. The raw p is the p before the 4.6 calibration (column p_raw when the check replaced p, else p).
+    - neither reading is INCOMPLETE (CF6).
+    A difference that comes only from the two readings' own 4.6 checks does not fire the label (re-check N2: on the
+    v61M fake both raw p were 0.0196 and only the calibration differed). An excluded-day reading without a p (not
+    testable, or INCOMPLETE) does not fire it either. The 9.4 call does not change.
   - A reading at Mc + 0.4 is not used: it does not cover a gap of about 1.8 units (S-F3).
   - Notes, stated and not corrected (run_meta.json magnitude_notes; column magnitude_note of
     v4B_main_segment_calls.csv):
@@ -1666,8 +1696,11 @@ A4.6 Controls (A3.8 as it applies with v6.1 M).
 - Seed repeats (reviews R3, P-F4; a v61M run only; s1_run.seed_repeat_tests). This replaces the A4 draft's hand-made
   drop of K_shared.
   - A control is a seed repeat for a decision test when its input to that test equals the main setting's: no key of
-    its spec acts in the test itself (s1_run.ACTS_IN), the same run is chosen by 3.4, and the Mc per segment and the
-    segments with their events and other inputs are the same (s1_run.seg_fingerprint).
+    its spec acts in the test itself (s1_run.ACTS_IN), and in both runs (uniform and segment) the Mc per segment and
+    the segments with their events and other inputs are the same (s1_run.seg_fingerprint). Both runs are compared
+    whatever run 3.4 chooses, because the decision also reads the run not chosen: 9.4 reads AX T1 in the segment run,
+    and 10.1 SEPARATES reads the sign in the uniform run (re-check N1). The check at the end of the run is the check
+    before a control runs, applied to the keys that act in the tests.
   - A control that is a seed repeat for T1 and for T2 leaves the 20 % denominator, with a log line and the column
     seed_repeat of controls_verdicts.csv.
   - A control whose keys act only through the inputs (s1_run.EVENT_KEYS) and whose inputs equal the main setting's in
@@ -1761,7 +1794,14 @@ A4.9 Runner and input.
   test_a4_pi_go_magnitude, test_a4_preflight_magnitude, test_a4_control_plan, test_a4_gs_depth_labels_and_ax_note;
   for the revision test_a4r_k3_ml_only_counts_v61m (fails on the A4 draft), test_a4r_obs_hi_v61m,
   test_a4r_seed_repeat, test_a4r_ax_exday, test_a4r_label, test_a4r_pi_go_later_entries, test_a4r_v61_pin,
-  test_a4r_sigma_v61m, test_a4r_fake_v61m_layout; test_window_diagnostic gains the 3.2 columns.
+  test_a4r_sigma_v61m, test_a4r_fake_v61m_layout; test_window_diagnostic gains the 3.2 columns. Round 3 (re-check
+  EL-079), each failing at 2a1f1eee: test_a4r3_seed_repeat_both_runs (N1, with the re-check's E5 case),
+  test_a4r3_ax_label_rule (N2, N3), test_a4r3_empty_setting_stops (N4) and, in test_s1_runctl.py,
+  test_a4r3_exday_incomplete_end_to_end (N3); the resume test of test_s1_runctl.py runs from a clone checked out at a
+  sha (N8).
+- A setting with no result rows (no segment of either run reaches n1_min, or each of its tasks failed) stops the run
+  with a message naming the setting (s1_run.rows_or_stop; re-check N4). No rule changes: the main setting stopped the
+  run before, with an AttributeError, and a control stops it the same way.
 
 A4.10 What A4 does not change.
 - No test, null, threshold, window, testability floor, q95_ref rule, seed rule, group, K8 date, decision code or

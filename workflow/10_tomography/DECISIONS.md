@@ -1476,3 +1476,19 @@ counts reported, before its grids are built; the grids are gated again before s8
 (e) if v0.5.2 fails G1, nothing is relocated and the PI is asked.
 Thin row to report with the v6.3 results: Explorer vertical S time 5.46 s passes the consolidated window (to 5.54 s) but
 is MARGINAL under the gradient reading of Au & Clowes (1984) (to 5.27 s).
+
+### D-B166 The grid-gate S7 stop on v0.5.2 is accepted as column A's plate-top design; s8 is released and v6.3 is relocated in v0.5.2 (adopted, 2026-12-07 22:46 PST, PI)
+The v0.5.2 NonLinLoc grids (s7, done 19:43) pass G1 on the grid field (39 of 39 rows unchanged, both implementations) and
+have no impossible value (0 cells with Vp/Vs below 1.5 or Vs >= Vp, at 1 km and 0.5 km). The range check passes on the
+1 km field and stops on rule S7 at 10 cells of the 0.5 km field: Vp/Vs 2.300-2.325 against the 2.3 top of the
+subducted-crust window, 1.65-1.76 km below the seafloor at the deformation front (8 at 42.3 N 125.2 W, 1 at 41.5 N,
+1 at 49.3 N). They come from column A's plate-top ramp (Zhu+ 2020 gamma at the plate top, ramping to 2.1 over 0.5 km),
+rebuild from the documented rule to 1.3e-7 km/s, are identical in v0.5.1, and change a vertical S time by at most 4.3 ms
+each (gate/v0.5.2/grid_gate.md). Offered (a) accept and release s8, (b) amend S7, (c) rebuild as v0.5.3, the PI chose (a).
+Rules:
+(a) the 10 cells are accepted as designed; no model value and no gate rule is changed; the S7 stop and this acceptance are
+reported with the v6.3 results;
+(b) HOLD_s8_reloc_v63 is renamed as released (not deleted) and the chain runs s8 and s9 with V63_MODEL=0.5.2 and the pinned
+code (tomo/mins1-rebuild 210e484c, model/start-v052 6780325c);
+(c) G2 runs on v6.3 before any registration; v6.3 is not registered or published without the PI;
+(d) the scoring label "in v0.4.4" in acceptance_scripts/score_v63.py is corrected to "in v0.5.2" before s9 (label only).

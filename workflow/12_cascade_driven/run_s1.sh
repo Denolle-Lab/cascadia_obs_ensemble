@@ -7,7 +7,8 @@
 #
 # Not to be run on catalog v6.1 or v6.2 before the PI approves the rules (D-B140-D-B149) and v6.2 passes G0.
 # Amendment A3: a v4B runner input (s1_v4b_input.py; header column catalog_version) is an exploratory run. Its output
-# defaults to the private study folder (never inside git), the log starts with its label, and s1_run.py refuses a real
+# defaults to the private study folder (never inside git), the log starts with its label (A4: the label of the input's
+# magnitude source, s1_common.V4B_LABEL or V4B_LABEL_V61M), and s1_run.py refuses a real
 # v4B run without an adopted PI decision (--pi-decision D-Bnnn) and the committed runner input of s1_v4b/input/.
 # s1_run.py --preflight-only runs first: a refused run writes no folder and no log.
 # Checks, in order: the working tree of workflow/12_cascade_driven has no uncommitted change; the catalog md5 equals
@@ -26,7 +27,8 @@ OUT="/wd1/mdenolle_data/paper_plan/cascade_driven/s1/run_${TAG}"
 LABEL=""
 HDR="$(head -1 "$CAT" | tr -d '\r')"
 if [[ ",$HDR," == *",catalog_version,"* ]]; then                        # A3: v4B runner input
-  LABEL="exploratory (v4B), no paper claim (RULES A3)"
+  LABEL="$(cd "$HERE" && LD_LIBRARY_PATH="$PIXI/lib" "$PY" -c 'import sys, s1_common as C
+print(C.V4B_LABEL_V61M if C.mag_source(sys.argv[1]) == C.MAG_V61M else C.V4B_LABEL)' "$CAT")"   # A3; A4 (R4)
   OUT="/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b/run_${TAG}"
 fi
 if [[ $# -gt 0 && "$1" != --* ]]; then OUT="$1"; shift; fi      # OUT_DIR is optional; options start with --

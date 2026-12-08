@@ -49,6 +49,26 @@ COLS = ["ID", "time", "lat", "lon", "depth", "loc_source", "tier", "region", "h_
 # n_s_picks. A v4B run makes no paper claim (A3.1); its label says so and avoids the word of the pre-registered run.
 V4B_KIND = "v4B"
 V4B_LABEL = "exploratory (v4B), no paper claim (RULES A3)"
+# Amendment A4 (RULES 17; the PI's answer of 2026-12-08): a v4B run with v4B epicentres and times and the v6.1
+# magnitude of the same detection (variant v61M); events without a v6.1 M are not targets; the v4B M is not used. The
+# runner input names its magnitude source in the column mag_source (s1_v4b_input.py --magnitude); an A3 input without
+# the column carries the v4B M (A3.3). The label of a v61M run says so and, as A3.1 asks, avoids the word of the
+# pre-registered run.
+MAG_V61M, MAG_V4BM = "v61M", "v4BM"
+MAG_SOURCES = {MAG_V61M: "v6.1 M, M_type and ML of the same detection (A4.3)", MAG_V4BM: "v4B M read as Mw (A3.3)"}
+# A4 revision (review R4): the words of the PI's Q3 record ("exploratory (v4B)", "not gated") kept, the magnitude
+# source added; run_s1.sh writes the label that matches the input's column mag_source.
+V4B_LABEL_V61M = "exploratory (v4B), v6.1 M, not gated, no paper claim (RULES A3, A4)"
+# A4.3: the v6.1 magnitudes at Axial carry the open anchor gap of D-B091 (study 20261207-v4b-downstream, checks
+# CK-SEQ-AX) and the completeness break of the eruption day (seismology review of A4, F3); moved to v4B places, the
+# AX ML shifts by a level and the MSH ML scatters (review F4; the sizes are v4B-derived and stay in the private
+# A4_numbers.md, keys M9 and M10). Stated beside AX and MSH in a v61M run; they decide nothing.
+AX_NOTE_V61M = ("v6.1 M at Axial carries the open anchor gap of D-B091 (+0.39); checks against Wilcock et al. (2016) "
+                "read it +0.40 above Mw before the 2015 eruption and +0.86 on the eruption day, post hoc; on "
+                "2015-04-24 v6.1 is complete above about M 2.2 only; at v4B places the AX ML moves by a level that is "
+                "constant across the eruption (A4_numbers.md M9), and Hutton-Boore at 1-5 km is not verified "
+                "(RULES A4.3)")
+MSH_NOTE_V61M = ("at v4B places the MSH ML scatters (A4_numbers.md M10); MSH is reported only (RULES A4.3)")
 # A3.5: v4B has no per-event location error (spatial_sigma is the GENIE association value, equal to v4's). Every v4B
 # event takes the v6.1 median sigma_loc of its segment at the Mc of the run (RULES 3.6): planning_table.csv columns
 # sigma_loc_med_McC (uniform run) and sigma_loc_med_Mcs (segment run), data/paper_plan/cascade_driven/s1/inventory,
@@ -58,6 +78,9 @@ SIGMA_LOC_V4B = {"AX": 0.24, "JR": 2.25, "EN": 3.07, "EXR": 1.37, "GR": 0.99, "B
                  "GP": 0.50, "MFZ": 0.62, "MTJ": 0.55, "GS": 0.44, "EXP": 1.31, "JP": 0.98}
 SIGMA_LOC_V4B_MCS = {"AX": 0.36, "JR": 2.53, "EN": np.nan, "EXR": 1.39, "GR": 0.99, "BL": 0.92, "SOV": np.nan,
                      "MSH": 0.25, "GP": 0.52, "MFZ": 0.70, "MTJ": 0.58, "GS": 0.50, "EXP": 1.26, "JP": 0.98}
+# A4.5 (review P-F9): a v61M input reads Mc on v6.1's scale, so its segment run takes the v6.1 medians at the CF4 Mc_s
+# where they moved: MFZ 0.62 km (Mc_s 2.15) and GS 0.49 km (Mc_s 1.55) (CF4 entry of RULES 17; verify/CF4 review F3).
+SIGMA_LOC_V4B_MCS_V61M = dict(SIGMA_LOC_V4B_MCS, MFZ=0.62, GS=0.49)
 # A3.2 quality rule, v4B-native, fixed from the v6.1 tier definition and not from v4B data: v6.1 rates every event
 # located with 5 phases or fewer tier D (one degree of freedom, D-B066; workflow/08_relocation/a2_build_catalog.py,
 # function tier; data/catalog_v6/v6.1/README_v6.1.md, column tier), and the tier-B floor is 8 phases. v4B has pick
@@ -107,6 +130,18 @@ def catalog_kind(csv) -> str:
 V4B_COLS = ["catalog_version", "above_surface", "v61_status", "n_p_picks", "n_s_picks"]
 
 
+def mag_source(csv) -> str:
+    """A4: the magnitude source of a v4B runner input, one value of MAG_SOURCES on every row; an A3 input without the
+    column mag_source carries the v4B M."""
+    if "mag_source" not in pd.read_csv(csv, nrows=0).columns:
+        return MAG_V4BM
+    v = pd.read_csv(csv, usecols=["mag_source"]).mag_source.astype(str).unique()
+    if len(v) != 1 or v[0] not in MAG_SOURCES:
+        raise SystemExit(f"{csv}: column mag_source must hold one of {sorted(MAG_SOURCES)} on every row (A4), "
+                         f"not {sorted(v)[:5]}")
+    return str(v[0])
+
+
 def load_events(csv, ml_only=False, tiers=None, keep_nomag=False, no_above_surface=False, qc=None,
                 shared_only=False) -> pd.DataFrame:
     """Event set E0 (RULES 3.2) with segments. ml_only: control K3 (ML column instead of M). keep_nomag: control K16
@@ -118,7 +153,7 @@ def load_events(csv, ml_only=False, tiers=None, keep_nomag=False, no_above_surfa
     v6.1 row, control K_shared) are A3 controls."""
     head = pd.read_csv(csv, nrows=0).columns
     v4b = "catalog_version" in head
-    extra = ["review_not_earthquake"] + (V4B_COLS if v4b else [])
+    extra = ["review_not_earthquake"] + (V4B_COLS + ["mag_source"] if v4b else [])
     cols = [c for c in COLS + extra if c in head]
     c = pd.read_csv(csv, usecols=cols, low_memory=False)
     if v4b:
@@ -158,7 +193,8 @@ def load_events(csv, ml_only=False, tiers=None, keep_nomag=False, no_above_surfa
     c["is_mw"] = c.M_type.isin(["Mw", "Mw_cal"])
     if v4b:                                                # A3.5 location-error rule; make_seg reads them
         c["sigma_loc_McC"] = c.seg.map(SIGMA_LOC_V4B).astype(float)
-        c["sigma_loc_Mcs"] = c.seg.map(SIGMA_LOC_V4B_MCS).astype(float)
+        v61m = "mag_source" in c and len(c) and c.mag_source.astype(str).eq(MAG_V61M).all()     # A4.5
+        c["sigma_loc_Mcs"] = c.seg.map(SIGMA_LOC_V4B_MCS_V61M if v61m else SIGMA_LOC_V4B_MCS).astype(float)
     return c
 
 

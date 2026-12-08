@@ -53,6 +53,14 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
 - 2026-12-08 10:41 PST (the PI's answer to question Q6, ledger EL-059 and EL-069; decision log D-B169): amendment K1,
   option (b): K1_mc_plus adds 0.3 to Mc_s in the segment run as well (section 11 and section 17; before any real-data
   run).
+- 2026-12-08 06:52 PST onward (study 20261207-v4b-downstream, ledger plan EL-056): amendment A4 drafted (v4B places
+  with v6.1 magnitudes, the PI's answer of 06:22 PST; section 17) with lines in section 15, for three reviews before
+  its commit. v4B-derived numbers are kept in the private A4_numbers.md.
+- 2026-12-08 08:09-08:39: three reviews of A4 (ledger EL-065, EL-067, EL-068), each READY AFTER FIXES. 11:00-12:37
+  PST: A4 revised by the study lead's fix list (FIXLIST_A4.md step 1): K3_ml_only counted under v6.1 M, K3_obs_hi on
+  the v6.1 basis, the Axial readings beside 9.4, the seed-repeat rule, the reachable levels, the label, the later-entry
+  and v6.1-release checks, the 3.2 report beside the T1 windows for each run, and the completed section 15. 11:11 PST:
+  the PI adopted P-4 (Q7 option B, D-B170, ledger EL-072); amendment A5 follows A4.
 
 ## 1. Question and hypotheses in testable form
 
@@ -711,6 +719,50 @@ No other change. Scenarios and parameters are frozen at commit 0804c68a.
     v6.3 fails G2, S1 waits; v4B is never promoted to the primary; any S1 result on v4B is a catalog-version
     comparison only). Any S1 run on v4B is not blind to those counts either. The counts stay in private files
     (D6), not here.
+  - Added 2026-12-08 07:00 PST and completed 2026-12-08 12:37 PST (interpretation specialist, A4 drafting and
+    revision, plan EL-056; reviews R1, R13, S-F6, P-F14): what was seen of v4B before the A4 run, by anyone, in time
+    order (times PST, from file times and the records named). The numbers are in A4_numbers.md, cited by key. Any S1
+    run with v6.1 magnitudes on v4B is not blind to any of them.
+    - 2026-12-07 22:54-22:55: the characterization's v61M variant (EL-030): completeness, b, families and summary per
+      region with v6.1 M on v4B places, named by the PI's answer.
+    - 2026-12-07 23:15-23:24: the S1 scoping on v4B M as run (EL-033): counts per segment at Mc and the run chosen per
+      test. Its operating characteristics were read at 23:49 and at 00:29 on 12-08. (The 23:00 line above was written
+      before the scoping ran.)
+    - 2026-12-07 23:34: the study lead's reading of characterize/README.md: per-segment Mc, b, swarm share, and v4B M
+      against v6.1 M.
+    - 2026-12-08 00:02: interpret/tables/gs_depthfree_subset.csv, the GS depth-dependent share (bears on A4.7).
+    - 2026-12-08 00:16-00:48: the interpretation checks CK-SEQ-AX at Axial with v6.1 and v4B magnitudes
+      (interpret/README.md), which give the anchor note of A4.3 [M7].
+    - 2026-12-08 00:22-00:37: verify/A and verify/B, the two verifiers of the claims register (a2_mag_offset_by_seg.csv
+      among their files).
+    - 2026-12-08 00:48: interpret/sensitivity/mag_scale_propagation.csv, column v4B_with_v61M per segment.
+    - 2026-12-08 00:55: interpret/README.md lines 17-27: hot and cold swarm shares with v6.1 M on v4B places, and
+      verifier B's per-segment sizes with v6.1 M.
+    - 2026-12-08 01:01-01:20: the S1 verifier's counts-only recount (verify/S1, ledger EL-047 item 6; the v61M recount
+      files are dated 01:09, not 01:15-01:30 as the 07:00 line said): E0, Mc_s and Mc_C, counts per segment at Mc, the
+      run chosen per test, the JR and AX sizes, the AX events above M 4.5 and their 3.7 intervals [M1]-[M6]. The lead
+      and the PI had these in view when the PI chose v6.1 magnitudes (Q3 draft and its review).
+    - 2026-12-08 06:25-06:26: for_mcbrearty/ (v4B magnitudes against ComCat), made while A4 was drafted.
+    - 2026-12-08 06:52-07:00: the A4 author read the verify/S1 README, verification table and recount files of
+      [M1]-[M6], the 86 column names and types of the ingest table (no value), and the header and magnitude columns of
+      the v6.1 release file. The A4 author did not open characterize/ and made no count on v4B.
+    - 2026-12-08 07:27 (file last changed 08:15): report_for_McBrearty_2026-12-08.html.
+    - 2026-12-08 08:09-08:27: the seismology review of A4 (EL-067) counted on v4B places with v6.1 M: the GS labels
+      under three depth readings, the events without a v6.1 M with their split by size and by busiest days, the
+      per-segment ML change at v4B places, and the tier-D detections (s1_v4b/reviews/A4_seis/*.csv) [M8]-[M10], [M13].
+    - 2026-12-08 08:09-08:39: the point-process review of A4 (EL-068) counted Mc_s and Mc_C at the CF4 estimator, and
+      targets and mainshocks per segment and run for the main setting, K1_mc_plus (CF4 code and option (b)),
+      K1_group_mc, K8_largest_out, K16_nomag, K_shared and K3_ml_only, the E0 composition and the K16 triggers. It
+      redrew the A2 replicates at those sizes for the reachable levels of A4.10 (s1_v4b/reviews/A4_pp/) [M8], [M11],
+      [M12].
+    - 2026-12-08 08:12-08:17: the circularity review of A4 (EL-065) read file names and times, the column headers of
+      six v4B-derived tables, lines 93-109 and 179-184 of s1_v4b/scoping/README.md, lines 10-30 of
+      interpret/README.md and the CK-SEQ-AX rows. It made no count on v4B.
+    - 2026-12-08 10:41: the PI chose option (b) of Q6 (K1, D-B169) with [M3]-[M4] in view, so the K1 choice is not
+      blind for this run (R13).
+    - 2026-12-08 11:00-12:37: the A4 revision read the three reviews and their counts [M8]-[M13], and [M3] again for
+      the cost estimate; its author made no count on v4B. Its tests and dry runs (s1_v4b/dryrun/a4r_014787dc/) use
+      fake data only. The check of the go D-B168 read the decision log's headers and key lines only.
 
 ## 16. Proposed decisions (D-B140-D-B149; the PI adopts)
 - D-B140 Uniform Mc: one Mc_C for both groups (largest segment Mc over the evidence candidates, no iteration); the
@@ -1472,6 +1524,271 @@ Mc + 0.3 (BL segment run 16 targets against 31 in the main setting); same() acce
 test accepts a stage with 0 tasks. test_cf5_pool_equals_barrier fails when the reference lacks the shift.
 Results, 2026-12-08 10:54 PST: test_s1_pool.py 7 of 7, test_s1_common.py 6 of 6, test_s1_decide.py 22 of 22,
 test_s1_v4b.py 21 of 21.
+
+### A4 (2026-12-08, before any v4B T1-T4 statistic): v4B places with v6.1 magnitudes
+Drafted 2026-12-08 from 06:52 PST by the interpretation specialist of study 20261207-v4b-downstream (ledger plan
+EL-056). Three fresh reviews (ledger EL-065 circularity, EL-067 seismology, EL-068 point process; each READY AFTER
+FIXES). Revised from 11:00 PST by the same author after the study lead's fix list (s1_v4b/reviews/FIXLIST_A4.md). This
+is a proposal: the PI adopts or rejects it.
+
+Trigger: the PI's answers of 2026-12-08 06:18-06:22 PST (relay PI_ANSWERS_2026-12-08.md; ledger EL-052-EL-054),
+recorded as D-B168 (adopted 06:22 PST, PI), which holds the GO line, the three declarations and the magnitude line:
+- Q3 = B: the T1-T4 run on v4B, as the exploratory catalog-version comparison of EL-029 (v6.3 stays the S1 headline;
+  v4B is not promoted, by the PI's declaration).
+- Magnitudes, "v4B places + v6.1 M": v4B epicentres and times with the v6.1 magnitude of the same detection (variant
+  v61M). Events without a v6.1 magnitude, the events new in v4B among them, are left out. v4B magnitudes are not used.
+- A short revision of A3, reviewed as before, that says what it changes in E0 and Mc_C.
+A4 is the fourth amendment of S1, and amendment K1 (D-B169) came with it. The loop trigger of a third amendment is
+answered by the PI's orders D-B168 and D-B169 (reviews S-F9, P-F13). Amendment A5, the fifth, follows by the PI's
+order D-B170 (P-4, Q7 option B, ledger EL-072).
+
+Why: escalation EL-038 reads the v4B magnitude scale as failed at Axial in 2015 [M6]. A4 replaces the one-scale rule
+of A3.3 (v4B M only) for this run. The rest of A3 stands, except where A4.2-A4.7 say otherwise.
+
+Numbers: the v4B-derived numbers behind A4 stay out of git (D6). They are in the private s1_v4b/A4_numbers.md, cited
+by key. [M1]-[M7] were computed before A4 by others (verify/S1, ledger EL-047 item 6; escalation EL-038). [M8]-[M13]
+are the counts of the three A4 reviews (section 15). The A4 author made no count on v4B.
+
+A4.1 Status and label.
+- A3.1 stands: exploratory, no paper claim, private outputs, the order of steps, no "primary" in any name.
+- Label of a run with v6.1 magnitudes: "exploratory (v4B), v6.1 M, not gated, no paper claim (RULES A3, A4)"
+  (s1_common.V4B_LABEL_V61M; review R4). It keeps the words of the PI's Q3 record ("exploratory (v4B)", "not gated";
+  EL-052) and the string "exploratory (v4B)" that the study's scripts and check_labels.py read. It is on each table,
+  JSON file and log line (A3.1). run_s1.sh writes the label of the input's column mag_source on the first lines of
+  run_s1.log. The main setting keeps the name v4B_main.
+- run_meta.json gives magnitude_source "v61M" and the magnitude rule.
+
+A4.2 Event set E0 (A3.2 with one change).
+- Magnitude: M is the v6.1 magnitude of the same detection. Rows without a finite v6.1 M are not targets. Two groups
+  leave [M8]:
+  - the events new in v4B (no v6.1 row) [M2];
+  - joined detections whose v6.1 row has no M. Most left-out events are in this group.
+- No row has a v6.1 M without a v4B M. Rows go the other way only: rows with a v4B M and no v6.1 M leave [M8] (P-F7).
+- E0 therefore holds detections shared with v6.1 only (by construction, not by count).
+- E0 is not the v6.1 E0 on v4B places. A3.2 has no tier filter, so E0 keeps the detections that v6.1 rated tier D.
+  Their v6.1 M was computed at a v6.1 location from 5 phases or fewer, and it moves more at the v4B place [M8] (S-F5).
+  K4_v61tierABC removes them (A4.6).
+- Unchanged: the flags, the quality rule n_p_picks + n_s_picks >= 6 (v4B pick counts, a property of v4B's locations),
+  P1, review_not_earthquake, the above-surface flags, segments from the v4B hypocentre, origin times (A3.6).
+- E0 size: the verifier's recount [M1].
+- Limitation, shared with the primary: the events left out for lack of an M are not spread evenly. Judged from their
+  v4B M, some lie above Mc_s, a larger share in GP and MFZ than in GS and MTJ [M8] (S-F7). They are not concentrated on
+  the busiest days [M8]. The runner reports their share beside each T1 window (A4.6).
+
+A4.3 Magnitudes (replaces A3.3 in a run with v6.1 magnitudes).
+- One scale: v6.1. The runner input holds the v6.1 M, M_type and ML of the same detection and no v4B magnitude
+  (s1_v4b_input.py --magnitude v61M; A4.9).
+- Reading: section 3.5, as for the primary. M_type Mw or Mw_cal is read as Mw. ML goes to moment through the D-B146
+  conversion (s = 2/3, M_t = 3.0). The A3.3 reading "v4B M as Mw" does not apply.
+- Recording class, measured on v6.1 (mag_bias/README.md, 2026-12-06; review S-F2):
+  - ocean-bottom-only events against ComCat: -0.05 at M 2.5-3.5 (n 168), -0.55 at M 3.5-4.5 (n 86), -0.99 at M 4.5
+    and above (n 28); against Mw (M 3.3-4.6): -0.62 (n 12);
+  - events with land picks: +0.06 against ComCat (n 784), 0.00 against Mw (n 121).
+- Effects of A3.3 (a)-(d), revisited on v6.1 M:
+  - (a) At Mc_C 2.15 (the v6.1 value of 3.4 with the CF4 bins) the two recording classes agree. The asymmetry of
+    A3.3(a) goes away.
+  - (b) T2 mainshocks (Mc + 1.5 [M3]) start where the ocean-bottom deficit starts, at M 3.5. BL (ocean-bottom only)
+    and MFZ (partly land-tied) therefore span unlike physical ranges, with the opposite sign to v4B.
+  - (c) 3.7: for ocean-bottom-only events of M 4.5 and above without a tensor, the 3.7 interval is shorter by up to
+    10^(0.99/0.75), about 21 times, or absent. At AX fewer events reach M 4.5 on v6.1 M than on v4B M [M6].
+  - (d) unchanged.
+- The ocean-bottom magnitudes and station terms of the v6.1 chain (mag_bias/README.md: saturation above M 3.5; P-6)
+  are stated, not corrected.
+- Axial. Section 9.4 is read as written and decides (review S-F3).
+  - What the v6.1 scale carries there: the open anchor gap of D-B091 is +0.39. The checks of this study against
+    Wilcock et al. (2016) read v6.1 M +0.40 above the published Mw in the 3 months before the 2015 eruption and +0.86
+    on the eruption day (post hoc; the published count may be low, as the rate saturated at 500-600 per hour).
+  - On 2015-04-24, v6.1 at Axial is complete above about M 2.2 only (maximum curvature + 0.2, v6.1 region Axial: 0.4
+    in the 3 months before, 2.2 that day, 0.5 on 04-25 to 04-30). About 1.8 units of short-term incompleteness remain,
+    which neither Mc_s nor 3.7 removes. Truncation (fewer events) and inflation (more events above Mc, larger ETAS
+    parents) act together, so the direction of the effect on the AX call is not known before the run.
+  - Reported beside the 9.4 call, deciding nothing (ax_readings.csv; run_meta.json key ax_readings):
+    - AX T1 in the K8 setting (2015-01-01 to 2015-07-01 excluded; 10.4);
+    - AX T1 with the UTC day 2015-04-24 as an excluded calendar interval, applied alike to the real catalog and the
+      null catalogs, as K8's intervals are. One extra setting, v4B_AX_ex20150424: AX only, segment run only, T1 only,
+      its own 4.6 check, the main setting's seeds (s1_run.AX_EXDAY_SPEC).
+  - Label rule: if AX is DRIVEN with that day in and not DRIVEN without it, run_meta.json (keys
+    ax_known_answer_label and final.ax_known_answer_label) says "the AX known answer rests on 2015-04-24: AX T1 is
+    DRIVEN with that day in and not without it (v6.1 Mc 2.2 that day; scale offset +0.86, post hoc; RULES A4.3)". The
+    9.4 call does not change.
+  - A reading at Mc + 0.4 is not used: it does not cover a gap of about 1.8 units (S-F3).
+  - Notes, stated and not corrected (run_meta.json magnitude_notes; column magnitude_note of
+    v4B_main_segment_calls.csv):
+    - AX: the anchor gap and the eruption-day completeness above; at v4B places the AX ML moves by a level that is
+      constant across the eruption [M9]; Hutton-Boore at 1-5 km is not verified (S-F4). Mc absorbs a level shift, so
+      T1 is unaffected.
+    - MSH (reported only): at v4B places the MSH ML scatters [M10] (S-F4).
+  - Cost of the excluded-day setting, by the EL-031 cost fit at the AX size [M6]: at most 3.5 core-h for its AX task
+    and at most 16.3 core-h for its 100 calibration catalogs (the fit is for T1-T4; this setting runs T1 only), so at
+    most about 20 core-h.
+- Magnitude error: sigma_M 0.2, reported only (unchanged).
+
+A4.4 Mc (A3.4 on v6.1 M).
+- Rule 3.4, with CF4's exact bins, applied at run time to the E0 of A4.2.
+- The scale is the one of the planning table of 3.4 (v6.1). The planning values stay a reference on the same scale,
+  not a result: v4B places change which events and epochs enter.
+- Already seen (section 15): the verifier's recount gives Mc_s and Mc_C, the sizes of the four cold segments, JR and
+  AX, and the run chosen per test, on v6.1 M [M3]-[M5]. The reviews recounted them at the CF4 estimator [M8], [M12].
+  The run recomputes them; A4 uses 0 of them.
+
+A4.5 Location error (A3.5, with the v6.1 medians at the CF4 Mc_s).
+- Each event takes the v6.1 median sigma_loc of its segment (planning_table.csv, commit 04bfadd0): sigma_loc_med_McC
+  in the uniform run (s1_common.SIGMA_LOC_V4B). In the segment run, s1_common.SIGMA_LOC_V4B_MCS_V61M: the committed
+  SIGMA_LOC_V4B_MCS, with MFZ 0.62 km and GS 0.49 km, the v6.1 medians at the CF4 Mc_s 2.15 and 1.55 (CF4 entry
+  above; review P-F9). An A3 input (v4B M) keeps 0.70 and 0.50.
+- Why: with v6.1 M the run's Mc is on the scale of these medians, and the v6.1 Mc_s of MFZ and GS moved with CF4. At
+  MFZ, Mc_s = Mc_C = 2.15, so the same events now take 0.62 km in both runs.
+- Effect: no threshold changes. AX, GR, BL, MSH, GP, MFZ, MTJ and GS stay below the 1.3 km limit of the q95_ref lookup
+  under either pair (P-F9).
+- The q95_ref lookup and its NOT COMPUTABLE rule are unchanged (A3.5).
+
+A4.6 Controls (A3.8 as it applies with v6.1 M).
+- K3 follows section 11 as on the primary. The A3 ML reading (V4B_K3_ML) is not applied.
+  - K3_ml_only reads the v6.1 ML. With v6.1 M, ML differs from M on the tensor events, which are the largest events
+    [M8]. The control therefore moves Mc, the 3.7 intervals, the T2 mainshocks and the ETAS parents of the largest
+    events. It reaches T1 and T2, so it counts in the 20 % denominator, as on the primary (s1_run.inert_of; reviews R2,
+    S-F1, P-F1). The A4 draft wrongly kept it verdict-inert.
+  - K3_s060, K3_s075, K3_Mt25 and K3_Mt40 convert the ML-typed events. They change the moment only and stay
+    verdict-inert (A3.8).
+  - K3_obs_hi runs on the v6.1 basis: its +0.6 at M >= 3.5 matches the -0.62 of ocean-bottom-only events against Mw
+    (A4.3). With v6.1 M it converts the ML-typed events of the ocean-bottom segments; the tensor events keep their Mw,
+    and the land segments keep the main conversion (spec conv_obs "ml"; s1_run.conv_of). It stays verdict-inert.
+  - K3_obs_lo is not run. Its basis (local Ml above Mw offshore; Lange et al. 2026) is a scale above Mw, and v6.1
+    ocean-bottom ML lies below ComCat and Mw. controls_verdicts.csv gives the reason. It was inert, so the denominator
+    does not change (S-F2).
+  - For the PI, not changed here (S-F8; the lead files it as proposal P-18): sections 3.5 and 11 apply the K3
+    conversions to ocean-bottom and land segments separately, and the code applies one conversion to both. In the
+    v61M run, 0 of the controls in the 20 % denominator use a K3 conversion: K3_ml_only, the one K3 control counted,
+    takes the main conversion (D-B146); the four conversion variants and K3_obs_hi are verdict-inert.
+- Seed repeats (reviews R3, P-F4; a v61M run only; s1_run.seed_repeat_tests). This replaces the A4 draft's hand-made
+  drop of K_shared.
+  - A control is a seed repeat for a decision test when its input to that test equals the main setting's: no key of
+    its spec acts in the test itself (s1_run.ACTS_IN), the same run is chosen by 3.4, and the Mc per segment and the
+    segments with their events and other inputs are the same (s1_run.seg_fingerprint).
+  - A control that is a seed repeat for T1 and for T2 leaves the 20 % denominator, with a log line and the column
+    seed_repeat of controls_verdicts.csv.
+  - A control whose keys act only through the inputs (s1_run.EVENT_KEYS) and whose inputs equal the main setting's in
+    both runs is not run: "SEED REPEAT (A4.6)".
+  - This covers K_shared (a seed repeat by construction under A4.2) and K1_group_mc. The primary keeps its rule; the
+    lead files the same rule for it as proposal P-17.
+- K1_mc_plus (amendment K1, option (b) of Q6, D-B169): when K1's run at Mc + 0.3 leaves a decision test NOT TESTABLE,
+  K1 leaves the denominator as newly NOT TESTABLE (10.4; P-F3). The reviews' counts suggest that this happens for T1
+  [M12]. This run then has no check of T1 at a raised Mc.
+- Expected 20 % denominator, written before the run with K3_ml_only counted. These counts come from the control plan
+  and the A4.2 construction, not from data (no v4B family file):
+  - 37 of the 40 controls run (K7_v61, K6_families and K3_obs_lo do not). K8_largest_out is mandatory, and 10 are
+    verdict-inert. 26 count.
+  - K_shared is a seed repeat by construction, so 25 count. FRAGILE then needs 6 or more of them to change the verdict.
+  - Per decision test: 19 of the 25 can check T1. K11_w0, K11_w1, K11_w2, K13_full_fit, K14_kernel_x3 and K14_q25 act
+    in T2 only and repeat T1's input. 25 can check T2.
+  - More can leave at run time. The reviews' counts suggest K1_mc_plus (newly NOT TESTABLE in T1) and K1_group_mc (a
+    seed repeat) [M12]. The run decides from its own inputs. It writes fragile_denominator,
+    fragile_denominator_controls, seed_repeat_controls and controls_checking_by_test into run_meta.json.
+  - With a v4B family file K6_families runs. Its key acts in T3 and T4 only, so the run-time check makes it a seed
+    repeat for T1 and T2, and the counts above stay as written.
+- K4_tierAB (v4B pick floor 8), K4_noqc and K4_no_above_surface: unchanged. K4_v61tierABC is also the
+  magnitude-quality control under v61M: it removes the tier-D detections, whose v6.1 M rests on 5 phases or fewer
+  (A4.2; S-F5).
+- K16_nomag: events without a v6.1 M, the new events among them, enter as triggers at Mc, as on the primary (3.2,
+  11). Most of these triggers are joined detections whose v6.1 row has no M; the new events are a small share of them
+  [M8] (P-F8).
+- K7 not run; K6_families as in A3.8; K2, K5, K8 and K9-K18 unchanged.
+- Seed spread: unchanged.
+- T1 windows and events without a magnitude (reviews P-F5, P-F6, S-F7):
+  - With v6.1 M, the A3.8 columns n_new and n_new_ge_Mc of t1_windows_new_missing.csv are 0 by construction, as E0
+    holds no new event. They give way to the report of RULES 3.2: per T1 window above the null q95, n_flag_nomag (the
+    flag-passing events of the main setting's rules, any magnitude, without a v6.1 M in that segment and window) and
+    share_nomag (their share of the flag-passing events there). share_nomag_Ws gives the segment's share over W_s for
+    reference. n_v4_missing stays.
+  - RULES 3.2 asks for this share beside each T1 window, and no code wrote it. It is a runner fix, not a rule change,
+    and the primary gets it too (t1_windows_nomag.csv). An A3 run (v4B M) keeps n_new and n_new_ge_Mc and gains the
+    three columns.
+- 20 % rule (10.4): the denominator is the controls that run, less the verdict-inert ones of A3.8 (with K3_ml_only
+  counted under v6.1 M), less the seed repeats.
+
+A4.7 Depth in the segment rule (A3.2): GS against OC.
+- Unchanged: the segment comes from the v4B hypocentre, with depth read below sea level (R1). The depth decides
+  between GS and the crust labels OC and PU for "Other onshore" and "Puget/Georgia" events south of 41.5 N: an event
+  more than 10 km above Slab2, or outside Slab2, is crust (pb_common.assign_segments).
+- Neither depth has passed a gate: v4B depth has passed no depth gate, and v6.1 is in the tomoDD mins = 10 km family.
+  A4 keeps the v4B depth (R1, A3's rule) because the PI chose v4B places (seismology review question 7).
+- A depth-free rule is not used: it would reassign the "Other onshore" GS events and change the primary's rule (S-F6).
+- Diagnostic, not a call: gs_depth_labels.csv. For each run, at the GS Mc of that run and in the GS window, it counts
+  the main setting's E0 events labelled GS under three depth readings: R1 (the run's), R2 (depth below the local
+  surface; ingest column seg_R2) and the v6.1 depth of the same detection on the v4B epicentre, and the events that
+  change label. It changes no segment, call or verdict and triggers no rerun under another depth reading; any such
+  rerun would be post hoc (R8).
+- Already seen: the seismology review counted these labels on v6.1 M before the run [M13] (section 15). It also found
+  that the epicentre moves more GS events than the depth does: v4B places and v6.1 places exchange events between GS
+  and MTJ at the 40 km circle [M13]. This follows from the PI's choice of v4B places; it is not a defect (S-F6).
+
+A4.8 Readings the run uses for proposals of the PI's list. Stated here, not chosen by A4:
+- P-8 (Holm in 9.2): Holm over the decision tests T1 and T2, as the code does (CF2). At the run's sizes the Holm set
+  holds T1 alone: T2 has one testable hot segment, so its hot p is missing [M11] (P-F11).
+- P-4 was adopted by the PI (Q7 option B, 2026-12-08 11:11 PST, D-B170, ledger EL-072). The calibrated list of cells
+  and the reachable levels at the run's cells come from amendment A5, which follows A4.
+- P-5 (missing q95_ref): a call without a threshold is NOT COMPUTABLE and does not pass, and the out-group condition
+  of 10.5 is not met without one (A3.5; columns q95_status, run_meta key exp_condition_10_5), as the code does. Known
+  before the run: EXP's sigma_loc 1.31 km is above the 1.3 km limit, so EXP's out-group condition is NOT COMPUTABLE
+  in a v61M main run (P-F10).
+
+A4.9 Runner and input.
+- s1_v4b_input.py --magnitude v61M|v4BM (required): v61M writes M and M_type from the ingest columns v61_M and
+  v61_M_type, and ML from the v6.1 release file for the same v6.1 ID. It refuses unless that file has the ingest's M
+  and M_type on each joined row, and 0 rows without a v6.1 ID have a v6.1 M. It writes the columns mag_source and
+  v61_ID (the v6.1 ID of the joined detection; R12), input_meta.json keys magnitude_source, magnitude_rule,
+  magnitude_columns, v61_catalog and its md5, and the columns seg_depth_R2 and seg_depth_v61 for A4.7. v4BM is the A3
+  build, with the same new columns.
+- s1_run.py: a real v4B run refuses unless
+  - the PI's adopted entry holds exactly one line "S1-v4B-magnitude: <text> (variant v61M) <text>" (or v4BM), whose
+    variant equals input_meta.json's magnitude_source and the input's column mag_source;
+  - no later entry of the decision log holds an "S1-v4B:" or "S1-v4B-magnitude:" line or a declaration line
+    (S1-headline, S1-fallback, v4B-promotion): the go must be the last such entry (review R5);
+  - for v61M: input_meta.json's v61_catalog_md5 is the registered v6.1 release, 1cd909b59cb8493bc823ad60a07fbcde
+    (RULES 3.1, D-B085; s1_run.V61_MD5), the file V61 on disk has that md5, and the input's M, M_type and ML equal the
+    release's for each v6.1 ID (s1_run.v61_pin_problems; reviews R6, R12).
+  An input built before A4, or before this revision (no column v61_ID), is refused. D-B169 and D-B170 hold 0 lines
+  with those keys (in the log those lines are D-B168's, log lines 1512-1516), so the go D-B168 still passes: on the
+  decision log at md5 7bb0547b (D-B169 after it; checked 2026-12-08 11:22 PST) and at md5 77436919 (D-B169 and
+  D-B170 after it; checked 2026-12-08 11:43 PST).
+- Label, controls, AX readings, notes and diagnostics as above (control_plan, inert_of, seed_repeat_tests,
+  AX_EXDAY_SPEC, ax_readings, ax_noted, window_diagnostic, gs_depth_labels).
+- s1_fake_catalog.py --layout v61m writes a fake in the A4 layout, so a dry run reaches the A4 code path (review R7).
+- Tests (test_s1_v4b.py, fake data): test_a4_build_v61m, test_a4_build_refuses, test_a4_loader_e0,
+  test_a4_pi_go_magnitude, test_a4_preflight_magnitude, test_a4_control_plan, test_a4_gs_depth_labels_and_ax_note;
+  for the revision test_a4r_k3_ml_only_counts_v61m (fails on the A4 draft), test_a4r_obs_hi_v61m,
+  test_a4r_seed_repeat, test_a4r_ax_exday, test_a4r_label, test_a4r_pi_go_later_entries, test_a4r_v61_pin,
+  test_a4r_sigma_v61m, test_a4r_fake_v61m_layout; test_window_diagnostic gains the 3.2 columns.
+
+A4.10 What A4 does not change.
+- No test, null, threshold, window, testability floor, q95_ref rule, seed rule, group, K8 date, decision code or
+  synthetic-study result changes. The primary's rules and order (section 13) stand; the primary gains the 3.2 report
+  of A4.6 only.
+- Reachable verdict levels at the run's sizes (point-process review of A4, ledger EL-068; lesson EXP-179). These are
+  the levels before amendment A5, which restates them at the calibrated cells:
+  - H-driven reaches at most "supported by T1 only". T2 is NOT TESTABLE for the hot group under the main setting and
+    under K1 (each coding), K1_group_mc, K8, K16 and K3_ml_only.
+  - H-cascade reaches "not rejected" only. SUPPORTS BOTH and SUPPORTS H-CASCADE ONLY are not reachable.
+  - The best reachable verdict is SUPPORTS H-DRIVEN ONLY (T1 only). It cannot tell "cold boundaries cascade" from
+    "hot and cold boundaries both driven".
+  - REVERSED (cold segments forced, hot not) and MIXED (hot and cold forced) are reachable.
+  - With no forcing, the outcome is NEITHER (UNDERPOWERED).
+  - The shares behind these levels, from the review's redraw of the A2 replicates at the run's sizes, and its Blanco
+    misfit test are in A4_numbers.md [M11]. The levels are the same as at the v6.1 planning sizes (A2, CF2 rerun): A4
+    buys no verdict level that v6.1 does not give.
+- s1_tests.py, s1_etas.py, s1_decide.py and s1_power.py are unchanged.
+- An A3 input (v4B M) still runs in a dry run; a real run on it needs a PI line naming variant v4BM. On an A3 input A4
+  adds the file gs_depth_labels.csv (A4.7; one note row on an input built before A4), the run_meta.json keys
+  magnitude_source and magnitude_rule, and three columns of t1_windows_new_missing.csv (3.2). No other value changes.
+- Dry runs on marked fake catalogs, 2026-12-08 11:19-12:35 PST, 20 workers each (s1_v4b/dryrun/a4r_014787dc/README.md,
+  private folder; FIXLIST_A4 item 11):
+  - A3 fake, the K1-(b) code (4b45e41f) against the A4 code: 89 of 90 CSV files equal (one after sorting rows, the
+    order in which tasks finish) and 6,190 of 6,192 JSON files equal. The 10 shared columns of
+    t1_windows_new_missing.csv are equal cell for cell. The other differences are the additions above, the clone
+    path of the segment-axes file (md5 equal) and timing sums in progress.json.
+  - v61M fake (s1_fake_catalog.py --layout v61m): the run reached each A4 branch (label, K3_obs_lo not run, seed
+    repeats before and after running, the excluded-day setting and ax_readings.csv, the 3.2 columns, the GS depth
+    table). 466 of 466 log lines and 86 of 86 CSV files carry the A4 label.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

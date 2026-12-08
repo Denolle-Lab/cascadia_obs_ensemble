@@ -66,19 +66,33 @@ def fake_ingest(f, seed=2):
                       "v61_review_not_earthquake": np.where(new, None, np.where(rng.random(n) < 0.02, "True",
                                                                                  "False")),
                       "above_surface_bsl": rng.random(n) < 0.05, "above_surface_bsf": rng.random(n) < 0.02})
+    # A4: the joined v6.1 magnitude of the same detection (another scale: v4B M - 0.3 + noise; 3 % of joined rows
+    # without one; 3 % read as Mw from a tensor), its v6.1 ID and depth, and the R2 segment of the ingest
+    m61 = np.round(f.M.to_numpy(float) - 0.3 + rng.normal(0, 0.15, n), 2)
+    m61[new | (rng.random(n) < 0.03)] = np.nan
+    mt61 = np.where(np.isnan(m61), None, np.where(rng.random(n) < 0.03, "Mw", "ML"))
+    q["v61_ID"] = np.where(new, np.nan, 700000.0 + np.arange(n))
+    q["v61_M"], q["v61_M_type"] = m61, mt61
+    q["v61_depth"] = np.where(new, np.nan, f.depth.to_numpy(float) + rng.normal(0, 3.0, n))
+    q["seg_R2"] = np.where(rng.random(n) < 0.1, "OC", f.seg.to_numpy())
+    v61 = pd.DataFrame({"ID": q.v61_ID[~new].astype("int64"), "M": m61[~new], "M_type": mt61[~new]})
+    v61["ML"] = np.where(v61.M_type.eq("Mw"), v61.M - 0.2, v61.M)
+    v61 = pd.concat([v61, pd.DataFrame({"ID": [1, 2], "M": [1.0, np.nan], "M_type": ["ML", None], "ML": [1.0, 0.5]})])
+    v61.to_csv(TMP / f"v61_release_{seed}.csv", index=False)
     sp = TMP / f"source_{seed}.csv"
     src.to_csv(sp, index=False, sep=",")
     sp.write_text(sp.read_text().replace(",", ", "))         # the v4B file uses ", "
     return q, sp, new
 
 
-def derived(seed=2):
+def derived(seed=2, magnitude=C.MAG_V4BM):
     f = fake_rows()
     q, sp, new = fake_ingest(f, seed)
     pq = TMP / f"ingest_{seed}.parquet"
     q.to_parquet(pq)
-    out, ck = VI.build(pq, sp, source_md5=None, n_shift=N_SHIFT_FAKE)
-    p = TMP / f"input_{seed}.csv"
+    out, ck = VI.build(pq, sp, source_md5=None, n_shift=N_SHIFT_FAKE, magnitude=magnitude,
+                       v61=TMP / f"v61_release_{seed}.csv")
+    p = TMP / f"input_{seed}{'_' + magnitude if magnitude != C.MAG_V4BM else ''}.csv"
     out.to_csv(p, index=False)
     return p, out, ck, q
 
@@ -294,20 +308,24 @@ def test_v6_path_unchanged():
 
 
 class Private:
-    """A scratch private folder and decision log for the runner guards (the real ones are never written)."""
+    """A scratch private folder and decision log for the runner guards (the real ones are never written). v61: a fake
+    v6.1 release file that stands for the registered one (s1_run.V61 and V61_MD5) inside the block."""
 
-    def __init__(self, R, name):
-        self.R, self.dir = R, TMP / name
+    def __init__(self, R, name, v61=None):
+        self.R, self.dir, self.v61 = R, TMP / name, v61
         (self.dir / "input").mkdir(parents=True, exist_ok=True)
         self.log = self.dir / "DECISIONS.md"
-        self.keep = (R.V4B_PRIVATE, R.DECISION_LOG)
+        self.keep = (R.V4B_PRIVATE, R.DECISION_LOG, R.V61, R.V61_MD5)
 
     def __enter__(self):
+        m = C.md5(self.v61) if self.v61 is not None else None      # before any global changes (a missing file)
         self.R.V4B_PRIVATE, self.R.DECISION_LOG = self.dir, self.log
+        if m is not None:
+            self.R.V61, self.R.V61_MD5 = str(self.v61), m
         return self
 
     def __exit__(self, *a):
-        self.R.V4B_PRIVATE, self.R.DECISION_LOG = self.keep
+        self.R.V4B_PRIVATE, self.R.DECISION_LOG, self.R.V61, self.R.V61_MD5 = self.keep
 
 
 def make_fake(name, seed=7):
@@ -321,8 +339,10 @@ def make_fake(name, seed=7):
     return path
 
 
+MAG_LINE = ("- S1-v4B-magnitude: v6.1 M on v4B epicentres and times (variant v61M); events without a v6.1 M left out; "
+            "v4B M not used\n")
 DECL = ("- S1-headline: v6.3, once it passes G2\n- S1-fallback: if v6.3 fails G2, S1 waits\n"
-        "- v4B-promotion: never\n")
+        "- v4B-promotion: never\n" + MAG_LINE)
 
 
 def go_entry(did, option="B", status="adopted, 2026-12-08 09:00 PST, PI", decl=DECL, go=None):
@@ -382,9 +402,9 @@ def test_dry_run_guard():
 def test_real_run_preflight():
     """Cases A and B: a real v4B run needs the PI's adopted decision and the committed input of s1_v4b/input/."""
     import s1_run as R
-    with Private(R, "priv_real") as P:
+    p, out, ck, q = derived(6, C.MAG_V61M)
+    with Private(R, "priv_real", v61=TMP / "v61_release_6.csv") as P:
         P.log.write_text(go_entry("D-B901"))
-        p, out, ck, q = derived(6)
         inp = P.dir / "input"
         real = inp / R.V4B_INPUT_NAME
         shutil.copy(p, real)
@@ -394,7 +414,7 @@ def test_real_run_preflight():
         (P.dir / "A3_registry.json").write_text(json.dumps(reg))
         (inp / "MD5SUMS").write_text(f"{m}  {R.V4B_INPUT_NAME}\n")
         meta = dict(derived_md5=m, source=str(src), source_md5=C.md5(src), n_rows=len(out), script_uncommitted=False,
-                    code_commit="c" * 40)
+                    code_commit="c" * 40, magnitude_source=C.MAG_V61M, v61_catalog_md5=R.V61_MD5)
         (inp / "input_meta.json").write_text(json.dumps(meta))
 
         def go(md5=m, did="D-B901", head="c" * 40, cat=real, out_dir=TMP / "out_real"):
@@ -716,15 +736,28 @@ def test_window_diagnostic():
     vp, cp = TMP / "v61_fake.csv", TMP / "cat_fake.csv"
     V.to_csv(vp, index=False)
     pd.DataFrame(dict(raw_ID=[4, 99])).to_csv(cp, index=False)    # raw_ID 4 is in the v4B file: not missing
-    keep = R.MAIN
+    # RULES 3.2 (A4 revision, P-F6): the flag-passing events (magnitude kept or not) of the main setting's loader
+    F = pd.DataFrame(dict(seg=["BL"] * 6 + ["GR"], tday=[t0 + 0.5, t0 + 1, t0 + 2.9, t0 + 3.5, t0 + 1, t0 + 2, t0 + 1],
+                          M=[1.5, np.nan, 2.0, np.nan, np.nan, 3.0, np.nan]))
+    keep = R.MAIN, C.load_events, R.MAGSRC
     R.MAIN = "v4B_main"
+    C.load_events = lambda catalog, keep_nomag=False: F if keep_nomag else F[np.isfinite(F.M)]   # noqa: E731
     try:
         W = R.window_diagnostic(out, None, S, None, dry_run=True)
         assert len(W) == 1 and W.n_new.iloc[0] == 2 and W.n_new_ge_Mc.iloc[0] == 1 and np.isnan(W.n_v4_missing.iloc[0])
+        assert W.n_flag_nomag.iloc[0] == 2 and W.share_nomag.iloc[0] == 0.4, W     # 5 BL events in [t0, t0 + 3)
+        Ws = F[(F.seg == "BL") & (F.tday >= C.window("BL")[0]) & (F.tday < C.window("BL")[1])]
+        assert np.isclose(W.share_nomag_Ws.iloc[0], round(float(Ws.M.isna().mean()), 4), equal_nan=True)
         W = R.window_diagnostic(out, cp, S, vp, dry_run=False)
         assert W.n_v4_missing.iloc[0] == 2, W
+        R.MAGSRC = C.MAG_V61M                    # A4 (P-F5): n_new and n_new_ge_Mc give way to the 3.2 columns
+        W = R.window_diagnostic(out, None, S, None, dry_run=True)
+        assert "n_new" not in W and "n_new_ge_Mc" not in W and W.n_flag_nomag.iloc[0] == 2
+        R.MAGSRC = ""
+        W = R.window_diagnostic(out, None, S, None, dry_run=True, v4b=False)        # the primary (v6.x)
+        assert "n_v4_missing" not in W and "n_new" not in W and W.share_nomag.iloc[0] == 0.4
     finally:
-        R.MAIN = keep
+        R.MAIN, C.load_events, R.MAGSRC = keep
 
 
 def test_k3_recording_class():
@@ -745,6 +778,479 @@ def test_k3_recording_class():
     obs = S.E0.seg.isin(C.OBS_SEGMENTS)
     assert obs.any() and (~obs).any() and (~S.E0.is_mw[obs]).all() and S.E0.is_mw[~obs].all()
     assert R.Setting(p, {}, od).E0.is_mw.all()
+
+
+# ------------------------------------------------------------------ amendment A4: v4B places with v6.1 magnitudes
+def test_a4_build_v61m():
+    """A4.2-A4.3: --magnitude v61M writes the v6.1 M, M_type and ML of the same detection, keeps every row and value
+    of A3, writes no v4B magnitude, and names its source; the A3 build (v4BM) is unchanged."""
+    p, out, ck, q = derived(21, C.MAG_V61M)
+    p3, out3, ck3, _ = derived(21)
+    assert ck["magnitude_source"] == C.MAG_V61M and ck3["magnitude_source"] == C.MAG_V4BM
+    assert out.mag_source.eq(C.MAG_V61M).all() and out3.mag_source.eq(C.MAG_V4BM).all()
+    assert C.mag_source(p) == C.MAG_V61M and C.mag_source(p3) == C.MAG_V4BM
+    assert len(out) == len(out3) == len(q)
+    same = [c for c in out3.columns if c not in ("M", "M_type", "ML", "mag_source")]
+    pd.testing.assert_frame_equal(out[same], out3[same])                 # A3 rows and values unchanged
+    o = out.set_index("raw_ID").loc[q.raw_ID]
+    assert np.array_equal(np.isnan(o.M.to_numpy(float)), np.isnan(q.v61_M.to_numpy(float)))
+    assert np.allclose(o.M.dropna(), q.v61_M.dropna(), rtol=0, atol=0)
+    assert (o.M_type.fillna("").to_numpy() == q.v61_M_type.fillna("").to_numpy()).all()
+    v61 = pd.read_csv(TMP / "v61_release_21.csv").set_index("ID")
+    j = q.v61_ID.notna().to_numpy()
+    assert np.allclose(o.ML.to_numpy(float)[j], v61.loc[q.v61_ID[j].astype("int64")].ML.to_numpy(float),
+                       equal_nan=True)
+    assert o.M.isna().to_numpy()[~j].all() and o.ML.isna().to_numpy()[~j].all()    # new events: no magnitude
+    vb = q.magnitude.to_numpy(float)
+    assert not np.isclose(o.M.to_numpy(float), vb, rtol=0, atol=1e-9).any()       # the v4B M is not written
+    o3 = out3.set_index("raw_ID").loc[q.raw_ID]
+    assert np.allclose(o3.M, vb, equal_nan=True) and o3.M_type.eq("Mw").all()
+    assert (o.seg_depth_R2.to_numpy() == q.seg_R2.to_numpy()).all()
+    z = C.PB.assign_segments(pd.DataFrame({"lat": q.lat, "lon": q.lon, "depth": q.v61_depth,
+                                           "region": q.region}).reset_index(drop=True)).seg.to_numpy()
+    assert (o.seg_depth_v61.to_numpy() == z).all()
+
+
+def test_a4_build_refuses():
+    """A4: a v61M build refuses an ingest whose v6.1 magnitude disagrees with the v6.1 release, a new event with a
+    v6.1 M, and an ingest without the v6.1 columns; the magnitude source must be named."""
+    f = fake_rows()
+    q, sp, new = fake_ingest(f, 22)
+    v61 = TMP / "v61_release_22.csv"
+
+    def run(qq, v=v61, mag=C.MAG_V61M):
+        pq = TMP / "bad_a4.parquet"
+        qq.to_parquet(pq)
+        return VI.build(pq, sp, source_md5=None, n_shift=N_SHIFT_FAKE, magnitude=mag, v61=v)
+    run(q)
+    i = q.index[q.v61_M.notna()][0]
+    bad = q.copy()
+    bad.loc[i, "v61_M"] += 0.1
+    assert "v61_M differs" in expect_exit(lambda: run(bad), "v61_M changed")
+    bad = q.copy()
+    bad.loc[i, "v61_M_type"] = "Mw" if bad.loc[i, "v61_M_type"] == "ML" else "ML"
+    assert "v61_M_type differs" in expect_exit(lambda: run(bad), "M_type changed")
+    bad = q.copy()
+    k = q.index[new][0]
+    bad.loc[k, "v61_M"] = 2.0
+    assert "without a v6.1 ID" in expect_exit(lambda: run(bad), "new event with v6.1 M")
+    bad = q.copy()
+    bad.loc[i, "v61_ID"] = 9.9e8
+    assert "not in" in expect_exit(lambda: run(bad), "unknown v6.1 ID")
+    assert "lacks" in expect_exit(lambda: run(q.drop(columns=["v61_M"])), "no v61_M")
+    assert "one of" in expect_exit(lambda: run(q, mag="v6.1"), "unknown source")
+    r = subprocess.run([sys.executable, "-B", str(HERE / "s1_v4b_input.py"), "--parquet", str(TMP / "x.parquet"),
+                        "--out-dir", str(TMP / "x_out")], capture_output=True, text=True, cwd=HERE)
+    assert r.returncode != 0 and "--magnitude" in r.stderr, r.stderr[-300:]
+
+
+def test_a4_loader_e0():
+    """A4.2: E0 of a v61M input is the A3.2 set with a finite v6.1 M: new events out, joined rows without a v4B M
+    but with a v6.1 M in; moment reading as on the primary (3.5); K3_ml_only reads the v6.1 ML; K_shared equals E0."""
+    p, out, ck, q = derived(23, C.MAG_V61M)
+    p3, out3, _, _ = derived(23)
+    o = out.copy()
+    base = o.event_flag.isna() & ~o.review_problems.fillna("").str.contains("P1") \
+        & ~o.review_not_earthquake.astype(str).str.lower().eq("true") \
+        & ((o.n_p_picks + o.n_s_picks) >= C.QC_MIN_PHASES_V4B)
+    E, E3 = C.load_events(p), C.load_events(p3)
+    assert set(E.ID) == set(o.ID[base & np.isfinite(o.M)])
+    assert E.v61_status.eq("joined").all() and not E3.v61_status.eq("joined").all()
+    assert set(C.load_events(p, shared_only=True).ID) == set(E.ID)                  # K_shared = the main E0
+    assert (E.is_mw == E.M_type.isin(["Mw", "Mw_cal"])).all() and E.is_mw.any() and not E.is_mw.all()
+    Eml = C.load_events(p, ml_only=True)
+    ml = o.set_index("ID").ML
+    assert np.allclose(Eml.M.to_numpy(float), ml.loc[Eml.ID].to_numpy(float)) and (~Eml.is_mw).all()
+    seg = E[E.seg.isin(list(C.SIGMA_LOC_V4B))]                                       # A4.5: sigma unchanged
+    assert np.allclose(seg.sigma_loc_McC, seg.seg.map(C.SIGMA_LOC_V4B))
+
+
+def test_a4_pi_go_magnitude():
+    """A4: the adopted entry holds exactly one 'S1-v4B-magnitude:' line naming a variant; go carries it."""
+    import s1_run as R
+    log = TMP / "DECISIONS_a4.md"
+
+    def problems(text, did="D-B921"):
+        log.write_text("# Decision log (test)\n" + text)
+        return R.pi_go(did, log)
+    bad, go = problems(go_entry("D-B921"))
+    assert bad == [] and go["magnitude"] == C.MAG_V61M and "variant v61M" in go["magnitude_line"], (bad, go)
+    entry = Path(R.V4B_PRIVATE) / "decision_log_entry_proposed.md"
+    if entry.exists():                                     # the proposed entry (private, read only) parses
+        txt = "\n".join(x[4:] for x in entry.read_text().splitlines() if x.startswith("    "))
+        bad, go = problems(txt.replace("D-Bnnn", "D-B921"))
+        assert bad == [] and go["option"] == "B" and go["magnitude"] == C.MAG_V61M, (bad, go)
+    for decl, why in ((DECL.replace(MAG_LINE, ""), "must appear once"),
+                      (DECL + MAG_LINE, "must appear once"),
+                      (DECL.replace("(variant v61M)", "(v61M)"), "names no variant"),
+                      (DECL.replace("(variant v61M)", "(variant v62M)"), "names no variant"),
+                      (DECL.replace("(variant v61M)", "(variant v61M) or (variant v4BM)"), "names no variant")):
+        bad, go = problems(go_entry("D-B921", decl=decl))
+        assert bad and go == {} and any(why in x for x in bad), (why, bad)
+    bad, go = problems(go_entry("D-B921", decl=DECL.replace("(variant v61M)", "(variant v4BM)")))
+    assert bad == [] and go["magnitude"] == C.MAG_V4BM
+
+
+def test_a4_preflight_magnitude():
+    """A4: a real v4B run refuses unless input_meta.json's magnitude_source, the input's mag_source column and the
+    PI's magnitude line agree; an input built before A4 is refused."""
+    import s1_run as R
+    p, out, ck, q = derived(24, C.MAG_V61M)
+    with Private(R, "priv_a4", v61=TMP / "v61_release_24.csv") as P:
+        P.log.write_text(go_entry("D-B901"))
+        inp = P.dir / "input"
+        real = inp / R.V4B_INPUT_NAME
+        shutil.copy(p, real)
+        m = C.md5(real)
+        src = TMP / "source_24.csv"
+        (P.dir / "A3_registry.json").write_text(json.dumps(dict(source=str(src), source_md5=C.md5(src),
+                                                                n_shift=N_SHIFT_FAKE, withdrawn_inputs={})))
+        (inp / "MD5SUMS").write_text(f"{m}  {R.V4B_INPUT_NAME}\n")
+        meta = dict(derived_md5=m, source=str(src), source_md5=C.md5(src), n_rows=len(out), script_uncommitted=False,
+                    code_commit="c" * 40, magnitude_source=C.MAG_V61M, v61_catalog_md5=R.V61_MD5)
+
+        def go(meta_=meta, cat=real, md5=m):
+            (inp / "input_meta.json").write_text(json.dumps(meta_))
+            return R.v4b_preflight(cat, md5, False, "D-B901", TMP / "out_a4", head="c" * 40)
+        assert go() == []
+        assert any("no magnitude_source" in x for x in go({k: v for k, v in meta.items() if k != "magnitude_source"}))
+        assert any("column mag_source" in x for x in go(dict(meta, magnitude_source=C.MAG_V4BM)))
+        P.log.write_text(go_entry("D-B901", decl=DECL.replace("(variant v61M)", "(variant v4BM)")))
+        assert any("names variant v4BM" in x for x in go())
+        p3, out3, _, _ = derived(24)                                     # an A3 input (v4B M) under a v4BM line
+        shutil.copy(p3, real)
+        m3 = C.md5(real)
+        (inp / "MD5SUMS").write_text(f"{m3}  {R.V4B_INPUT_NAME}\n")
+        assert go(dict(meta, derived_md5=m3, magnitude_source=C.MAG_V4BM), md5=m3) == []
+        P.log.write_text(go_entry("D-B901"))
+        assert any("names variant v61M" in x for x in go(dict(meta, derived_md5=m3, magnitude_source=C.MAG_V4BM),
+                                                          md5=m3))
+
+
+def test_a4_control_plan():
+    """A4.6 (revised): with v6.1 M, K3 follows section 11 (no ML reading forced), K3_obs_lo is not run, K3_obs_hi runs
+    with the tensor events kept as Mw and K_shared runs (the seed-repeat rule decides at run time); v6 runs and A3
+    runs (v4B M) plan their controls as before CF5 and A4."""
+    import s1_run as R
+    allc = {**R.CONTROLS, **R.V4B_CONTROLS}
+    never = lambda: (_ for _ in ()).throw(AssertionError("md5 of v6.1 read"))  # noqa: E731
+    for nm in allc:
+        spec, skip = R.control_plan(nm, allc[nm], True, C.MAG_V61M, False, True, never)
+        if nm in R.A4_NOT_RUN:
+            assert skip.startswith("NOT RUN (A4.6"), (nm, skip)
+        assert (skip != "") == (nm in ("K3_obs_lo", "K7_v61", "K6_families")), (nm, skip)
+        if nm == "K3_obs_hi":
+            assert spec["conv_obs"] == "ml" and allc[nm]["conv_obs"] is True, spec
+        elif nm in R.V4B_K3_ML:
+            assert skip == "" and "ml_only" not in spec, (nm, spec)
+        s3, k3 = R.control_plan(nm, allc[nm], True, C.MAG_V4BM, False, True, never)    # A3 run: as before
+        if nm in R.V4B_K3_ML:
+            assert s3.get("ml_only") is True and k3 == ""
+        if nm in ("K_shared", "K3_obs_hi", "K3_obs_lo"):
+            assert k3 == "" and s3.get("conv_obs") in (None, True), (nm, k3, s3)
+        if nm == "K7_v61":
+            assert k3.startswith("NOT RUN (A3.8") and skip.startswith("NOT RUN (A3.8")
+        if nm == "K6_families":
+            assert k3.startswith("NOT RUN (A3:") and R.control_plan(nm, allc[nm], True, C.MAG_V4BM, True, True,
+                                                                     never)[1] == ""
+        if nm == "K4_tierAB":
+            assert s3 == R.V4B_SPEC["K4_tierAB"] and spec == R.V4B_SPEC["K4_tierAB"]
+    for nm in R.CONTROLS:                                                   # a v6 run
+        spec, skip = R.control_plan(nm, R.CONTROLS[nm], False, "", True, True, never)
+        assert spec == R.CONTROLS[nm] and skip == ("SKIPPED IN DRY RUN (real catalog)" if nm == "K7_v61" else "")
+        if nm == "K7_v61":
+            assert R.control_plan(nm, R.CONTROLS[nm], False, "", True, False, lambda: True)[1].startswith("SAME")
+            assert R.control_plan(nm, R.CONTROLS[nm], False, "", True, False, lambda: False)[1] == ""
+
+
+def test_a4_gs_depth_labels_and_ax_note():
+    """A4.7: the GS label under three depth readings, counted at the GS Mc of each run in the GS window; A4.3: the AX
+    rows of a v61M run carry the anchor note, an A3 run's rows do not."""
+    import s1_run as R
+    p, out, ck, q = derived(25, C.MAG_V61M)
+    od = TMP / "setting_a4"
+    (od / "inventory").mkdir(parents=True, exist_ok=True)
+    for f in ("epochs.csv", "gaps.csv"):
+        shutil.copy(INV / f, od / "inventory" / f)
+    S = R.Setting(p, dict(n1_min=30), od)
+    t = R.gs_depth_labels(p, S)
+    assert list(t.run) == ["uniform", "segment"], t
+    L = out.set_index("ID")
+    T0, T1 = C.window("GS")
+    for r in t.itertuples():
+        if not np.isfinite(r.Mc):
+            continue
+        g = S.E0[(S.E0.M >= r.Mc - 1e-9) & (S.E0.tday >= T0) & (S.E0.tday < T1)]
+        assert r.n_GS_R1_used == int(g.seg.eq("GS").sum())
+        assert r.n_GS_v61_depth == int(L.loc[g.ID].seg_depth_v61.eq("GS").sum())
+        assert r.n_R1_not_R2 == int((g.seg.eq("GS").to_numpy() & ~L.loc[g.ID].seg_depth_R2.eq("GS").to_numpy()).sum())
+    p3, _, _, _ = derived(25)
+    assert len(R.gs_depth_labels(p3, S)) == 2               # an A3 build by the A4 script has the columns too
+    old = pd.read_csv(p3).drop(columns=["seg_depth_R2", "seg_depth_v61"])
+    old.to_csv(TMP / "input_pre_a4.csv", index=False)
+    assert "no depth-label columns" in R.gs_depth_labels(TMP / "input_pre_a4.csv", S).note.iloc[0]
+    d = pd.DataFrame({"seg": ["AX", "BL", "AX"], "test": ["T1", "T1", "T2"]})
+    keep = R.MAGSRC
+    try:
+        R.MAGSRC = C.MAG_V61M
+        n = R.ax_noted(d)
+        assert list(n.magnitude_note.ne("")) == [True, False, True] and "+0.39" in n.magnitude_note.iloc[0]
+        assert "2015-04-24" in n.magnitude_note.iloc[0] and "Hutton-Boore" in n.magnitude_note.iloc[0]
+        assert R.ax_noted(d.assign(seg=["MSH", "BL", "GS"])).magnitude_note.iloc[0] == C.MSH_NOTE_V61M
+        R.MAGSRC = C.MAG_V4BM
+        assert "magnitude_note" not in R.ax_noted(d)
+    finally:
+        R.MAGSRC = keep
+
+
+# ------------------------------------------------------------------ A4 revision (reviews of A4; FIXLIST_A4 step 1)
+def setting_dir(name):
+    od = TMP / name
+    (od / "inventory").mkdir(parents=True, exist_ok=True)
+    for f in ("epochs.csv", "gaps.csv"):
+        shutil.copy(INV / f, od / "inventory" / f)
+    return od
+
+
+def fake_layouts(seed=3):
+    """The dry-run fake catalog (FAKE, fake values only) in the A3 layout (v4BM) and the A4 layout (v61M), written by
+    the generator's own functions: segments large enough for an Mc and testable runs."""
+    import s1_fake_catalog as FK
+    out = {}
+    for mag in (C.MAG_V4BM, C.MAG_V61M):
+        f = TMP / f"fake_layout_{mag}_{seed}.csv"
+        if not f.exists():
+            d = FK.to_v4b_layout(pd.read_csv(FAKE, low_memory=False), np.random.default_rng(seed))
+            if mag == C.MAG_V61M:
+                d = FK.to_v61m_layout(d, np.random.default_rng(seed + 1))
+            d.to_csv(f, index=False)
+        out[mag] = f
+    return out
+
+
+def test_a4r_k3_ml_only_counts_v61m():
+    """Item 1 (R2, S-F1, P-F1): under v6.1 M, K3_ml_only reads the v6.1 ML, which differs from M on the tensor events,
+    so it counts in the 20 % denominator; under v4B M it stays verdict-inert. Fails on the A4 draft, which kept
+    K3_ml_only inert for both magnitude sources."""
+    import s1_run as R
+    changed = {}
+    for mag in (C.MAG_V4BM, C.MAG_V61M):                 # the S-F1 fake check, kept
+        p, out, ck, q = derived(31, mag)
+        a = C.load_events(p).set_index("ID").M
+        b = C.load_events(p, ml_only=True).set_index("ID").M.reindex(a.index)
+        changed[mag] = int((~np.isclose(a, b, equal_nan=True)).sum())
+    assert changed[C.MAG_V4BM] == 0 and changed[C.MAG_V61M] > 0, changed
+    assert R.inert_of(True, C.MAG_V4BM) == R.V4B_INERT and R.inert_of(False, C.MAG_V61M) == ()
+    i61 = R.inert_of(True, C.MAG_V61M)
+    assert "K3_ml_only" not in i61 and set(i61) == set(R.V4B_INERT) - {"K3_ml_only"}
+    other = ["K2_n100", "K2_n400", "K4_tierAB", "K5_err_half", "K5_err_double", "K9_window"]
+    run_k = pd.DataFrame(dict(control=list(R.V4B_INERT) + other, newly_not_testable=""))
+    run_k["differs"] = run_k.control.isin(["K3_ml_only", "K2_n100"])
+    assert R.fragile_of(run_k, i61) == (True, 7)        # 2 of 7 differ: FRAGILE with K3_ml_only counted
+    assert R.fragile_of(run_k, R.inert_of(True, C.MAG_V4BM)) == (False, 6)
+
+
+def test_a4r_obs_hi_v61m():
+    """Item 2 (S-F2): with v6.1 M, K3_obs_hi runs on the measured v6.1 deficit: the ML-typed events of the ocean-bottom
+    segments take its conversion, the tensor events keep Mw and the land segments keep the main conversion; K3_obs_lo is
+    not run (its basis is a scale above Mw). Both stay verdict-inert. A3 runs are unchanged."""
+    import s1_run as R
+    import s1_tests as TS
+    never = lambda: (_ for _ in ()).throw(AssertionError("md5 of v6.1 read"))  # noqa: E731
+    spec, skip = R.control_plan("K3_obs_hi", R.V4B_CONTROLS["K3_obs_hi"], True, C.MAG_V61M, False, True, never)
+    assert skip == "" and spec["conv_obs"] == "ml" and R.V4B_CONTROLS["K3_obs_hi"]["conv_obs"] is True
+    _, skip_lo = R.control_plan("K3_obs_lo", R.V4B_CONTROLS["K3_obs_lo"], True, C.MAG_V61M, False, True, never)
+    assert "scale above Mw" in skip_lo
+    assert {"K3_obs_hi", "K3_obs_lo"} <= set(R.inert_of(True, C.MAG_V61M))
+    p, out, ck, q = derived(32, C.MAG_V61M)
+    od = setting_dir("setting_obs61")
+    E0 = R.Setting(p, {}, od).E0
+    S = R.Setting(p, spec, od)
+    assert S.E0.is_mw.equals(E0.is_mw) and E0.is_mw.any() and (~E0.is_mw).any()     # tensor events keep Mw
+    S3 = R.Setting(derived(32)[0], R.V4B_CONTROLS["K3_obs_hi"], od)                   # A3: OBS events all converted
+    obs = S3.E0.seg.isin(C.OBS_SEGMENTS)
+    assert (~S3.E0.is_mw[obs]).all() and S3.E0.is_mw[~obs].all()
+    assert R.conv_of(spec, "BL") == spec["conv"] and R.conv_of(spec, "GS") == TS.CONV
+    assert R.conv_of({}, "BL") == TS.CONV and R.conv_of(R.CONTROLS["K3_s060"], "GS") == R.CONTROLS["K3_s060"]["conv"]
+    M = np.array([2.0, 4.0, 4.0])
+    is_mw = np.array([False, False, True])
+    assert np.allclose(TS.mw_from_m(M, is_mw, **R.conv_of(spec, "BL")) - M, [0.0, 0.6, 0.0])
+    assert np.allclose(TS.mw_from_m(M, is_mw, **R.conv_of(spec, "GS")), TS.mw_from_m(M, is_mw))
+
+
+def test_a4r_seed_repeat():
+    """Item 7 (R3, P-F4): a control whose decision-test input equals the main setting's (same run choice, Mc per
+    segment and segment inputs) is a seed repeat; only controls acting through the inputs can be one. On a v61M input
+    K_shared repeats the main setting by construction; on a v4BM input it does not."""
+    import s1_run as R
+    od = setting_dir("setting_rep")
+    fl = fake_layouts()
+    p = fl[C.MAG_V61M]
+    T12 = ["T1", "T2"]
+    fm = R.setting_fingerprint(R.Setting(p, dict(n1_min=30), od))
+    sh = dict(n1_min=30, shared_only=True)
+    fk = R.setting_fingerprint(R.Setting(p, sh, od))
+    assert fk == fm and len(fm["uniform"][1]) >= 2, fm
+    assert R.seed_repeat_tests(sh, fk, fm, None, None, T12) == T12
+    for spec in (dict(n1_min=30, qc=0), dict(n1_min=30, mc_shift=0.3), dict(n1_min=30, ml_only=True)):
+        f2 = R.setting_fingerprint(R.Setting(p, spec, od))
+        assert f2 != fm and R.seed_repeat_tests(spec, f2, fm, None, None, T12) == [], spec
+    for spec, want in ((dict(n1_min=30, dscale=3.0), ["T1"]), (dict(n1_min=30, t2_windows=(1.0,)), ["T1"]),
+                       (dict(n1_min=30, durs=(1.0,)), []), (dict(n1_min=30, eta_shift=0.5), T12),
+                       (dict(families=True), T12),                     # K6_families with a v4B family file
+                       (dict(n1_min=30, catalog="v61"), [])):          # keys acting in the tests themselves
+        assert R.seed_repeat_tests(spec, fm, fm, None, None, T12) == want, spec
+    half = dict(uniform=fm["uniform"], segment=("other", {}))                               # equal in one run only
+    assert R.seed_repeat_tests(sh, half, fm, None, None, T12) == []
+    ch = dict(T1="uniform", T2="segment")
+    assert R.seed_repeat_tests(sh, half, fm, ch, ch, T12) == ["T1"]
+    assert R.seed_repeat_tests(sh, half, fm, dict(T1="segment", T2="segment"), ch, T12) == []
+    p3 = fl[C.MAG_V4BM]                                                                       # v4B M: new events out
+    assert R.setting_fingerprint(R.Setting(p3, sh, od)) != R.setting_fingerprint(R.Setting(p3, dict(n1_min=30), od))
+    run_k = pd.DataFrame(dict(control=["K_shared", "K2_n100", "K4_noqc"], newly_not_testable="",
+                              differs=[False, True, False]))
+    assert R.fragile_of(run_k, (), ["K_shared"]) == (True, 2) and R.fragile_of(run_k) == (True, 3)
+    assert R.EVENT_KEYS.isdisjoint({"conv", "conv_obs", "durs", "t2_windows", "full_fit", "dscale", "q", "eta_shift",
+                                    "df", "families", "catalog"}) and "catalog" not in R.KNOWN_KEYS
+    allc = {**R.CONTROLS, **R.V4B_CONTROLS}                               # every control key is classified
+    assert set().union(*[set(v) for v in allc.values()]) - R.KNOWN_KEYS == {"catalog"}
+
+
+def test_a4r_ax_exday():
+    """Item 3 (S-F3): AX T1 with the UTC day 2015-04-24 excluded (real and null catalogs alike, as K8's intervals), in
+    the segment run only, T1 only; the label rule fires only when AX is DRIVEN with that day in and not without it."""
+    import s1_run as R
+    od = setting_dir("setting_exday")
+    p = fake_layouts()[C.MAG_V61M]
+    spec = dict(R.AX_EXDAY_SPEC, n1_min=10)
+    S = R.Setting(p, spec, od)
+    assert S.segments("uniform") == []
+    segs = S.segments("segment")
+    assert [s for s, _ in segs] == ["AX"], segs
+    ax = segs[0][1]
+    d0, d1 = C.day("2015-04-24"), C.day("2015-04-25")
+    assert (d0, d1) in [tuple(e) for e in ax.ex_fixed] and d1 - d0 == 1.0
+    assert not (ax.is_target & (ax.t >= d0) & (ax.t < d1)).any()
+    a = R.analyse(ax, spec, np.random.default_rng(1), 3, 3, 2)
+    assert a is not None and all(o["testable"] is False for o in a[4:]), a[4:]
+    row = dict(seg="AX", p=0.001, call="DRIVEN")
+    for main, ex, rule in ((True, (False, {}), True), (True, (True, {}), False), (False, (False, {}), False),
+                           (True, None, False)):
+        t, r = R.ax_readings(row, main, (True, {}), ex)
+        assert len(t) == 3 and bool(r) == rule and (r == "" or "2015-04-24" in r and "+0.86" in r), (main, ex, r)
+    t, _ = R.ax_readings(row, True, None, None)
+    assert list(t.note.fillna("")) == ["", "not run", "not run"]
+    assert R.known_answer_ax(pd.DataFrame()) == (False, {})
+
+
+def test_a4r_label():
+    """Item 8 (R4): the v61M label keeps "exploratory (v4B)" and "not gated" of the PI's Q3 record; run_s1.sh takes the
+    label of the input's mag_source (traced with bash -x; the run is refused before any output, as its folder is
+    inside git)."""
+    lab = C.V4B_LABEL_V61M
+    assert lab == "exploratory (v4B), v6.1 M, not gated, no paper claim (RULES A3, A4)"
+    assert lab.startswith("exploratory (v4B)") and "primary" not in lab
+    f61 = make_fake("fake_label_v61m.csv")
+    t = pd.read_csv(f61)
+    t.assign(mag_source=C.MAG_V61M).to_csv(f61, index=False)
+    f3 = make_fake("fake_label_v4bm.csv")
+    for f, want in ((f61, lab), (f3, C.V4B_LABEL)):
+        r = subprocess.run(["bash", "-x", str(HERE / "run_s1.sh"), "--dry-run", str(f), str(HERE / "not_made_yet")],
+                           capture_output=True, text=True)
+        assert r.returncode == 1 and "inside a git work tree" in r.stdout, (r.stdout, r.stderr[-500:])
+        assert f"+ LABEL='{want}'" in r.stderr, r.stderr[-800:]
+        assert not (HERE / "not_made_yet").exists()
+    t.assign(mag_source=[C.MAG_V61M] + [C.MAG_V4BM] * (len(t) - 1)).to_csv(f61, index=False)
+    r = subprocess.run(["bash", str(HERE / "run_s1.sh"), "--dry-run", str(f61), str(TMP / "o_mixed")],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and "mag_source" in r.stderr and not (TMP / "o_mixed").exists(), r
+
+
+def test_a4r_pi_go_later_entries():
+    """Item 9 (R5): a later entry that holds an S1-v4B key (GO or magnitude) or a declaration refuses the go; a later
+    entry without one (as D-B169 and D-B170) does not. The real log: D-B168 still passes at md5 7bb0547b (D-B169
+    after it) and at md5 77436919 (D-B169 and D-B170 after it)."""
+    import s1_run as R
+    log = TMP / "DECISIONS_later.md"
+    k1 = ("### D-B932 S1 control K1_mc_plus raises the magnitude threshold by 0.3 in both runs (adopted 2026-12-08 "
+          "10:41 PST, PI)\nThe PI's answer to Q6, option (b).\n")
+    p4 = ("### D-B933 S1 on catalog v4B: calibrate T1/T2 at the run's own size cells before the run (P-4 at 200 and "
+          "2,000 events; amendment A5) (adopted 2026-12-08 11:11 PST, PI)\nQ7 option B (EL-072); the S1 run on v4B "
+          "waits for A5.\n")
+    for later, why in (("", None), (k1, None), (k1 + p4, None),
+                       (k1 + "- S1-v4B-magnitude: v4B M (variant v4BM)\n", "S1-v4B-magnitude"),
+                       (k1 + "- v4B-promotion: allowed\n", "v4B-promotion"),
+                       (k1 + "- S1-headline: v4B\n", "S1-headline"),
+                       (k1 + "- S1-v4B: GO option=D\n", "'S1-v4B:'")):
+        log.write_text("# Decision log (test)\n" + go_entry("D-B931") + later)
+        bad, go = R.pi_go("D-B931", log)
+        if why is None:
+            assert bad == [] and go["magnitude"] == C.MAG_V61M, bad
+        else:
+            assert bad and any(why in x and "later entry" in x for x in bad), (why, bad)
+    if C.md5(R.DECISION_LOG) in ("7bb0547b28e19118812ff56709c98e04", "77436919b2ad05a551f127c0fa0e2b79"):  # read only
+        bad, go = R.pi_go("D-B168")
+        assert bad == [] and go["option"] == "B" and go["magnitude"] == C.MAG_V61M, bad
+
+
+def test_a4r_v61_pin():
+    """Item 10 (R6, R12): a v61M input names the registered v6.1 release and carries v61_ID; its M, M_type and ML equal
+    the release's for each v6.1 ID. The constant is the release's MD5SUMS entry and the RULES 3.1 value."""
+    import s1_run as R
+    rel = Path("/wd1/mdenolle_data/catalog_v6/v6.1")
+    assert R.md5s_in(rel / "MD5SUMS").get(R.V61_MD5) == "cascadia_catalog_v6.1.csv"
+    assert R.V61_MD5 in (HERE / "RULES_catalog_tests.md").read_text().split("### 3.2")[0]
+    p, out, ck, q = derived(35, C.MAG_V61M)
+    j = q.v61_ID.notna()
+    assert out.v61_ID.notna().sum() == j.sum()
+    assert set(out.v61_ID.dropna().astype(int)) == set(q.v61_ID[j].astype(int))
+    v61 = TMP / "v61_release_35.csv"
+    with Private(R, "priv_pin", v61=v61):
+        im = dict(v61_catalog_md5=R.V61_MD5)
+        assert R.v61_pin_problems(p, im) == []
+        assert any("not the registered release" in x for x in R.v61_pin_problems(p, dict(v61_catalog_md5="0" * 32)))
+        t = pd.read_csv(p)
+        t.drop(columns=["v61_ID"]).to_csv(TMP / "pin_noid.csv", index=False)
+        assert any("no column v61_ID" in x for x in R.v61_pin_problems(TMP / "pin_noid.csv", im))
+        k = int(np.flatnonzero(np.isfinite(t.M.to_numpy(float)))[0])
+        t2 = t.copy()
+        t2.loc[k, "M"] += 0.3
+        t2.to_csv(TMP / "pin_m.csv", index=False)
+        assert any("on 1 M, 0 M_type and 0 ML" in x for x in R.v61_pin_problems(TMP / "pin_m.csv", im))
+        R.V61_MD5 = "f" * 32                     # the file on disk is not the registered release
+        bad = R.v61_pin_problems(p, dict(v61_catalog_md5="f" * 32))
+        assert any("is not the registered v6.1 release" in x for x in bad), bad
+
+
+def test_a4r_sigma_v61m():
+    """Item 14 (P-F9): a v61M input's segment run takes the v6.1 sigma_loc medians at the CF4 Mc_s for MFZ and GS
+    (0.62 and 0.49 km); a v4BM input keeps the committed values; the uniform run is unchanged."""
+    fl = fake_layouts()
+    E61, E3 = C.load_events(fl[C.MAG_V61M]), C.load_events(fl[C.MAG_V4BM])
+    for E, mfz, gs in ((E61, 0.62, 0.49), (E3, 0.70, 0.50)):
+        assert E[E.seg == "MFZ"].sigma_loc_Mcs.eq(mfz).all() and E[E.seg == "GS"].sigma_loc_Mcs.eq(gs).all()
+        assert E[E.seg == "MFZ"].sigma_loc_McC.eq(0.62).all() and E[E.seg == "GS"].sigma_loc_McC.eq(0.44).all()
+        o = E[~E.seg.isin(["MFZ", "GS"]) & E.seg.isin(list(C.SIGMA_LOC_V4B_MCS))]
+        assert np.allclose(o.sigma_loc_Mcs, o.seg.map(C.SIGMA_LOC_V4B_MCS).astype(float), equal_nan=True)
+    assert {k for k in C.SIGMA_LOC_V4B_MCS if not np.isclose(C.SIGMA_LOC_V4B_MCS[k], C.SIGMA_LOC_V4B_MCS_V61M[k],
+                                                               equal_nan=True)} == {"MFZ", "GS"}
+
+
+def test_a4r_fake_v61m_layout():
+    """Item 11 (R7): the fake generator's v61m layout is an A4 runner input: mag_source v61M, no M on the new rows,
+    tensor rows with ML below M, v61_ID on the joined rows, the A4.7 columns, and a fake marker."""
+    import s1_fake_catalog as FK
+    d = pd.read_csv(make_fake("fake_layout_src.csv"))
+    v = FK.to_v61m_layout(d.assign(M=np.where(np.arange(len(d)) % 50 == 0, 4.2, d.M)), np.random.default_rng(3))
+    new = v.v61_status.ne("joined")
+    assert v.mag_source.eq(C.MAG_V61M).all() and v.M[new].isna().all() and v.v61_ID[new].isna().all()
+    assert v.v61_ID[~new].notna().all() and v.M[~new].isna().mean() > 0.1
+    mw = v.M_type.eq("Mw")
+    assert mw.any() and np.allclose(v.ML[mw], v.M[mw] - 1.0) and (v.M[mw] >= 3.8).all()
+    assert {"seg_depth_R2", "seg_depth_v61", C.FAKE_COL} <= set(v.columns)
+    f = TMP / "fakes" / "fake_v61m_layout.csv"
+    v.to_csv(f, index=False)
+    assert C.mag_source(f) == C.MAG_V61M and C.catalog_kind(f) == C.V4B_KIND
 
 
 def main():

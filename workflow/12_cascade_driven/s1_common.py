@@ -222,7 +222,7 @@ def make_seg(E: pd.DataFrame, seg, Mc, k9=False, ex=None, tmem=None, ep_tab=None
     s = TS.Seg(name=seg, t=g.tday.values, M=g.M.values.astype(float), x=x, y=y, herr=herr, is_target=tg, T0=T0, T1=T1,
                Mc=float(Mc), is_mw=g.is_mw.values, ex=TS.merge_intervals(gx + list(ex or [])), edges=edges,
                sigma_m=sm, w_seis=W_SEIS.get(seg, 10.0), stic=stic, **kw)
-    s.ids = g.ID.values
+    s.ids = g.ID.values[np.argsort(g.tday.values, kind="stable")]     # same order as the Seg arrays (sorted by t)
     return s
 
 

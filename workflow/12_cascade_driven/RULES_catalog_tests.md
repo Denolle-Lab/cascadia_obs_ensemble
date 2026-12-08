@@ -34,6 +34,8 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
   (28f38047), calibration only at the segment's own size and the same calibration code in runner and group table
   (520ca6c5, 81b16f3a).
 - 20:07 s1_power.py on the full study; 20:08 amendment A2 (section 17).
+- 2026-12-07 (branch analysis/v4b-downstream): code fix CF1, segment event ids in time order (section 17; found
+  before any real-data run).
 
 ## 1. Question and hypotheses in testable form
 
@@ -655,6 +657,22 @@ Outcomes:
 Segments whose status changes: T3 and T4 leave the decision table for every segment and are reported only. T2 stays,
 but it is NOT TESTABLE for the hot group on v6.1 (GR has no isolated mainshock), so on v6.1 counts H-driven rests on T1
 and the permitted claims (10.5) are limited to rate bursts beyond cascades. No segment gets a calibrated p.
+
+### Code fix CF1 (2026-12-07, code error found before any real-data run): segment event ids in time order
+Not an amendment: no rule changes. s1_common.make_seg kept the event ids of a segment (Seg.ids) in file order, while
+the arrays of the segment (times, magnitudes, positions) are sorted by time. Control K6_families (section 11) maps the
+v6.x families onto the events of a segment through these ids. On a file not sorted by time it therefore took the
+sequences from the wrong events. v6.1 is not sorted by time: 462 of the 171,996 steps between its rows with a time go
+backward (0.27 %; checked 2026-12-07). Outputs that used the old order: 0. The 12-05 dry runs
+(/wd1/mdenolle_data/paper_plan/cascade_driven/s1/dryrun/run_fake*) ran K6_families with fake event ids that match no
+v6.1 family, so K6 had no sequences there, and no real-data run exists.
+- Fix: Seg.ids follow the time order of the segment arrays. Nothing else in make_seg changes.
+- Test (test_s1_common.py; the test of A3 review findings C7 and F8 as a unit test): on a shuffled copy of the 12-05
+  fake catalog, segment BL, the K6 member sets that are one true family are 159 of 159 with the fix and 0 of 134 with
+  the code at 342ef82d (the reviewer's run: 158 of 158 and 0 of 119). The arrays are unchanged, and a file sorted by
+  time gives the same ids before and after the fix.
+- Found by the A3 author while drafting A3 (2026-12-07); separate commit, so that it stands whatever the PI decides
+  on A3.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

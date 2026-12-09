@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from n1a_common import SCR, TAB, log, parse_event_hyp, read_blocks, stations, unflatten, floor_height_km, surface_km
+from n1a_common import PROD_ROOT, SCR, TAB, json_dump, log, parse_event_hyp, read_blocks, stations, unflatten, floor_height_km, surface_km
 
 DCLS = [(-1, 5, "<=5"), (5, 15, "5-15"), (15, 30, "15-30"), (30, 1e9, ">30")]
 NB = 2000
@@ -111,6 +111,35 @@ def nearest_obs(sets, st):
     return r
 
 
+def prod_arm(sname, k):
+    """production SSST pass k (v6.3 it1 = CharDist 9999 km, it2 = 16 km, no zero-mean or damping) read for the set's
+    events from the production per-event hyps (read only), cached in SCR/runs/prod_ssst_<set>_it<k>."""
+    rd = SCR / "runs" / f"prod_ssst_{sname}_it{k}"
+    if (rd / "run.json").exists():
+        return rd
+    rd.mkdir(parents=True, exist_ok=True)
+    g = pd.read_csv(SCR / "event_sets.csv")
+    g = g[g.set == sname]
+    evs, missing = [], 0
+    for job, gj in g.groupby("job"):
+        for i in gj.ID:
+            fs = list((PROD_ROOT / f"it{k}" / job).glob(f"loc.*_v4_{i}.grid0.loc.hyp"))
+            if len(fs) != 1:
+                missing += 1
+                continue
+            e, _ = parse_event_hyp(fs[0])
+            if "ID" in e:
+                evs.append(e)
+    ev = pd.DataFrame(evs)
+    ev["depth"] = unflatten(ev.zflat)
+    ev["exp_depth"] = unflatten(ev.exp_zflat)
+    ev["h_floor"] = floor_height_km(ev.lat, ev.lon, ev.zflat)
+    ev.to_parquet(rd / "events.parquet", index=False)
+    json_dump(dict(source=str(PROD_ROOT / f"it{k}"), events=len(g), parsed=len(ev), missing=missing,
+                   note="production v6.3 SSST pass, read only"), rd / "run.json")
+    return rd
+
+
 def arms():
     """[(set, arm, iteration, folder)] of everything on disk."""
     out = []
@@ -118,6 +147,8 @@ def arms():
         r0 = SCR / "runs" / f"it0_{sname}"
         if (r0 / "run.json").exists():
             out.append((sname, "it0", 0, r0))
+        for k in (1, 2):
+            out.append((sname, "prod_ssst", k, prod_arm(sname, k)))
         for rd in sorted((SCR / "runs").glob(f"static_{sname}_it*"), key=lambda p: int(p.name.split("_it")[1])):
             if (rd / "run.json").exists():
                 out.append((sname, "static", int(rd.name.split("_it")[1]), rd))
@@ -129,6 +160,10 @@ def arms():
     for rd in sorted((SCR / "runs").glob("decomp_*")):
         if (rd / "run.json").exists():
             out.append(("nootka", rd.name, 0, rd))
+    for rd in sorted((SCR / "runs").glob("jack_*")):
+        if (rd / "run.json").exists():
+            sname = rd.name.rsplit("_", 1)[1]
+            out.append((sname, rd.name.rsplit("_", 1)[0], 0, rd))
     return out
 
 
@@ -224,7 +259,7 @@ def main():
         for (arm, k), g in pe[(pe.set == sname) & ~((pe.arm == "it0"))].groupby(["arm", "it"]):
             g = g.set_index("ID")
             prev = None
-            if arm in ("static", "ssst") and k > 1:
+            if arm in ("static", "ssst", "prod_ssst") and k > 1:
                 pp = pe[(pe.set == sname) & (pe.arm == arm) & (pe.it == k - 1)]
                 prev = pp.set_index("ID") if len(pp) else None
             for gname, ids in groups.items():

@@ -107,8 +107,9 @@ def _parse_job(wd):
     return evs, arrs
 
 
-def nll_run(label, sname, terms=None, keep=None, prune_scat=True):
-    """NLLoc on every job of set sname into SCR/runs/label; keep(sta, phase) filters arrivals (decomposition)."""
+def nll_run(label, sname, terms=None, keep=None, prune_scat=True, drop=None):
+    """NLLoc on every job of set sname into SCR/runs/label; keep(sta, phase) filters arrivals (decomposition);
+    drop = {event ID: set of stations} removes those stations' arrivals from that event only (jackknife)."""
     rd = SCR / "runs" / label
     if (rd / "run.json").exists():
         log(f"{rd} done")
@@ -124,6 +125,8 @@ def nll_run(label, sname, terms=None, keep=None, prune_scat=True):
         blocks = read_blocks(SCR / "jobs" / sname / f"{name}.obs")
         if keep is not None:
             blocks = [filter_block(b, keep) for b in blocks]
+        if drop is not None:
+            blocks = [filter_block(b, lambda st_, ph_, d=drop.get(block_id(b), set()): st_ not in d) for b in blocks]
         (wd / "events.obs").write_text("\n\n".join(blocks) + "\n\n")
         ctl = control((SCR / "jobs" / sname / f"{name}.ctl").read_text(), wd / "events.obs", wd / "loc", terms)
         (wd / "nlloc.in").write_text(ctl)
@@ -149,7 +152,7 @@ def nll_run(label, sname, terms=None, keep=None, prune_scat=True):
     # core-seconds: sum of the jobs' user+sys CPU is not logged by NLLoc; wall x min(jobs, NPROC) is an upper bound
     info = dict(label=label, set=sname, events_in=nin, rows=len(ev), status=ev.status.value_counts().to_dict(),
                 arrivals_rows=len(ar), terms=str(terms) if terms else None, terms_md5=md5(terms) if terms else None,
-                filtered=keep is not None, wall_s=round(wall, 1), procs=min(len(tasks), NPROC),
+                filtered=keep is not None or drop is not None, wall_s=round(wall, 1), procs=min(len(tasks), NPROC),
                 core_s_upper=round(wall * min(len(tasks), NPROC), 1), nll_md5=md5(NLL),
                 controls_md5=md5_text("".join(ctls[k] for k in sorted(ctls))), utc=time.strftime("%FT%T%z"))
     json_dump(info, rd / "run.json")
@@ -278,6 +281,20 @@ def cmd_decomp(a):
             nll_run(f"decomp_{tlab}_{v}", "nootka", terms=terms, keep=f)
 
 
+# ------------------------------------------------------------------------------------------------------------ jackknife
+def cmd_jack(a):
+    """nearest-station jackknife (depth-reliability step 4): each event without the station (all its phases) that is
+    nearest to its it0 epicentre among the stations it has arrivals at, located with no terms and with the given terms."""
+    for sname in a.sets.split(","):
+        ar = pd.read_parquet(SCR / "runs" / f"it0_{sname}" / "arrivals.parquet")
+        near = ar.sort_values("dist").drop_duplicates("ID").set_index("ID").sta
+        drop = {int(i): {s_} for i, s_ in near.items()}
+        nll_run(f"jack_it0_{sname}", sname, drop=drop)
+        t = getattr(a, f"terms_{sname}", None)
+        if t:
+            nll_run(f"jack_static_{sname}", sname, terms=t, drop=drop)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -287,8 +304,12 @@ def main():
     x.add_argument("set")
     x = sub.add_parser("decomp")
     x.add_argument("--terms")
+    x = sub.add_parser("jack")
+    x.add_argument("--sets", default="nootka,blanco")
+    x.add_argument("--terms-nootka")
+    x.add_argument("--terms-blanco")
     a = ap.parse_args()
-    dict(prep=cmd_prep, arm0=cmd_arm0, static=cmd_static, decomp=cmd_decomp)[a.cmd](a)
+    dict(prep=cmd_prep, arm0=cmd_arm0, static=cmd_static, decomp=cmd_decomp, jack=cmd_jack)[a.cmd](a)
 
 
 if __name__ == "__main__":

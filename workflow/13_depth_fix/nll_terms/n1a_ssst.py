@@ -217,7 +217,9 @@ def main():
     setup_env(a.set, a.maxpass)
     import b4_v6_reloc as V
     orig_account = V.RN.account
-    V.RN.account = lambda rd, kind, n: orig_account(rd, kind, 8)      # stay within the core budget (D-B174)
+    V.RN.account = lambda rd, kind, n: orig_account(rd, kind, 4)      # stay within the core budget (D-B174)
+    from concurrent.futures import ProcessPoolExecutor as _PPE
+    V.ProcessPoolExecutor = lambda n=None: _PPE(min(n or 4, 4))      # production uses 16 workers for checks: cap at 4
     if V.FLOOR != "/wd1/mdenolle_data/reloc_v5/topo/topo_15s_cons_merged_eft.bin":
         raise SystemExit(f"floor {V.FLOOR} differs from the production floor")
     root = SCR / "ssst" / a.set

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-"""F1 figures: fm3d minus reference against distance (1D runs and tile t10_45), P and S, tolerance bands.
+"""F1 figures: fm3d minus reference against distance (1D runs and tile t10_45), P and S, tolerance bands; the
+production NLL recipe in 1D against exact times (nll1d_check.py).
 
 Usage: python f1_figs.py --checks <study>/F/checks/forward --out <study>/F/figures
 """
@@ -77,6 +78,41 @@ def fig_tile(chk, out):
         plt.close(fig)
 
 
+def fig_nll1d(chk, out):
+    """Production NLL recipe (T = Richardson grid, T0.5, T1) in a laterally homogeneous copy of each station's
+    production column, minus exact 1D times."""
+    sts = sorted(d for d in (chk / "nll1d").glob("*") if d.is_dir())
+    if not sts:
+        return
+    fig, axes = plt.subplots(len(sts), 2, figsize=(10, 2.2 * len(sts)), sharex=True, squeeze=False)
+    cols = {"T": "#d62728", "T05": "#1f77b4", "T1": "#7f7f7f"}
+    for i, d in enumerate(sts):
+        for j, ph in enumerate("PS"):
+            ax = axes[i, j]
+            ax.axhspan(-TOL[ph], TOL[ph], color="0.9", zorder=0)
+            ax.axhline(0, color="0.5", lw=0.5)
+            for lab, c in cols.items():
+                m = residuals(d, f"{lab}_vs_exact")
+                if m is None:
+                    continue
+                m = m[m.phase == ph]
+                ax.plot(m.distance_km, m.dt, ".", ms=2.5, color=c,
+                        label={"T": "T (production grid)", "T05": "T0.5", "T1": "T1"}[lab] if (i == 0 and j == 0) else None)
+            ax.set_ylim(-1.0, 1.0)
+            ax.set_title(f"{d.name} {ph}", fontsize=7)
+            if j == 0:
+                ax.set_ylabel("NLL - exact (s)", fontsize=7)
+            ax.tick_params(labelsize=7)
+    for ax in axes[-1]:
+        ax.set_xlabel("distance (km)", fontsize=7)
+    axes[0, 0].legend(fontsize=6, loc="upper right")
+    fig.suptitle("Production NLL recipe (v0.5.2 grids) in 1D copies of station columns against exact 1D times "
+                 "(grey: p95 tolerance)", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out / "f1_nll1d_dt_vs_distance.png", dpi=150)
+    plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--checks", required=True)
@@ -86,6 +122,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     fig_1d(Path(a.checks), out)
     fig_tile(Path(a.checks), out)
+    fig_nll1d(Path(a.checks), out)
 
 
 if __name__ == "__main__":

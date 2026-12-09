@@ -61,7 +61,7 @@ CONFIGS = {"C1": dict(dh=1.0, dr=0.5), "C2": dict(dh=0.5, dr=0.25),
            # local boxes around one OBS (grid convergence of the near-station sediment leg on identical geometry)
            "C1L": dict(dh=1.0, dr=0.5, local="J69C.7D", half=40.0),
            "C2L": dict(dh=0.5, dr=0.25, local="J69C.7D", half=40.0)}
-LOCAL_OFF = [5.0, 10.0, 20.0, 30.0]           # km, cross pattern of epicentres around the local station
+LOCAL_OFF = [10.0, 30.0]           # km, cross pattern of epicentres around the local station
 
 
 def use(cfg):
@@ -300,18 +300,45 @@ def write_jobs(run, cfg, njobs):
             if p.exists() or p.is_symlink():
                 p.unlink()
             p.symlink_to(run / f)
-        mine = srcs[j::njobs]
-        S, rays, ids = [], [], []
-        for i, s in enumerate(mine):
-            paths = [F.path_up(s["region"], 1), F.path_up(s["region"], 2)]
-            S.append(F.Source(s["zt"], s["lat"], s["lon"], paths))
-            rays += [(i + 1, 1), (i + 1, 2)]
-            ids += [(s["event_id"], "P"), (s["event_id"], "S")]
-        F.write_sources(jd / "sources.in", S)
-        F.write_receivers(jd / "receivers.in", [(r["z_fm3d"], r["lat"], r["lon"], rays) for r in recs])
-        (jd / "rays.json").write_text(json.dumps(dict(rays=rays, ids=ids, stations=[r["station"] for r in recs])))
+        write_job_sources(jd, srcs[j::njobs], recs)
         jobs.append(jd)
     return jobs
+
+
+def write_job_sources(jd, mine, recs):
+    """Sources of one job: path up from the source region; a source in the sediment (region 1) also gets the path down
+    through the sediment base, turning in region 2, back up (README_0.7 '0 2  2 3  2 1'): the path up alone stays in
+    the sediment, and at distance the first arrival goes through the crust. analyse() keeps the earliest time."""
+    S, rays, ids = [], [], []
+    for i, s in enumerate(mine):
+        paths = [F.path_up(s["region"], 1), F.path_up(s["region"], 2)]
+        pids = [(s["event_id"], "P"), (s["event_id"], "S")]
+        if s["region"] == 1:
+            paths += [F.path_refracted(1, 2, 1), F.path_refracted(1, 2, 2)]
+            pids += [(s["event_id"], "P"), (s["event_id"], "S")]
+        S.append(F.Source(s["zt"], s["lat"], s["lon"], paths))
+        rays += [(i + 1, k + 1) for k in range(len(paths))]
+        ids += pids
+    F.write_sources(jd / "sources.in", S)
+    F.write_receivers(jd / "receivers.in", [(r["z_fm3d"], r["lat"], r["lon"], rays) for r in recs])
+    (jd / "rays.json").write_text(json.dumps(dict(rays=rays, ids=ids, stations=[r["station"] for r in recs])))
+
+
+def add_r1_job(run):
+    """Extra job jobR1: the region-1 (sediment) sources again, with the refracted branch (for runs built before
+    write_job_sources had it). The earliest valid time per (event, station, phase) is kept by analyse()."""
+    geo = json.loads((run / "geometry.json").read_text())
+    r1 = [s for s in geo["sources"] if s["region"] == 1]
+    if not r1:
+        return None
+    jd = run / "jobR1"
+    jd.mkdir(exist_ok=True)
+    for f in ("propgrid.in", "interfaces.in", "vgrids.in", "mode_set.in", "frechet.in"):
+        p = jd / f
+        if not (p.exists() or p.is_symlink()):
+            p.symlink_to(run / f)
+    write_job_sources(jd, r1, geo["receivers"])
+    return jd
 
 
 def run_job(jd, fm3d):
@@ -395,6 +422,8 @@ def analyse(run, out, cfg):
             eid, ph = rj["ids"][a.path - 1]
             rows.append(dict(event_id=eid, station=sta, phase=ph, time_s=a.time_s if a.time_s >= 0 else np.nan))
     fm = pd.DataFrame(rows)
+    n_branches = len(fm)
+    fm = fm.groupby(["event_id", "station", "phase"], as_index=False, sort=False).time_s.min()  # earliest valid branch
     geom = []
     for _, r in fm.iterrows():
         s, st = srcs[r.event_id], recs[r.station]
@@ -451,10 +480,17 @@ def analyse(run, out, cfg):
     st_xy = (np.array([r["x"] for r in recs.values()]), np.array([r["y"] for r in recs.values()]))
     sxy = np.array([(s["x"], s["y"]) for s in srcs.values()])
     frame = frame_check((sxy[:, 0], sxy[:, 1]), st_xy)
+    # station elevation against the model surface: vertical time of the model column between surface_m (where v0.5.2's
+    # sediment law starts, Vs 0.18 km/s) and the station depth the grids use
+    for r in recs.values():
+        gap = r["zt_nll"] - r["surface_m_km"]
+        for ph in ("P", "S"):
+            r[f"surface_to_station_{ph}_s"] = (exact_vertical(r["x"], r["y"], r["surface_m_km"], r["zt_nll"], ph)
+                                               if gap > 0 else -exact_vertical(r["x"], r["y"], r["zt_nll"], r["surface_m_km"], ph))
     invalid = {ph: int(fm[(fm.phase == ph)].time_s.isna().sum()) for ph in ("P", "S")}
     negative = {ph: int((fm[(fm.phase == ph)].time_s <= 0).sum()) for ph in ("P", "S")}
     summary = dict(cfg=cfg, n_nodes=meta["n_nodes"], runtimes=runtimes, frame=frame, receivers=list(recs.values()),
-                   n_arrivals=int(len(fm)), invalid_or_missing=invalid, nonpositive=negative,
+                   n_arrivals=int(len(fm)), n_branch_times=int(n_branches), invalid_or_missing=invalid, nonpositive=negative,
                    model_build_s=meta.get("built_s"), results=results)
     (out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
     return summary
@@ -470,7 +506,7 @@ def seismo(*args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["build", "run", "analyse"])
+    ap.add_argument("cmd", choices=["build", "run", "analyse", "addr1"])
     ap.add_argument("--cfg", default="C1")
     ap.add_argument("--work", required=True)
     ap.add_argument("--fm3d")
@@ -485,8 +521,12 @@ def main():
         run, meta = build(a.cfg, a.work)
         jobs = write_jobs(run, a.cfg, a.jobs)
         print(json.dumps(dict(run=str(run), n_nodes=meta["n_nodes"], built_s=meta["built_s"], jobs=len(jobs))))
+    elif a.cmd == "addr1":
+        print(add_r1_job(run))
     elif a.cmd == "run":
-        jobs = sorted(run.glob("job*"))
+        jobs = [j for j in sorted(run.glob("job*"))          # a job already done (rc 0, arrivals) is not rerun
+                if not ((j / "arrivals.dat").exists() and (j / "fm3d.rc").exists()
+                        and (j / "fm3d.rc").read_text().split()[0] == "0")]
         with ThreadPoolExecutor(a.jobs) as ex:
             for name, rc, dt in ex.map(lambda j: run_job(j, a.fm3d), jobs):
                 print(f"{time.strftime('%H:%M:%S')} {name}: fm3d rc {rc} {dt:.0f} s", flush=True)

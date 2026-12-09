@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -257,27 +258,31 @@ def build_run(run, variant, cfg, refine=(5, 5), recip=False):
         if moho_if is not None and moho_if > k:                        # first arrivals may come through the mantle
             paths += [F.path_refracted(k, moho_if, 1), F.path_refracted(k, moho_if, 2)]
             br += [("P", "refracted"), ("S", "refracted")]
+        elif k <= len(b):          # source inside a layer above an interface (e.g. in the sediment): the first arrival
+            # at distance goes down through that interface and back up (path up alone stays in the source's region)
+            paths += [F.path_refracted(k, k + 1, 1), F.path_refracted(k, k + 1, 2)]
+            br += [("P", "refracted_below"), ("S", "refracted_below")]
         srcs.append(F.Source(d_sf + h, SRC_LAT, SRC_LON, paths))
         rays += [(i + 1, j + 1) for j in range(len(paths))]
         branches += br
     rlat, rlon = F.destination(SRC_LAT, SRC_LON, 90.0, np.array(dists, float))
     recip_rows = None
-    if recip:            # reciprocal geometry: one source just below the seafloor, receivers at the source points
+    if recip:
+        # Reciprocal geometry as F2 would use it: the station is the source (0.005 km below the seafloor, so the 5 x 5
+        # source refinement covers the station's sediment leg), fm3d saves the first-arrival time on every node of the
+        # propagation grid (save_timefields_mode, gridsave.in; minimum over the time fields of the path), no rays.
+        # One path per phase that reaches every region: with an interface, down through it and back up into the
+        # source's layer ('0 2  2 3  2 1'); without one, the source region alone ('0 1'). The times at the event
+        # points are read trilinearly from the node grid (as NonLinLoc reads its grids).
         assert rep in ("top", "allnodes"), "reciprocal runs need the Moho as nodes (one path per phase)"
-        regs = sorted({int(np.searchsorted(np.array(b), h, side="right")) + 1 for h in sdeps})
-        paths, pid = [], {}
-        for k in regs:
-            for vt, ph in ((1, "P"), (2, "S")):
-                pid[(k, ph)] = len(paths) + 1
-                paths.append(F.path_down(k, vt))
-        srcs = [F.Source(d_sf + 0.005, SRC_LAT, SRC_LON, paths)]
-        recs, recip_rows = [], []
-        for h in sdeps:
-            k = int(np.searchsorted(np.array(b), h, side="right")) + 1
-            for la, lo, dd in zip(rlat, rlon, dists):
-                recs.append((d_sf + h, float(la), float(lo), [(1, pid[(k, "P")]), (1, pid[(k, "S")])]))
-                recip_rows.append((h, dd))
-        rays, branches = [], [("P", "direct"), ("S", "direct")]
+        assert len(b) <= 1, b
+        paths = ([F.path_refracted(1, 2, 1), F.path_refracted(1, 2, 2)] if len(b) == 1
+                 else [F.path_up(1, 1), F.path_up(1, 2)])
+        srcs = [F.Source(d_sf + RECIP_DZ, SRC_LAT, SRC_LON, paths)]
+        recs, rays, branches = [], [], [("P", "reciprocal_grid"), ("S", "reciprocal_grid")]
+        recip_rows = [(h, dd) for h in sdeps for dd in dists]
+        F.write_mode_set(run / "mode_set.in", save_timefields=True)
+        (run / "gridsave.in").write_text("1 2\n1 2\n1 1\n")
     else:
         recs = []
         for la, lo in zip(rlat, rlon):
@@ -287,7 +292,7 @@ def build_run(run, variant, cfg, refine=(5, 5), recip=False):
     meta = dict(variant=name, model=model, rep=rep, dz_v=dzv, config=cfg, refine=list(refine), d_sf=d_sf,
                 interfaces_bsf=b, n_nodes=pg.n_nodes, prop=pg.__dict__, vgrids=[g.__dict__ for g in vgs],
                 sources_bsf=sdeps, distances=dists, receivers=[(float(a), float(o)) for a, o in zip(rlat, rlon)],
-                rays=rays, branches=branches, recip=recip, recip_rows=recip_rows)
+                rays=rays, branches=branches, recip=recip, recip_rows=recip_rows, recip_dz=RECIP_DZ if recip else None)
     (run / "meta.json").write_text(json.dumps(meta, indent=1, default=float))
     np.savez(run / "controls.npz", **{f"{ph}{k}": v for (ph, k), v in prof.items()})
     return meta
@@ -336,19 +341,60 @@ def write_model_csv(path, prof_p, prof_s):
     pd.DataFrame(dict(depth_km=np.round(prof_p[:, 0], 6), vp=prof_p[:, 1], vs=prof_s[:, 1])).to_csv(path, index=False)
 
 
+RECIP_DZ = 0.005                                     # km below the seafloor: the station as the source
+
+
+def read_arrtimes(path):
+    """fm3d arrtimes.dat (save_timefields_mode): header nr nlat nlon / dr dlat dlon (km, deg) / r0 lat0 lon0 (km,
+    deg; the lowest radius, southern and western edges) / number of saved grids; per grid one line (source, path,
+    first step) then nr*nlat*nlon times (s; -1 = not reached), radius fastest, longitude slowest."""
+    tok = Path(path).read_text().split()
+    nr, nla, nlo = (int(x) for x in tok[:3])
+    dr, dla, dlo, r0, la0, lo0 = (float(x) for x in tok[3:9])
+    ng = int(tok[9])
+    pos, fields, ids = 10, [], []
+    for _ in range(ng):
+        ids.append(tuple(int(x) for x in tok[pos:pos + 3]))
+        pos += 3
+        n = nr * nla * nlo
+        fields.append(np.array(tok[pos:pos + n], float).reshape(nlo, nla, nr))
+        pos += n
+    return dict(nr=nr, nlat=nla, nlon=nlo, dr=dr, dlat=dla, dlon=dlo, r0=r0, lat0=la0, lon0=lo0, ids=ids,
+                fields=fields)
+
+
+def grid_time(g, tt, r, lat, lon):
+    """Trilinear time at (r km, lat deg, lon deg) from a node grid of read_arrtimes (nan if a corner is unreached)."""
+    f = [(lon - g["lon0"]) / g["dlon"], (lat - g["lat0"]) / g["dlat"], (r - g["r0"]) / g["dr"]]
+    n = [g["nlon"], g["nlat"], g["nr"]]
+    i = [min(max(int(np.floor(x)), 0), m - 2) for x, m in zip(f, n)]
+    w = [x - k for x, k in zip(f, i)]
+    t = 0.0
+    for a in (0, 1):
+        for b_ in (0, 1):
+            for c in (0, 1):
+                v = tt[i[0] + a, i[1] + b_, i[2] + c]
+                if v < 0:
+                    return np.nan
+                t += (w[0] if a else 1 - w[0]) * (w[1] if b_ else 1 - w[1]) * (w[2] if c else 1 - w[2]) * v
+    return t
+
+
 def candidate_table(run, meta):
-    arr = F.read_arrivals(run / "arrivals.dat")
+    arr = F.read_arrivals(run / "arrivals.dat") if (run / "arrivals.dat").exists() else F.read_arrivals(os.devnull)
     d_sf = meta["d_sf"]
     rows = []
     rays, branches = meta["rays"], meta["branches"]   # arrivals.dat column 3 = index of the ray in the receiver's list
-    if meta.get("recip"):    # receivers at (h, distance), ray 1 = P, ray 2 = S; source just below the seafloor
-        for _, a in arr.iterrows():
-            h, dd = meta["recip_rows"][a.rec - 1]
-            la, lo = F.destination(SRC_LAT, SRC_LON, 90.0, dd)
-            rows.append(dict(phase=("P", "S")[a.path - 1], branch="reciprocal", source_depth_km=round(d_sf + h, 6),
-                             receiver_depth_km=d_sf, distance_km=round(float(F.gc_distance_km(SRC_LAT, SRC_LON, la, lo)), 4),
-                             time_s=a.time_s if a.time_s >= 0 else np.nan, nominal_km=dd, diffracted=a.diffracted,
-                             headwave=a.headwave))
+    if meta.get("recip"):    # node grid of the station-source run, read trilinearly at the event points
+        g = read_arrtimes(run / "arrtimes.dat")
+        for ph, tt in zip(("P", "S"), g["fields"]):
+            for h, dd in meta["recip_rows"]:
+                la, lo = F.destination(SRC_LAT, SRC_LON, 90.0, dd)
+                t = grid_time(g, tt, R - (d_sf + h), float(la), float(lo))
+                rows.append(dict(phase=ph, branch="reciprocal_grid", source_depth_km=round(d_sf + h, 6),
+                                 receiver_depth_km=round(d_sf + meta.get("recip_dz", RECIP_DZ), 6),
+                                 distance_km=round(float(F.gc_distance_km(SRC_LAT, SRC_LON, la, lo)), 4),
+                                 time_s=t if t >= 0 else np.nan, nominal_km=dd, diffracted=False, headwave=False))
         arr = arr.iloc[0:0]
     for _, a in arr.iterrows():
         rlat, rlon = meta["receivers"][a.rec - 1]
@@ -413,9 +459,13 @@ def main():
     ap.add_argument("--refine", default="5,5")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--recip", action="store_true", help="reciprocal geometry (station as the source)")
+    ap.add_argument("--recip-dz", type=float, default=0.005, help="km below the seafloor of the station-source")
     a = ap.parse_args()
+    global RECIP_DZ
+    RECIP_DZ = a.recip_dz
     refine = tuple(int(x) for x in a.refine.split(","))
-    tag = ("" if refine == (5, 5) else f"_r{refine[0]}x{refine[1]}") + ("_recip" if a.recip else "")
+    tag = (("" if refine == (5, 5) else f"_r{refine[0]}x{refine[1]}") + ("_recip" if a.recip else "")
+           + (f"{a.recip_dz:g}" if a.recip and a.recip_dz != 0.005 else ""))
     jobs = []
     for v in VARIANTS:
         if not re.search(a.only, v[0]):
@@ -425,11 +475,11 @@ def main():
 
     def one(job):
         v, cfg, run, out = job
-        if a.cmd == "run" or not (run / "arrivals.dat").exists():
+        if a.cmd == "run" or not (run / ("arrtimes.dat" if a.recip else "arrivals.dat")).exists():
             meta = build_run(run, v, cfg, refine, a.recip)
             rc, dt = run_fm3d(run, a.fm3d)
             print(f"{time.strftime('%H:%M:%S')} {run.name}: fm3d rc {rc} {dt:.0f} s, {meta['n_nodes']} nodes", flush=True)
-            if rc != 0 or not (run / "arrivals.dat").exists():
+            if rc != 0 or not (run / ("arrtimes.dat" if a.recip else "arrivals.dat")).exists():
                 return run.name, dict(error=f"fm3d rc {rc}")
         meta = json.loads((run / "meta.json").read_text())
         return run.name, analyse(run, meta, out)

@@ -5,7 +5,8 @@ SH resonances of a sediment column, free top (water carries no shear), rigid bas
 Vs(z) = V_H ((z + z0) / (H + z0))^nu. Prints f_n / f_0 (overtone pattern) and the factor f0 * t_S (0.25 for a
 uniform layer), so that t_S = factor / f0. A first look only: the literature agent collects published relations.
 
-Usage: python p07_gradient_factor.py [--out csv]
+Usage: python p07_gradient_factor.py [--out csv] [--fine]   (--fine: nu 0-0.8 in steps of 0.025, for the overtone
+fit in p06_table.py)
 """
 import argparse
 
@@ -36,11 +37,13 @@ def modes(vs, z, nm=4):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="")
+    ap.add_argument("--fine", action="store_true")
     a = ap.parse_args()
     rows = []
     H = 1.0
     z = np.linspace(0, H, 20001)
-    for nu in (0.0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8):
+    nus = np.round(np.arange(0.0, 0.8001, 0.025), 3) if a.fine else (0.0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
+    for nu in nus:
         for z0 in (0.001, 0.01, 0.05):
             vs = ((z + z0) / (H + z0)) ** nu
             f, t = modes(vs, z)
@@ -48,7 +51,8 @@ def main():
                              factor_f0_tS=f[0] * t))
     import pandas as pd
     D = pd.DataFrame(rows)
-    print(D.round(3).to_string(index=False))
+    if not a.fine:
+        print(D.round(3).to_string(index=False))
     if a.out:
         D.to_csv(a.out, index=False, float_format="%.4f")
 

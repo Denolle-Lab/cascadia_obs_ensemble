@@ -17,6 +17,7 @@ Usage: python p02_events.py local --stations-csv <p00_stations.csv> --out <dir>
 import argparse
 import json
 import os
+import re
 
 import numpy as np
 import pandas as pd
@@ -89,7 +90,9 @@ def cmd_tele(a):
         for e in cat:
             o = e.preferred_origin() or e.origins[0]
             m = e.preferred_magnitude() or e.magnitudes[0]
-            rows.append(dict(ev_id=str(e.resource_id).split("=")[-1], time=str(o.time), lat=o.latitude,
+            rid = str(e.resource_id)                 # ...query?eventid=<id>&format=quakeml
+            mt = re.search(r"eventid=([^&]+)", rid)
+            rows.append(dict(ev_id=mt.group(1) if mt else rid, time=str(o.time), lat=o.latitude,
                              lon=o.longitude, depth_km=(o.depth or 0) / 1000.0, mag=m.mag, mag_type=m.magnitude_type))
         pd.DataFrame(rows).to_csv(cache, index=False)
     U = pd.read_csv(cache)

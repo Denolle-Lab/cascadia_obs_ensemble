@@ -7,6 +7,7 @@ n_in, n_out, dropped, reason).
 Usage: python p08_counts.py --out <dir> --dest <csv> [--psp-tags local_lo,local_mid,local_hi,tele_bb,tele_hf]
 """
 import argparse
+import glob
 import json
 import os
 
@@ -42,7 +43,15 @@ def main():
         add("picks at station (P+S) -> station-events with a v6.3 event", sta,
             sum(ev["picks_by_station_phase"].get(sta, {}).values()), ev["station_events_by_station"].get(sta, 0),
             "P and S of one event merged into one row")
-        if sta in sel.index:
+        if sta in sel.index and "local_with_grid_time" in sel:
+            q = sel.loc[sta]
+            add("local: catalog events within dmax, M >= mmin, data days -> with a grid time", sta,
+                q.local_candidates, q.local_with_grid_time, "event outside the per-station time grid")
+            add("local: with a grid time -> predicted S-P >= 7 s", sta, q.local_with_grid_time, q.local_SmP_ge_7s,
+                "predicted S-P < 7 s (S would enter the 6 s Ps window)")
+            add("local: S-P >= 7 s -> selected", sta, q.local_SmP_ge_7s, q.local_selected,
+                "beyond the top 150 by M - 2 log10(d) (by design)")
+        elif sta in sel.index:
             add("local: catalog events within dmax, M >= mmin, data days -> selected", sta,
                 sel.loc[sta, "local_candidates"], sel.loc[sta, "local_selected"],
                 "S-P < 7 s (window), no grid time, or beyond the top 150 by M - 2 log10(d)")
@@ -61,11 +70,23 @@ def main():
                 if sta in P.index:
                     add(f"rf {tag}: windows -> SNR pass (Z and H)", sta, P.loc[sta, "n_windows"], P.loc[sta, "n_snr"],
                         "SNR below threshold in the band")
-    rs = os.path.join(a.out, "late_s", "residual_summary.csv")
-    if os.path.exists(rs):
-        R = pd.read_csv(rs)
-        for r in R.itertuples():
-            add(f"late-S: {r.phase} picks with a v6.3 hypocentre -> residual", r.sta, r.n, r.n, "none")
+    # late-S residuals: picks at the station -> with a v6.3 hypocentre -> with a grid time (event inside the
+    # per-station NonLinLoc time grid) -> residual
+    el = os.path.join(a.out, "events_local.csv")
+    L = pd.read_csv(el) if os.path.exists(el) else None
+    for f in sorted(glob.glob(os.path.join(a.out, "late_s", "residuals_*.csv"))):
+        sta = os.path.basename(f)[len("residuals_"):-4]
+        R = pd.read_csv(f)
+        e = L[L.station == sta]
+        for ph in ("P", "S"):
+            n0 = int(e[f"t_{ph}"].notna().sum())
+            n1 = int((e[f"t_{ph}"].notna() & e.time.notna()).sum())
+            add(f"late-S: {ph} picks at station -> with a v6.3 hypocentre", sta, n0, n1,
+                "v6.3 event without a hypocentre (tier U)")
+            r = R[R[f"t_{ph}"].notna()]
+            n2 = int(r[f"res_{ph}"].notna().sum())
+            add(f"late-S: {ph} picks with a hypocentre -> residual", sta, n1, n2,
+                "event outside the per-station time grid (grid time NaN)")
     O = pd.DataFrame(rows)
     os.makedirs(os.path.dirname(a.dest), exist_ok=True)
     O.to_csv(a.dest, index=False)

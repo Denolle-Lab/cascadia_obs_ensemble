@@ -12,12 +12,45 @@ first local stacks were seen, so it is labelled post hoc there):
               peak that is not a resonance);
            C: f0 on fewer days or a wider spread; none: no peak by the rule of p01_hv.py.
 - psp_flag A: >= 10 events, bootstrap 16-84 % width <= 0.3 s, radial and envelope picks within 0.3 s;
-           B: >= 5 events and radial and envelope within 0.3 s; C: other measured; none.
-- consistency (post hoc): Ps-P should lie between 0.5 and 1.1 t_S_hv for a single layer with Vp/Vs >= 2.
+           B: >= 5 events, radial and envelope within 0.3 s and bootstrap 16-84 % width <= 1.0 s (the width
+              condition was added post hoc, after a B with a bootstrap wider than 2 s was seen);
+           C: other measured; none.
+- psp_local_range_s: max - min of the radial Ps-P over the local bands flagged A or B (band dependence).
+- consistency (post hoc): Ps-P should lie between 0.5 and 1.1 t_S for a single layer with Vp/Vs >= 2 (t_S from the
+  overtone fit where there is one, else 1/(4 f0)); not tested for a C Ps-P or a -Z or absent H/V peak.
 - hv_flag suffix -S (post hoc, after NCBC): the day f0 follows the microseism level (|Spearman rho| >= 0.6,
   p <= 0.05, days with f0 within x1.5 of the median), so the peak is shaped by the noise field.
+- overtone fit (post hoc, after J61C/J63C were seen): stacked H/V peaks at 1.5-8 x f0_stack, taken in order as the
+  first overtones, are matched to the overtone ratios of Vs ~ (z + z0)^nu columns (gradient_factor_fine.csv from
+  p07_gradient_factor.py --fine); the row with the lowest rms log misfit gives nu and the factor f0 * t_S, and
+  tS_hv_grad_s = factor / f0_med. Needs >= 2 overtones and misfit <= 0.03; the interval spans the rows within
+  misfit + 0.01. Only for an f0 outside the 0.05-0.15 Hz band.
+- H peak or Z trough (post hoc, after the shelf PSDs were seen): from the day-median PSDs, hv_H_bump_db and
+  hv_Z_bump_db = 10 log10 of the PSD at f0_stack over the mean (in log) of the PSDs at f0/1.5 and 1.5 f0. A layer
+  resonance raises the horizontals at f0 (H bump > 0 dB); an H/V peak made only by a trough of the vertical has
+  H bump <= 0 dB and gets the hv_flag suffix -Z (not a resonance measurement).
 - horizontals: tilt index = median H/V over 0.02-0.05 Hz; h1/h2 = median power ratio of the two horizontals over
   0.5-5 Hz (a dead or unequal horizontal shows as a ratio far from 1).
+- terms (labelled): term_it0_static_{P,S}_s = the production static terms (f03_terms_by_class.csv, from
+  v63/terms/station_terms.csv, computed from it0 residuals: "static terms from it0" in b4_v6_relocate.log);
+  res_it2_med_{P,S}_s = median NonLinLoc residual of LOCATED events after the last pass it2 (p11_it_residuals.py),
+  i.e. what is left after the SSST passes.
+- v0.5.2 vertical times (p00): v052_* through the 1 km field the locator reads (work_time_v6_v0.5.2/field_1);
+  v052w_* the earlier wide-grid values, for comparison only; grid_t*_{0,2,5}km_s = the station's own time grid at
+  the station and 2 and 5 km below it (what NLLoc predicts for a source right below the station).
+- setting: oceanic if the station lies seaward (west) of the deformation front at its latitude
+  (deformation_front.csv), else forearc.
+- conversions (sed_convert.py; relations from P/method_calibration.md, stated assumptions; only for a Ps-P flag A/B):
+  oceanic: psp_tS_s, psp_tP_s from the Ruan/Bell Vs + Nafe-Drake Vp curves, interval +-1 sigma with
+  sigma = sqrt((r sigma_dT)^2 + (0.035 tS)^2), sigma_dT = max(0.12 s, bootstrap half-width 16-84 %);
+  forearc: psp_tS_s = dT g/(g-1) with g 1.95-3.1 (interval adds sigma_dT), labelled "column above the strongest
+  converter", not sediment.
+  H/V (a check only; only for 0.12 <= f0 < 2 Hz and a flag without -Z): with an overtone fit, tS_hv_k_s = the
+  gradient t_S; else oceanic: Ruan/Bell column f0 -> tS (rigid base) with +-10 %; forearc: k 1.0-1.66 in
+  k/(4 f0), centre 1.33. An f0 >= 2 Hz is a shallow-layer peak (metres to tens of metres), not the sediment base.
+- literature (independent check, not fitted): lit_rychert_* from P/lit/derived/persite_sdelay_cascadia.csv (Rychert
+  2018 Table S1, long-period Ps-P, about 0.4 s low against active source); lit_zhu_* = nearest Zhu 2020 active-source
+  site within 10 km.
 
 Usage: python p06_table.py --out <dir> --psp-tags local_hi,local_lo,tele --dest <csv>
 """
@@ -29,20 +62,116 @@ import numpy as np
 import pandas as pd
 
 
+def bumps(files, f0):
+    out = dict(hv_H_bump_db=np.nan, hv_Z_bump_db=np.nan)
+    if not files or not np.isfinite(f0):
+        return out
+    Z, H = [], []
+    for fn in files:
+        z = np.load(fn)
+        f = z["f"]
+        Z.append(np.log10(z["psd_Z"]))
+        H.append(np.log10(0.5 * (z["psd_1"] + z["psd_2"])))
+    Z, H = np.median(Z, axis=0), np.median(H, axis=0)
+    i0, ilo, ihi = (int(np.argmin(np.abs(f - x))) for x in (f0, f0 / 1.5, f0 * 1.5))
+    out.update(hv_H_bump_db=10 * (H[i0] - 0.5 * (H[ilo] + H[ihi])), hv_Z_bump_db=10 * (Z[i0] - 0.5 * (Z[ilo] + Z[ihi])))
+    return out
+
+
+def hv_k(r, h, setting):
+    """H/V vertical S time with the gradient factor (sed_convert.py); a check only."""
+    from sed_convert import oceanic_from_f0
+    f0 = h.f0_med_hz
+    out = dict(hv_f1_over_f0=np.nan, tS_hv_k_s=np.nan, tS_hv_k_lo_s=np.nan, tS_hv_k_hi_s=np.nan, tS_hv_k_method="")
+    if isinstance(h.peaks_stack, str) and np.isfinite(h.f0_stack_hz):
+        q = sorted(float(x.split(":")[0]) / h.f0_stack_hz for x in h.peaks_stack.split(";"))
+        q = [x for x in q if 1.5 <= x <= 8.0]
+        if q:
+            out["hv_f1_over_f0"] = q[0]
+    if not np.isfinite(f0):
+        out["tS_hv_k_method"] = "no peak"
+    elif f0 >= 2.0:
+        out["tS_hv_k_method"] = "f0 >= 2 Hz: shallow-layer peak, not the sediment base"
+    elif f0 < 0.12:
+        out["tS_hv_k_method"] = "f0 < 0.12 Hz: tilt/notch band, not used"
+    elif "-Z" in r.get("hv_flag", ""):
+        out["tS_hv_k_method"] = "-Z: vertical trough, not a resonance"
+    elif np.isfinite(r.get("tS_hv_grad_s", np.nan)):
+        out.update(tS_hv_k_s=r["tS_hv_grad_s"], tS_hv_k_lo_s=r["tS_hv_grad_lo_s"], tS_hv_k_hi_s=r["tS_hv_grad_hi_s"],
+                   tS_hv_k_method=f"overtone fit nu {r['nu_fit']:.3f} (k {4 * r['factor_f0_tS']:.2f})")
+    elif setting == "oceanic":
+        t, _ = oceanic_from_f0(f0)
+        out.update(tS_hv_k_s=t, tS_hv_k_lo_s=0.9 * t, tS_hv_k_hi_s=1.1 * t,
+                   tS_hv_k_method="no overtone: Ruan/Bell column f0 -> tS (rigid base), +-10 %")
+    else:
+        out.update(tS_hv_k_s=1.33 / (4 * f0), tS_hv_k_lo_s=1.0 / (4 * f0), tS_hv_k_hi_s=1.66 / (4 * f0),
+                   tS_hv_k_method="no overtone, forearc: k 1.0-1.66")
+    return out
+
+
+def psp_convert(p, setting):
+    """Vertical S and P times from the Ps-P stack value (sed_convert.py)."""
+    from sed_convert import forearc_from_dt, oceanic_from_dt
+    dt = float(p.psp_R_s)
+    sig_dt = max(0.12, 0.5 * float(p.psp_R_p84 - p.psp_R_p16))
+    if setting == "oceanic":
+        tS, tP, H, sig = oceanic_from_dt(dt, sig_dt)
+        return dict(psp_sigma_dT_s=sig_dt, psp_tS_s=tS, psp_tS_lo_s=tS - sig, psp_tS_hi_s=tS + sig, psp_tP_s=tP,
+                    psp_H_km=H, psp_convert="oceanic: Ruan/Bell Vs + Nafe-Drake Vp map (sediment)")
+    c, lo, hi, tP = forearc_from_dt(dt, sig_dt)
+    return dict(psp_sigma_dT_s=sig_dt, psp_tS_s=c, psp_tS_lo_s=lo, psp_tS_hi_s=hi, psp_tP_s=tP, psp_H_km=np.nan,
+                psp_convert="forearc: dT g/(g-1), g 1.95-3.1; column above the strongest converter, not sediment")
+
+
+def overtone_fit(h, gf_csv):
+    out = dict(hv_n_overtones=0, nu_fit=np.nan, z0_over_H_fit=np.nan, overtone_misfit=np.nan,
+               factor_f0_tS=np.nan, tS_hv_grad_s=np.nan, tS_hv_grad_lo_s=np.nan, tS_hv_grad_hi_s=np.nan)
+    if not os.path.exists(gf_csv) or not isinstance(h.peaks_stack, str) or not np.isfinite(h.f0_stack_hz):
+        return out
+    if not 0.15 <= h.f0_stack_hz:
+        return out
+    fp = sorted(float(x.split(":")[0]) for x in h.peaks_stack.split(";"))
+    q = np.array([f / h.f0_stack_hz for f in fp if 1.5 <= f / h.f0_stack_hz <= 8.0])[:3]
+    out["hv_n_overtones"] = len(q)
+    if len(q) < 2:
+        return out
+    G = pd.read_csv(gf_csv)
+    R = G[["r1", "r2", "r3"]].values[:, :len(q)]
+    mis = np.sqrt(np.mean(np.log(q[None, :] / R) ** 2, axis=1))
+    i = int(np.argmin(mis))
+    if mis[i] > 0.03:
+        out.update(overtone_misfit=mis[i])
+        return out
+    ok = mis <= mis[i] + 0.01
+    fac = G.factor_f0_tS.values
+    out.update(nu_fit=G.nu.iloc[i], z0_over_H_fit=G.z0_over_H.iloc[i], overtone_misfit=mis[i],
+               factor_f0_tS=fac[i], tS_hv_grad_s=fac[i] / h.f0_med_hz,
+               tS_hv_grad_lo_s=fac[ok].min() / h.f0_q75_hz, tS_hv_grad_hi_s=fac[ok].max() / h.f0_q25_hz)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--psp-tags", default="local_hi,local_lo,tele")
     ap.add_argument("--dest", required=True)
+    ap.add_argument("--it2", default="/wd4/mdenolle_depthfix/P/terms/hyp_medres_it2.csv")
+    ap.add_argument("--front", default="/wd1/mdenolle_data/catalog_v6/v6.2_staging/model_inputs/deformation_front.csv")
+    ap.add_argument("--lit", default="/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-fix/P/lit/"
+                    "derived/persite_sdelay_cascadia.csv")
     ap.add_argument("--w1", default="/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-fix/W/"
                     "s_delay_by_station.csv", help="W1 published-column vertical times (comparison only)")
     a = ap.parse_args()
     S = pd.read_csv(os.path.join(a.out, "p00_stations.csv")).set_index("sta")
     H = pd.read_csv(os.path.join(a.out, "hv_stations.csv")).set_index("sta")
+    Fr = pd.read_csv(a.front).sort_values("lat")
     rows = []
     for sta, s in S.iterrows():
+        lon_df = float(np.interp(s.lat, Fr.lat, Fr.lon_df)) if Fr.lat.min() <= s.lat <= Fr.lat.max() else np.nan
+        setting = ("oceanic" if s.lon < lon_df else "forearc") if np.isfinite(lon_df) else \
+            ("oceanic" if s.cls == "deep OBS" else "forearc")
         r = dict(network=s.network, station=s.station, lat=s.lat, lon=s.lon, water_depth_km=s.depth_bsl_km,
-                 cls=s.cls)
+                 cls=s.cls, setting=setting, lon_deformation_front=lon_df)
         # H/V
         if sta in H.index:
             h = H.loc[sta]
@@ -65,6 +194,7 @@ def main():
                 tilt.append(np.median(z["hv_gmean"][(fq >= 0.02) & (fq <= 0.05)]))
                 h12.append(np.median(z["h1_h2"][(fq >= 0.5) & (fq <= 5)]))
             r.update(tilt_index=np.median(tilt) if tilt else np.nan, h1_over_h2=np.median(h12) if h12 else np.nan)
+            r.update(bumps(sorted(glob.glob(os.path.join(a.out, "hv", sta, "*.npz"))), h.f0_stack_hz))
             # post hoc (written after NCBC was seen): does the day f0 follow the microseism level? Days whose f0 is
             # within a factor 1.5 of the median only (so one peak is followed); Spearman rho with log PSD_Z(0.2 Hz).
             D = pd.read_csv(os.path.join(a.out, "hv_days.csv"))
@@ -81,10 +211,15 @@ def main():
                 r.update(f0_noise_rho=rho.correlation, f0_noise_p=rho.pvalue, f0_noise_n=len(d))
                 if abs(rho.correlation) >= 0.6 and rho.pvalue <= 0.05 and r["hv_flag"] in ("A", "N"):
                     r["hv_flag"] += "-S"
+            if r["hv_flag"] != "none" and np.isfinite(r.get("hv_H_bump_db", np.nan)) and r["hv_H_bump_db"] <= 0:
+                r["hv_flag"] += "-Z"
+            r.update(overtone_fit(h, os.path.join(a.out, "gradient_factor_fine.csv")))
+            r.update(hv_k(r, h, setting))
         else:
             r.update(hv_flag="none")
         # Ps-P per source
         best = None
+        local_ab = []
         for tag in a.psp_tags.split(","):
             f = os.path.join(a.out, f"psp_{tag}.csv")
             if not os.path.exists(f):
@@ -96,50 +231,97 @@ def main():
             p = P.loc[sta]
             w = p.psp_R_p84 - p.psp_R_p16
             agree = abs(p.psp_R_s - p.psp_env_s) <= 0.3
-            fl = "A" if (p.n_snr >= 10 and w <= 0.3 and agree) else "B" if (p.n_snr >= 5 and agree) else "C"
+            fl = "A" if (p.n_snr >= 10 and w <= 0.3 and agree) else "B" if (p.n_snr >= 5 and agree and w <= 1.0) else "C"
             r.update({f"psp_{tag}_s": p.psp_R_s, f"psp_{tag}_p16_s": p.psp_R_p16, f"psp_{tag}_p84_s": p.psp_R_p84,
                       f"psp_{tag}_env_s": p.psp_env_s, f"psp_{tag}_n": int(p.n_snr), f"psp_{tag}_flag": fl,
                       f"psp_{tag}_orient_R": p.orient_R, f"psp_{tag}_T_over_R": p.T_over_R})
+            if tag.startswith("local") and fl in ("A", "B"):
+                local_ab.append(p.psp_R_s)
             key = ({"A": 0, "B": 1, "C": 2}[fl], -p.n_snr)
             if best is None or key < best[0]:
                 best = (key, tag, p, fl)
+        r["psp_local_n_bands_AB"] = len(local_ab)
+        r["psp_local_range_s"] = (max(local_ab) - min(local_ab)) if len(local_ab) >= 2 else np.nan
         if best:
             _, tag, p, fl = best
             r.update(psp_s=p.psp_R_s, psp_p16_s=p.psp_R_p16, psp_p84_s=p.psp_R_p84, psp_n=int(p.n_snr),
                      psp_source=tag, psp_flag=fl)
             if np.isfinite(r.get("tS_hv_s", np.nan)):
-                ratio = p.psp_R_s / r["tS_hv_s"]
-                r.update(psp_over_tS_hv=ratio,
-                         consistency_post_hoc="consistent" if 0.5 <= ratio <= 1.1 else "inconsistent")
+                r["psp_over_tS_hv"] = p.psp_R_s / r["tS_hv_s"]
+            if np.isfinite(r.get("tS_hv_grad_s", np.nan)):
+                r["psp_over_tS_hv_grad"] = p.psp_R_s / r["tS_hv_grad_s"]
+            # the test uses the gradient t_S where the overtones give one, else the uniform-layer t_S; it is not
+            # made for a C Ps-P or an H/V peak that is not a resonance (-Z) or absent
+            grad = np.isfinite(r.get("psp_over_tS_hv_grad", np.nan))
+            ratio = r.get("psp_over_tS_hv_grad" if grad else "psp_over_tS_hv", np.nan)
+            hvf = r.get("hv_flag", "none")
+            if fl == "C":
+                cons = "not_tested_psp_C"
+            elif hvf == "none" or "-Z" in hvf or not np.isfinite(ratio):
+                cons = "not_tested_hv"
+            else:
+                cons = ("consistent" if 0.5 <= ratio <= 1.1 else "inconsistent") + ("_grad" if grad else "_uniform")
+            r["consistency_post_hoc"] = cons
+            if fl in ("A", "B"):
+                r.update(psp_convert(p, setting))
         else:
             r.update(psp_flag="none")
-        r.update(term_P_s=s.term_P_s, n_P=s.n_P, term_S_s=s.term_S_s, n_S=s.n_S,
+        r.update(term_it0_static_P_s=s.term_P_s, n_it0_static_P=s.n_P, term_it0_static_S_s=s.term_S_s,
+                 n_it0_static_S=s.n_S,
                  v052_tP_2km_s=s.v052_tP_2km_s, v052_tS_2km_s=s.v052_tS_2km_s,
-                 v052_tP_5km_s=s.v052_tP_5km_s, v052_tS_5km_s=s.v052_tS_5km_s, v052_vs_top_kms=s.vs_top)
+                 v052_tP_5km_s=s.v052_tP_5km_s, v052_tS_5km_s=s.v052_tS_5km_s, v052_vs_top_kms=s.vs_top,
+                 v052_fluid_cells=s.get("v052_fluid_cells", np.nan),
+                 v052w_tS_2km_s=s.get("v052w_tS_2km_s", np.nan), v052w_tS_5km_s=s.get("v052w_tS_5km_s", np.nan),
+                 **{c: s.get(c, np.nan) for c in ("grid_tP_0km_s", "grid_tP_2km_s", "grid_tP_5km_s",
+                                                   "grid_tS_0km_s", "grid_tS_2km_s", "grid_tS_5km_s")})
         rows.append(r)
     O = pd.DataFrame(rows)
+    key = O.station + "." + O.network
+    if a.it2 and os.path.exists(a.it2):
+        I2 = pd.read_csv(a.it2)
+        for ph in ("P", "S"):
+            x = I2[I2.phase == ph].set_index("sta")
+            O[f"res_it2_med_{ph}_s"] = key.map(x.res_med_s)
+            O[f"n_it2_{ph}"] = key.map(x.n)
+    if a.lit and os.path.exists(a.lit):
+        L = pd.read_csv(a.lit)
+        ry = L[L.source == "rychert2018"].set_index("site_or_station")
+        net_ok = ry.net.reindex(O.station.values).values == O.network.values
+        for c, d in (("dT_s", "lit_rychert_dT_s"), ("std_s", "lit_rychert_std_s"), ("flag", "lit_rychert_flag"),
+                     ("tS_vert_s_derived", "lit_rychert_tS_s"), ("tS_lo_s", "lit_rychert_tS_lo_s"),
+                     ("tS_hi_s", "lit_rychert_tS_hi_s")):
+            O[d] = np.where(net_ok, ry[c].reindex(O.station.values).values, np.nan)
+        zh = L[L.source == "zhu2020"]
+        from obspy.geodetics import gps2dist_azimuth
+        for i, o in O.iterrows():
+            dd = [gps2dist_azimuth(o.lat, o.lon, z.lat, z.lon)[0] / 1e3 for z in zh.itertuples()]
+            j = int(np.argmin(dd))
+            if dd[j] <= 10.0:
+                z = zh.iloc[j]
+                O.loc[i, ["lit_zhu_site", "lit_zhu_dist_km", "lit_zhu_dT_s", "lit_zhu_tS_s", "lit_zhu_tS_lo_s",
+                          "lit_zhu_tS_hi_s", "lit_zhu_H_km"]] = [z.site_or_station, dd[j], z.dT_s,
+                                                                 z.tS_vert_s_derived, z.tS_lo_s, z.tS_hi_s, z.H_km]
     rs = os.path.join(a.out, "late_s", "residual_summary.csv")
     if os.path.exists(rs):
         R = pd.read_csv(rs)
         for ph in ("P", "S"):
             x = R[R.phase == ph].set_index("sta")
-            key = O.station + "." + O.network
-            O[f"res_{ph}_med_s"] = key.map(x.res_med)
-            O[f"res_{ph}_n"] = key.map(x.n)
+            O[f"res_v63_noterm_{ph}_med_s"] = key.map(x.res_med)      # p05: pick - (v6.3 origin + grid time)
+            O[f"res_v63_noterm_{ph}_n"] = key.map(x.n)
     if a.w1 and os.path.exists(a.w1):
         # W1 (literature agent, under verification): vertical S and P times through published wedge/shelf
         # columns ("central" Vs = Vp / gamma_Zhu to 3.5 km then Vp / 1.9; "fast" Vp / 1.9 throughout), to 2 and
         # 5 km below the seafloor and to the wedge base (slab top). Comparison only; nothing here is fitted to it.
         W = pd.read_csv(a.w1).set_index("sta")
-        key = O.station + "." + O.network
         for c in ("segment", "setting", "wedge_base_bsf_km", "b_column", "b_tS_2", "b_tS_2_fast", "b_tS_5",
                   "b_tS_5_fast", "b_tS_wb", "b_tS_wb_fast", "b_tP_2", "b_tP_5", "a_tS_2", "a_tS_5", "a_tS_wb",
                   "dS_2", "dS_5", "dS_wb", "dS_2_fast", "dS_5_fast", "dS_wb_fast"):
             if c in W:
                 O[f"w1_{c}"] = key.map(W[c])
     O.to_csv(a.dest, index=False, float_format="%.4f")
-    show = [c for c in ["station", "cls", "f0_med_hz", "tS_hv_s", "hv_flag", "psp_s", "psp_n", "psp_source",
-                        "psp_flag", "term_S_s", "term_P_s", "v052_tS_2km_s", "v052_tS_5km_s"] if c in O]
+    show = [c for c in ["station", "setting", "f0_med_hz", "hv_flag", "tS_hv_k_s", "psp_s", "psp_flag",
+                        "psp_tS_s", "term_it0_static_S_s", "res_it2_med_S_s", "v052_tS_2km_s", "lit_rychert_dT_s",
+                        "lit_zhu_tS_s"] if c in O]
     print(O[show].round(3).to_string(index=False))
 
 

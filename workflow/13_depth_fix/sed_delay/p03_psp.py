@@ -28,6 +28,7 @@ import os
 import sys
 import time
 import traceback
+import zlib
 
 import numpy as np
 import pandas as pd
@@ -66,6 +67,7 @@ def cmd_select(a):
         c["baz_deg"] = [x[1] for x in dd]
         c = c[c.dist_km <= a.dmax]
         n_in = len(c)
+        n_grid = n_smp = n_in
         if n_in:
             gP, gS = sc.TimeGrid(s.sta, "P"), sc.TimeGrid(s.sta, "S")
             ttp, tts = gP(c.lat.values, c.lon.values, c.depth.values), gS(c.lat.values, c.lon.values, c.depth.values)
@@ -80,7 +82,9 @@ def cmd_select(a):
             c["tS_pick"] = c.ID.map(l.t_S) if "t_S" in l else np.nan
             c["t_P"] = c.tP_pick.where(c.tP_pick.notna(), c.tP_pred).astype(str).str.rstrip("Z")
             c = c[(c.t_P != "") & (c.t_P != "nan") & np.isfinite(c.SmP_pred_s)]
+            n_grid = len(c)                       # events outside the per-station time grid have no prediction
             c = c[c.SmP_pred_s >= 7.0]
+            n_smp = len(c)
             c["rank"] = c.M - 2.0 * np.log10(np.maximum(c.dist_km, 5.0))
             c = c.sort_values("rank", ascending=False).head(a.nmax)
         c = c.rename(columns={"ID": "ev_id"})
@@ -90,7 +94,7 @@ def cmd_select(a):
         t = t[t.time.str[:10].isin(days) | t.t_P.str[:10].isin(days)]
         t["t_P"] = t.t_P.str.rstrip("Z")
         t.to_csv(os.path.join(od, "events_tele.csv"), index=False)
-        summ.append(dict(sta=s.sta, catalog_M_ge_min_without_hypocentre=n_nohypo, local_candidates=n_in, local_selected=len(c),
+        summ.append(dict(sta=s.sta, catalog_M_ge_min_without_hypocentre=n_nohypo, local_candidates=n_in, local_with_grid_time=n_grid, local_SmP_ge_7s=n_smp, local_selected=len(c),
                          local_with_P_pick=int(c.tP_pick.notna().sum()) if len(c) else 0,
                          local_M_min=c.M.min() if len(c) else np.nan, tele_selected=len(t)))
     summ = pd.DataFrame(summ)
@@ -262,8 +266,9 @@ def cmd_rf(a):
         p["a"] = a.gauss
     tag = f"{a.kind}_{a.tag}" if a.tag else a.kind
     rows = []
-    rng = np.random.default_rng(20261208)
     for s in S.itertuples():
+        # bootstrap seed per station, so a station's interval does not depend on which stations are in the run
+        rng = np.random.default_rng([20261208, zlib.crc32(s.sta.encode())])
         od = os.path.join(a.out, "rf", s.sta)
         f = os.path.join(od, f"win_{a.kind}.npz")
         row = dict(sta=s.sta, kind=a.kind, tag=tag, band=f"{p['band'][0]}-{p['band'][1]}", gauss_a=p["a"],

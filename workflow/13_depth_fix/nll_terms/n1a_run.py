@@ -295,6 +295,12 @@ def cmd_jack(a):
             nll_run(f"jack_static_{sname}", sname, terms=t, drop=drop)
 
 
+def cmd_scat(a):
+    """rerun one static iteration of a set with its terms file and keep the .scat files (scatter samples for the
+    two-mode PDF count, n1a_bimodal.py); same controls and picks as the original run."""
+    nll_run(f"static_{a.set}_it{a.it}_scat", a.set, terms=SCR / "static" / a.set / f"terms_it{a.it}.in", prune_scat=False)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -308,8 +314,11 @@ def main():
     x.add_argument("--sets", default="nootka,blanco")
     x.add_argument("--terms-nootka")
     x.add_argument("--terms-blanco")
+    x = sub.add_parser("scat")
+    x.add_argument("set")
+    x.add_argument("it", type=int)
     a = ap.parse_args()
-    dict(prep=cmd_prep, arm0=cmd_arm0, static=cmd_static, decomp=cmd_decomp, jack=cmd_jack)[a.cmd](a)
+    dict(prep=cmd_prep, arm0=cmd_arm0, static=cmd_static, decomp=cmd_decomp, jack=cmd_jack, scat=cmd_scat)[a.cmd](a)
 
 
 if __name__ == "__main__":

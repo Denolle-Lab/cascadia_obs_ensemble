@@ -86,12 +86,15 @@ def fig_decomp(S):
           (S.dist_class == "all")].copy()
     if g.empty:
         return
-    g["terms"] = np.where(g.arm.str.startswith("decomp_it0"), "it0 (no terms)", "converged static terms")
+    import json
+    K = json.loads((SCR / "static" / "nootka" / "static.json").read_text())["iterations"]
+    lab2 = f"static terms of iteration {K} (last)"
+    g["terms"] = np.where(g.arm.str.startswith("decomp_it0"), "it0 (no terms)", lab2)
     g["variant"] = g.arm.str.replace("decomp_it0_", "").str.replace("decomp_static_", "")
     order = ["all", "obs_only", "land_only", "no_shelf", "P_only"]
     fig, a = plt.subplots(figsize=(7.5, 3.6))
     w = 0.38
-    for i, lab in enumerate(["it0 (no terms)", "converged static terms"]):
+    for i, lab in enumerate(["it0 (no terms)", lab2]):
         h = g[g.terms == lab].set_index("variant").reindex(order)
         x = np.arange(len(order)) + (i - 0.5) * w
         a.bar(x, h.median_km, width=w - 0.04, color=C[i], label=lab)
@@ -102,7 +105,8 @@ def fig_decomp(S):
     a.axhline(0, color=INK2, lw=0.8)
     a.set_xticks(np.arange(len(order)), ["all picks", "OBS only", "land only", "no shelf/slope OBS", "P only"])
     a.set_ylabel("median depth - Hutchinson (km)")
-    a.set_title("Nootka seaward, pick-set decomposition (numbers: pairs located)", fontsize=9, color=INK)
+    a.set_title("Nootka seaward, pick-set decomposition (numbers: Hutchinson pairs located; whiskers: tile-block 95 %)",
+                fontsize=9, color=INK)
     a.legend(frameon=False)
     fig.tight_layout()
     fig.savefig(OUT / "figs" / "n1a_nootka_decomposition.png", dpi=150)

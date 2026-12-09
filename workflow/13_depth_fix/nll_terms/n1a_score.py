@@ -149,7 +149,8 @@ def arms():
             out.append((sname, "it0", 0, r0))
         for k in (1, 2):
             out.append((sname, "prod_ssst", k, prod_arm(sname, k)))
-        for rd in sorted((SCR / "runs").glob(f"static_{sname}_it*"), key=lambda p: int(p.name.split("_it")[1])):
+        stat = [rd for rd in (SCR / "runs").glob(f"static_{sname}_it*") if re.fullmatch(rf"static_{sname}_it\d+", rd.name)]
+        for rd in sorted(stat, key=lambda p: int(p.name.split("_it")[1])):
             if (rd / "run.json").exists():
                 out.append((sname, "static", int(rd.name.split("_it")[1]), rd))
         for sd in sorted((SCR / "ssst").glob(f"{sname}*")):
@@ -265,14 +266,20 @@ def main():
     pe.to_parquet(SCR / "per_event_depths.parquet", index=False)
     # same events in every core arm (it0, static and SSST iterations, production SSST): median shifts that come from
     # events entering or leaving the located set are separated from depth changes of the same events
-    core = pe[pe.arm.isin(["it0", "static", "ssst", "prod_ssst"])]
-    for sname, g in core.groupby("set"):
-        nrun = g.groupby(["arm", "it"]).ngroups
-        ok = g[g.status == "LOCATED"].groupby("ID").size()
-        common = ok.index[ok == nrun]
-        for (arm, k), ga in g.groupby(["arm", "it"]):
-            rows += score_refs(sname, arm, k, ga[ga.status == "LOCATED"].set_index("ID"), P, SP, no, tile, common=common)
-        log(f"{sname}: {len(common)} events located in all {nrun} core runs")
+    groups = {"core": pe.arm.isin(["it0", "static", "prod_ssst"]) | pe.arm.str.startswith("ssst"),
+              "decomp_it0": pe.arm.str.startswith("decomp_it0"), "decomp_static": pe.arm.str.startswith("decomp_static")}
+    for gname, gm in groups.items():
+        for sname, g in pe[gm].groupby("set"):
+            nrun = g.groupby(["arm", "it"]).ngroups
+            ok = g[g.status == "LOCATED"].groupby("ID").size()
+            common = ok.index[ok == nrun]
+            lab = "all, common events" if gname == "core" else f"all, common events ({gname})"
+            for (arm, k), ga in g.groupby(["arm", "it"]):
+                r = score_refs(sname, arm, k, ga[ga.status == "LOCATED"].set_index("ID"), P, SP, no, tile, common=common)
+                for x in r:
+                    x["dist_class"] = lab
+                rows += r
+            log(f"{sname} {gname}: {len(common)} events located in all {nrun} runs")
     S = pd.DataFrame(rows)
     S.to_csv(TAB / "n1a_scores.csv", index=False, float_format="%.3f")
     pd.DataFrame(bounds).to_csv(TAB / "n1a_physical_bounds.csv", index=False, float_format="%.3f")

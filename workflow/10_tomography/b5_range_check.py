@@ -26,7 +26,8 @@ STOP (only the PI overrides), each counted per object:
   S1 a non-finite or non-positive value; a fluid cell that is not D-B005's water or air pair; a fluid cell changed
      against the parent;
   S2 a rock cell, product node or tomoDD node with Vp/Vs < sqrt(2) (Poisson's ratio < 0; includes Vs >= Vp);
-  S3 the plate column, wherever its weight is above 0 in either phase (product nodes; every field sub-sample of the
+  S3 the plate column, wherever its own weight is above 0 in either phase (product nodes: w_dom wl (1 - [R > 0]),
+     not the stored total weight, which v0.5.3 raises where only the wedge acts; every field sub-sample of the
      builder's cell average, CELL_SUB km), with Vp/Vs < sqrt(2) or Vs >= Vp, evaluated directly with
      Rule.plate_velocity (a small weight can hide an impossible column: v0.5.1 had 19,733 such field cells);
   S4 a field cell with Vp/Vs < 1.5 (Poisson's ratio < 0.10);
@@ -277,8 +278,11 @@ def check_nodes(name, Vp, Vs, rock, NG, R, wP, wS, parent=None, plate=None, base
     out["changed_by_domain"] = ({str(d): int((changed & (g["dom"][None] == d)).sum()) for d in (0, 1, 2)}
                                 if parent is not None else None)
     if plate is not None:                                  # S3 at product nodes
-        pvp, pvs = plate
-        wt = rock & ((wP > 0) | (wS > 0))
+        pvp, pvs = plate[:2]
+        # where the plate column has weight of its own: (w_P, w_S) of the plate when given (v0.5.3: the stored
+        # oceanic_weight_p/s is the rule's total weight w (1 - ww) + ww, which is > 0 where only the wedge acts)
+        pwP, pwS = plate[2:] if len(plate) == 4 else (wP, wS)
+        wt = rock & ((pwP > 0) | (pwS > 0))
         pr = np.where(wt, pvp / pvs, np.inf)
         stop["S3_plate_column_impossible_where_weighted"] = int((wt & ((pr < SQ2) | (pvs >= pvp))).sum())
         if getattr(R, "wedge", None):                  # v0.5.3: the published wedge column where it has weight
@@ -595,17 +599,22 @@ def main():
     rock = ds.medium.values == 0
     wP, wS = ds.oceanic_weight_p.values.astype("f8"), ds.oceanic_weight_s.values.astype("f8")
     par = xr.open_dataset(a.parent).load() if a.parent else None
-    # plate column at the product nodes
+    # plate column at the product nodes, and the plate's own weight there as b4_v62_model builds it
+    # (w_dom wl (1 - [resolution > 0]) per phase; S3 tests the plate column where this is > 0, as the field part does)
     pvp, pvs = np.zeros(ds.Vp.shape), np.ones(ds.Vp.shape)
+    pwP, pwS = np.zeros(ds.Vp.shape), np.zeros(ds.Vp.shape)
+    wdom = np.asarray(NG["g"]["col"]["w_dom"], "f8")
     for k, z in enumerate(NG["dep"]):
-        pvp[k], pvs[k], _ = R.plate_velocity(z, NG["g"]["sf"], NG["g"]["col"])
+        pvp[k], pvs[k], wl = R.plate_velocity(z, NG["g"]["sf"], NG["g"]["col"])
+        pwP[k] = wdom * wl * (1.0 - (ds.resolution_p.values[k] > 0))
+        pwS[k] = wdom * wl * (1.0 - (ds.resolution_s.values[k] > 0))
     dep = NG["dep"]
     rbase = ds.Vp_tomography.values.astype("f8") / ds.Vs_tomography.values.astype("f8")   # base model ratio at the nodes
     sct = float(ds.attrs.get("shallow_crust_thickness_km", 0.0) or 0.0)
     cap = rock & (ds.offshore.values[None] == 1) & (dep[:, None, None] >= 0) & (dep[:, None, None] + ds.surface_elevation.values[None] <= sct)
     o, rw = check_nodes("product_nodes", ds.Vp.values, ds.Vs.values, rock, NG, R, wP, wS,
                         parent=(par.Vp.values.astype("f8"), par.Vs.values.astype("f8")) if par is not None else None,
-                        plate=(pvp, pvs), base=(ds.Vp_tomography.values, ds.Vs_tomography.values), cap_area=cap,
+                        plate=(pvp, pvs, pwP, pwS), base=(ds.Vp_tomography.values, ds.Vs_tomography.values), cap_area=cap,
                         rbase=rbase)
     rep["objects"]["product_nodes"] = o
     allrows.append(rw)

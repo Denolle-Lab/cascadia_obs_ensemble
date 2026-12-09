@@ -459,10 +459,117 @@ def cmd_wedge_plate(a):
                    counts=cnt)
 
 
+WEDGE_BITS = {1: "top law (Horning+ 2016 Vp, Zhu+ 2020 Vp/Vs)", 2: "drill-hole log (LDEO LogDB harmonic Vp, Vs)",
+              4: "Stone+ 2018 zone model Vp (S3 layer-top datum inferred, not stated in the source: VW1-A item 3)",
+              8: "Stone+ 2018 Oregon zone model used south of 42 N (borrowed for N California)",
+              16: "SeaJade start model Vp (Hutchinson+ 2023, node values linear in depth)",
+              32: "Vs below the top part from a Vp/Vs rule (not measured; 1.9 of Chen & McGuire 2016, N California, "
+                  "borrowed north of 42 N; central arm: Zhu+ 2020 law to zhu_to_km)"}
+
+
+def wedge_bits(rule, zt, sf, col, lat):
+    """bitmask (WEDGE_BITS) and shares of the wedge sources at points zt (km bsl), columns col; lat broadcastable."""
+    vp, vs, ww, sh = rule.wedge_column(zt, sf, col, parts=True)
+    stone = sum(sh[k] for k in ("nw_shelf", "nw_trench", "or_shelf", "or_trench"))
+    orz = sh["or_shelf"] + sh["or_trench"]
+    on = ww > 0
+    bits = ((on & (sh["top_law"] > 0)) * 1 + (on & (sh["hole_log"] > 0)) * 2 + (on & (stone > 0)) * 4
+            + (on & (orz > 0) & (np.asarray(lat) < 42.0)) * 8 + (on & (sh["seajade"] > 0)) * 16
+            + (on & ((stone + sh["seajade"]) > 0)) * 32).astype(np.int16)
+    return bits, ww, {"top_law": sh["top_law"], "hole_log": sh["hole_log"], "stone": stone, "seajade": sh["seajade"]}
+
+
+def cmd_wedge_flags(a):
+    """v0.5.3 candidates (D-B172; VW1-A item 3, EL-103): where each node's value comes from, as a companion file of
+    the product (the product and its NonLinLoc field are not changed). At the product nodes: the wedge weight before
+    and after the resolution factor, the source shares, and the bitmask WEDGE_BITS where the node carries the wedge
+    (weight x (1 - resolved) > 0 in P or S); at the tomoDD cell nodes (b5_start_model.py nodes: slowness averaged
+    over the node's depth cell, top cell from the seafloor), the OR of the bits over 0.1 km samples of the cell.
+    Output: <out>/v<version>_wedge_flags.nc."""
+    import b4_time_grids as TG
+    src = Path(a.product)
+    ds = xr.open_dataset(src).load()
+    rule = OR.Rule.from_dataset(ds, store=src.parent)
+    if rule is None or not rule.wedge:
+        raise SystemExit(f"{src}: no wedge in the product's rule")
+    lat, lon, dep = ds.latitude.values, ds.longitude.values, ds.depth.values
+    LO, LA = np.meshgrid(lon, lat)
+    xk, yk = (v / 1e3 for v in TG.proj()(LO, LA))
+    col = rule.columns(xk, yk)
+    sf = -ds.surface_elevation.values
+    rock = ds.medium.values == 0
+    shp = ds.Vp.shape
+    o = {k: np.zeros(shp, "f4") for k in ("wedge_weight", "wedge_weight_p", "wedge_weight_s", "share_top_law",
+                                          "share_hole_log", "share_stone", "share_seajade")}
+    bits = np.zeros(shp, np.int16)
+    for k, z in enumerate(dep):
+        b, ww, sh = wedge_bits(rule, z, sf, col, LA)
+        rp = (ds.resolution_p.values[k] > 0).astype("f8")
+        rs = (ds.resolution_s.values[k] > 0).astype("f8")
+        o["wedge_weight"][k] = np.where(rock[k], ww, 0)
+        o["wedge_weight_p"][k] = np.where(rock[k], ww * (1 - rp), 0)
+        o["wedge_weight_s"][k] = np.where(rock[k], ww * (1 - rs), 0)
+        for kk, v in sh.items():
+            o[f"share_{kk}"][k] = np.where(rock[k], v, 0)
+        carry = rock[k] & ((o["wedge_weight_p"][k] > 0) | (o["wedge_weight_s"][k] > 0))
+        bits[k] = np.where(carry, b, 0)
+    # tomoDD cell nodes: cells as cmd_nodes (half-way edges; the shallowest rock node's cell starts at the seafloor)
+    edges = np.r_[dep[0] - (dep[1] - dep[0]) / 2, (dep[1:] + dep[:-1]) / 2, dep[-1] + (dep[-1] - dep[-2]) / 2]
+    cbits = np.zeros(shp, np.int16)
+    for k in range(len(dep)):
+        top = np.full(sf.shape, edges[k])
+        if k == 0:
+            top[:] = sf
+        else:
+            top = np.where(rock[k] & ~rock[k - 1], np.minimum(sf, edges[k]), top)
+        top = np.maximum(top, sf)
+        n = int(np.ceil((edges[k + 1] - np.min(top)) / 0.1)) if np.isfinite(np.min(top)) else 1
+        n = max(1, min(n, 400))
+        u = (np.arange(n) + 0.5) / n
+        m = rock[k] & (np.asarray(col["wedge_w"]) > 0)
+        if not m.any():
+            continue
+        ii, jj = np.nonzero(m)
+        cm = {kk: np.asarray(v)[ii, jj][:, None] for kk, v in col.items()}
+        zt = top[ii, jj][:, None] + (edges[k + 1] - top[ii, jj])[:, None] * u[None, :]
+        b, ww, _ = wedge_bits(rule, zt, sf[ii, jj][:, None], cm, LA[ii, jj][:, None])
+        rpk = (ds.resolution_p.values[k][ii, jj] > 0)
+        rsk = (ds.resolution_s.values[k][ii, jj] > 0)
+        b = np.where((~rpk | ~rsk)[:, None], b, 0)
+        cbits[k][ii, jj] = np.bitwise_or.reduce(b, axis=1)   # resolution: the node's own masks (as cmd_nodes)
+    out = xr.Dataset({k: (("depth", "latitude", "longitude"), v) for k, v in o.items()},
+                     coords={"depth": dep, "latitude": lat, "longitude": lon})
+    out["wedge_flags"] = (("depth", "latitude", "longitude"), bits)
+    out["wedge_flags_tomodd_cell"] = (("depth", "latitude", "longitude"), cbits)
+    out["wedge_flags"].attrs["flag_masks"] = list(WEDGE_BITS)
+    out["wedge_flags"].attrs["flag_meanings"] = json.dumps({str(k): v for k, v in WEDGE_BITS.items()})
+    out["wedge_flags_tomodd_cell"].attrs["flag_meanings"] = "as wedge_flags, OR over 0.1 km samples of the tomoDD cell"
+    out.attrs.update(title=f"wedge source flags of {src.name} (v0.5.3 candidates, D-B172)", product=str(src),
+                     product_sha256=OR.sha256(src), utc=time.strftime("%FT%T%z"),
+                     note="weights before (wedge_weight) and after (wedge_weight_p/s) the resolution factor; shares of "
+                          "the wedge value by source; bits where the node carries the wedge")
+    d = Path(a.out)
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / (src.stem + "_wedge_flags.nc")
+    if f.exists():
+        raise SystemExit(f"{f} exists: refusing to replace it")
+    out.to_netcdf(f, encoding={k: {"zlib": True} for k in out.data_vars})
+    cnt = {"nodes_carrying_wedge": int((bits > 0).sum()), "stone_nodes": int(((bits & 4) > 0).sum()),
+           "stone_borrowed_nc_nodes": int(((bits & 8) > 0).sum()), "seajade_nodes": int(((bits & 16) > 0).sum()),
+           "hole_nodes": int(((bits & 2) > 0).sum()), "top_law_nodes": int(((bits & 1) > 0).sum()),
+           "vs_rule_nodes": int(((bits & 32) > 0).sum()), "tomodd_cells_carrying_wedge": int((cbits > 0).sum()),
+           "tomodd_cells_stone": int(((cbits & 4) > 0).sum()), "sha256": OR.sha256(f)}
+    print(json.dumps(cnt))
+    write_manifest(f"b5_wedge_flags_{src.stem}", d, inputs=[src], outputs=[f], params={"bits": WEDGE_BITS}, counts=cnt)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("wedge-table")
+    wf = sp.add_parser("wedge-flags")
+    wf.add_argument("--product", required=True)
+    wf.add_argument("--out", required=True)
     wp = sp.add_parser("wedge-plate")
     wp.add_argument("--out", default=str(Path(S3["staging"]) / "inputs"))
     nd = sp.add_parser("nodes")
@@ -491,6 +598,8 @@ def main():
         cmd_wedge_table(a)
     elif a.cmd == "wedge-plate":
         cmd_wedge_plate(a)
+    elif a.cmd == "wedge-flags":
+        cmd_wedge_flags(a)
     else:
         cmd_plate(a)
 

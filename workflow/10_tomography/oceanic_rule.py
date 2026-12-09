@@ -488,7 +488,7 @@ class Rule:
         a, b, c, e = W["top"]["vpvs_exp"]
         return np.where(d_sf <= W["zhu_to_km"], a * np.exp(-b * d_sf) + c * np.exp(-e * d_sf), float(W["vpvs"]))
 
-    def wedge_column(self, zt, seafloor_km, col):
+    def wedge_column(self, zt, seafloor_km, col, parts=False):
         """(Vp, Vs, weight) of the published wedge at true depth zt (km bsl) in columns col, start model v0.5.3
         candidates (D-B172; design in start_model/README.md, numbers in start_model/literature/wedge_v053_columns.csv).
         Column (depth d below the seafloor; rock-continued above it, d >= 0):
@@ -504,7 +504,9 @@ class Rule:
         Component weights (plate fields, sum 1): NWashington family wedge_w_nw, Shelf wedge_w_shelf, SeaJade wedge_w_sj
         (vi_column seajade only). The wedge velocity is the weight-average of the components active at the depth; the
         weight returned = wedge_w (horizontal: forearc domain, ramps at the trench front / lateral ends and at the
-        coast) x the active components' weight x 1[above the slab top]. 0 outside the forearc domain."""
+        coast) x the active components' weight x 1[above the slab top]. 0 outside the forearc domain.
+        parts: also {source: share of the returned weight}, sources top_law (Horning / Zhu), hole_log, and one per
+        component (its zone or node values below the top part, Vs from wedge_vpvs); shares sum to 1 where weight > 0."""
         W = self.wedge
         sf = np.asarray(seafloor_km, "f8")
         zc = np.maximum(zt, sf)
@@ -531,6 +533,7 @@ class Rule:
               "or_shelf": (1 - wnw) * wsh * (1 - wsj), "or_trench": (1 - wnw) * (1 - wsh) * (1 - wsj), "seajade": wsj}
         tz = float(W["base_taper_km"])
         num_p, num_s, den = np.zeros(shp), np.zeros(shp), np.zeros(shp)
+        sh = {k: np.zeros(shp) for k in ("top_law", "hole_log") + WEDGE_COMPONENTS} if parts else None
         for name in WEDGE_COMPONENTS:
             if not np.any(cw[name] > 0):
                 continue
@@ -546,12 +549,21 @@ class Rule:
             zb = self.wedge_component_base(comp, sfb, float(W["backstop_vp"]))
             win = np.clip(1.0 - (d - zb) / tz, 0.0, 1.0) * cw[name]
             num_p, num_s, den = num_p + win * vp_c, num_s + win * vs_c, den + win
+            if parts:                                   # source of the value at d: top law, hole log or the component
+                s_top = hw * (d < h0) + (1 - hw) * (d < T["end_km"])
+                s_hole = hw * ((d >= h0) & (d < h1))
+                sh["top_law"] += win * s_top
+                sh["hole_log"] += win * s_hole
+                sh[name] += win * (1.0 - s_top - s_hole)
         ok = den > 0
         vp = np.where(ok, num_p / np.where(ok, den, 1.0), np.nan)
         vs = np.where(ok, num_s / np.where(ok, den, 1.0), np.nan)
         slab = np.broadcast_to(col["plate_top_slab_km"], shp)
         above = (np.broadcast_to(col["domain"], shp) == 2) & np.isfinite(slab) & (np.broadcast_to(zc, shp) < slab)
         ww = np.where(above & ok, np.clip(np.broadcast_to(col["wedge_w"], shp), 0.0, 1.0) * den, 0.0)
+        if parts:
+            sh = {k: np.where(ww > 0, v / np.where(ok, den, 1.0), 0.0) for k, v in sh.items()}
+            return np.where(ww > 0, vp, 1.0), np.where(ww > 0, vs, 1.0), ww, sh
         return np.where(ww > 0, vp, 1.0), np.where(ww > 0, vs, 1.0), ww
 
     def touches(self, col):

@@ -42,6 +42,14 @@ columnA_within_1.5km_bsf (column A's design near the seafloor). Also reported: (
 control value takes the sediment law at a wedge thicker than the law window's end, with the plate column there; (R2)
 product nodes with equal weights below 2.5 km bsf whose ratio is not between the plate column's and the base's.
 
+v0.5.3 candidates (D-B172, rule key wedge): class wedge_published = forearc domain above the slab top where the
+published wedge column has weight (oceanic_rule.Rule.wedge_column, before the resolution factor); window 1.6-15 within
+1.5 km bsf and 1.6-2.5 below (the column: Zhu+ 2020 law in the top part, up to 9.4 at the seafloor; Vp/Vs 1.9 of Chen
+& McGuire 2016 or the Zhu law (<= 2.38 below 1.5 km bsf) below; blends with v0.4.4's 1.6-2.0 in the tapers); S5
+covers it; S3 also tests the wedge column wherever it has weight; out-of-window wedge values within 1.5 km bsf are
+FLAGs with cause wedge_within_1.5km_bsf, deeper ones S7. Weights (causes) are the rule's total weight,
+w (1 - ww) + ww.
+
 Windows (Vp/Vs; sources in fix_design.md section 3.3, citations corrected by the review C1):
   marine sediment 1.74-15, above 2.5 only within 1.5 km bsf (Zhu+ 2020 interval Vp/Vs 6.4-6.7 at the top, 1.74-1.95
   at the basement; Hamilton 1979); forearc wedge frontal transition 1.6-15 (blend of the law inside its window and
@@ -74,14 +82,15 @@ SQ2 = float(np.sqrt(2.0))
 TOL = 1e-6                     # ratio tolerance at window edges (float32 storage)
 DV = 1e-6                      # km/s: a value "changed" against the parent
 CLASSES = ["fluid", "marine_sediment", "oceanic_crust", "wedge_frontal_transition", "wedge_rest", "subducted_crust",
-           "mantle_rule", "offshore_below_rule", "continental"]
+           "mantle_rule", "offshore_below_rule", "continental", "wedge_published"]
 C = {n: i for i, n in enumerate(CLASSES)}
 WIN = {"marine_sediment": (1.74, 15.0), "oceanic_crust": (1.6, 3.0), "wedge_frontal_transition": (1.6, 15.0),
        "wedge_rest": (1.6, 2.5), "subducted_crust": (1.6, 2.3), "mantle_rule": (1.6, 1.9),
-       "offshore_below_rule": (1.6, 2.0), "continental": (1.6, 2.0)}
+       "offshore_below_rule": (1.6, 2.0), "continental": (1.6, 2.0), "wedge_published": (1.6, 15.0)}
 SED_DEEP_HI, SED_SHALLOW_BSF, DEEP_BSF = 2.5, 1.5, 1.5
-WEDGE = (C["wedge_frontal_transition"], C["wedge_rest"])
-CAUSES = ["inherited_base", "unequal_PS_weights", "regional_table", "columnA_within_1.5km_bsf", "rule_made_deep"]
+WEDGE = (C["wedge_frontal_transition"], C["wedge_rest"], C["wedge_published"])
+CAUSES = ["inherited_base", "unequal_PS_weights", "regional_table", "columnA_within_1.5km_bsf", "rule_made_deep",
+          "wedge_within_1.5km_bsf"]
 LO = np.array([np.nan] + [WIN[c][0] for c in CLASSES[1:]])
 HI = np.array([np.nan] + [WIN[c][1] for c in CLASSES[1:]])
 
@@ -127,21 +136,40 @@ def classify(z, g, R):
     m2 = (dom == 2) & above
     if np.any(m2):
         lw = np.where(m2, g["wdom"] * R.wedge_law_weight(dsf, g["col"]), 0.0)
-    cls = np.select([dom == 0, above & (dom == 1), above & (dom == 2) & (lw > 0), above & (dom == 2),
-                     (zc < g["moho"]) & (dom == 1), (zc < g["moho"]) & (dom == 2), zc < g["deep"]],
-                    [C["continental"], C["marine_sediment"], C["wedge_frontal_transition"], C["wedge_rest"],
-                     C["oceanic_crust"], C["subducted_crust"], C["mantle_rule"]],
+    ww = wedge_weight(R, z, g)
+    cls = np.select([dom == 0, above & (dom == 1), above & (dom == 2) & (ww > 0), above & (dom == 2) & (lw > 0),
+                     above & (dom == 2), (zc < g["moho"]) & (dom == 1), (zc < g["moho"]) & (dom == 2), zc < g["deep"]],
+                    [C["continental"], C["marine_sediment"], C["wedge_published"], C["wedge_frontal_transition"],
+                     C["wedge_rest"], C["oceanic_crust"], C["subducted_crust"], C["mantle_rule"]],
                     default=C["offshore_below_rule"]).astype(np.int8)
     return cls, dsf, lw
+
+
+def wedge_weight(R, z, g, values=False):
+    """v0.5.3 (rule key wedge): weight of the published wedge column at depth z (km bsl) in the columns of g, before
+    the resolution factor (0 without the key); computed only where the plate's wedge_w > 0. values: also (Vp, Vs)."""
+    sf = np.asarray(g["sf"], "f8")
+    shp = np.broadcast_shapes(np.shape(z), np.shape(sf))
+    ww = np.zeros(shp)
+    vp, vs = np.ones(shp), np.ones(shp)
+    if getattr(R, "wedge", None):
+        m = np.broadcast_to(np.asarray(g["col"]["wedge_w"], "f8"), shp) > 0
+        if m.any():
+            keys = OR.WEDGE_FIELDS + ("plate_top_slab_km", "domain")
+            cm = {k: np.broadcast_to(np.asarray(g["col"][k]), shp)[m] for k in keys}
+            a, b, c = R.wedge_column(np.broadcast_to(np.asarray(z, "f8"), shp)[m], np.broadcast_to(sf, shp)[m], cm)
+            vp[m], vs[m], ww[m] = a, b, c
+    return (vp, vs, ww) if values else ww
 
 
 def window(cls, dsf):
     lo, hi = LO[cls], HI[cls].copy()
     hi = np.where((cls == C["marine_sediment"]) & (dsf > SED_SHALLOW_BSF), SED_DEEP_HI, hi)
+    hi = np.where((cls == C["wedge_published"]) & (dsf > SED_SHALLOW_BSF), SED_DEEP_HI, hi)
     return lo, hi
 
 
-def cause_of(wP, wS, regw, dsf, r, rbase, lo, hi):
+def cause_of(wP, wS, regw, dsf, r, rbase, lo, hi, wedge=None):
     """cause of an out-of-window value (CAUSES). inherited_base: rule weight 0 in both phases, or equal P and S weights
     with the base model's own ratio at the point beyond the same window edge at least as far as the value (with equal
     weights the blended ratio lies between the plate column's and the base's, so the rule moved the value towards
@@ -150,8 +178,9 @@ def cause_of(wP, wS, regw, dsf, r, rbase, lo, hi):
     eq = np.abs(wP - wS) <= 1e-6
     with np.errstate(invalid="ignore"):
         inh_b = eq & (((r < lo) & (rbase <= r + TOL)) | ((r > hi) & (rbase >= r - TOL)))
-    return np.select([(wP == 0) & (wS == 0), ~eq, inh_b, regw > 0, dsf <= DEEP_BSF],
-                     [0, 1, 0, 2, 3], default=4).astype(np.int8)
+    wedge = np.zeros(np.shape(r), bool) if wedge is None else wedge
+    return np.select([(wP == 0) & (wS == 0), ~eq, inh_b, regw > 0, wedge & (dsf <= DEEP_BSF), dsf <= DEEP_BSF],
+                     [0, 1, 0, 2, 5, 3], default=4).astype(np.int8)
 
 
 def regional_w(R, col):
@@ -227,7 +256,8 @@ def check_nodes(name, Vp, Vs, rock, NG, R, wP, wS, parent=None, plate=None, base
     r = np.where(rock, Vp.astype("f8") / Vs.astype("f8"), np.nan)
     regw = np.broadcast_to(regional_w(R, g["col"])[None], Vp.shape)
     lo, hi = window(cls, dtop)
-    cause = cause_of(wP, wS, regw, dtop, r, rbase if rbase is not None else np.full(r.shape, np.nan), lo, hi)
+    cause = cause_of(wP, wS, regw, dtop, r, rbase if rbase is not None else np.full(r.shape, np.nan), lo, hi,
+                     wedge=(cls == C["wedge_published"]))
     oow_lo, oow_hi = rock & (r < lo - TOL), rock & (r > hi + TOL)
     if parent is not None:
         changed = rock & ((np.abs(Vp.astype("f8") - parent[0]) > DV) | (np.abs(Vs.astype("f8") - parent[1]) > DV))
@@ -252,6 +282,17 @@ def check_nodes(name, Vp, Vs, rock, NG, R, wP, wS, parent=None, plate=None, base
         wt = rock & ((wP > 0) | (wS > 0))
         pr = np.where(wt, pvp / pvs, np.inf)
         stop["S3_plate_column_impossible_where_weighted"] = int((wt & ((pr < SQ2) | (pvs >= pvp))).sum())
+        if getattr(R, "wedge", None):                  # v0.5.3: the published wedge column where it has weight
+            wvp, wvs, wwn = np.ones(Vp.shape), np.ones(Vp.shape), np.zeros(Vp.shape)
+            for k in range(nz):
+                wvp[k], wvs[k], wwn[k] = wedge_weight(R, dep[k], g, values=True)
+            wtw = rock & (wwn > 0)
+            bad_w = wtw & ((wvp / wvs < SQ2) | (wvs >= wvp) | ~np.isfinite(wvp) | ~np.isfinite(wvs) | (wvs <= 0))
+            stop["S3_plate_column_impossible_where_weighted"] += int(bad_w.sum())
+            out["wedge_column_where_weighted"] = {"nodes": int(wtw.sum()), "impossible": int(bad_w.sum()),
+                                                  "vpvs_min": round(float((wvp / wvs)[wtw].min()), 4) if wtw.any() else None,
+                                                  "vpvs_max": round(float((wvp / wvs)[wtw].max()), 4) if wtw.any() else None,
+                                                  "vs_min": round(float(wvs[wtw].min()), 4) if wtw.any() else None}
         out["plate_column_where_weighted"] = {"nodes": int(wt.sum()), "vpvs_min": round(float(pr[wt].min()), 4) if wt.any() else None,
                                               "by_class_min": {c: round(float(pr[wt & (cls == C[c])].min()), 4)
                                                                for c in CLASSES[1:] if (wt & (cls == C[c])).any()}}
@@ -313,9 +354,21 @@ def _plate_slice(k):
         wS = c["w_dom"] * wl * (1.0 - np.clip(res["S"][s, None], 0.0, 1.0))
         wt = (wP > 0) | (wS > 0)
         rr = pvp / pvs
-        cmin[s] = np.where(wt, rr, np.inf).min(axis=1)
-        nbad[s] = (wt & ((rr < SQ2) | (pvs >= pvp))).sum(axis=1)
-        wmax[s] = np.maximum(wP, wS).max(axis=1)
+        cm = np.where(wt, rr, np.inf).min(axis=1)
+        nb = (wt & ((rr < SQ2) | (pvs >= pvp))).sum(axis=1)
+        wm = np.maximum(wP, wS).max(axis=1)
+        if getattr(R, "wedge", None):                  # v0.5.3: the published wedge column where it has weight
+            wvp, wvs, ww = R.wedge_column(z, sf[s, None], c)
+            wwP = ww * (1.0 - np.clip(res["P"][s, None], 0.0, 1.0))
+            wwS = ww * (1.0 - np.clip(res["S"][s, None], 0.0, 1.0))
+            wtw = (wwP > 0) | (wwS > 0)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                rw = wvp / wvs
+            badw = wtw & ((rw < SQ2) | (wvs >= wvp) | ~np.isfinite(rw) | (wvs <= 0))
+            cm = np.minimum(cm, np.where(wtw, np.where(np.isfinite(rw), rw, -np.inf), np.inf).min(axis=1))
+            nb = nb + badw.sum(axis=1)
+            wm = np.maximum(wm, np.maximum(wwP, wwS).max(axis=1))
+        cmin[s], nbad[s], wmax[s] = cm, nb, wm
     keep = np.isfinite(cmin)                              # cells with weight somewhere
     return k, idx[keep], cmin[keep], nbad[keep], wmax[keep]
 
@@ -404,6 +457,9 @@ def check_field(name, nll, h, ds, R, parent_nll=None, nproc=12, log=print):
                     rr_[inb] = mod_velocity(dict(m, vp=rax[ph], vs=rax[ph]), "P", lon[ii, jj][inb], lat[ii, jj][inb],
                                             np.full(int(inb.sum()), zt[k]), clamp_surface=False)
                 wpk[ph] = colk["w_dom"] * wl * (1.0 - np.clip(rr_, 0.0, 1.0))
+                if getattr(R, "wedge", None):          # v0.5.3: total weight w (1 - ww) + ww, as Rule.wedge_blend
+                    wwk = wedge_weight(R, zt[k], {"sf": sf[ii, jj], "col": colk}) * (1.0 - np.clip(rr_, 0.0, 1.0))
+                    wpk[ph] = wpk[ph] * (1.0 - wwk) + wwk
             bv = {}
             inb = inside[ii, jj] & (zt[k] >= m["z"][0]) & (zt[k] <= m["z"][-1])
             for ph in ("P", "S"):                      # the base model at the cell centre (NaN outside its grid)
@@ -412,7 +468,7 @@ def check_field(name, nll, h, ds, R, parent_nll=None, nproc=12, log=print):
                     bv[ph][inb] = mod_velocity(mb, ph, lon[ii, jj][inb], lat[ii, jj][inb], np.full(int(inb.sum()), zt[k]),
                                                clamp_surface=False)
             cause[ii, jj] = cause_of(wpk["P"], wpk["S"], regw[ii, jj], dsf[ii, jj], r[ii, jj], bv["P"] / bv["S"],
-                                     lo[ii, jj], hi[ii, jj])
+                                     lo[ii, jj], hi[ii, jj], wedge=(cls[ii, jj] == C["wedge_published"]))
             wPk[ii, jj], wSk[ii, jj] = wpk["P"], wpk["S"]
         stop["S2_vpvs_lt_sqrt2"] += int((rock & (r < SQ2)).sum())
         stop["S4_vpvs_lt_1.5"] += int((rock & (r < 1.5)).sum())
@@ -444,6 +500,8 @@ def check_field(name, nll, h, ds, R, parent_nll=None, nproc=12, log=print):
     # S3: the plate column at every sub-sample where it has weight (parallel over depth slices)
     nsub = max(1, int(np.ceil(h / TG.CELL_SUB))) if TG.CELL_SUB else 1
     osel = ((g["dom"] == 1) | (g["dom"] == 2)) & (g["wdom"] > 0)
+    if getattr(R, "wedge", None):                      # v0.5.3: and the columns of the published wedge
+        osel = osel | ((g["dom"] == 2) & (np.asarray(g["col"]["wedge_w"], "f8") > 0))
     _W.clear()
     _W.update(pfile=str(pf), shape=shape, h=h, ef=ef, zt=zt, ztt=ztt, ztb=ztb, osel=osel.ravel(),
               deep=g["deep"].ravel(), R=R, sf=sf.ravel(), col={kk: np.asarray(v).ravel() for kk, v in g["col"].items()},
@@ -495,6 +553,7 @@ def family(df):
     """family label of each row below 1.6 (fix_design.md section 2.4 names)."""
     f = np.full(len(df), "other", object)
     wedge = df["class"].isin(["wedge_frontal_transition", "wedge_rest"]).values
+    pub = (df["class"] == "wedge_published").values
     inh = (df["cause"] == "inherited_base").values
     floor = (np.abs(df["vpvs"] - 1.6) <= TOL).values if "vpvs" in df else np.zeros(len(df), bool)
     f[wedge & ~inh & (df["lat"] < 45).values] = "A: forearc wedge rule, Mendocino"
@@ -502,6 +561,7 @@ def family(df):
     f[(df["cause"] == "unequal_PS_weights").values] = "C: unequal P/S weights"
     f[inh & floor] = "D: v0.4.4 floor 1.600 (inherited)"
     f[inh & ~floor] = "inherited from v0.4.4"
+    f[pub & ~inh] = "W: published wedge column (v0.5.3)"
     return f
 
 

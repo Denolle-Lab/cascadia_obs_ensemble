@@ -401,6 +401,12 @@ def variant_rule(name, plate_path):
                           components=OR.wedge_columns(csvp, S["components"]),
                           horizontal={k: S[k] for k in ("front_ramp_km", "coast_ramp_km", "family_lat", "shelf_sf_km",
                                                         "seajade_lat", "holes")})
+        if r["wedge"].get("stone_ref"):                # VW1-A item 3 (EL-103): Stone+ 2018 S3 datum sensitivity arm
+            if r["wedge"]["stone_ref"] not in ("bsf", "bsl"):
+                raise SystemExit(f"wedge.stone_ref {r['wedge']['stone_ref']!r} (bsf|bsl)")
+            for c in r["wedge"]["components"].values():
+                if c["paper_key"].startswith("stone2018_"):
+                    c["ref"] = r["wedge"]["stone_ref"]
     r["variant"] = name
     r["plate_file"] = Path(plate_path).name
     r["plate_sha256"] = OR.sha256(plate_path)

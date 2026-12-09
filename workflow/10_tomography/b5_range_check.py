@@ -155,8 +155,7 @@ def wedge_weight(R, z, g, values=False):
     if getattr(R, "wedge", None):
         m = np.broadcast_to(np.asarray(g["col"]["wedge_w"], "f8"), shp) > 0
         if m.any():
-            keys = OR.WEDGE_FIELDS + ("plate_top_slab_km", "domain")
-            cm = {k: np.broadcast_to(np.asarray(g["col"][k]), shp)[m] for k in keys}
+            cm = {k: np.broadcast_to(np.asarray(g["col"][k]), shp)[m] for k in R.wedge_keys}
             a, b, c = R.wedge_column(np.broadcast_to(np.asarray(z, "f8"), shp)[m], np.broadcast_to(sf, shp)[m], cm)
             vp[m], vs[m], ww[m] = a, b, c
     return (vp, vs, ww) if values else ww

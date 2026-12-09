@@ -401,6 +401,12 @@ def variant_rule(name, plate_path):
                           components=OR.wedge_columns(csvp, S["components"]),
                           horizontal={k: S[k] for k in ("front_ramp_km", "coast_ramp_km", "family_lat", "shelf_sf_km",
                                                         "seajade_lat", "holes")})
+        if any(k in r["wedge"] for k in ("limit_bsf_km", "deep_vs", "deep_limit_bsf_km")):   # VW1-B (EL-105): A / B
+            if pm.get("deep_lat") != S["deep_lat"]:
+                raise SystemExit(f"{plate_path}: plate wedge_w_deep built for deep_lat {pm.get('deep_lat')}, params "
+                                 f"start_model_v053.deep_lat {S['deep_lat']}: rebuild the plate (wedge-plate)")
+            r["wedge"]["limit_taper_km"] = S["limit_taper_km"]
+            r["wedge"]["horizontal"]["deep_lat"] = S["deep_lat"]
         if r["wedge"].get("stone_ref"):                # VW1-A item 3 (EL-103): Stone+ 2018 S3 datum sensitivity arm
             if r["wedge"]["stone_ref"] not in ("bsf", "bsl"):
                 raise SystemExit(f"wedge.stone_ref {r['wedge']['stone_ref']!r} (bsf|bsl)")

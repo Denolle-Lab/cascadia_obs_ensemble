@@ -138,7 +138,22 @@ class Rule:
                                  f"{self.wedge['vi_column']!r} (stone|seajade)")
             for k in WEDGE_FIELDS:
                 self.f[k] = p[k].values.astype("f8")
+            self.wedge_keys = WEDGE_FIELDS + ("plate_top_slab_km", "domain")
+            if self.wedge_limited():                     # VW1-B (EL-105): depth limit and the deep (Nootka) region
+                if "wedge_w_deep" not in p:
+                    raise SystemExit(f"{self.path}: wedge.limit_bsf_km / deep_* need the plate field wedge_w_deep "
+                                     "(b5_start_model.py wedge-plate with start_model_v053.deep_lat)")
+                if self.wedge.get("deep_vs", self.wedge["vs"]) not in ("fast", "central"):
+                    raise SystemExit(f"wedge.deep_vs {self.wedge.get('deep_vs')!r} (fast|central)")
+                self.f["wedge_w_deep"] = p["wedge_w_deep"].values.astype("f8")
+                self.wedge_keys = self.wedge_keys + ("wedge_w_deep",)
         p.close()
+
+    def wedge_limited(self):
+        """v0.5.3-A/B (VW1-B, EL-105): the wedge has a depth limit or a deep region (variant keys wedge.limit_bsf_km,
+        wedge.deep_vs, wedge.deep_limit_bsf_km)."""
+        W = self.wedge or {}
+        return any(k in W for k in ("limit_bsf_km", "deep_vs", "deep_limit_bsf_km"))
 
     @staticmethod
     def forearc_front_w(p, ramp_km):
@@ -479,11 +494,12 @@ class Rule:
         sf = np.asarray(seafloor_km, "f8")
         return zb - sf if comp["ref"] == "bsl" else np.full(np.shape(sf), zb)
 
-    def wedge_vpvs(self, d_sf):
-        """Vp/Vs of the wedge below the top part: wedge.vs fast = wedge.vpvs (1.9, Chen & McGuire 2016) at every depth;
-        central = the Zhu+ 2020 eq. 3 sediment law down to wedge.zhu_to_km (3.5 km bsf), wedge.vpvs below."""
+    def wedge_vpvs(self, d_sf, law=None):
+        """Vp/Vs of the wedge below the top part: law (default wedge.vs) fast = wedge.vpvs (1.9, Chen & McGuire 2016)
+        at every depth; central = the Zhu+ 2020 eq. 3 sediment law down to wedge.zhu_to_km (3.5 km bsf), wedge.vpvs
+        below."""
         W = self.wedge
-        if W["vs"] == "fast":
+        if (law or W["vs"]) == "fast":
             return np.full(np.shape(d_sf), float(W["vpvs"]))
         a, b, c, e = W["top"]["vpvs_exp"]
         return np.where(d_sf <= W["zhu_to_km"], a * np.exp(-b * d_sf) + c * np.exp(-e * d_sf), float(W["vpvs"]))
@@ -532,6 +548,19 @@ class Rule:
         cw = {"nw_shelf": wnw * wsh * (1 - wsj), "nw_trench": wnw * (1 - wsh) * (1 - wsj),
               "or_shelf": (1 - wnw) * wsh * (1 - wsj), "or_trench": (1 - wnw) * (1 - wsh) * (1 - wsj), "seajade": wsj}
         tz = float(W["base_taper_km"])
+        # VW1-B (EL-105), v0.5.3-A/B: depth limit outside the deep region (wedge.limit_bsf_km, centred linear taper of
+        # wedge.limit_taper_km), and in the deep region (plate wedge_w_deep, Nootka-Explorer margin) its own Vs law
+        # (wedge.deep_vs) and limit (wedge.deep_limit_bsf_km; absent = to the backstop / wedge base)
+        wd = (np.clip(np.broadcast_to(col["wedge_w_deep"], shp), 0.0, 1.0) if "wedge_w_deep" in col and
+              self.wedge_limited() else np.zeros(shp))
+        g_deep = self.wedge_vpvs(d, W.get("deep_vs", W["vs"]))
+
+        def _lim(L):
+            if L is None:
+                return np.ones(shp)
+            t = float(W.get("limit_taper_km", 0.5))
+            return np.clip((float(L) + t / 2.0 - d) / t, 0.0, 1.0)
+        lim = (1.0 - wd) * _lim(W.get("limit_bsf_km")) + wd * _lim(W.get("deep_limit_bsf_km"))
         num_p, num_s, den = np.zeros(shp), np.zeros(shp), np.zeros(shp)
         sh = {k: np.zeros(shp) for k in ("top_law", "hole_log") + WEDGE_COMPONENTS} if parts else None
         for name in WEDGE_COMPONENTS:
@@ -539,7 +568,7 @@ class Rule:
                 continue
             comp = W["components"][name]
             vz = self.wedge_component_vp(comp, d, sfb)
-            vsz = vz / g
+            vsz = (1.0 - wd) * vz / g + wd * vz / g_deep
             vp_nh = np.where(d < T["end_km"], vp_top, vz)
             vs_nh = np.where(d < T["end_km"], vs_top, vsz)
             vp_h = np.where(d < h0, vp_top, np.where(d < h1, hvp, vz))
@@ -560,7 +589,7 @@ class Rule:
         vs = np.where(ok, num_s / np.where(ok, den, 1.0), np.nan)
         slab = np.broadcast_to(col["plate_top_slab_km"], shp)
         above = (np.broadcast_to(col["domain"], shp) == 2) & np.isfinite(slab) & (np.broadcast_to(zc, shp) < slab)
-        ww = np.where(above & ok, np.clip(np.broadcast_to(col["wedge_w"], shp), 0.0, 1.0) * den, 0.0)
+        ww = np.where(above & ok, np.clip(np.broadcast_to(col["wedge_w"], shp), 0.0, 1.0) * den * lim, 0.0)
         if parts:
             sh = {k: np.where(ww > 0, v / np.where(ok, den, 1.0), 0.0) for k, v in sh.items()}
             return np.where(ww > 0, vp, 1.0), np.where(ww > 0, vs, 1.0), ww, sh
@@ -620,8 +649,7 @@ class Rule:
         w = np.array(np.broadcast_to(np.asarray(w, "f8"), shp))
         if not m.any():
             return v, w
-        keys = WEDGE_FIELDS + ("plate_top_slab_km", "domain")
-        cm = {k: np.broadcast_to(np.asarray(col[k]), shp)[m] for k in keys}
+        cm = {k: np.broadcast_to(np.asarray(col[k]), shp)[m] for k in self.wedge_keys}
         wvp, wvs, ww = self.wedge_column(np.broadcast_to(np.asarray(zt, "f8"), shp)[m],
                                          np.broadcast_to(np.asarray(seafloor_km, "f8"), shp)[m], cm)
         ww = ww * (1.0 - np.clip(np.broadcast_to(np.asarray(resolved, "f8"), shp)[m], 0.0, 1.0))

@@ -409,6 +409,8 @@ def cmd_wedge_plate(a):
     w_sh = 1.0 - smoothstep((sfl - s0) / (s1 - s0))
     j0, j1 = S3["seajade_lat"]
     w_sj = smoothstep((lat - j0) / (j1 - j0))
+    e0, e1 = S3["deep_lat"]                           # VW1-B (EL-105): Nootka-Explorer margin, wedge to its base
+    w_dp = smoothstep((lat - e0) / (e1 - e0))
     H = T[T.kind == "hole"].reset_index(drop=True)
     if H.empty:
         raise SystemExit(f"{tab}: no hole rows")
@@ -421,8 +423,8 @@ def cmd_wedge_plate(a):
     hw = 1.0 - smoothstep((dn - hcfg["r_full_km"]) / (hcfg["r_zero_km"] - hcfg["r_full_km"]))
     fields = {"wedge_w": w, "wedge_w_nw": w_nw, "wedge_w_shelf": w_sh, "wedge_w_sj": w_sj, "wedge_hole_w": hw,
               "wedge_hole_top_km": H.z_top_km.values[near], "wedge_hole_bot_km": H.z_bot_km.values[near],
-              "wedge_hole_vp": H.vp_kms.values[near], "wedge_hole_vs": H.vs_kms.values[near]}
-    assert set(fields) == set(OR.WEDGE_FIELDS)
+              "wedge_hole_vp": H.vp_kms.values[near], "wedge_hole_vs": H.vs_kms.values[near], "wedge_w_deep": w_dp}
+    assert set(fields) == set(OR.WEDGE_FIELDS) | {"wedge_w_deep"}
     meta = {"wedge_w": ("horizontal weight of the published wedge (forearc domain; ramps at the oceanic domain and the coast)", "1"),
             "wedge_w_nw": ("weight of the Stone+ 2018 NWashington zone models (1 - that: Oregon)", "1"),
             "wedge_w_shelf": ("weight of the Shelf zone model (1 - that: Trench), from the seafloor depth", "1"),
@@ -431,11 +433,14 @@ def cmd_wedge_plate(a):
             "wedge_hole_top_km": ("top of the nearest hole's logged interval, below the seafloor", "km"),
             "wedge_hole_bot_km": ("bottom of the nearest hole's logged interval, below the seafloor", "km"),
             "wedge_hole_vp": ("harmonic log Vp of the nearest hole", "km/s"),
-            "wedge_hole_vs": ("harmonic log Vs of the nearest hole", "km/s")}
+            "wedge_hole_vs": ("harmonic log Vs of the nearest hole", "km/s"),
+            "wedge_w_deep": ("weight of the deep region (Nootka-Explorer margin, VW1-B EL-105): the wedge to its base "
+                             "there (v0.5.3-A), elsewhere to wedge.limit_bsf_km", "1")}
     for k, v in fields.items():
         p[k] = (("x", "y"), np.asarray(v, "f8").astype("f4"))
         p[k].attrs.update(long_name=meta[k][0], units=meta[k][1], source="b5_start_model.py wedge-plate (D-B172)")
-    pm = {k: S3[k] for k in ("front_ramp_km", "coast_ramp_km", "family_lat", "shelf_sf_km", "seajade_lat", "holes")}
+    pm = {k: S3[k] for k in ("front_ramp_km", "coast_ramp_km", "family_lat", "shelf_sf_km", "seajade_lat", "holes",
+                             "deep_lat")}
     pm.update(columns_csv=S3["columns_csv"], columns_csv_md5=md5f(tab), base_plate=str(src),
               base_plate_sha256=S3["base_plate_sha256"], holes_used=H.name.tolist())
     p.attrs.update(start_model="v0.5.3 candidates (D-B172)", wedge_params=json.dumps(pm),
@@ -452,7 +457,8 @@ def cmd_wedge_plate(a):
            "wedge_w_gt0_outside_forearc": int(((w > 0) & ~m2).sum()),
            "hole_w_gt0_forearc": int(((hw > 0) & m2).sum()), "hole_w_eq1_forearc": int(((hw >= 0.999) & m2).sum()),
            "nw_forearc": int(((w_nw > 0.5) & m2).sum()), "shelf_forearc": int(((w_sh > 0.5) & m2).sum()),
-           "sj_forearc": int(((w_sj > 0.5) & m2).sum()), "holes": H.name.tolist(), "sha256": OR.sha256(f),
+           "sj_forearc": int(((w_sj > 0.5) & m2).sum()), "deep_forearc": int(((w_dp > 0.5) & m2).sum()),
+           "holes": H.name.tolist(), "sha256": OR.sha256(f),
            "columns_csv_md5": pm["columns_csv_md5"], "seconds": round(time.time() - t0)}
     print(json.dumps(cnt))
     write_manifest("b5_start_plate_v0.5.3", out, inputs=[src, tab], outputs=[f], params={"start_model_v053": S3},
@@ -464,7 +470,9 @@ WEDGE_BITS = {1: "top law (Horning+ 2016 Vp, Zhu+ 2020 Vp/Vs)", 2: "drill-hole l
               8: "Stone+ 2018 Oregon zone model used south of 42 N (borrowed for N California)",
               16: "SeaJade start model Vp (Hutchinson+ 2023, node values linear in depth)",
               32: "Vs below the top part from a Vp/Vs rule (not measured; 1.9 of Chen & McGuire 2016, N California, "
-                  "borrowed north of 42 N; central arm: Zhu+ 2020 law to zhu_to_km)"}
+                  "borrowed north of 42 N; central arm: Zhu+ 2020 law to zhu_to_km)",
+              64: "Stone+ 2018 zone model outside the area Stone verified and located in (south of 41 N or north of "
+                  "48.5 N; stone2018 text: Mendocino and Nootka left out; VW1-B EL-105)"}
 
 
 def wedge_bits(rule, zt, sf, col, lat):
@@ -475,7 +483,8 @@ def wedge_bits(rule, zt, sf, col, lat):
     on = ww > 0
     bits = ((on & (sh["top_law"] > 0)) * 1 + (on & (sh["hole_log"] > 0)) * 2 + (on & (stone > 0)) * 4
             + (on & (orz > 0) & (np.asarray(lat) < 42.0)) * 8 + (on & (sh["seajade"] > 0)) * 16
-            + (on & ((stone + sh["seajade"]) > 0)) * 32).astype(np.int16)
+            + (on & ((stone + sh["seajade"]) > 0)) * 32
+            + (on & (stone > 0) & ((np.asarray(lat) < 41.0) | (np.asarray(lat) > 48.5))) * 64).astype(np.int16)
     return bits, ww, {"top_law": sh["top_law"], "hole_log": sh["hole_log"], "stone": stone, "seajade": sh["seajade"]}
 
 
@@ -557,7 +566,8 @@ def cmd_wedge_flags(a):
     cnt = {"nodes_carrying_wedge": int((bits > 0).sum()), "stone_nodes": int(((bits & 4) > 0).sum()),
            "stone_borrowed_nc_nodes": int(((bits & 8) > 0).sum()), "seajade_nodes": int(((bits & 16) > 0).sum()),
            "hole_nodes": int(((bits & 2) > 0).sum()), "top_law_nodes": int(((bits & 1) > 0).sum()),
-           "vs_rule_nodes": int(((bits & 32) > 0).sum()), "tomodd_cells_carrying_wedge": int((cbits > 0).sum()),
+           "vs_rule_nodes": int(((bits & 32) > 0).sum()), "stone_outside_verified_nodes": int(((bits & 64) > 0).sum()),
+           "tomodd_cells_carrying_wedge": int((cbits > 0).sum()),
            "tomodd_cells_stone": int(((cbits & 4) > 0).sum()), "sha256": OR.sha256(f)}
     print(json.dumps(cnt))
     write_manifest(f"b5_wedge_flags_{src.stem}", d, inputs=[src], outputs=[f], params={"bits": WEDGE_BITS}, counts=cnt)

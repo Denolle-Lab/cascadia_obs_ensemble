@@ -1588,3 +1588,25 @@ Scoring: published references with epicentral matching, and near-OBS S-P.
 Compute: at most 40 cores while the S1 v4B run holds 64.
 Nothing is registered or relocated at catalog scale without the PI. Study: distill/runs/cascadia/20261208-depth-fix
 (tmux session depth_fix). The main session enters any further D-B entries.
+
+### D-B174 Depth fix at full scope: every option of the 12-08 exchange (adopted 2026-12-08 21:50 PST, PI)
+PI, main session, 2026-12-08 21:50 PST (transcript 89faece1 line 11654): "go big and do everything". This followed
+the main session's explanation of how P1 measures delays from waveforms. The main session reads it as follows; the PI
+corrects it if wrong.
+- P1 is now adopted. Measure P and S sediment delays under every OBS from waveforms, not picks:
+  - the P-to-S conversion at the sediment base on the horizontal components (Ps-P time);
+  - the sediment resonance from ambient-noise H/V: vertical S time = 1/(4 f0).
+  Compare with the station terms and with the wedge model of D-B172.
+- FMTOMO (explicit seafloor and sediment-basement interfaces) is explored next to tomoDD's node grid.
+- The study's question Q1 (station terms fitted on calibration events) runs in full: option A, calibration kept apart
+  from scoring, which contains option B (near-OBS S-P only).
+- Tiles extend beyond Nootka-Explorer and Blanco to Gorda, Mendocino and the offshore forearc.
+- The open checks of the G2 independent review (REVIEW.md section 6) run, done by the main session. This includes a
+  versioned g2_eval with the section 3 defects fixed, rerun on v6.1 and v6.3. The old tool and verdict stay
+  unchanged.
+- The pending matching reruns of D-B171 run, done by the main session: literature depth pairs, ComCat magnitude
+  anchors, moment-tensor matches, catalog cross-walk.
+- Agent-token limits are lifted for this work. Cores for the study: at most 48 at nice 15, while the S1 v4B run holds
+  64 at nice 10.
+Unchanged: no model registration, production grids, catalog-scale relocation, Zenodo or public pages without the PI.
+New outputs of the main session: /wd1/mdenolle_data/paper_plan/cascade_driven/depth_support_1208/.

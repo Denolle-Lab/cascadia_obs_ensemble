@@ -108,3 +108,80 @@ $PY b4_v62_model.py build 0.5.0 --variant S050 --plate /wd1/mdenolle_data/model_
     --store /wd4/mdenolle_model05/store --nll     # product + 1 km NonLinLoc fields
 $PY b5_start_model.py qc                          # -> /wd1/mdenolle_data/model_v050_staging/qc/
 ```
+
+# Start model v0.5.3 candidates (D-B172): v0.5.2 plus the published accretionary wedge
+
+Candidates only, built for tile tests: not registered, not used for production grids or relocation until the PI
+approves the literature table and chooses a variant. Parameters: `../params.yaml` `start_model_v053` (every number
+and its source) and `v62_model.variants.S053*`. Numbers: `literature/wedge_v053_columns.csv` (written by
+`b5_start_model.py wedge-table` from the study's literature table; published values with DOI only; md5 recorded in
+the plate and in each product's rule). A corrected value is a rerun (`wedge-table`, `wedge-plate`, `build`), not a
+code edit.
+
+## Column (forearc domain, deformation front to coast, 39.9-50.1 N; above the McCrory+ 2012 slab top)
+
+- Top part, 0-0.3 km below the seafloor: Vp = 1.7 + 0.6 z (Horning+ 2016), Vs = Vp / (6.672 exp(-7.299 z) +
+  2.728 exp(-0.09 z)) (Zhu+ 2020 eq. 3). Within 25 km of a drill hole with Vp and Vs logs (9 holes, ODP Leg 204 and
+  IODP Exp. 311), the harmonic log Vp and Vs over the logged interval (Horning / Zhu above it); footprint weight 1 to
+  25 km, smoothstep to 0 at 30 km.
+- Below 0.3 km: Vp of the Stone+ 2018 zone models (NWashington north of 46.1-46.3 N, Oregon south of it; Shelf where
+  the seafloor is shallower than 0.4-0.6 km, Trench deeper; smoothsteps across both bands). The Oregon zones are
+  borrowed for N California. Stone's layer tops are read as km below the seafloor (Hypoinverse CRH convention, stations
+  at the model top); the source states no datum, so the sensitivity arm S053FSB reads them below sea level.
+- Vs below 0.3 km: Vp / 1.9 (Chen & McGuire 2016, N California wedge, borrowed north of 42 N) ("fast"), or the Zhu
+  law to 3.5 km then Vp / 1.9 ("central").
+- SeaJade arm: the Hutchinson+ 2023 start model (node values, linear in depth, km below sea level) north of
+  48.1-48.3 N instead of Stone NWashington.
+- Each component column ends where its Vp first reaches 5.5 km/s (backstop, Ashraf+ 2025, Nolan+ 2026), with a
+  1 km linear taper below; every column ends at the slab top.
+
+## Variants (after the study's verification, ledger EL-103 and EL-105)
+
+| label | variant | Vs below 0.3 km | depth | role |
+|---|---|---|---|---|
+| 0.5.3-A | S053A | fast | to 2 km below the seafloor; Nootka-Explorer margin (north of 47.6-47.8 N): to the backstop / slab top | primary candidate |
+| 0.5.3-B | S053B | fast; Nootka-Explorer central | to 2 km everywhere | candidate |
+| 0.5.3-A-sj | S053ASJ | as A | as A; SeaJade column north of 48.1-48.3 N | candidate |
+| 0.5.3-fast | S053F | fast | to the backstop / slab top everywhere | diagnostic |
+| 0.5.3-central | S053C | central | to the backstop / slab top everywhere | diagnostic |
+| 0.5.3-fast-sj | S053FSJ | fast | as 0.5.3-fast, SeaJade north of 48.1-48.3 N | diagnostic |
+| 0.5.3-fast-stonebsl | S053FSB | fast | as 0.5.3-fast, Stone tops read below sea level | datum sensitivity |
+
+Depth limit (A, B, A-sj): weight 1 to 1.75 km below the seafloor, linear to 0 at 2.25 km (centred on 2 km, so the
+added time equals a cut at 2 km to first order); v0.5.2 below.
+
+## Taper into v0.5.2 (documented here, all in the plate file `plate_v0.5.3.nc` and the rule)
+
+- Horizontal: weight `wedge_w` = smoothstep from 0 at the nearest oceanic-domain column (the deformation front, the
+  Mendocino transform and the 50.1 N end of the slab grid) to 1 at 5 km, times a smoothstep from 0 at the nearest
+  onshore or inland-water column to 1 at 5 km (the coastal OBS lie at least 9 km from it). Outside the forearc
+  domain the weight is 0.
+- Vertical: backstop taper (1 km) and depth-limit taper (0.5 km, A/B), and the slab top (a step, as the v0.5.2
+  forearc rule).
+- Resolution: the wedge acts only where v0.4.4 is unresolved (weight x (1 - R), R the product's resolution mask), as
+  every v0.5.x rule.
+- The wedge is laid over the v0.5.2 rule's value (nested blend); the returned rule weight includes it, so the D-B073
+  shallow S cap does not act on the wedge's share.
+
+## Flags and checks
+
+- `b5_start_model.py wedge-flags --product <nc> --out <dir>`: companion file `v<label>_wedge_flags.nc` with, per
+  product node and per tomoDD cell node, the source bits (top law, drill-hole log, Stone zone model with inferred
+  datum, Stone Oregon zone borrowed for N California, SeaJade, Vs from a Vp/Vs rule, Stone zone outside the area
+  Stone verified (south of 41 N, north of 48.5 N)), the wedge weight before and after the resolution factor, and the
+  source shares.
+- `b5_range_check.py`: class `wedge_published` (window 1.6-15 within 1.5 km below the seafloor, 1.6-2.5 below), the
+  wedge column tested for Vp/Vs >= sqrt(2) and Vs < Vp wherever it has weight (S3).
+
+## Rebuild
+
+```
+cd workflow/10_tomography
+export LD_LIBRARY_PATH=<repo>/.pixi/envs/default/lib; PY=<repo>/.pixi/envs/default/bin/python
+$PY b5_start_model.py wedge-table                     # literature/wedge_v053_columns.csv
+$PY b5_start_model.py wedge-plate --out <staging>/inputs_ab
+$PY b4_v62_model.py build 0.5.3-A --variant S053A --plate <staging>/inputs_ab/plate_v0.5.3.nc --store <dir>/models \
+    --base-version 0.4.4 --base-store <v0.4.4 store> --nll
+$PY b5_start_model.py nodes --product <dir>/models/cascadia_obs_tomo/v0.5.3-A.nc --out <dir>/tomodd_nodes
+$PY b5_start_model.py wedge-flags --product <dir>/models/cascadia_obs_tomo/v0.5.3-A.nc --out <dir>/flags
+```

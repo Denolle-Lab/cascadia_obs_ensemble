@@ -47,6 +47,10 @@ J69C = "J69C.7D"
 INTERVAL_NOTE = "event-level bootstrap 95 %; one 25 km tile = one block, interval optimistic"
 R5_NOTE = "below the production-grid readability level (R5): changes under about 1 km are not readable on 1 km grids"
 DRAFT = "draft/test run (region config not signed off)"
+HELD = ("NOT RUN: phase 2b held, recipe under revision (F2a stage 1b); study lead 2026-12-09 03:0x PST after VF2a-B "
+        "(EL-154) refuted the stage-1 grids as depth-ready")
+C1_LABEL = ("C1 is a pick-set control that cannot be read for depth (VF2a-B, EL-154, verdict line L4: the "
+            "corrected-station-only pick set is too sparse for depth)")
 
 
 def ids_of_tile():
@@ -192,8 +196,10 @@ def s1(pe):
     rows = [pair_row(pe, a, b) for a, b in pairs]
     for r in rows:
         if r["pair"] == "C1 - C0" or r["pair"] == "C1_T - C0_T":
-            r["role"] = "pick-set effect (R2 numerator)"
-        elif r["pair"] in ("C0_T - C0", "C1_T - C1"):
+            r["role"] = "pick-set effect (R2 numerator); " + C1_LABEL
+        elif "C1" in (r["A"], r["B"]) or "C1_T" in (r["A"], r["B"]):
+            r["role"] = ("term effect (tile-only chain); " if r["pair"] == "C1_T - C1" else "") + C1_LABEL
+        elif r["pair"] in ("C0_T - C0",):
             r["role"] = "term effect (tile-only chain)"
         elif r["pair"] == "C0_T - C0_Thalo_T":
             r["role"] = "tile-only chain against the production halo chain"
@@ -203,7 +209,7 @@ def s1(pe):
             r["role"] = "comparison"
     for a, b in [("H1", "C0"), ("H2", "C1"), ("G2", "H2"), ("H2", "H1"), ("H1_T", "C0_T"), ("H2_T", "C1_T"),
                  ("G2_T", "H2_T"), ("H2_T", "H1_T"), ("H1_T", "H1"), ("H2_T", "H2"), ("G2_T", "G2")]:
-        rows.append(dict(pair=f"{a} - {b}", A=a, B=b, phase="2b", size_class="NOT RUN (phase 2b waits for VF2a, EL-148)",
+        rows.append(dict(pair=f"{a} - {b}", A=a, B=b, phase="2b", size_class=HELD,
                          role=("operator effect (R1)" if (a, b) in (("H2", "C1"), ("H2_T", "C1_T")) else
                                "mixed operators" if a.startswith("H1") and b.startswith("C0") else "phase 2b")))
     t = pd.DataFrame(rows)
@@ -273,7 +279,7 @@ def s3(terms):
                                      d_f2a_s=d.loc[(sta, ph), "median_picked"] if (sta, ph) in d.index else np.nan,
                                      n_picked_f2a=d.loc[(sta, ph), "n_picked"] if (sta, ph) in d.index else np.nan,
                                      dterm_minus_d_s=np.nan,
-                                     verdict="NOT RUN (phase 2b)",
+                                     verdict=HELD,
                                      old_term_ge10=bool(has and o.loc[(sta, ph), "n_arr"] >= D.TERM_NMIN),
                                      d_source=f"{f.name} md5 {md5(f)} (it2, 0.25km, median_picked)"))
     t = pd.DataFrame(rows)
@@ -501,11 +507,12 @@ def main():
     dec = dict(run=DRAFT, rules="F/F2a/stage2/RULES.md md5 9f0907897d744afab71d3a88b59b26e7 (commit 5df4d7d2)",
                R0=dict(verdict="PASS" if g0["pass"] else "FAIL", status_same=g0["status_same"], n=g0["n"],
                        max_abs_dz_km=g0["max_abs_dz_km"], max_dh_km=g0["max_dh_km"]),
-               R1=dict(verdict="NOT COMPUTED (phase 2b: H2 - C1 and H2_T - C1_T need the corrected-grid arms)"),
-               R2=dict(verdict="NOT COMPUTED (operator part is phase 2b)", pickset_it0=pr("C1 - C0"), pickset_T=pr("C1_T - C0_T"),
+               R1=dict(verdict="NOT COMPUTED. " + HELD),
+               R2=dict(verdict="NOT COMPUTED (operator part). " + HELD, c1_label=C1_LABEL,
+                       pickset_it0=pr("C1 - C0"), pickset_T=pr("C1_T - C0_T"),
                        reading="in phase 2b the exclusion arm H2 is readable as an operator effect only if "
                                "|median(H2 - C1)| >= |median(C1 - C0)| at the same term state"),
-               R3=dict(verdict="NOT COMPUTED (phase 2b: new terms)",
+               R3=dict(verdict="NOT COMPUTED (new terms). " + HELD,
                        old_terms_ready=int(s3t.old_term_ge10.sum()), old_terms_rows=len(s3t)),
                R4=r4.to_dict("records"),
                R5=R5_NOTE + "; every phase 2a arm reads the production 1 km grids",

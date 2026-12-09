@@ -42,6 +42,8 @@ def verdict(arm, rs, jk, sw):
     """reliability verdict from the numbers (no number is written into this code)."""
     h = rs[(rs.kind == "offset") & (rs.reference == "Hutchinson_all") & (rs.group == "own") & (rs.arm == arm)]
     parts = ["not interpretable: the grids read fail G6 at the OBS"]
+    if arm.startswith("C1"):
+        parts.insert(0, "pick-set control that cannot be read for depth (VF2a-B, EL-154, verdict line L4)")
     if sw.get("status") == "fail":
         parts.append("swap test fails (network 1D call)")
     if jk:

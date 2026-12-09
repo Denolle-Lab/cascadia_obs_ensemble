@@ -269,27 +269,32 @@ def test_a5_f3_t2_cell_label():
 
 def test_a5_f11_ax_study_p_reported():
     """F11: ax_study_columns adds AX's study-calibrated p and label beside each reading; the 9.4 call, p and the
-    label rule are unchanged. With the combined study, a raw p of 0.001 at the T1 2,000 cell reads 0.0099 (S4, n
-    100); with A2's empty list p is unchanged."""
+    label rule are unchanged. Both calibrated T1 cells are exercised (made-up sizes, one per cell). With the combined
+    study, a raw p of 0.001 reads 0.0099 at the 2,000 cell (S4, n 100) and is raised at the 1,000 cell; with A2's
+    empty list p is unchanged."""
     import numpy as np
     import s1_run as R
-    row = dict(seg="AX", Mc=1.5, n_target=2500, testable=True, p=0.001, call="DRIVEN")
-    t, rule = R.ax_readings(row, True, None, None)
-    for syn in (R.SYN, R.SYN_V61M):
-        if not Path(syn).exists():
-            continue
-        d_syn, am, P = R.load_study(syn)
-        t2 = R.ax_study_columns(t, d_syn, am, P)
-        assert t2.drop(columns=["p_study_calibrated", "study_calibrated"]).equals(t)
-        main = t2.iloc[0]
-        assert bool(main.driven) and main.p == 0.001 and main.call == "DRIVEN"
-        if am.get("calibrated"):
-            assert np.isclose(main.p_study_calibrated, 1 / 101) and main.study_calibrated.startswith(
-                "study-calibrated (S4 base N=2000)"), main.to_dict()
-        else:
-            assert main.p_study_calibrated == 0.001 and main.study_calibrated == ""
-        assert np.isnan(t2.iloc[1].p_study_calibrated) and t2.iloc[1].study_calibrated == ""    # K8 not run
-    assert R.ax_study_columns(t, None, {}, None).p_study_calibrated.isna().all()
+    for n_target, cell in ((1500, 1000), (2500, 2000)):
+        row = dict(seg="AX", Mc=1.5, n_target=n_target, testable=True, p=0.001, call="DRIVEN")
+        t, rule = R.ax_readings(row, True, None, None)
+        for syn in (R.SYN, R.SYN_V61M):
+            if not Path(syn).exists():
+                continue
+            d_syn, am, P = R.load_study(syn)
+            t2 = R.ax_study_columns(t, d_syn, am, P)
+            assert t2.drop(columns=["p_study_calibrated", "study_calibrated"]).equals(t)
+            main = t2.iloc[0]
+            assert bool(main.driven) and main.p == 0.001 and main.call == "DRIVEN"
+            if am.get("calibrated"):
+                assert main.study_calibrated.startswith("study-calibrated (") and main.study_calibrated.endswith(
+                    f"N={cell})"), main.to_dict()
+                assert main.p_study_calibrated > 0.001, main.to_dict()
+                if cell == 2000:
+                    assert np.isclose(main.p_study_calibrated, 1 / 101), main.to_dict()
+            else:
+                assert main.p_study_calibrated == 0.001 and main.study_calibrated == ""
+            assert np.isnan(t2.iloc[1].p_study_calibrated) and t2.iloc[1].study_calibrated == ""    # K8 not run
+        assert R.ax_study_columns(t, None, {}, None).p_study_calibrated.isna().all()
 
 
 if __name__ == "__main__":

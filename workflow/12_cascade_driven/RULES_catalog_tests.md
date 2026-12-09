@@ -68,6 +68,13 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
   The seed-repeat check at the end of the run compares both runs (A4.6, N1); the AX label needs a raw p that crosses
   0.05 and two complete readings (A4.3, N2, N3); the excluded-day setting carries the CF6 INCOMPLETE flag (N3); a
   setting with no result rows stops with a labelled message (A4.9, N4); section 15 lines for 10:44-13:35 (N5).
+- 2026-12-08 11:19 PST onward (study 20261207-v4b-downstream, ledger plan EL-073; the PI's answer to Q7, option B,
+  ledger EL-072, decision log D-B170): P-4, the misfit scenarios S4-S7 at N 200 and 2,000 (1,100 synthetic replicates,
+  11:19:48-13:55:04 PST, 61.0 core-h, 0 errors; group operating characteristic 13:55:52-14:44:06 PST), then amendment
+  A5 (section 17): the calibrated list, the group operating characteristic and the reachable verdict levels for a run
+  with v6.1 magnitudes on v4B places; fresh point-process review 14:54-15:10 (EL-084) and its fix round 15:13-15:46
+  (refusals, labels and report columns in the runner; no p or call changes); re-check 15:50-16:05 (EL-087, READY)
+  and its fixes 16:04-16:17 (a test fixture and two text items). Before any v4B T1-T4 statistic.
 
 ## 1. Question and hypotheses in testable form
 
@@ -787,6 +794,102 @@ No other change. Scenarios and parameters are frozen at commit 0804c68a.
       lines for this section, and the dated lines of A4_numbers.md; no count on v4B. Its tests and dry run use fake
       data only.
     - No statistic was in any view of 10:44-13:35: no p, no rate excess and no verdict on v4B; sizes and counts only.
+  - Added 2026-12-08 14:46 PST, completed 15:46 PST in the review fix round and 16:17 PST after the re-check (P-4 and
+    A5 author, plan EL-073; PI decision EL-072, D-B170): what the P-4 and A5 author, the study lead and the fresh
+    reviewer of A5 read and counted for A5, 11:14 to the commit. The numbers are in s1_v4b/p4/A5_numbers.md, cited
+    by key [P1]-[P19], and in s1_v4b/A4_numbers.md [M1]-[M15]. A v61M run is not blind to any of them.
+    - 2026-12-08 11:14-11:16: the first 120 and last 15 lines of STATUS.md; plan EL-073 (plans/s8d_p4_A5.yaml) and
+      the first 80 lines of plans/escalation_s8d_p4.md; the cost estimate s1_v4b/reviews/A4_pp/p4_cost_estimate.md,
+      with the T1 and T2 sizes per segment under v6.1 M; lines 1-253 of s1_v4b/reviews/review_A4_point_process.md
+      (EL-068); the A2 synthetic folder (synthetic only).
+    - 2026-12-08 11:15: the count rows of the main setting and of K1_mc_plus (CF4 code and option (b)) in
+      s1_v4b/reviews/A4_pp/counts_v61m_cf4_inv61m.csv, and the 8 rows of run_choice_v61m_cf4_inv61m.csv: targets and
+      mainshocks per segment and run, and the run chosen per test [P1]-[P4].
+    - 2026-12-08 11:20:58: s1_v4b/p4/scripts/cells_v61m.py read the 224 count rows and the 8 run-choice rows and wrote
+      the synthetic cell of each segment, test and run for the main setting and the 6 counted controls
+      (s1_v4b/p4/cells/) [P1]-[P7]. The cells of A5.2 were chosen from these counts, after they had been seen, and
+      from no statistic.
+    - 2026-12-08 11:24: a progress check printed the T1 p of the first 3 finished P-4 replicates (synthetic, S4,
+      N 2,000: 0.95, 0.87, 0.63).
+    - 2026-12-08 11:25: the A4 draft patch (s1_v4b/A4.patch): its lines on A4.8, A4.10 and P-4, and its first 175
+      added lines.
+    - 2026-12-08 11:35: the group operating characteristic of the A4 point-process review at the v61M sizes
+      (s1_v4b/reviews/A4_pp/oc_v61m_sizes_summary.csv; synthetic redraws at counted sizes) [M11].
+    - 2026-12-08 11:35: the study lead read the author's launch message, with BL's uniform-run T1 count in
+      K8_largest_out and its cell [M14], [P5] (also in A4's block).
+    - 2026-12-08 11:37: the rule of A5.2-A5.4 fixed in s1_v4b/p4/README.md. Until then the author had seen of the P-4
+      output only replicate counts, seconds, T1-testable counts and the 3 p-values of 11:24.
+    - 2026-12-08 11:38: s1_v4b/p4/A5_numbers.md written from the cells [P1]-[P7].
+    - 2026-12-08 11:43: the study lead's note in s1_v4b/p4/README.md: the K8 cell of BL's uniform-run T1, known from
+      the A4 work [M14], [P5].
+    - 2026-12-08 13:55 onward: the full P-4 output and the combined study's tables (synthetic; rates in A5.3).
+    - 2026-12-08 13:55:52-14:44:06: the group operating characteristic of A5.7 (first and corrected runs) read the
+      count table again for the sizes and testability of the main setting and K8_largest_out (counts only) [P12],
+      [P14]-[P16].
+    - 2026-12-08 14:00-14:02: the A5 author joined the cells with the calibrated list
+      (s1_v4b/p4/cells/calibrated_segments_v61m.csv) and printed the cells of the main setting and K8_largest_out per
+      segment, test and run, with their sizes [P1]-[P5], [P9]. 14:03: the A4 point-process review's F12 lines and its
+      operating characteristic again [M11]. 14:14: the row counts of the two count tables.
+    - 2026-12-08 14:10: the study lead read the author's message with the P-4 replicate count, its cost and the 6
+      calibrated cells of A5.4 (synthetic results, no per-segment cell).
+    - 2026-12-08 14:44: the A5 author wrote and read s1_v4b/p4/cells/calibration_map.txt (per-segment cell labels)
+      [P10].
+    - 2026-12-08 14:50: the study lead read the author's hand-back of the A5 draft: the draft before the D6 move, with
+      per-segment cells and the operating-characteristic shares at the v61M cells [P8]-[P14].
+    - 2026-12-08 14:52: keys [P8]-[P13] of A5_numbers.md written from the views above; no new count.
+    - 2026-12-08 14:53: the study lead read the author's hand-back of the D6 move (key names [P8]-[P13] and what each
+      holds) and made a scan of the numbers shared by A5_rules.md and the private numbers files (shared numbers
+      only, seen as bare numbers).
+    - 2026-12-08 14:54:24-15:05: the fresh reviewer of A5 (plan EL-083), as listed in verify/review_A5/README.md
+      ("Exposure"): 14:54:24 the last 40 lines of STATUS.md (with [M14]); 14:54-14:56 A5_rules.md, the patch,
+      p4/README.md (cells per test; the lead's 11:43 note), combined/README.md, checks.json and MD5SUMS; 14:56:30
+      combined/amendments.json (plan cells per test) and the key names of cells_v61m.json; 14:57:37-14:57:50 the
+      numbers shared by A5_rules.md and the patch with A5_numbers.md, A4_numbers.md, A3_numbers.md and
+      oc_v2/oc_a5_tables.md, A4_numbers.md lines 50-95 ([M8]-[M12]) and A5_numbers.md in full ([P1]-[P13]);
+      14:58:52 scripts/oc_a5.py and run_oc_v2.sh (design cells); 14:59:39 the count rows of v4B_main and
+      K8_largest_out (n_target, n_ms, testable, sigma_lookup for BL, GR, GP, MFZ, MTJ, GS, AX), copied into the
+      reviewer's private scripts/c4_oc.py; 15:02 ledger lines EL-079 to EL-083 (EL-082 names per-segment cells);
+      15:03:31 cells/calibration_map.txt and the diff of A5_rules_before_D6_move_1451.md against A5_rules.md; 15:05
+      DECISIONS.md D-B170.
+    - 2026-12-08 15:10: the study lead read the review's hand-back: operating-characteristic shares at the v61M cells,
+      the T2 cells of a cold segment in the main setting and in K8, and K8 shares [P14]-[P19].
+    - 2026-12-08 15:14:03-15:16 (fix round, A5 author): verify/review_A5/README.md, findings.csv, outputs/n5.json,
+      n6.json (key names carry BL's T1 counts in the main setting and in K8, [P1], [M14]) and newtests.json, and
+      s1_v4b/reviews/FIXLIST_A5.md: shares at the v61M cells, the cells of BL's T1 and of a cold segment's T2
+      [P14]-[P19].
+    - 2026-12-08 15:21:22-15:21:29: A5_rules.md as reviewed (md5 a38d06fd) and A5_numbers.md in full ([P1]-[P13]).
+    - 2026-12-08 15:23:12: s1_v4b/A4_numbers.md in full ([M1]-[M15] and its dated lines).
+    - 2026-12-08 15:24:02-15:24:11: the author's own messages of 11:35 and 14:10 and the first 2,500 characters of the
+      hand-backs of 14:50 and 14:53, from the author's transcript ([M14], [P5]; synthetic results).
+    - 2026-12-08 15:25:59: the first 80 lines of oc_v2/oc_a5_tables.md (shares by design, with cells) [P14]-[P16].
+    - 2026-12-08 15:30-15:31: keys [P14]-[P19] of A5_numbers.md written from the views above; no new count.
+    - 2026-12-08 15:45: A5_numbers.md [P1]-[P7] and [P19] read again, to check the made-up segment counts of the F3
+      test fixture against the private counts; a dated note added under [P19]; no new count.
+    - 2026-12-08 16:04:45-16:06:25 (re-check fixes, A5 author): verify/review_A5/recheck/README.md and findings.csv
+      (the T2 cell of a cold segment [P19]); A3_numbers.md lines 1-80; A4_numbers.md [M2]-[M5], [M11], [M12] and
+      [M14], read again with A5_numbers.md [P1]-[P7] to check the made-up counts of the F3 test fixture against the
+      private counts (re-check R1); no new count.
+    - 2026-12-08 15:33:06-15:34, 15:46 and 16:17: the author's number scan (scripts/number_scan.py; draft, then final
+      s1_v4b/p4/number_scan.txt) printed the numbers shared by A5_rules.md and the patch's added lines with
+      A3_numbers.md, A4_numbers.md and A5_numbers.md, with the line and key of each private file that holds them
+      (A3_numbers.md [N1]-[N10] and its dated lines, A4_numbers.md [M1]-[M15], A5_numbers.md [P1]-[P19]).
+    - 2026-12-08 15:50:52-16:05: the fresh reviewer of A5, re-check of the fix round (plan EL-083, ledger EL-087), as
+      listed in verify/review_A5/recheck/README.md ("Exposure lines"): 15:50:52 FIXLIST_A5.md and the md5s; about
+      15:51 A5_rules.md (md5 08e91913) in full and the patch d3f1b640; 15:51:46 the number intersection of
+      A5_rules.md and the patch's added lines with A3_numbers.md, A4_numbers.md, A5_numbers.md and
+      oc_v2/oc_a5_tables.md (shared numbers with their lines); 15:52:19 A5_numbers.md lines 100-145 ([P14]-[P19]);
+      15:54:11 manifest.json and the first 30 lines of number_scan.txt; 15:54-15:56 ledger lines EL-079 and EL-084
+      to EL-086; 15:56:55 the lines of A5_numbers.md that name GS, GR or GP with T2 or 200 (per-segment cells of
+      [P1]-[P6]). The p-values and rates seen are synthetic; the runner ran only on the marked v61M fake and on
+      planted fixtures.
+    - 2026-12-08 15:49-16:20: the study lead read the author's fix-round hand-back (15:49; one segment's private T2
+      count, [P19]), the re-check hand-back (16:06; one segment's T2 cell and the same count, [P19]) and the author's
+      last hand-back (16:20; the T1 cells of AX's known answer, [P1]-[P7]). Then the lead checked that the two
+      made-up sizes of the F11 test fixture occur in no private file (a count of matches only); no new count.
+    - No v4B T1-T4 statistic was in any view of 11:14 to the commit of A5 (16:23, the time the study lead writes at
+      the commit): no ETAS fit, p, rate excess, sequence or verdict on v4B. Nobody (the A5 author, the study lead or
+      the reviewer of A5) has seen one. The p-values and rates seen are synthetic. The runner was not run on real
+      input.
 
 ## 16. Proposed decisions (D-B140-D-B149; the PI adopts)
 - D-B140 Uniform Mc: one Mc_C for both groups (largest segment Mc over the evidence candidates, no iteration); the
@@ -1930,6 +2033,314 @@ JSON equal outright; run_meta.json new keys only; progress.json the monitor file
 (70a15f85) as e64bd441 with one conflict resolved in s1_run.py (calib_done: A4's choice field and AX K8 reading and
 CF6's INCOMPLETE flag both kept). Tests after the merge: test_s1_runctl.py 17 of 17, test_s1_common.py 6 of 6,
 test_s1_v4b.py 37 of 37, test_s1_decide.py 22 of 22, test_s1_pool.py 7 of 7.
+
+### A5 (2026-12-08, before any v4B T1-T4 statistic): calibration at the cells of a run with v6.1 magnitudes (P-4)
+Drafted 2026-12-08 from 11:14 PST by the interpretation specialist who wrote P-4 (study 20261207-v4b-downstream,
+ledger plan EL-073). A proposal: the PI adopts or rejects it. A fresh point-process reviewer read it (14:54-15:10,
+ledger EL-084, verdict READY AFTER FIXES); the fixes of 15:13-15:46 follow the lead's fix list. The same reviewer
+re-checked them (15:50-16:05, ledger EL-087, verdict READY); its findings R1, R2 and R4 were fixed 16:04-16:17. 12.4
+requires the commit before the runner reads real data.
+
+Trigger: the PI's answer to Q7 at 11:11 PST, option B (ledger EL-072; decision log D-B170). Before the v4B run,
+simulate S4-S7 at the 200- and 2,000-event cells. Then recompute, at the cells of the run:
+- the calibrated list of 12.4;
+- the group operating characteristic of 12.3;
+- the reachable verdict levels (EXP-179).
+
+Why: A2 simulated S4-S7 at N = 400 and 1,000 only. At 1,000 it flagged T1: false-alarm rate 0.122 under S4 (98
+testable catalogs) and 0.140 under S7 (100), against limits of 0.094. 1,000 was not a v6.1 planning cell, so
+amendments.json listed no cell. A run with v6.1 magnitudes on v4B places (A4) has decision segments in cells where A2
+had no S4-S7 [P8]. The 4.6 check simulates each segment's own fitted ETAS model. A catalog that departs from that
+model (S4-S7) passes 4.6 at about 0.05, so 4.6 does not cover this (s1_v4b/reviews/A4_pp/p4_cost_estimate.md,
+section 5). For a v61M run, A5 replaces the A4.8 reading of P-4 ("the 4.6 check only"); the 4.6 check still runs.
+
+A5.1 What was simulated.
+- Grid p4_v61m of s1_synth.py (commit 03ce6512): S4 base, S5 alpha 1.0 and S5 alpha 1.2 (n 0.8), S6 base and S7
+  base, at N = 200 and 2,000. 100 replicates each, and 200 for S4 at N = 200: calibrate_p needs 30 testable
+  replicates, and T1 was testable in only 57 of 100 S4 catalogs at N = 400. 1,100 replicates.
+- Scenarios and parameters frozen at 0804c68a (12.1). Simulation and test code unchanged since A1 (a3c997dd):
+  s1_tests.py, s1_etas.py, s1_etas_kernel.c, s1_cluster.py and the simulation part of s1_synth.py have no diff. Only
+  N is new, as A2 did for its own cells. Study sizes as A2: B1 100, H1 20, B2 200.
+- Seeds: the synthetic formula of 4.7 (base 2026120502 + 1,000 x replicate id + scenario index), with replicate ids
+  100,000-101,099 (s1_synth.ID0). 0 of the 1,100 seeds, pool seeds (+ 7) included, equal one of the 8,800 A2 seeds
+  (test_s1_synth.py; preflight_seeds.json). The A2 grid keeps its ids and seeds.
+- Run: 2026-12-08 11:19:48-13:55:04 PST (wall 9,315 s), 24 workers at nice 10, 1 thread each, longest cells first
+  (S4, S7, S6 and S5 at 2,000, then S4 at 200). 1,100 of 1,100 replicates finished, 0 errors. The run used commit
+  d9b6cf32 (the same grid on 4b45e41f). The grid was later rebased twice, to 7bc28adf on 2a1f1eee and to 03ce6512 on
+  22701f6d, with s1_synth.py byte for byte equal (git range-diff: identical patches).
+- Combined study: A2's replicates_partial.jsonl, byte for byte, followed by the 1,100 new lines, in the private folder
+  s1_v4b/p4/combined/ (not in git; MD5SUMS). The A2 folder is untouched, and the v6.x primary still reads it (A5.9).
+- Checks (combined/checks.json, 7 of 7 true; 0 seed overlap; 0 errors): the A2 rows of the false-positive table,
+  the power table, q95_ref and the unit medians are unchanged by the combination; ids and seeds are unique; A2's list
+  is reproduced from A2's replicates. q95_ref and power are therefore A2's.
+
+A5.2 Cells of the run: chosen from counts only, after the v61M counts were seen (section 15).
+- Sources: the counts-only tables of the A4 point-process review (EL-068), counts_v61m_cf4_inv61m.csv and
+  run_choice_v61m_cf4_inv61m.csv. K1 is read under option (b) of Q6 (D-B169, commit 4b45e41f). The CF4-coded K1 rows
+  of those tables are left out.
+- Settings: the main setting and the 6 controls with counts: K1_mc_plus (option (b)), K1_group_mc, K8_largest_out,
+  K16_nomag, K_shared and K3_ml_only. Each control reruns the full pipeline, its verdict counts in 10.4, and the
+  runner calibrates its p-values at its own sizes. So a control's sizes are sizes of the run.
+- Roles: evidence, known (AX, MSH) and out-group (EXP). The runner applies study calibration to each row of a test's
+  primary run at a listed cell, whatever the role (s1_run.decide). The known-answer call (9.4) reads AX's p in the
+  segment run before study calibration (s1_run.known_answer_ax), as the code is (A5.5).
+- Mapping: A2 point 1 (s1_power._cell, size_cell). T1 and T2 are read in the run that 3.4 chooses for the setting;
+  T3 and T4 in the segment run, as A2 did.
+- Result: the cells of the run per test, and the setting that gives each, are in [P8] (cells/cells_v61m.json,
+  private). A5.4 shows that the list is the same 6 entries at the 20 simulated cells.
+- After P-4, S4-S7 exist at 200, 400, 1,000 and 2,000. They do not exist at 700, where A2 ran S0 only.
+
+A5.3 False-alarm rates at the 20 simulated cells (4 tests x 5 N; combined/fpr_table.csv, A2 and P-4). Each entry
+is the share of testable catalogs with p < 0.05, with n testable in brackets. Flag rule of 12.4: rate above
+0.05 + 2 SE, with SE = sqrt(0.05 x 0.95 / n testable); the limit is 0.094 at n = 100, 0.113 at n = 48 and 0.176 at
+n = 12. S0 comes from A2 at each cell. "-": not simulated (A2 ran S0 only at 700); "(0)": no testable catalog.
+
+| test | simulated cell | S4-S7 from | S0 | S4 | S5 alpha 1.0 | S5 alpha 1.2 | S6 | S7 |
+|---|---|---|---|---|---|---|---|---|
+| T1 | 200 | P-4 | 0.061 (197) | 0.104 (48) | 0.060 (100) | 0.050 (100) | 0.061 (98) | 0.051 (99) |
+| T1 | 400 | A2 | 0.060 (200) | 0.035 (57) | 0.040 (100) | 0.080 (100) | 0.060 (100) | 0.090 (100) |
+| T1 | 700 | - | 0.060 (200) | - | - | - | - | - |
+| T1 | 1,000 | A2 | 0.060 (200) | **0.122 (98)** flagged | 0.030 (100) | 0.030 (100) | 0.070 (100) | **0.140 (100)** flagged |
+| T1 | 2,000 | P-4 | 0.070 (100) | **0.190 (100)** flagged | 0.070 (100) | 0.070 (100) | **0.110 (100)** flagged | **0.100 (100)** flagged |
+| T2 | 200 | P-4 | 0.000 (18) | 0.000 (3) | 0.167 (12) | 0.000 (9) | 0.000 (15) | 0.000 (7) |
+| T2 | 400 | A2 | 0.058 (139) | 0.050 (20) | 0.041 (74) | 0.045 (67) | 0.075 (67) | 0.039 (77) |
+| T2 | 700 | - | 0.030 (200) | - | - | - | - | - |
+| T2 | 1,000 | A2 | 0.070 (200) | 0.032 (94) | 0.080 (100) | 0.060 (100) | 0.060 (100) | 0.050 (100) |
+| T2 | 2,000 | P-4 | 0.060 (100) | 0.070 (100) | **0.100 (100)** flagged | 0.050 (100) | 0.060 (100) | 0.040 (100) |
+| T3 | 200 | P-4 | 0.000 (2) | (0) | 0.000 (14) | 0.000 (26) | 0.000 (3) | 0.000 (1) |
+| T3 | 400 | A2 | 0.062 (16) | 0.000 (5) | 0.021 (47) | 0.043 (46) | 0.000 (8) | 0.000 (1) |
+| T3 | 700 | - | 0.018 (56) | - | - | - | - | - |
+| T3 | 1,000 | A2 | 0.012 (85) | 0.074 (54) | 0.011 (91) | 0.032 (94) | 0.026 (39) | 0.089 (45) |
+| T3 | 2,000 | P-4 | 0.024 (82) | 0.082 (97) | 0.020 (98) | 0.040 (100) | 0.078 (90) | 0.040 (75) |
+| T4 | 200 | P-4 | 0.026 (77) | 0.000 (8) | 0.031 (97) | 0.000 (90) | 0.034 (29) | 0.071 (28) |
+| T4 | 400 | A2 | 0.054 (184) | 0.000 (24) | 0.000 (100) | 0.020 (100) | 0.011 (90) | 0.036 (84) |
+| T4 | 700 | - | 0.075 (200) | - | - | - | - | - |
+| T4 | 1,000 | A2 | 0.020 (200) | 0.011 (94) | 0.090 (100) | 0.050 (100) | 0.020 (100) | 0.060 (100) |
+| T4 | 2,000 | P-4 | 0.040 (100) | 0.030 (100) | 0.040 (100) | 0.070 (100) | 0.040 (100) | 0.050 (100) |
+
+- 6 of the 108 rows of fpr_table.csv are flagged: T1 at 1,000 (S4, S7), T1 at 2,000 (S4, S6, S7), T2 at 2,000 (S5
+  alpha 1.0). T3 and T4 have 0 flags. The table leaves out 8 of the 108 rows, A2's S0 with location errors h 0.7 and
+  2.5 km at N 1,000 (0 flagged). It holds the simulated cells, not a choice made from the run's cells.
+- T1 at 2,000: 3 of the 5 misfit scenario-variants are flagged (S4 0.19, S6 0.11, S7 0.10; S5 alpha 1.0 and 1.2
+  0.07 each). S7 is 1 catalog above its limit (10 of 100 against 9.4).
+- T1 at 200: 0 of 6 scenario-variants flagged. S4 at 200 is the least measured T1 entry: 48 of 200 catalogs
+  testable, 0.104 against a limit of 0.113.
+- T2 at 2,000: S5 alpha 1.0 flagged (0.10, 10 of 100; 1 catalog above the limit).
+- Reading for T2 in the 200 cell (review F3, lead's ruling L3). Its false-alarm rate is not measured: 3 to 18
+  testable catalogs of 200 per null scenario. No scenario reaches the 30 testable catalogs that calibrate_p needs,
+  so the cell could not be calibrated even if it were flagged. A T2 row decided in the 200 cell uses its p as the
+  4.6 check leaves it. In a v61M run, the runner writes "T2 at 200: false-alarm rate not measured (A5)" in column
+  a5_label of the segment table of each setting, on each testable T2 row decided in that cell
+  (s1_run.t2_cell_labels). The label changes no p and no call. The report carries that label on each verdict that
+  uses such a row: for example a DRIVEN T2 call, or a T2 p below 0.05 on the cold side that blocks H-cascade. More T2
+  replicates at 200 (about 3 core-h for S0 and S5-S7, about 44 core-h for S4, to reach 30 testable each) are not
+  run; the lead files them as proposal P-21.
+
+A5.4 The calibrated list (combined/amendments.json).
+- Rule: s1_power.amendments on the combined study. The list holds each flagged (test, scenario, variant, N) at the
+  cells it is given. At the 20 simulated cells it gives 6 entries: T1 S4 base 1,000; T1 S7 base 1,000; T1 S4 base
+  2,000; T1 S6 base 2,000; T1 S7 base 2,000; T2 S5 alpha 1.0 2,000. combined/amendments.json was computed at the
+  run's own cells [P8], and its list is the same 6 entries (6 of 6 equal; the review's check c2 and the author's
+  recomputation at 15:23 PST). So the cell choice made after the counts were seen leaves the list as it is. A2's
+  list for v6.1 had 0 entries. A sensitivity entry with the main setting's evidence cells alone is kept in
+  amendments.json, as A2 kept its event-cell reading [P17].
+- Application, unchanged (A2 point 3; s1_power.calibrate_p): a segment's p is replaced by its rank among the testable
+  replicate p-values of a flagged scenario at the segment's own cell, (1 + #{p_rep <= p}) / (n + 1), with at least 30
+  testable replicates; the largest over the flagged scenarios is kept and labelled "study-calibrated". The 6 listed
+  cells have 98-100 testable replicates each. A real run refuses a study that lists a cell with fewer than 30
+  (review F7; A5.8).
+- Calibration only raises p. The calibrated p replaces p only when it is larger, so no p goes down. What a raised p
+  does to the calls (9.1, 9.2):
+  - a DRIVEN call can be lost and cannot be gained: fewer hot and fewer cold DRIVEN calls, so H-driven and REVERSED
+    become harder to reach;
+  - a cold raw p below 0.05 can rise above it, which removes a block of H-cascade;
+  - a p can rise past max(0.10, q95_ref) and become CASCADE-CONSISTENT. On the cold side this helps H-cascade; on
+    the hot side it helps REVERSED and the falsification of H-driven (10.3). q95_ref is computed on raw replicate
+    p-values (9.1) and compared with the calibrated p. At the 1,000 cell, catalogs forced at f = 0.05 are called
+    CASCADE-CONSISTENT in T1 more often after calibration: S3 0.11 instead of 0.05, S2 0.03 instead of 0.02 (n 100
+    each; review N6). At the 2,000 cell nothing changes (q95_ref 0.0099; 0 forced f = 0.05 replicates above it, raw
+    or calibrated). Computing q95_ref on calibrated p-values is an option the lead files as proposal P-21.
+  So calibration is not conservative in both directions. A5.7 measures the net effect.
+- Floor: the synthetic p-values stop at 1/101 (T1) and 1/201 (T2); a real run (B1 = B2 = 999) reaches 0.001. A real p
+  below each replicate p becomes 1/(n + 1), about 0.0099 for n = 100.
+- What the list does to a p in a calibrated cell ("raw" = before study calibration; s1_v4b/p4/cells/
+  calibration_map.txt; synthetic replicates only). Which segments sit in these cells: [P10].
+  - T1, 2,000 cell: 7 of the 100 S4 replicates sit at the floor 1/101. A raw p below 1/101 becomes 0.0099; a raw p of
+    1/101 to 0.015 becomes 0.079, 0.02 becomes 0.099, 0.05 becomes 0.198. In a run with B1 = 999, a segment in this
+    cell can stay DRIVEN in T1 only with a raw p of 0.009 or less, and only if the 4.6 check did not fire (below).
+  - T1, 1,000 cell: a raw p below 1/101 becomes 0.0101; 1/101 to 0.015 becomes 0.0495 (S7, 4 of 100 at the floor);
+    0.02 becomes 0.099.
+  - T2, 2,000 cell: a raw p below 1/201 becomes 0.0099; 1/201 to 0.012 becomes 0.030; 0.02 becomes 0.069.
+- Order of the two calibrations (review F2; lead's ruling L2). The run uses the committed order: the 4.6 check first
+  (s1_run.apply_calibration, on each setting's rows), then the study calibration on the p that 4.6 leaves
+  (s1_run.decide). The decision code does not change. A segment can carry both labels. When the 4.6 check fires for a
+  test, p becomes at least 1/101: the rank among at most 100 calibration p-values. In a calibrated cell that value
+  ties with the replicates at the synthetic floor, so the study calibration raises it further:
+  - T1, 2,000 cell: to at least 0.0792. The segment cannot be DRIVEN on T1 in that setting (BH q is at least p).
+  - T1, 1,000 cell: to at least 0.0495. The segment can be DRIVEN on T1 only if each p of its role family is below
+    0.05.
+  - T2, 2,000 cell: to at least 0.0297. A DRIVEN T2 call stays possible.
+  The 4.6 check fires by chance (share of the 100 calibration catalogs with p < 0.05 above 0.094, that is 10 or
+  more) with probability 0.028 for a true rate of 0.05 and 0.162 for 0.07 (binomial tails; A2's S0 rate for T1 at
+  2,000 is 0.070, n 100), per segment, test and setting. The other order (rank the raw p, keep the larger of the two
+  calibrated values) is an option the lead files as proposal P-21.
+
+A5.5 Segments whose status changes (12.4), for a v61M run.
+- Rule: at run time the runner maps each segment to its cell (s1_power._cell and size_cell, A2 point 1) and
+  study-calibrates each row of a test's primary run that sits in a listed cell, whatever the role (s1_run.decide,
+  s1_power.calibrate_p). The same rule holds in the 40 controls of s1_run, at each control's own sizes; the 34
+  controls without counts included. A segment in an unlisted cell, or in a cell without S4-S7 (700), stays as the
+  4.6 check leaves it.
+- The known answer (9.4) reads AX's p in the segment run before study calibration (s1_run.known_answer_ax), so A5
+  does not change the 9.4 call. The basis is A2's: A2 point 1 takes the planning sizes of a test with AX excluded
+  (s1_power.plan_cells leaves AX out), and 9.4 reads AX's p as the 4.6 check leaves it; 12.4 allows no change to
+  9.4. For a v61M run the runner reports AX's study-calibrated p and its label beside the 9.4 call (ax_readings.csv,
+  columns p_study_calibrated and study_calibrated; review F11). They decide nothing (A5.9).
+- The segment-by-segment status list of 12.4 is written after the run, from the run's own counts (the runner's
+  study_calibrated, calibrated and a5_label columns, per setting). Which segments of the counted settings fall in
+  calibrated cells before the run is in the private [P9]; it carries no statistic.
+
+A5.6 What the combined study leaves as it was.
+- Descriptive (12.4): T3 and T4 stay descriptive. Best power at f = 0.2 over the 5 simulated cells: T3 0.073,
+  T4 0.254 (T1 1.00, T2 0.52). Both are below 0.5, so T3 and T4 are descriptive whatever cells a run has. P-4 adds no
+  S1-S3 catalogs, so power is A2's. T1 power is not monotone in f at N 200 (A2's power table: S1 0.848 at f = 0.2,
+  0.620 at f = 0.4).
+- Dependence (12.3): no test is dependent on T1. On the combined study (sizes pooled, A2 point 4), among catalogs
+  where T1 gave a false alarm, T2 also did in 1 of 38 (S4), 3 of 20 (S5 alpha 1.0) and 2 of 23 (S5 alpha 1.2); T4
+  in 1 of 38, 2 of 20 and 1 of 23. The 6 shares are below the 0.5 limit (largest 0.15).
+- q95_ref (9.1) and the unit medians are A2's (combined/checks.json).
+
+A5.7 Group operating characteristic and reachable verdict levels for a v61M run (12.3; EXP-179).
+- Method (s1_v4b/p4/scripts/oc_a5.py, adapted from the A4 point-process review's pp_oc_v61m.py, EL-068): the
+  decision code of the clone (s1_decide) applied to virtual groups redrawn from the combined replicates at the cells
+  and testability of the main setting and of K8_largest_out [P12]; 3 seeds (11, 12, 13) x 2,000 draws per design;
+  16 designs at the main setting's sizes and 4 at K8's. Each draw is scored three times on the same p-values:
+  - pre-A5: A2's list (0 entries), the levels of A4.10;
+  - A5, synthetic floor: the A5 list, p as drawn. A forced p at the study floor ties with the reference replicates at
+    that floor, so this reading is pessimistic for DRIVEN;
+  - A5, real floor: the A5 list, with a drawn p at the study floor taken as 0.001, the floor of a real run
+    (B1 = B2 = 999), before calibration. This reading leaves out the 4.6 check, which can fire in a real run and
+    then removes or limits a DRIVEN call in a calibrated cell (A5.4). So the real-floor reading is an upper bound on
+    the DRIVEN shares. For one segment in the T1 2,000 cell, if 4.6 fires with chance q independently of the test p,
+    its share of DRIVEN T1 calls is (1 - q) times the real-floor share, with q 0.028-0.162 (A5.4). A reading with
+    4.6 modelled was not run: it would cost about 2 core-h (the cost of the corrected run), above this round's limit.
+  The known answer (9.4) is scored on AX's p before study calibration, as s1_run.known_answer_ax reads it.
+- Check: the pre-A5 reading reproduces EL-068 exactly for its 9 designs: 75 shares (43 verdict, 16 H-driven, 16
+  H-cascade), largest difference 0. The fresh review's own sampler and calibration code reproduced 8 compared shares
+  within 1.5 Monte Carlo standard errors (EL-084).
+- Shares: the design names, the shares of the 3 readings and their seed ranges are in [P14] (main setting) and [P16]
+  (K8); the full table is s1_v4b/p4/oc_v2/oc_a5_tables.md (private). They are computed at v61M cells and testability,
+  so they are v4B-derived (D6; ruling L1).
+- 12.3 line: P(SEPARATES or SUPPORTS BOTH | hot forced, cold null) is below 0.5 in the 3 readings [P15].
+- Reachable levels after A5, against A4.10 (EL-068 F12):
+  - H-driven reaches at most "supported by T1 only", as before.
+  - H-cascade reaches "not rejected" only, as before. SUPPORTS BOTH and SUPPORTS H-CASCADE ONLY are not reachable in
+    the 20 designs and 3 readings [P15].
+  - The best verdict is SUPPORTS H-DRIVEN ONLY (T1 only), as before. It cannot tell "cold boundaries cascade" from
+    "hot and cold boundaries both driven".
+  - REVERSED and MIXED stay reachable.
+  - With no forcing the outcome is NEITHER (UNDERPOWERED), as before.
+  - A5 changes shares, not levels [P14]. The shares that rest on a DRIVEN call in a calibrated cell are bounded above
+    by the real-floor reading (4.6, above).
+- K8_largest_out (the mandatory control; K8 is not modelled as co-primary here): see the pre-run statement of A5.10.
+- First run of this table (s1_v4b/p4/oc/, 13:55:52-14:35:43 PST): it scored the known answer on AX's study-calibrated
+  p; the runner reads AX's p before study calibration for 9.4 (s1_run.known_answer_ax). Its shares are in [P14].
+  The corrected run (s1_v4b/p4/oc_v2/, 14:37:59-14:44:06 PST) uses the same draws: its pre-A5 and real-floor readings
+  equal the first run's in 822 of 822 and 823 of 823 rows; only the synthetic-floor reading changed. The first run is
+  kept as a record.
+
+A5.8 Runner (commits f2c1b5c7 and the review-fix commit c1ea653d; the grid is 03ce6512; on 22701f6d, the A4 base).
+- s1_run.SYN_V61M: the combined folder, with the md5s of its replicates_partial.jsonl
+  (5c0b7da52efa97625a61719cb02b58f3) and amendments.json (d4815163f706b71b1bed21d2f4076a69) in SYN_V61M_MD5.
+- s1_run.study_for: when the input's magnitude source is v61M (s1_common.mag_source, A4), the run reads SYN_V61M. The
+  run is refused when a registered file of that folder is missing or differs from SYN_V61M_MD5, and when --syn names
+  another folder outside a dry run. Other inputs read --syn as before (default SYN, the A2 folder): the v6.x primary
+  and an A3 input are unchanged. study_for runs before --preflight-only and before the CF6 session record, so the
+  session records the amendments and study md5s of the combined folder.
+- Review fixes (commit c1ea653d; refusals, labels and report columns only; the decision code and each p and call are
+  as before):
+  - F7: in a real run, study_for refuses a study whose amendments.json lists a cell with fewer than 30 testable
+    replicates (s1_run.listed_below_floor, counted as calibrate_p counts them); the message names the cell.
+  - F8: in a real run, study_for refuses SYN_V61M for an input whose magnitude source is not v61M (the v6.x primary,
+    an A3 input), also when the path is written differently. Limit (re-check R4): F8 compares the resolved path, not
+    the content. A copy of the combined folder at another path is not refused for an input that is not v61M. The
+    code stays as it is before the v61M run; proposal P-22 covers the study of the v6.x path.
+  - F9: s1_run.py --preflight-only prints "study (A5): <folder>", the folder study_for picks; run_s1.sh hands it to
+    the CF6 check (s1_runctl.py --check --syn). The same command now resumes a v61M run started without --syn. When
+    the study differs from the first session's, the refusal names --syn and the first session's options.
+  - F3: column a5_label of the segment table (A5.3), v61M runs only.
+  - F11: columns p_study_calibrated and study_calibrated of ax_readings.csv (A5.5).
+- run_meta.json key study records the folder, the replicate count, the amendments and the md5s.
+- Tests (fake data and the synthetic studies; test_s1_synth.py): test_main_grid_unchanged, test_p4_grid_cells,
+  test_p4_ids_and_seeds_disjoint (also against A2's replicates.csv), test_p4_longest_first,
+  test_runner_study_for_v61m, test_registered_study_md5, test_a5_f7_listed_cell_below_floor,
+  test_a5_f8_combined_study_for_v61m_only, test_a5_f3_t2_cell_label (p, q, calls, group calls and verdict equal with
+  and without the label), test_a5_f11_ax_study_p_reported; test_s1_runctl.py: test_a5_f9_resume_without_syn (v61M
+  dry-run fake: start without --syn, the same command resumes, a changed study is refused and the message names
+  --syn). Results on c1ea653d, 2026-12-08 16:08:40-16:16:42 PST: test_s1_synth 10 of 10, test_s1_common 6 of 6,
+  test_s1_decide 22 of 22, test_s1_pool 7 of 7, test_s1_v4b 40 of 40, test_s1_runctl 19 of 19 (logs in
+  s1_v4b/p4/tests_fix3/). The same counts passed on 24150ee3 (15:21:20-15:29:23 PST, tests_fix1/) and on 68fa5c49
+  (15:38:26-15:46:32 PST, tests_fix2/). The two amends between them changed only the made-up counts of the F3 test
+  fixture (the second for re-check R1). The F9 test fails on f2c1b5c7, the code before the fix (scratch clone,
+  15:30-15:33 PST): the resume without --syn is refused there.
+  At the commit (2026-12-08 16:23 PST) the study lead extended test_a5_f11_ax_study_p_reported to both calibrated T1
+  cells, with one made-up size per cell, so that the fixture singles out no cell (ruling L1). The six test files
+  passed again on the commit's tree (logs in s1_v4b/p4/tests_commit/).
+
+A5.9 What A5 does not change, and its limits.
+- No scenario, parameter, test, null, threshold, window, testability floor, q95_ref rule, power rule, seed rule, group,
+  K8 date or decision code changes. s1_tests.py, s1_etas.py, s1_decide.py and s1_power.py are unchanged.
+- Scope (review F5). D-B170 says "the same cells serve the v6.3 primary". A5 carries that as follows: A5's list
+  applies to inputs with v6.1 magnitudes on v4B places (A4) only. The v6.x primary keeps A2's folder and A2's list (0
+  entries) until a separate amendment computes s1_power.amendments on A2 + P-4 at the v6.3 planning cells. That must
+  happen before the v6.3 runner reads data. Owner: the main session (lead's proposal P-22). It matters: 2,000 is a T1
+  planning cell of the v6.1 plan (A2 point 1: T1 200, 400 and 2,000), and P-4 flags T1 there (S4 0.19, S6 0.11, S7
+  0.10, n 100). The runner writes the T2-at-200 label of A5.3 for v61M runs only (s1_run.decide). The v6.x study has
+  the same gap and no label: A2's S0 has 18 testable of 200 in that cell, below the 30 that calibrate_p needs.
+  Proposal P-22 carries this gap for the v6.x study.
+- Known answer: 9.4 reads AX's T1 p in the segment run before study calibration. If AX's T1 cell is a listed cell
+  ([P11]), a pure cascade with a misfit gives T1 p < 0.05 in up to 19 of 100 catalogs (S4 at the 2,000 cell). A
+  DRIVEN call for AX in such a cell then shows less sensitivity than 9.4 assumes: part of it can come from misfit.
+  12.4 allows no change to 9.4; the runner reports AX's study-calibrated p beside the call (A5.5), and the report
+  states this beside the AX call.
+- The flags at 2,000 are close to the limit for S7 (T1) and S5 alpha 1.0 (T2): 1 catalog each. With 100 replicates,
+  another draw could flip either flag. The list keeps them, as the 12.4 rule reads.
+- Not simulated:
+  - S4-S7 at the 700 cell (A2 ran S0 there). Which counted segments reach it: [P13];
+  - sizes above 2,000. Segments above the 2,000 cell's median map to the 2,000 cell, as A2's mapping does [P13]. The
+    5,000 cell (option C of Q7) was not run.
+- 34 of the 40 controls in s1_run (CONTROLS and V4B_CONTROLS) have no counts. calibrate_p uses each segment's own cell
+  at run time, so their segments at a listed cell are calibrated. A segment at the 700 cell stays as the 4.6 check
+  leaves it, for want of S4-S7 there.
+- Synthetic p-values have floors of 1/101 (T1) and 1/201 (T2); the real run's floor is 0.001. A5.7 brackets this with
+  two readings; the 4.6 check bounds the real-floor reading from above (A5.4, A5.7).
+- The group operating characteristic redraws single replicates per segment and does not model K8 as co-primary or
+  the 4.6 check (as A2 and EL-068). Its H-cascade shares are upper bounds. It draws AX alone in the known family
+  (MSH is not drawn) and AX as forced (f = 0.4), also under K8. A5.10 gives what these two choices do to K8.
+- A process note. The clone's working tree was rebased (d9b6cf32 onto 2a1f1eee) while the P-4 run was going. The
+  simulation files did not change: the diff of s1_synth.py, s1_etas.py, s1_etas_kernel.c, s1_tests.py and
+  s1_cluster.py between the two commits is empty, the kernel source kept its 11:16:49 PST file time, the kernel was
+  built in the run's own build folder before the start, and the 24 workers had forked from the started code. The run
+  is attributed to d9b6cf32. The .so in that folder was rebuilt at 13:59:53 PST, during the test runs (13:57-14:00),
+  after the run had ended.
+
+A5.10 Pre-run statement (12.3, 10.4) and cost.
+- Pre-run statement (review F4; lead's ruling L4). In the mandatory control K8, the AX known answer is not DRIVEN in
+  most synthetic draws, so K8 differs from the main setting in most draws and counts toward FRAGILE under 10.4. The
+  share of the A5.7 design (AX alone in the known family, drawn forced at f = 0.4) is in [P16]. It is a lower bound
+  for that forcing: with MSH drawn null in the known family (BH over 2) the share is larger [P16]. It also depends on
+  the forcing assumed for AX, which is not known before the run, and it can be smaller or larger at other forcings
+  [P16]. Under the best design, a verdict that is not FRAGILE is reachable in at most the share given in [P16], and
+  in less with MSH in the family. This is a property of the rules, not of A5. The study
+  lead files it as proposal P-20 for the PI; it applies to the v6.3 primary too.
+- Cost. P-4: 61.0 core-h (sum of replicate seconds; group CPU 60.6 core-h at 13:54 PST), wall 11:19:48-13:55:04
+  PST, 24 workers. The estimate was 75-110 core-h and the stop rule 150 core-h. Group operating characteristic: 2.0
+  core-h for the first run (3 processes, 13:55:52-14:35:43 PST) and 2.1 core-h for the corrected run (60 tasks, at
+  most 24 at once, 14:37:59-14:44:06 PST). Cells, combined study and two rounds of tests: under 0.5 core-h. Review
+  fix round (15:13-15:46; the six test files run twice, at most 4 workers, 8.1 min wall each, measured CPU of the
+  second run about 970 s; the F9 check on the old code, the amendments recomputation and the scans; nice 10, 1
+  thread each): at most 1.3 core-h. Re-check fixes (16:04-16:17; the six test files once, at most 4 workers, 8.0 min
+  wall; the fixture cell check and the scans): at most 0.6 core-h. Total at most 67.5 core-h.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

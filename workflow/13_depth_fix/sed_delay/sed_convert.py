@@ -65,6 +65,35 @@ def forearc_from_dt(dt, sig_dt):
     return c, lo, hi, c - dt
 
 
+FRONT = "/wd1/mdenolle_data/catalog_v6/v6.2_staging/model_inputs/deformation_front.csv"
+
+
+class Setting:
+    """Oceanic (seaward of the deformation front at the station latitude) or forearc; outside the front file's
+    latitude range the f03 class decides (deep OBS -> oceanic). The front file holds lon_df constant beyond its
+    mapped ends: a station in such a constant end run gets a note "setting uncertain" (the setting is kept)."""
+
+    def __init__(self, front_csv=FRONT):
+        import pandas as pd
+        Fr = pd.read_csv(front_csv).sort_values("lat").reset_index(drop=True)
+        self.lat, self.lon = Fr.lat.values, Fr.lon_df.values
+        chg = np.flatnonzero(np.diff(self.lon) != 0)
+        self.lat_s_end = self.lat[chg[0]] if len(chg) else np.nan       # last lat of the southern constant run
+        self.lat_n_end = self.lat[chg[-1] + 1] if len(chg) else np.nan  # first lat of the northern constant run
+
+    def __call__(self, lat, lon, cls):
+        """(setting, lon_df, note)."""
+        lon_df = float(np.interp(lat, self.lat, self.lon)) if self.lat.min() <= lat <= self.lat.max() else np.nan
+        setting = ("oceanic" if lon < lon_df else "forearc") if np.isfinite(lon_df) else \
+            ("oceanic" if cls == "deep OBS" else "forearc")
+        note = ""
+        if np.isfinite(self.lat_s_end) and lat < self.lat_s_end:
+            note = f"front held constant south of {self.lat_s_end:.2f} N; setting uncertain"
+        elif np.isfinite(self.lat_n_end) and lat > self.lat_n_end:
+            note = f"front held constant north of {self.lat_n_end:.2f} N; setting uncertain"
+        return setting, lon_df, note
+
+
 @functools.lru_cache(maxsize=1)
 def f0_curve():
     """H (km), f0 (Hz), tS (s) of the Ruan/Bell column over a rigid base."""

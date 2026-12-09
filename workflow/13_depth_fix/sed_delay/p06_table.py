@@ -43,7 +43,7 @@ first local stacks were seen, so it is labelled post hoc there):
   v052w_* the earlier wide-grid values, for comparison only; grid_t*_{0,2,5}km_s = the station's own time grid at
   the station and 2 and 5 km below it (what NLLoc predicts for a source right below the station).
 - setting: oceanic if the station lies seaward (west) of the deformation front at its latitude
-  (deformation_front.csv), else forearc. setting_note (added after G02B): the front file holds lon_df constant beyond
+  (deformation_front.csv), else forearc (sed_convert.Setting). setting_note (added after G02B): the front file holds lon_df constant beyond
   its mapped ends; a station in such a constant end run is marked "front held constant beyond <lat> N; setting
   uncertain" (the setting is kept, so the conversions do not change; a reader should not rely on it there).
 - conversions (sed_convert.py; relations from P/method_calibration.md, stated assumptions; only for a Ps-P flag A/B):
@@ -54,6 +54,9 @@ first local stacks were seen, so it is labelled post hoc there):
   H/V (a check only; only for 0.12 <= f0 < 2 Hz and a flag without -Z): with an overtone fit, tS_hv_k_s = the
   gradient t_S; else oceanic: Ruan/Bell column f0 -> tS (rigid base) with +-10 %; forearc: k 1.0-1.66 in
   k/(4 f0), centre 1.33. An f0 >= 2 Hz is a shallow-layer peak (metres to tens of metres), not the sediment base.
+- psp_tS_label (P2): oceanic conversions carry --calib-label ("uncalibrated" until the P2 stage-1 calibration and the
+  VP1 verifiers allow "calibrated"); forearc conversions are always a whole-column delay. The raw Ps-P (psp_s and the
+  per-band psp_<tag>_s) is always written.
 - literature (independent check, not fitted): lit_rychert_* from P/lit/derived/persite_sdelay_cascadia.csv (Rychert
   2018 Table S1, long-period Ps-P, about 0.4 s low against active source); lit_zhu_* = nearest Zhu 2020 active-source
   site within 10 km.
@@ -167,24 +170,21 @@ def main():
                     "derived/persite_sdelay_cascadia.csv")
     ap.add_argument("--w1", default="/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-fix/W/"
                     "s_delay_by_station.csv", help="W1 published-column vertical times (comparison only)")
+    ap.add_argument("--stations-csv", default="", help="optional: only the stations of this csv (column sta)")
+    ap.add_argument("--calib-label", default="uncalibrated",
+                    help="label of the oceanic Ps-P -> tS conversion (P2: 'calibrated' only after stage 1 passes at "
+                         ">= 5 of 7 Zhu sites and VP1 does not reject the conversion)")
     a = ap.parse_args()
+    from sed_convert import Setting
     S = pd.read_csv(os.path.join(a.out, "p00_stations.csv")).set_index("sta")
-    H = pd.read_csv(os.path.join(a.out, "hv_stations.csv")).set_index("sta")
-    Fr = pd.read_csv(a.front).sort_values("lat").reset_index(drop=True)
-    # constant end runs of the front file (lon_df held fixed past the mapped ends)
-    chg = np.flatnonzero(np.diff(Fr.lon_df.values) != 0)
-    lat_s_end = Fr.lat.iloc[chg[0]] if len(chg) else np.nan          # last lat of the southern constant run
-    lat_n_end = Fr.lat.iloc[chg[-1] + 1] if len(chg) else np.nan     # first lat of the northern constant run
+    if a.stations_csv:                       # restrict the rows to a station subset (P2 stages)
+        S = S[S.index.isin(pd.read_csv(a.stations_csv).sta)]
+    H = pd.read_csv(os.path.join(a.out, "hv_stations.csv")).set_index("sta") \
+        if os.path.exists(os.path.join(a.out, "hv_stations.csv")) else pd.DataFrame(columns=["sta"]).set_index("sta")
+    setting_of = Setting(a.front)
     rows = []
     for sta, s in S.iterrows():
-        lon_df = float(np.interp(s.lat, Fr.lat, Fr.lon_df)) if Fr.lat.min() <= s.lat <= Fr.lat.max() else np.nan
-        setting = ("oceanic" if s.lon < lon_df else "forearc") if np.isfinite(lon_df) else \
-            ("oceanic" if s.cls == "deep OBS" else "forearc")
-        note = ""
-        if np.isfinite(lat_s_end) and s.lat < lat_s_end:
-            note = f"front held constant south of {lat_s_end:.2f} N; setting uncertain"
-        elif np.isfinite(lat_n_end) and s.lat > lat_n_end:
-            note = f"front held constant north of {lat_n_end:.2f} N; setting uncertain"
+        setting, lon_df, note = setting_of(s.lat, s.lon, s.cls)
         r = dict(network=s.network, station=s.station, lat=s.lat, lon=s.lon, water_depth_km=s.depth_bsl_km,
                  cls=s.cls, setting=setting, setting_note=note, lon_deformation_front=lon_df)
         # H/V
@@ -282,6 +282,8 @@ def main():
             r["consistency_post_hoc"] = cons
             if fl in ("A", "B"):
                 r.update(psp_convert(p, setting))
+                r["psp_tS_label"] = (a.calib_label if setting == "oceanic"
+                                     else "whole-column (column above the strongest converter, not sediment)")
         else:
             r.update(psp_flag="none")
         r.update(term_it0_static_P_s=s.term_P_s, n_it0_static_P=s.n_P, term_it0_static_S_s=s.term_S_s,

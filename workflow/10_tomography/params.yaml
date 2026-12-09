@@ -1366,6 +1366,14 @@ v62_model:                         # catalog v6.2 (D-B122): model v0.4.3 = v0.4.
     # measured (OBS 23); a value match, not a depth constraint (no data at 3.5-5.0 km bsf). Below, the wedge is the base
     # model. Design, review and checks: paper_plan/cascade_driven/rebuild_mins1/v052/ (fix_design.md, fix_design_review.md).
     S052: {column.mode: smooth, column.shallow_cap: weighted, crust.vpvs2a: 2.1, crust.crust_from_plate: true, mantle.vp_field: true, regional.from: start_model_v050, column.forearc_ramp: front_ocean, column.forearc_ramp_km: 30.0, column.wedge_law_bsf_km: [3.5, 5.0]}
+    # D-B172 (PI 2026-12-08 21:33, ledger EL-091): start model v0.5.3 candidates = S052 + the published accretionary
+    # wedge and shelf/slope sediment between the deformation front and the coast (oceanic_rule.Rule.wedge_column; plate
+    # fields from b5_start_model.py wedge-plate; numbers in start_model/literature/wedge_v053_columns.csv; design in
+    # start_model/README.md). Three separate candidates until the PI chooses: Vs below the top part = Vp / 1.9 (fast),
+    # Zhu+ 2020 law to 3.5 km bsf then Vp / 1.9 (central), and fast with the SeaJade start model off Vancouver Island.
+    S053F: {column.mode: smooth, column.shallow_cap: weighted, crust.vpvs2a: 2.1, crust.crust_from_plate: true, mantle.vp_field: true, regional.from: start_model_v050, column.forearc_ramp: front_ocean, column.forearc_ramp_km: 30.0, column.wedge_law_bsf_km: [3.5, 5.0], wedge.from: start_model_v053, wedge.vs: fast, wedge.vi_column: stone}
+    S053C: {column.mode: smooth, column.shallow_cap: weighted, crust.vpvs2a: 2.1, crust.crust_from_plate: true, mantle.vp_field: true, regional.from: start_model_v050, column.forearc_ramp: front_ocean, column.forearc_ramp_km: 30.0, column.wedge_law_bsf_km: [3.5, 5.0], wedge.from: start_model_v053, wedge.vs: central, wedge.vi_column: stone}
+    S053FSJ: {column.mode: smooth, column.shallow_cap: weighted, crust.vpvs2a: 2.1, crust.crust_from_plate: true, mantle.vp_field: true, regional.from: start_model_v050, column.forearc_ramp: front_ocean, column.forearc_ramp_km: 30.0, column.wedge_law_bsf_km: [3.5, 5.0], wedge.from: start_model_v053, wedge.vs: fast, wedge.vi_column: seajade}
   sources: {}                      # filled from the literature table (DOI, URL, quote) in notes/v62_model.md
 start_model_v050:                  # D-B159 (PI 2026-12-06 10:56): corrected offshore start model; b5_start_model.py (plate fields, checks, figures), build with b4_v62_model.py build 0.5.0 --variant S050; README start_model/README.md
   base_plate: /wd1/mdenolle_data/model_v050_staging/inputs/v0.4.3Anom_plate.nc     # column A plate (D-B157 arm A), copied from /wd4/mdenolle_v62/sens/models/cascadia_obs_tomo/ (built 2026-12-06 00:33 UTC)
@@ -1389,6 +1397,32 @@ start_model_v050:                  # D-B159 (PI 2026-12-06 10:56): corrected off
     mantle_vp: 7.7
     lat_full: 42.74                  # weight 1 south of this latitude, smoothstep to 0 at lat_zero (the Blanco's east end, 42.99 N +- 0.25, as plate_bounds.gorda)
     lat_zero: 43.24
+start_model_v053:                  # D-B172 (PI 2026-12-08 21:33, EL-091; plan EL-102): v0.5.3 candidates = v0.5.2 + the published wedge and shelf/slope sediment, forearc domain (deformation front to coast, 39.9-50.1 N); b5_start_model.py wedge-table / wedge-plate, then b4_v62_model.py build --variant S053F|S053C|S053FSJ; README start_model/README.md. Candidates only: not registered; the PI approves the literature table before use outside tile tests
+  base_plate: /wd1/mdenolle_data/tomo_v1/rebuild_mins1/start_model_v0.5.2/inputs/plate_v0.5.0.nc   # the plate v0.5.2 was built with (D-B165 build)
+  base_plate_sha256: 5a585397ee79a7d3d63b8425c0a08a9a3f7f5a314dec58f2a764aea070bd4ee1
+  staging: /wd4/mdenolle_depthfix/W/model_v053_staging          # plate file, products, checks (/wd1 is full)
+  source_csv: /wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-fix/W/wedge_literature.csv   # W1 table (EL-100; under verification VW1): wedge-table copies the rows used into columns_csv
+  source_logs: /wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-fix/W/derived/log_pooled.csv   # W1 statistics of the LDEO LogDB wireline logs (zbin 0-all; harmonic means)
+  columns_csv: start_model/literature/wedge_v053_columns.csv     # published numbers with DOI (written by wedge-table; md5 recorded in the plate and the rule)
+  top: {vp_top: 1.7, vp_grad: 0.6, vpvs_exp: [6.672, 7.299, 2.728, 0.09], end_km: 0.3, vp_key: horning2016, vpvs_key: zhu2020}   # top part (W1 proposal): Vp = 1.7 + 0.6 z (Horning+ 2016, pdf p. 9), Vs = Vp / (6.672 exp(-7.299 z) + 2.728 exp(-0.09 z)) (Zhu+ 2020 eq. 3, accepted manuscript p. 17) to 0.3 km bsf where no drill hole lies within the footprint
+  holes: {r_full_km: 25.0, r_zero_km: 30.0, min_vp_n: 1, kinds: [Vp, Vs]}   # drill-hole logs (W1: nearest hole within 30 km): harmonic log Vp and Vs over the logged interval (top = deeper of the two log tops, bottom = shallower of the two bottoms); footprint of the nearest hole with both logs, weight 1 to r_full_km, smoothstep to 0 at r_zero_km (ends at W1's 30 km)
+  components:                        # Vp columns below the top part (W1 proposal per segment); datum of the Stone zone models 'elev' (Hypoinverse station surface, no water layer) read as bsf (W1 to-check item)
+    nw_shelf: {paper_key: stone2018_NWashington_Shelf, ref: bsf, interp: step}
+    nw_trench: {paper_key: stone2018_NWashington_Trench, ref: bsf, interp: step}
+    or_shelf: {paper_key: stone2018_Oregon_Shelf, ref: bsf, interp: step}        # also N California: borrowed (no local offshore column read; W1)
+    or_trench: {paper_key: stone2018_Oregon_Trench, ref: bsf, interp: step}      # also N California: borrowed
+    seajade: {paper_key: hutchinson2023_seajade_start, ref: bsl, interp: linear}  # SeaJade start model (node model, km bsl), arm S053FSJ only
+  family_lat: [46.1, 46.3]           # NWashington zone models north of this band, Oregon zone models south of it (W1 segments: Washington >= 46.2 N, Oregon 42-46.2 N); smoothstep across the band
+  shelf_sf_km: [0.4, 0.6]            # Shelf zone model where the plate's seafloor is shallower than 0.4 km, Trench zone model deeper than 0.6 km, smoothstep between (W1: Shelf if the station is shallower than 0.5 km)
+  seajade_lat: [48.1, 48.3]          # S053FSJ: SeaJade column north of this band (W1 segment VI_Nootka >= 48.3 N), smoothstep across it
+  vpvs: 1.9                          # wedge Vp/Vs below the top part (fast; central below zhu_to_km): Chen & McGuire 2016 p. 3, one value for the whole N California wedge in their location model, datum not given; used along the whole margin (borrowed north of 42 N)
+  vpvs_key: chen2016
+  zhu_to_km: 3.5                     # central: the Zhu+ 2020 law to this depth bsf (thickest frontal sediment, as column A's wedge_law_bsf_km start), vpvs below
+  backstop_vp: 5.5                   # each component column ends where its Vp first reaches this value (Ashraf+ 2025 pdf p. 16: the 5.5 km/s iso-velocity as the backstop; Nolan+ 2026 pdf p. 7); for the Stone zone models any value in (5.3, 5.5] gives the same depth (NW: top of the 6.0 layer; Oregon Trench: 5.5 layer; Oregon Shelf: 6.0 layer)
+  backstop_keys: [ashraf2025, nolan2026]
+  base_taper_km: 1.0                 # below a component's backstop depth its weight falls linearly to 0 over this distance (back to v0.5.2); at the slab top it ends (wedge base, McCrory+ 2012)
+  front_ramp_km: 5.0                 # horizontal weight: smoothstep from 0 at the oceanic domain (deformation front, and the lateral ends at the Mendocino transform and the 50.1 N slab-grid end) to 1 at this distance
+  coast_ramp_km: 5.0                 # and from 0 at the nearest non-offshore lattice column (coast, inland-water cuts) to 1 at this distance (the coastal OBS lie >= 9 km from it)
 v62_sens:                          # catalog v6.2 step 3 (proposed D-B137): v0.4.2 vs v0.4.3 variants on sampled events of the test regions (b4_v62_sens.py, b4_v62_sens.sh)
   root: /wd4/mdenolle_v62/sens     # scratch on /wd4 (D-B126, PI 2026-12-05 11:56: grids and work files on /wd4, products on /wd1 staging)
   cat: /wd1/mdenolle_data/paper_plan/ridge_styles/work/depth/cat_seg.parquet   # catalog v6.1 rows + ridge-styles segment (seg), bsf

@@ -70,6 +70,10 @@ from pathlib import Path
 import numpy as np
 
 RULE_ATTR = "oceanic_rule"
+# start model v0.5.3 candidates (D-B172): plate fields of the wedge (b5_start_model.py wedge-plate)
+WEDGE_FIELDS = ("wedge_w", "wedge_w_nw", "wedge_w_shelf", "wedge_w_sj", "wedge_hole_w", "wedge_hole_top_km",
+                "wedge_hole_bot_km", "wedge_hole_vp", "wedge_hole_vs")
+WEDGE_COMPONENTS = ("nw_shelf", "nw_trench", "or_shelf", "or_trench", "seajade")
 
 
 def sha256(path):
@@ -124,6 +128,16 @@ class Rule:
             if k not in p:
                 raise SystemExit(f"{self.path}: regional column {r['name']} needs the plate field {k} (b5_start_model.py plate)")
             self.f[k] = p[k].values.astype("f8")
+        self.wedge = prm.get("wedge") or None             # start model v0.5.3 candidates (D-B172): published wedge columns
+        if self.wedge:
+            miss = [k for k in WEDGE_FIELDS if k not in p]
+            if miss:
+                raise SystemExit(f"{self.path}: rule key wedge needs the plate fields {miss} (b5_start_model.py wedge-plate)")
+            if self.wedge["vs"] not in ("fast", "central") or self.wedge["vi_column"] not in ("stone", "seajade"):
+                raise SystemExit(f"wedge.vs {self.wedge['vs']!r} (fast|central), wedge.vi_column "
+                                 f"{self.wedge['vi_column']!r} (stone|seajade)")
+            for k in WEDGE_FIELDS:
+                self.f[k] = p[k].values.astype("f8")
         p.close()
 
     @staticmethod
@@ -435,6 +449,119 @@ class Rule:
             wl = (1.0 - w) * wl + w * wlr
         return vp, vs, wl
 
+    # ------------------------------------------------------------------ v0.5.3 candidates: published wedge (D-B172)
+    @staticmethod
+    def wedge_component_vp(comp, d_sf, seafloor_km):
+        """Vp of one published wedge column (rule key wedge.components[name]) at depth d_sf below the seafloor.
+        ref bsf: layer tops below the seafloor; ref bsl: depths below sea level (z = d_sf + seafloor). interp step:
+        constant within a layer (the Hypoinverse layer models as published); linear: linear between nodes (a node
+        model), constant beyond its first and last node."""
+        z = np.asarray(d_sf, "f8") + (np.asarray(seafloor_km, "f8") if comp["ref"] == "bsl" else 0.0)
+        zt, vp = np.asarray(comp["z_top"], "f8"), np.asarray(comp["vp"], "f8")
+        if comp["interp"] == "linear":
+            return np.interp(z, zt, vp)
+        return vp[np.clip(np.searchsorted(zt, z, side="right") - 1, 0, len(vp) - 1)]
+
+    @staticmethod
+    def wedge_component_base(comp, seafloor_km, vb):
+        """Depth below the seafloor where the component column first reaches the backstop Vp vb (wedge.backstop_vp;
+        the 5.5 km/s iso-velocity that Ashraf+ 2025 take as the backstop): the top of the first layer with Vp >= vb
+        (step) or the first crossing (linear). inf when the column never reaches it."""
+        zt, vp = np.asarray(comp["z_top"], "f8"), np.asarray(comp["vp"], "f8")
+        k = np.nonzero(vp >= vb)[0]
+        if not k.size:
+            zb = np.inf
+        elif comp["interp"] == "linear" and k[0] > 0:
+            i = k[0]
+            zb = zt[i - 1] + (vb - vp[i - 1]) * (zt[i] - zt[i - 1]) / (vp[i] - vp[i - 1])
+        else:
+            zb = zt[k[0]]
+        sf = np.asarray(seafloor_km, "f8")
+        return zb - sf if comp["ref"] == "bsl" else np.full(np.shape(sf), zb)
+
+    def wedge_vpvs(self, d_sf):
+        """Vp/Vs of the wedge below the top part: wedge.vs fast = wedge.vpvs (1.9, Chen & McGuire 2016) at every depth;
+        central = the Zhu+ 2020 eq. 3 sediment law down to wedge.zhu_to_km (3.5 km bsf), wedge.vpvs below."""
+        W = self.wedge
+        if W["vs"] == "fast":
+            return np.full(np.shape(d_sf), float(W["vpvs"]))
+        a, b, c, e = W["top"]["vpvs_exp"]
+        return np.where(d_sf <= W["zhu_to_km"], a * np.exp(-b * d_sf) + c * np.exp(-e * d_sf), float(W["vpvs"]))
+
+    def wedge_column(self, zt, seafloor_km, col):
+        """(Vp, Vs, weight) of the published wedge at true depth zt (km bsl) in columns col, start model v0.5.3
+        candidates (D-B172; design in start_model/README.md, numbers in start_model/literature/wedge_v053_columns.csv).
+        Column (depth d below the seafloor; rock-continued above it, d >= 0):
+          top part: Vp = top.vp_top + top.vp_grad d (Horning+ 2016), Vs = Vp / gamma_Zhu(d) (Zhu+ 2020 eq. 3) to
+            top.end_km (0.3 km); within a drill-hole footprint (plate wedge_hole_w, nearest hole) the harmonic log Vp
+            and Vs over the logged interval [wedge_hole_top_km, wedge_hole_bot_km], Horning / Zhu above it;
+          below: Vp of the published component columns (Stone+ 2018 zone models NWashington and Oregon, Shelf and
+            Trench; in the SeaJade arm the Hutchinson+ 2023 start model north of the plate's wedge_w_sj band), Vs = Vp /
+            wedge_vpvs(d);
+          each component ends where its own Vp first reaches wedge.backstop_vp (wedge_component_base), tapering to
+            weight 0 over wedge.base_taper_km below that depth, and every component ends at the slab top (McCrory+ 2012,
+            the plate's plate_top_slab_km): the wedge base.
+        Component weights (plate fields, sum 1): NWashington family wedge_w_nw, Shelf wedge_w_shelf, SeaJade wedge_w_sj
+        (vi_column seajade only). The wedge velocity is the weight-average of the components active at the depth; the
+        weight returned = wedge_w (horizontal: forearc domain, ramps at the trench front / lateral ends and at the
+        coast) x the active components' weight x 1[above the slab top]. 0 outside the forearc domain."""
+        W = self.wedge
+        sf = np.asarray(seafloor_km, "f8")
+        zc = np.maximum(zt, sf)
+        d = zc - sf
+        shp = np.broadcast_shapes(np.shape(d), np.shape(col["wedge_w"]))
+        d = np.broadcast_to(d, shp)
+        sfb = np.broadcast_to(sf, shp)
+        T = W["top"]
+        a, b, c, e = T["vpvs_exp"]
+        g_top = a * np.exp(-b * d) + c * np.exp(-e * d)
+        vp_top = T["vp_top"] + T["vp_grad"] * d
+        vs_top = vp_top / g_top
+        hw = np.clip(np.broadcast_to(col["wedge_hole_w"], shp), 0.0, 1.0)
+        h0 = np.broadcast_to(col["wedge_hole_top_km"], shp)
+        h1 = np.broadcast_to(col["wedge_hole_bot_km"], shp)
+        hvp = np.broadcast_to(col["wedge_hole_vp"], shp)
+        hvs = np.broadcast_to(col["wedge_hole_vs"], shp)
+        g = self.wedge_vpvs(d)
+        wnw = np.clip(np.broadcast_to(col["wedge_w_nw"], shp), 0.0, 1.0)
+        wsh = np.clip(np.broadcast_to(col["wedge_w_shelf"], shp), 0.0, 1.0)
+        wsj = (np.clip(np.broadcast_to(col["wedge_w_sj"], shp), 0.0, 1.0) if W["vi_column"] == "seajade"
+               else np.zeros(shp))
+        cw = {"nw_shelf": wnw * wsh * (1 - wsj), "nw_trench": wnw * (1 - wsh) * (1 - wsj),
+              "or_shelf": (1 - wnw) * wsh * (1 - wsj), "or_trench": (1 - wnw) * (1 - wsh) * (1 - wsj), "seajade": wsj}
+        tz = float(W["base_taper_km"])
+        num_p, num_s, den = np.zeros(shp), np.zeros(shp), np.zeros(shp)
+        for name in WEDGE_COMPONENTS:
+            if not np.any(cw[name] > 0):
+                continue
+            comp = W["components"][name]
+            vz = self.wedge_component_vp(comp, d, sfb)
+            vsz = vz / g
+            vp_nh = np.where(d < T["end_km"], vp_top, vz)
+            vs_nh = np.where(d < T["end_km"], vs_top, vsz)
+            vp_h = np.where(d < h0, vp_top, np.where(d < h1, hvp, vz))
+            vs_h = np.where(d < h0, vs_top, np.where(d < h1, hvs, vsz))
+            vp_c = hw * vp_h + (1 - hw) * vp_nh
+            vs_c = hw * vs_h + (1 - hw) * vs_nh
+            zb = self.wedge_component_base(comp, sfb, float(W["backstop_vp"]))
+            win = np.clip(1.0 - (d - zb) / tz, 0.0, 1.0) * cw[name]
+            num_p, num_s, den = num_p + win * vp_c, num_s + win * vs_c, den + win
+        ok = den > 0
+        vp = np.where(ok, num_p / np.where(ok, den, 1.0), np.nan)
+        vs = np.where(ok, num_s / np.where(ok, den, 1.0), np.nan)
+        slab = np.broadcast_to(col["plate_top_slab_km"], shp)
+        above = (np.broadcast_to(col["domain"], shp) == 2) & np.isfinite(slab) & (np.broadcast_to(zc, shp) < slab)
+        ww = np.where(above & ok, np.clip(np.broadcast_to(col["wedge_w"], shp), 0.0, 1.0) * den, 0.0)
+        return np.where(ww > 0, vp, 1.0), np.where(ww > 0, vs, 1.0), ww
+
+    def touches(self, col):
+        """columns the rule can change: w_dom > 0, or the v0.5.3 wedge weight > 0 (the wedge reaches the coast, where
+        w_dom is 0)."""
+        t = np.asarray(col["w_dom"]) > 0
+        if self.wedge:
+            t = t | (np.asarray(col["wedge_w"]) > 0)
+        return t
+
     def moho_depth(self, seafloor_km, col):
         """Moho depth of the plate column (km bsl): plate_top + crust_km, blended with seafloor + moho_bsf of the
         regional columns (D-B159)."""
@@ -466,7 +593,30 @@ class Rule:
         g = self.crust_guard(zt, seafloor_km, col)
         if g is not None:
             vpl = np.where(g, np.maximum(vpl, v_model), vpl)
-        return (1.0 - w) * v_model + w * vpl, w
+        v = (1.0 - w) * v_model + w * vpl
+        if self.wedge:                                  # v0.5.3 candidates (D-B172): the published wedge over the result
+            v, w = self.wedge_blend(v, w, phase, zt, seafloor_km, col, resolved)
+        return v, w
+
+    def wedge_blend(self, v, w, phase, zt, seafloor_km, col, resolved):
+        """v0.5.3 candidates (D-B172): the published wedge (wedge_column) laid over the blended value v with weight
+        ww (1 - R): v' = (1 - ww) v + ww v_wedge; the weight returned is the total weight of the rule,
+        w' = w (1 - ww) + ww, so the D-B073 shallow S cap (weighted, column A) acts on the base model's share only."""
+        shp = np.broadcast_shapes(np.shape(v), np.shape(w), np.shape(zt), np.shape(col["wedge_w"]))
+        m = np.broadcast_to(np.asarray(col["wedge_w"], "f8"), shp) > 0     # only where the wedge can act (speed)
+        v = np.array(np.broadcast_to(np.asarray(v, "f8"), shp))
+        w = np.array(np.broadcast_to(np.asarray(w, "f8"), shp))
+        if not m.any():
+            return v, w
+        keys = WEDGE_FIELDS + ("plate_top_slab_km", "domain")
+        cm = {k: np.broadcast_to(np.asarray(col[k]), shp)[m] for k in keys}
+        wvp, wvs, ww = self.wedge_column(np.broadcast_to(np.asarray(zt, "f8"), shp)[m],
+                                         np.broadcast_to(np.asarray(seafloor_km, "f8"), shp)[m], cm)
+        ww = ww * (1.0 - np.clip(np.broadcast_to(np.asarray(resolved, "f8"), shp)[m], 0.0, 1.0))
+        vw = wvp if phase == "P" else wvs
+        v[m] = (1.0 - ww) * v[m] + ww * vw
+        w[m] = w[m] * (1.0 - ww) + ww
+        return v, w
 
     def blend_cell(self, v_model, phase, zt_top, zt_bot, seafloor_km, col, resolved, n_sub, chunk=4_000_000):
         """Cell value of the blend for the travel-time fields (module docstring): 1 / mean(1 / v) over n_sub midpoints
@@ -497,6 +647,8 @@ class Rule:
             if g is not None:
                 vpl = np.where(g, np.maximum(vpl, v_model[s, None]), vpl)
             v = (1.0 - w) * v_model[s, None] + w * vpl
+            if self.wedge:                              # v0.5.3 candidates (D-B172), per sub-sample
+                v, w = self.wedge_blend(v, w, phase, z, sf[s, None], c, 1.0 - r[s, None])   # r = 1 - R here
             out_v[s] = 1.0 / np.mean(1.0 / v, axis=1)
             out_w[s] = w.mean(axis=1)
         return out_v, out_w
@@ -558,4 +710,31 @@ def resolved_axes(ds):
     out = {}
     for ph, var in (("P", "resolution_p"), ("S", "resolution_s")):
         out[ph] = (ds[var].values > 0).astype("f8").transpose(2, 1, 0)
+    return out
+
+
+def wedge_columns(csv_path, components):
+    """v0.5.3 candidates (D-B172): the published wedge columns of the literature table written by
+    b5_start_model.py wedge-table (kind component), for the rule JSON (the product and its fields carry the numbers,
+    not a path). components: {name: {paper_key, ref, interp}} (params start_model_v053.components). A component's rows
+    must have one paper_key, increasing depths, Vp everywhere and verified 'yes...'. Returns {name: {paper_key, doi,
+    datum, ref, interp, z_top, vp}}."""
+    import csv
+    with open(csv_path, newline="") as f:
+        rows = [r for r in csv.DictReader(f) if r["kind"] == "component"]
+    out = {}
+    for name, cfg in components.items():
+        rr = [r for r in rows if r["paper_key"] == cfg["paper_key"]]
+        if not rr:
+            raise SystemExit(f"wedge component {name}: paper_key {cfg['paper_key']} not in {csv_path}")
+        if any(not r["verified"].startswith("yes") for r in rr):
+            raise SystemExit(f"wedge component {name} ({cfg['paper_key']}): rows not verified")
+        z = [float(r["z_top_km"]) for r in rr]
+        vp = [float(r["vp_kms"]) for r in rr]
+        if any(b <= a for a, b in zip(z, z[1:])) or min(vp) <= 0:
+            raise SystemExit(f"wedge component {name} ({cfg['paper_key']}): depths not increasing or Vp <= 0: {z} {vp}")
+        if cfg["ref"] == "bsf" and z[0] != 0.0:
+            raise SystemExit(f"wedge component {name} ({cfg['paper_key']}): a bsf column must start at 0: {z}")
+        out[name] = {"paper_key": cfg["paper_key"], "doi": rr[0]["doi"], "datum": rr[0]["datum"], "ref": cfg["ref"],
+                     "interp": cfg["interp"], "z_top": z, "vp": vp}
     return out

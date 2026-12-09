@@ -270,7 +270,7 @@ def build_field(ds, dx, work, mask=None):
         rule = None if n1d else _oceanic_rule(ds)      # catalog v6.2 (oceanic_rule.py); None for every product to v0.4.2
         if rule is not None:
             ocol = rule.columns(X2, Y2)
-            osel = ocol["w_dom"] > 0                    # columns the rule can touch
+            osel = rule.touches(ocol)                   # columns the rule can touch (w_dom > 0; v0.5.3: or the wedge)
             from oceanic_rule import resolved_axes
             rax = resolved_axes(ds)
             moho_o = rule.plate_top(-surf[osel], {kk: vv[osel] for kk, vv in ocol.items()}) + ocol["crust_km"][osel]

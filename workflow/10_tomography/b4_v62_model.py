@@ -386,6 +386,21 @@ def variant_rule(name, plate_path):
         r["regional"]["regions"] = OR.regional_columns([HERE / c for c in S["columns_csv"]],
                                                        {k: {"paper_key": v["paper_key"]} for k, v in S["regions"].items()},
                                                        S["moho_vp"])
+    if (r.get("wedge") or {}).get("from"):             # D-B172: v0.5.3 candidates, published wedge columns embedded
+        S = P[r["wedge"]["from"]]
+        csvp = HERE / S["columns_csv"]
+        md5 = __import__("hashlib").md5(csvp.read_bytes()).hexdigest()
+        with xr.open_dataset(plate_path) as _p:
+            pm = json.loads(_p.attrs.get("wedge_params", "{}"))
+        if pm.get("columns_csv_md5") != md5:
+            raise SystemExit(f"{plate_path}: wedge plate fields built from columns table md5 {pm.get('columns_csv_md5')}, "
+                             f"not {md5} ({csvp}): rebuild the plate (b5_start_model.py wedge-plate)")
+        r["wedge"].update(top=S["top"], vpvs=S["vpvs"], vpvs_key=S["vpvs_key"], zhu_to_km=S["zhu_to_km"],
+                          backstop_vp=S["backstop_vp"], backstop_keys=S["backstop_keys"],
+                          base_taper_km=S["base_taper_km"], columns_csv=S["columns_csv"], columns_csv_md5=md5,
+                          components=OR.wedge_columns(csvp, S["components"]),
+                          horizontal={k: S[k] for k in ("front_ramp_km", "coast_ramp_km", "family_lat", "shelf_sf_km",
+                                                        "seajade_lat", "holes")})
     r["variant"] = name
     r["plate_file"] = Path(plate_path).name
     r["plate_sha256"] = OR.sha256(plate_path)
@@ -502,6 +517,9 @@ def cmd_build(a):
                   + "), per-column crust thickness and mantle Vp (offshore start model, D-B159)")
         if d165:
             title += "; forearc-wedge rule corrected (D-B165)"
+        if rule_prm.get("wedge"):                      # D-B172: v0.5.3 candidates
+            title += (f"; published accretionary wedge and shelf/slope sediment, Vs {rule_prm['wedge']['vs']}, "
+                      f"Vancouver Island column {rule_prm['wedge']['vi_column']} (candidate, D-B172)")
         ds.attrs["summary"] = (f"Offshore start model (D-B159, PI 2026-12-06): v{bv} onshore, in the forearc wedge and at "
                                "resolved nodes; elsewhere offshore column A of v0.4.3 (seafloor-referenced sediment, crust "
                                "and mantle) with the published local location models at Axial (Wilcock+ 2016), Endeavour "
@@ -525,13 +543,29 @@ def cmd_build(a):
                 "50 N slab-grid end counted as a front) and used the law to the slab top (up to 19.5 km below the "
                 "seafloor): Vp/Vs below 1.414 in the wedge off Cape Mendocino. This rule also changes the subducted "
                 "crust at those two lateral ends.")
+        if rule_prm.get("wedge"):                      # D-B172: v0.5.3 candidates
+            W = rule_prm["wedge"]
+            ds.attrs["summary"] += (
+                " Start model v0.5.3 candidate (D-B172, PI 2026-12-08; not registered): in the forearc domain between the "
+                "deformation front and the coast, above the slab top (McCrory+ 2012), the published accretionary wedge "
+                "and shelf/slope sediment laid over v0.5.2 where the base model is unresolved: top 0.3 km Vp 1.7 + 0.6 z "
+                "(Horning+ 2016) and Vp/Vs of Zhu+ 2020 eq. 3, or the harmonic wireline-log Vp and Vs of the nearest "
+                "ODP/IODP hole within 30 km; below, the Stone+ 2018 zone models (NWashington north of 46.2 N, Oregon "
+                "south of it and borrowed for northern California; Shelf above 0.5 km of water, Trench below)"
+                + (", the SeaJade start model (Hutchinson+ 2023) north of 48.3 N" if W["vi_column"] == "seajade" else "")
+                + f", each down to its {W['backstop_vp']} km/s backstop (Ashraf+ 2025) or the slab top; Vs = Vp / "
+                + ("1.9 (Chen & McGuire 2016)" if W["vs"] == "fast" else
+                   f"the Zhu+ 2020 law to {W['zhu_to_km']} km bsf, then Vp / 1.9 (Chen & McGuire 2016)")
+                + ". Wedge Vs below 0.3 km bsf is not measured in any source read: it is an extrapolation. "
+                "Columns: workflow/10_tomography/start_model/literature/wedge_v053_columns.csv.")
         if bv != "0.4.2":                              # D-B162: v0.5.1 = the v0.5.0 recipe on v0.4.4
             ds.attrs["summary"] += (f" v{a.version} = the v0.5.0 recipe (D-B159, D-B160) on base model v{bv} (D-B162)"
                                     + (f" with the corrected forearc-wedge rule (variant {a.variant}, D-B165)."
                                        if cA.get("forearc_ramp") == "front_ocean" else "."))
     ds.attrs.update(title=title, id=f"{X['name']}.v{a.version}", version=f"v{a.version}", data_revision=f"r{a.version}",
                     history=ds.attrs.get("history", "") + f"\n{time.strftime('%FT%T%z')} b4_v62_model.py build {a.version} "
-                    f"--variant {a.variant}" + (" (D-B165: corrected forearc-wedge rule)" if d165 else ""), base_version=bv,
+                    f"--variant {a.variant}" + (" (D-B165: corrected forearc-wedge rule)" if d165 else "")
+                    + (" (D-B172: published wedge, candidate)" if rule_prm.get("wedge") else ""), base_version=bv,
                     base_netcdf=str(src), base_netcdf_sha256=OR.sha256(src))
     # the registry row records provenance_run / provenance_git_commit: this build's, the base's kept under base_*
     import subprocess

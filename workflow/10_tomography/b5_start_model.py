@@ -8,6 +8,9 @@ its own start model; depth errors follow the start-model source). Design and sou
   python b5_start_model.py nodes --product NC [--strip-sediment]   # tomoDD node values: slowness averaged over each
                                                  # node's depth cell (D-B160); optionally without the oceanic sediment
   python b5_start_model.py seddelay --product NC --stations station.dat --out CSV   # the stripped sediment's delays
+  python b5_start_model.py wedge-table           # v0.5.3 candidates (D-B172): published wedge columns and drill-hole
+                                                 # logs from the W1 table -> start_model/literature/wedge_v053_columns.csv
+  python b5_start_model.py wedge-plate           # plate_v0.5.0.nc + wedge fields -> <staging v0.5.3>/inputs/plate_v0.5.3.nc
 
 Plate file = the column A plate (v0.4.3Anom_plate.nc, sha256 checked) plus:
 * reg_w_<region>: footprint weight of each published regional column (params start_model_v050.regions): 1 within
@@ -39,6 +42,7 @@ from manifest import load_params, write_manifest  # noqa: E402
 
 P = load_params()
 S = P["start_model_v050"]
+S3 = P["start_model_v053"]
 V = P["v62_model"]
 X = P["tomodd"]["models"]
 
@@ -306,9 +310,161 @@ def cmd_seddelay(a):
                       "product_sha256": OR.sha256(Path(a.product)), "out": a.out}))
 
 
+
+
+def md5f(path):
+    import hashlib
+    return hashlib.md5(Path(path).read_bytes()).hexdigest()
+
+
+def cmd_wedge_table(a):
+    """v0.5.3 candidates (D-B172): copy the published numbers the wedge uses from the W1 table (start_model_v053.
+    source_csv, under verification) into the committed literature table (columns_csv), so the build reads one
+    versioned file and a corrected value is a rerun of this command and the build, not a code edit. Rows:
+      component: the layer (or node) rows of each params component (paper_key, DOI, datum, layer top, Vp);
+      hole: the LDEO LogDB holes with both a Vp and a Vs log (W1 statistics, zbin 0-all): interval = deeper of the two
+        log tops to the shallower of the two bottoms, harmonic Vp and Vs over it (W1's rule), DOI of the hole's rows;
+      scalar: the single values the params use (Horning Vp, Zhu eq. 3, Chen Vp/Vs, the backstop), with their
+        locators, for the record (the numbers the build uses are in params start_model_v053).
+    Only published values with a DOI; no project data."""
+    src, logs = Path(S3["source_csv"]), Path(S3["source_logs"])
+    L = pd.read_csv(src, dtype=str, keep_default_na=False)
+    rows = []
+    for name, cfg in S3["components"].items():
+        g = L[L.paper_key == cfg["paper_key"]]
+        if g.empty:
+            raise SystemExit(f"{src}: no rows for {cfg['paper_key']}")
+        for _, r in g.iterrows():
+            rows.append(dict(kind="component", name=name, paper_key=r.paper_key, doi=r.doi, datum=r.datum,
+                             ref=cfg["ref"], interp=cfg["interp"], z_top_km=float(r.layer_top_km), vp_kms=float(r.vp_kms),
+                             vs_kms=r.vs_kms, vpvs=r.vpvs, verified=r.verified, segment=r.segment,
+                             locator=r.source_location.split(";")[0][:160]))
+    lg = pd.read_csv(logs)
+    lg = lg[lg.zbin == "0-all"]
+    for h, g in lg.groupby("hole"):
+        k = set(g.kind)
+        if not {"Vp", "Vs"} <= k:
+            continue
+        vp, vs = g[g.kind == "Vp"].iloc[0], g[g.kind == "Vs"].iloc[0]
+        lr = L[L.paper_key == f"ldeo_logdb_{h}"]
+        if lr.empty or not lr.doi.iloc[0].startswith("10."):
+            raise SystemExit(f"hole {h}: no DOI row ldeo_logdb_{h} in {src}")
+        rows.append(dict(kind="hole", name=h, paper_key=f"ldeo_logdb_{h}", doi=lr.doi.iloc[0], datum="bsf", ref="bsf",
+                         interp="", z_top_km=round(max(vp.z_lo, vs.z_lo) / 1e3, 4), z_bot_km=round(min(vp.z_hi, vs.z_hi) / 1e3, 4),
+                         vp_kms=float(vp.harmonic), vs_kms=float(vs.harmonic), lat=float(vp.lat), lon=float(vp.lon),
+                         n_vp=int(vp.n), n_vs=int(vs.n), verified=lr.verified.iloc[0],
+                         locator=f"LDEO LogDB wireline logs, harmonic mean over the logged interval (W1 w1_logstats.py)"))
+    for key, what in ((S3["top"]["vp_key"], "Vp = 1.7 + 0.6 z km/s"), (S3["top"]["vpvs_key"], "Vp/Vs eq. 3 coefficients"),
+                      (S3["vpvs_key"], "wedge Vp/Vs 1.9"), *((k, "backstop 5.5 km/s iso-velocity") for k in S3["backstop_keys"])):
+        r = L[L.paper_key == key]
+        if r.empty:
+            raise SystemExit(f"{src}: no row for {key}")
+        if "backstop" in what and r.source_location.str.contains("5.5 km/s").any():   # the row that gives it
+            r = r[r.source_location.str.contains("5.5 km/s")]
+        r = r.iloc[0]
+        rows.append(dict(kind="scalar", name=key, paper_key=key, doi=r.doi, datum=r.datum, verified=r.verified,
+                         locator=f"{what}: " + r.source_location[:200]))
+    out = HERE / S3["columns_csv"]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cols = ["kind", "name", "paper_key", "doi", "datum", "ref", "interp", "z_top_km", "z_bot_km", "vp_kms", "vs_kms",
+            "vpvs", "lat", "lon", "n_vp", "n_vs", "segment", "verified", "locator"]
+    pd.DataFrame(rows).reindex(columns=cols).to_csv(out, index=False)
+    print(json.dumps({"out": str(out), "rows": len(rows), "components": int(sum(r["kind"] == "component" for r in rows)),
+                      "holes": [r["name"] for r in rows if r["kind"] == "hole"], "md5": md5f(out),
+                      "source_csv_md5": md5f(src), "source_logs_md5": md5f(logs)}))
+
+
+def cmd_wedge_plate(a):
+    """v0.5.3 candidates (D-B172): the v0.5.2 plate (start_model_v053.base_plate, sha256 checked) plus the lattice
+    fields of the published wedge (oceanic_rule.WEDGE_FIELDS; the rule's wedge_column):
+      wedge_w: horizontal weight = forearc domain (2) x smoothstep(distance to the nearest oceanic column /
+        front_ramp_km) x smoothstep(distance to the nearest non-offshore column / coast_ramp_km). The first ramp starts
+        at the deformation front and at the lateral ends of the forearc domain (Mendocino transform, 50.1 N slab-grid
+        end), where the wedge meets column A or the oceanic regional columns; the second at the coast and the
+        inland-water cuts (offshore_mask). Distances: Euclidean, 1 km lattice.
+      wedge_w_nw: smoothstep of latitude across family_lat (1 = Stone NWashington zone models, 0 = Oregon);
+      wedge_w_shelf: 1 - smoothstep of the plate's seafloor depth across shelf_sf_km (1 = Shelf zone model);
+      wedge_w_sj: smoothstep of latitude across seajade_lat (used by the SeaJade arm only);
+      wedge_hole_*: the nearest drill hole with Vp and Vs logs (columns table, kind hole): logged interval and
+        harmonic Vp, Vs (defined at every column), and its footprint weight wedge_hole_w = 1 - smoothstep((d -
+        r_full_km) / (r_zero_km - r_full_km)), d the Lambert distance to the hole."""
+    from scipy.ndimage import distance_transform_edt
+    import b4_time_grids as TG
+    t0 = time.time()
+    src = Path(S3["base_plate"])
+    if OR.sha256(src) != S3["base_plate_sha256"]:
+        raise SystemExit(f"{src}: sha256 differs from start_model_v053.base_plate_sha256")
+    tab = HERE / S3["columns_csv"]
+    T = pd.read_csv(tab)
+    p = xr.open_dataset(src).load()
+    dom = p.domain.values
+    lat = p.lat.values.astype("f8")
+    sfl = p.seafloor_km.values.astype("f8")
+    d_oc = distance_transform_edt(dom != 1)
+    d_land = distance_transform_edt(dom != 0)
+    w = np.where(dom == 2, smoothstep(d_oc / S3["front_ramp_km"]) * smoothstep(d_land / S3["coast_ramp_km"]), 0.0)
+    f0, f1 = S3["family_lat"]
+    w_nw = smoothstep((lat - f0) / (f1 - f0))
+    s0, s1 = S3["shelf_sf_km"]
+    w_sh = 1.0 - smoothstep((sfl - s0) / (s1 - s0))
+    j0, j1 = S3["seajade_lat"]
+    w_sj = smoothstep((lat - j0) / (j1 - j0))
+    H = T[T.kind == "hole"].reset_index(drop=True)
+    if H.empty:
+        raise SystemExit(f"{tab}: no hole rows")
+    hx, hy = (np.asarray(v, "f8") / 1e3 for v in TG.proj()(H.lon.values, H.lat.values))
+    xk, yk = np.meshgrid(p.x.values.astype("f8"), p.y.values.astype("f8"), indexing="ij")
+    dist = np.stack([np.hypot(xk - x_, yk - y_) for x_, y_ in zip(hx, hy)])
+    near = np.argmin(dist, axis=0)
+    dn = np.take_along_axis(dist, near[None], 0)[0]
+    hcfg = S3["holes"]
+    hw = 1.0 - smoothstep((dn - hcfg["r_full_km"]) / (hcfg["r_zero_km"] - hcfg["r_full_km"]))
+    fields = {"wedge_w": w, "wedge_w_nw": w_nw, "wedge_w_shelf": w_sh, "wedge_w_sj": w_sj, "wedge_hole_w": hw,
+              "wedge_hole_top_km": H.z_top_km.values[near], "wedge_hole_bot_km": H.z_bot_km.values[near],
+              "wedge_hole_vp": H.vp_kms.values[near], "wedge_hole_vs": H.vs_kms.values[near]}
+    assert set(fields) == set(OR.WEDGE_FIELDS)
+    meta = {"wedge_w": ("horizontal weight of the published wedge (forearc domain; ramps at the oceanic domain and the coast)", "1"),
+            "wedge_w_nw": ("weight of the Stone+ 2018 NWashington zone models (1 - that: Oregon)", "1"),
+            "wedge_w_shelf": ("weight of the Shelf zone model (1 - that: Trench), from the seafloor depth", "1"),
+            "wedge_w_sj": ("weight of the SeaJade start model (Hutchinson+ 2023; S053FSJ only)", "1"),
+            "wedge_hole_w": ("footprint weight of the nearest drill hole with Vp and Vs logs", "1"),
+            "wedge_hole_top_km": ("top of the nearest hole's logged interval, below the seafloor", "km"),
+            "wedge_hole_bot_km": ("bottom of the nearest hole's logged interval, below the seafloor", "km"),
+            "wedge_hole_vp": ("harmonic log Vp of the nearest hole", "km/s"),
+            "wedge_hole_vs": ("harmonic log Vs of the nearest hole", "km/s")}
+    for k, v in fields.items():
+        p[k] = (("x", "y"), np.asarray(v, "f8").astype("f4"))
+        p[k].attrs.update(long_name=meta[k][0], units=meta[k][1], source="b5_start_model.py wedge-plate (D-B172)")
+    pm = {k: S3[k] for k in ("front_ramp_km", "coast_ramp_km", "family_lat", "shelf_sf_km", "seajade_lat", "holes")}
+    pm.update(columns_csv=S3["columns_csv"], columns_csv_md5=md5f(tab), base_plate=str(src),
+              base_plate_sha256=S3["base_plate_sha256"], holes_used=H.name.tolist())
+    p.attrs.update(start_model="v0.5.3 candidates (D-B172)", wedge_params=json.dumps(pm),
+                   utc_wedge_plate=time.strftime("%FT%T%z"))
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    f = out / "plate_v0.5.3.nc"
+    if f.exists():
+        raise SystemExit(f"{f} exists: refusing to replace it (new folder)")
+    p.to_netcdf(f.with_suffix(".tmp.nc"))
+    f.with_suffix(".tmp.nc").rename(f)
+    m2 = dom == 2
+    cnt = {"forearc_columns": int(m2.sum()), "wedge_w_gt0": int((w > 0).sum()), "wedge_w_eq1": int((w >= 0.999).sum()),
+           "wedge_w_gt0_outside_forearc": int(((w > 0) & ~m2).sum()),
+           "hole_w_gt0_forearc": int(((hw > 0) & m2).sum()), "hole_w_eq1_forearc": int(((hw >= 0.999) & m2).sum()),
+           "nw_forearc": int(((w_nw > 0.5) & m2).sum()), "shelf_forearc": int(((w_sh > 0.5) & m2).sum()),
+           "sj_forearc": int(((w_sj > 0.5) & m2).sum()), "holes": H.name.tolist(), "sha256": OR.sha256(f),
+           "columns_csv_md5": pm["columns_csv_md5"], "seconds": round(time.time() - t0)}
+    print(json.dumps(cnt))
+    write_manifest("b5_start_plate_v0.5.3", out, inputs=[src, tab], outputs=[f], params={"start_model_v053": S3},
+                   counts=cnt)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
+    sp.add_parser("wedge-table")
+    wp = sp.add_parser("wedge-plate")
+    wp.add_argument("--out", default=str(Path(S3["staging"]) / "inputs"))
     nd = sp.add_parser("nodes")
     nd.add_argument("--product", required=True)
     nd.add_argument("--out", default=str(Path(S["staging"]) / "tomodd_nodes"))
@@ -331,6 +487,10 @@ def main():
         cmd_nodes(a)
     elif a.cmd == "seddelay":
         cmd_seddelay(a)
+    elif a.cmd == "wedge-table":
+        cmd_wedge_table(a)
+    elif a.cmd == "wedge-plate":
+        cmd_wedge_plate(a)
     else:
         cmd_plate(a)
 

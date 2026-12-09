@@ -470,8 +470,8 @@ bibliography: ../references.bib
   - *Code: tools/event_matching (event_matching.py; McBrearty's script kept as received).*
 - Distance used:
   - Epicentral for every comparison of depths, so the match does not select on the quantity being compared.
-  - Hypocentral distance (the default of the original script) for magnitude anchors and catalog cross-walks
-    *(proposed; PI to confirm)*.
+  - Hypocentral distance (the default of the original script) for magnitude anchors, moment-tensor matches and
+    catalog cross-walks (D-B171).
 - **[known]** Hypocentral matching biases a depth comparison toward agreement. On Hutchinson et al. 2023 seaward of
   Nootka, v6.3 minus Hutchinson is +8.8 km with hypocentral matching (95 pairs) and +14.3 km with epicentral matching
   (109 pairs). The earlier greedy rule (4 s, 30 km) gave +14.6 km (106 pairs) and shares 393 of the 409 epicentral

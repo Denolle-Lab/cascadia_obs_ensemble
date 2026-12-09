@@ -34,10 +34,10 @@ def final_runs():
         if f.exists():
             K = json.loads(f.read_text())["iterations"]
             out.append((sname, f"static_it{K}", SCR / "runs" / f"static_{sname}_it{K}"))
-        f = SCR / "ssst" / sname / "ssst.json"
-        if f.exists():
-            k = json.loads(f.read_text())["passes"]
-            out.append((sname, f"ssst_it{k}", SCR / "ssst" / sname / f"it{k}"))
+        for sd in sorted((SCR / "ssst").glob(f"{sname}*")):
+            if (sd / "ssst.json").exists():
+                k = json.loads((sd / "ssst.json").read_text())["passes"]
+                out.append((sname, f"{sd.name.replace(sname, 'ssst')}_it{k}", sd / f"it{k}"))
     return out
 
 

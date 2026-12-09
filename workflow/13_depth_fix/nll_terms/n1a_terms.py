@@ -94,6 +94,81 @@ def prod_it2_arrivals(sname):
     return ar
 
 
+def resid_by_distance(st):
+    """raw residual (relative to the base grids, i.e. Res + applied correction) per station class, phase and
+    event-station distance (< 70 km, >= 70 km; verifier B), for it0 (no terms), the last static iteration and the last
+    pass of each SSST arm: arrivals, stations, median raw residual, median applied correction, median remaining Res,
+    and the least-squares slope of the raw residual on distance within the bin (s per 100 km). Weight > 0 (it0, static)
+    or LOCATED events (SSST inputs, all arrivals Loc2ssst saw)."""
+    rows = []
+    for sname in ("nootka", "blanco"):
+        sets = []
+        a = pd.read_parquet(SCR / "runs" / f"it0_{sname}" / "arrivals.parquet")
+        e = pd.read_parquet(SCR / "runs" / f"it0_{sname}" / "events.parquet")
+        a = a[a.ID.isin(e.ID[e.status == "LOCATED"]) & (a.w > 0)].assign(raw=lambda x: x.res + x.tcorr, corr=lambda x: x.tcorr)
+        sets.append(("it0 (no terms)", a))
+        f = SCR / "static" / sname / "static.json"
+        if f.exists():
+            K = json.loads(f.read_text())["iterations"]
+            rd = SCR / "runs" / f"static_{sname}_it{K}"
+            a = pd.read_parquet(rd / "arrivals.parquet")
+            e = pd.read_parquet(rd / "events.parquet")
+            a = a[a.ID.isin(e.ID[e.status == "LOCATED"]) & (a.w > 0)].assign(raw=lambda x: x.res + x.tcorr,
+                                                                                corr=lambda x: x.tcorr)
+            sets.append((f"static it{K}", a))
+        for sd in sorted((SCR / "ssst").glob(f"{sname}*")):
+            f = sd / "ssst.json"
+            if not f.exists():
+                continue
+            kf = json.loads(f.read_text())["passes"]
+            a = pd.read_parquet(sd / f"ssst_inputs_it{kf}.parquet")
+            a = a[a.c_old.notna()].assign(corr=lambda x: x.c_old)
+            sets.append((f"{sd.name.replace(sname, 'ssst')} it{kf}", a))
+        for lab, a in sets:
+            a = a[a.phase.isin(["P", "S"])].join(st[["cls"]], on="sta")
+            a["dbin"] = np.where(a.dist < 70, "< 70 km", ">= 70 km")
+            for (cls, ph, db), g in a.groupby(["cls", "phase", "dbin"]):
+                r = dict(set=sname, scheme=lab, cls=cls, phase=ph, dist_bin=db, arrivals=len(g), stations=g.sta.nunique(),
+                         median_raw_res_s=float(g.raw.median()), median_corr_s=float(g["corr"].median()),
+                         median_res_s=float(g.res.median()), median_dist_km=float(g.dist.median()))
+                if len(g) >= 10 and g.dist.std() > 0:
+                    lr = ss.linregress(g.dist, g.raw)
+                    r.update(slope_s_per_100km=100 * lr.slope, slope_se=100 * lr.stderr, pearson_r=lr.rvalue)
+                rows.append(r)
+    pd.DataFrame(rows).to_csv(TAB / "n1a_residuals_by_class_distance70.csv", index=False, float_format="%.3f")
+
+
+def cap_counts(st):
+    """arrivals beyond the Loc2ssst residual cap per pass, station class and phase, in events that pass the LSPHSTAT
+    event selection (RMS <= 0.6, readings >= 6, gap <= 300, Len3 <= 30), for every SSST arm: production cap (P 1 s, S 2 s)
+    and the arm's own cap (the widened arm: OBS S at its --obs-s-max)."""
+    rows = []
+    for sd in sorted((SCR / "ssst").glob("*")):
+        if not (sd / "history.json").exists():
+            continue
+        sname = sd.name.split("_")[0]
+        obs_s = float(sd.name.split("_obsS")[1]) if "_obsS" in sd.name else None
+        for f in sorted(sd.glob("ssst_inputs_it*.parquet"), key=lambda q: int(q.stem.split("_it")[1])):
+            k = int(f.stem.split("_it")[1])
+            a = pd.read_parquet(f, columns=["ID", "sta", "phase", "res"])
+            ev = pd.read_parquet(sd / f"it{k}" / "events.parquet") if (sd / f"it{k}" / "events.parquet").exists() else None
+            if ev is None:
+                from n1a_ssst import pass_arrivals
+                ev, _ = pass_arrivals(sd, k)
+            ok = ev[(ev.status == "LOCATED") & (ev.rms <= 0.6) & (ev.nphs >= 6) & (ev.gap <= 300) & (ev.len3 <= 30)].ID
+            a = a[a.ID.isin(ok) & a.phase.isin(["P", "S"])].join(st[["cls"]], on="sta")
+            pcap = a.phase.map({"P": 1.0, "S": 2.0})
+            acap = pcap.copy()
+            if obs_s is not None:
+                acap[(a.phase == "S") & (a.cls != "land")] = obs_s
+            a["beyond_prod"], a["beyond_arm"] = a.res.abs() > pcap, a.res.abs() > acap
+            for (cls, ph), g in a.groupby(["cls", "phase"]):
+                rows.append(dict(arm=sd.name, set=sname, pass_k=k, cls=cls, phase=ph, arrivals=len(g),
+                                 beyond_production_cap=int(g.beyond_prod.sum()), share_beyond_production_cap=float(g.beyond_prod.mean()),
+                                 beyond_arm_cap=int(g.beyond_arm.sum()), late_beyond_arm_cap=int((g.beyond_arm & (g.res > 0)).sum())))
+    pd.DataFrame(rows).to_csv(TAB / "n1a_ssst_cap_counts.csv", index=False, float_format="%.3f")
+
+
 def main():
     st = stations()
     f03 = pd.read_csv(F03).set_index(["sta", "phase"]).delay
@@ -130,10 +205,12 @@ def main():
             common.append(dict(set=sname, scheme="static final", events=int(cs.notna().sum()),
                                median_common_S_term=float(cs.median()), p10=float(cs.quantile(.1)), p90=float(cs.quantile(.9)),
                                median_common_P_term=float(cp.median())))
-        ssd = SCR / "ssst" / sname
-        if (ssd / "ssst.json").exists():
+        for ssd in sorted((SCR / "ssst").glob(f"{sname}*")):
+            if not (ssd / "ssst.json").exists():
+                continue
+            tag = ssd.name.replace(sname, "ssst")
             kf = json.loads((ssd / "ssst.json").read_text())["passes"]
-            for k, lab in ((kf, "ssst final"), (2, "ssst prod2")):
+            for k, lab in ((kf, f"{tag} final"), (2, f"{tag} prod2")):
                 f = ssd / f"ssst_terms_it{k}.csv"
                 if f.exists():
                     schemes[lab] = pd.read_csv(f).rename(columns={"c_old_mean": "term"})
@@ -195,11 +272,13 @@ def main():
         pd.concat(hist).to_csv(TAB / "n1a_static_history.csv", index=False, float_format="%.4f")
     if common:
         pd.DataFrame(common).to_csv(TAB / "n1a_common_event_terms.csv", index=False, float_format="%.3f")
-    for sname in ("nootka", "blanco"):
-        f = SCR / "ssst" / sname / "history.json"
+    for sd in sorted((SCR / "ssst").glob("*")):
+        f = sd / "history.json"
         if f.exists():
             h = pd.json_normalize(json.loads(f.read_text()))
-            h.to_csv(TAB / f"n1a_ssst_history_{sname}.csv", index=False, float_format="%.4f")
+            h.to_csv(TAB / f"n1a_ssst_history_{sd.name}.csv", index=False, float_format="%.4f")
+    resid_by_distance(st)
+    cap_counts(st)
     log(f"term tables in {TAB}")
 
 

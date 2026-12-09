@@ -60,10 +60,10 @@ def final_folders():
         if f.exists():
             K = json.loads(f.read_text())["iterations"]
             d[f"static_it{K}"] = SCR / "runs" / f"static_{sname}_it{K}"
-        f = SCR / "ssst" / sname / "ssst.json"
-        if f.exists():
-            k = json.loads(f.read_text())["passes"]
-            d[f"ssst_it{k}"] = SCR / "ssst" / sname / f"it{k}"
+        for sd in sorted((SCR / "ssst").glob(f"{sname}*")):
+            if (sd / "ssst.json").exists():
+                k = json.loads((sd / "ssst.json").read_text())["passes"]
+                d[f"{sd.name.replace(sname, 'ssst')}_it{k}"] = sd / f"it{k}"
         out[sname] = d
     return out
 
@@ -141,8 +141,8 @@ def stage_counts(st):
 
 def scorecard():
     S = pd.read_csv(TAB / "n1a_scores.csv")
-    S = S[S.arm.isin(["it0", "static", "ssst", "prod_ssst"])].copy()
-    order = {"it0": 0, "prod_ssst": 1, "static": 2, "ssst": 3}
+    S = S[S.arm.isin(["it0", "static", "ssst", "ssst_obsS4", "prod_ssst"])].copy()
+    order = {"it0": 0, "prod_ssst": 1, "static": 2, "ssst": 3, "ssst_obsS4": 4}
     S["o"] = S.arm.map(order)
     S = S.sort_values(["set", "reference", "dist_class", "o", "it"])
     rows = []
@@ -166,7 +166,8 @@ def scorecard():
             else:
                 rtype, rind = "published OBS relocation (matched)", "partly: same OBS deployment, other picks and code"
             step = {"it0": "A6 it0 (production recipe)", "prod_ssst": f"production SSST pass {r.it}",
-                    "static": f"A7 static it{r.it}", "ssst": f"A7 SSST pass {r.it}"}[r.arm]
+                    "static": f"A7 static it{r.it}", "ssst": f"A7 SSST pass {r.it}",
+                    "ssst_obsS4": f"A7 SSST (OBS S cap 4 s) pass {r.it}"}[r.arm]
             rows.append(dict(step=step, product_version=f"N1a/{sname}/{r.arm}/it{r.it} (candidate diagnosis)",
                              subregion=SUB[sname], tectonic_unit=r.reference, dist_class=dc, tier="all", mag_class="all",
                              reference=r.reference, reference_type=rtype, reference_datum="km bsl (bsf references "
@@ -188,8 +189,9 @@ def cost():
         j = json.loads(f.read_text())
         if "core_s_upper" in j:
             parts[f.parent.name] = j["core_s_upper"] / 3600
-    for sname in ("nootka", "blanco"):
-        for f in (SCR / "ssst" / sname).glob("it*/run.json"):
+    for sd in sorted((SCR / "ssst").glob("*")):
+        sname = sd.name
+        for f in sd.glob("it*/run.json"):
             if f.parent.name == "it0":
                 continue
             j = json.loads(f.read_text())
@@ -239,7 +241,7 @@ def main():
             f"max dt {s['max_abs_dt_s']} s", str(SCR / "arm0_vs_production.json"), "")
     for _, b in B.iterrows():
         tag = f"{b.set}_{b.arm}_it{b.it}"
-        if b.arm not in ("it0", "static", "ssst", "prod_ssst"):
+        if b.arm not in ("it0", "static", "ssst", "ssst_obsS4", "prod_ssst"):
             continue
         chk("A6", f"rows_accounted_{tag}", "pass" if b.rows == b.events else "fail", int(b.rows), f"= {int(b.events)} events",
             "events", f"located {int(b.located)}, rejected {int(b.rejected)}", str(TAB / "n1a_physical_bounds.csv"))
@@ -262,14 +264,16 @@ def main():
             j = json.loads(f.read_text())
             chk("A7", f"static_converged_{sname}", "pass" if j.get("converged") else "warn", j["iterations"],
                 "max |dT| < 0.01 s (n >= 10) within 15 iterations", "iterations", json.dumps(j)[:300], str(f))
-        f = SCR / "ssst" / sname / "ssst.json"
-        if f.exists():
-            j = json.loads(f.read_text())
-            chk("A7", f"ssst_converged_{sname}", "pass" if j.get("converged") else "warn", j["passes"],
-                "max |pick-mean increment| < 0.01 s (n >= 10) within 10 passes", "passes", json.dumps(j)[:300], str(f))
+        for sd in sorted((SCR / "ssst").glob(f"{sname}*")):
+            f = sd / "ssst.json"
+            if f.exists():
+                j = json.loads(f.read_text())
+                chk("A7", f"ssst_converged_{sd.name}", "pass" if j.get("converged") else "warn", j["passes"],
+                    "max |pick-mean increment| < 0.01 s (n >= 10) within 10 passes", "passes",
+                    json.dumps({k: v for k, v in j.items() if k != "final_increment"})[:400], str(f))
     P = pd.read_csv(TAB / "n1a_paired.csv")
     for sname in ("nootka", "blanco"):
-        for arm in ("static", "ssst"):
+        for arm in ("static", "ssst", "ssst_obsS4"):
             g = P[(P.set == sname) & (P.arm == arm) & (P.versus == "it0") & (P.group == "all events") & (P.dist_class == "all")]
             if len(g) < 2:
                 continue

@@ -19,6 +19,12 @@ rewritten so that Res + Tcorr' = f_s (Res + C_old) - C_old - m_phase, where
 So the corrected grids hold, near the events, T_base + f_s (raw residual) - m_phase instead of T_base + raw residual.
 The selection (LSPHSTAT) does not use Tcorr, so it is unchanged. The realised mean of the totals per phase is reported.
 Convergence: largest |pick-mean increment| over station-phases with >= 10 selected arrivals < 0.01 s, or MAXPASS passes.
+
+Widened-cap arm (--obs-s-max X, verifier B / coordinator 22:47): the S residual cap is X s for OBS (shelf/slope and deep)
+and stays 2 s for land; P stays 1 s. Loc2ssst has one global cap per phase, so LSPHSTAT gets S max X and every land S
+arrival with 2 s < |Res| <= X gets Res = 99 in the Loc2ssst input copy (Loc2ssst selects on |Res| only and uses Res + Tcorr
+only for selected arrivals, Loc2ssst.c lines 873 and 1101). Root SCR/ssst/<set>_obsS<X>. Everything else as above.
+Every pass records the arrivals beyond the cap per station class and phase (and beyond the production cap).
 """
 import argparse
 import json
@@ -38,14 +44,16 @@ LAMBDA = float(os.environ.get("N1A_LAMBDA", "10"))
 TOL = 0.01
 MAXPASS_DEFAULT = 10
 RESMAX = {"P": 1.0, "S": 2.0}                # LSPHSTAT "0.6 6 300.0 1.0 2.0 30.0" (b4_v6_ssst.LSPHSTAT)
+OBS_S_MAX = None                             # --obs-s-max: S cap for OBS (land keeps RESMAX["S"])
 EVSEL = dict(rms=0.6, nrdg=6, gap=300.0, len3=30.0)
 
 
 def setup_env(sname, maxpass):
     r6 = SCR / "ssst_r6"
     (r6 / "control").mkdir(parents=True, exist_ok=True)
-    (r6 / "control" / "nproc").write_text(f"{NPROC}\n")
-    (r6 / "control" / "nproc_lss").write_text(f"{NPROC}\n")
+    for f in ("nproc", "nproc_lss"):                 # read live by the production pools: an existing cap is kept
+        if not (r6 / "control" / f).exists():
+            (r6 / "control" / f).write_text(f"{NPROC}\n")
     os.environ.update(V6_ROOT=str(r6), VERSION="0.5.2", TIME="time_v6_v0.5.2", V6_FINE=str(FINE),
                       V6_WIDE=str(PROD / "wide_time_v6_v0.5.2"), V6_GRID_MD5=str(GRID_MD5),
                       V6_OBS=str(PROD / "obs_tiles_v6"), V6_SCHEDULE=",".join(["9999"] + ["16"] * (maxpass - 1)),
@@ -145,7 +153,15 @@ def rewrite_inputs(root, k, sname):
     sel_ev = ev[(ev.status == "LOCATED") & (ev.rms <= EVSEL["rms"]) & (ev.nphs >= EVSEL["nrdg"]) &
                 (ev.gap <= EVSEL["gap"]) & (ev.len3 <= EVSEL["len3"])]
     a = ar.merge(ev[["ID", "tile", "x", "y", "z"]], on="ID")
-    a["sel"] = a.ID.isin(sel_ev.ID) & (a.res.abs() <= a.phase.map(RESMAX).fillna(1e9))
+    from n1a_common import stations
+    a["cls"] = a.sta.map(stations().cls).fillna("unknown")
+    a["resmax"] = a.phase.map(RESMAX).fillna(1e9)
+    if OBS_S_MAX is not None:
+        a.loc[(a.phase == "S") & (a.cls != "land"), "resmax"] = OBS_S_MAX
+    a["sel"] = a.ID.isin(sel_ev.ID) & (a.res.abs() <= a.resmax)
+    # Loc2ssst's own cap is global per phase: arrivals inside it but outside the class cap are written with Res = 99
+    gmax = {"P": RESMAX["P"], "S": max(RESMAX["S"], OBS_S_MAX or 0.0)}
+    a["force_out"] = (a.res.abs() > a.resmax) & (a.res.abs() <= a.phase.map(gmax).fillna(1e9))
     # accumulated correction at the event: T_g<k-1> - T_base (0 at k = 0)
     a["c_old"] = 0.0
     if k > 0:
@@ -174,6 +190,7 @@ def rewrite_inputs(root, k, sname):
             shutil.rmtree(hd)
     hd.mkdir()
     look = {(i, st, ph): v for i, st, ph, v in zip(a.ID, a.sta, a.phase, a.tcorr_new)}
+    out_set = set(zip(a.ID[a.force_out], a.sta[a.force_out], a.phase[a.force_out]))
     for t, g in ev.groupby("tile"):
         with open(hd / f"{t}.hyp", "w") as fo:
             for f, eid in zip(g.file, g.ID):
@@ -190,6 +207,8 @@ def rewrite_inputs(root, k, sname):
                         v = look.get((eid, hs[0], hs[4]))
                         if v is not None:
                             tt[11] = f"{v:.5f}"
+                            if (eid, hs[0], hs[4]) in out_set:
+                                tt[1] = "99.00000"
                             ln = head + ">  " + "  ".join(tt) + "\n"
                     out.append(ln)
                 fo.write("".join(out).rstrip("\n") + "\n\n")
@@ -204,8 +223,15 @@ def rewrite_inputs(root, k, sname):
                m_phase=m, realised_tot_mean={p: float(a[a.sel & (a.phase == p)].tot_new.mean()) for p in ("P", "S")},
                max_abs_inc_mean_n10=float(big.inc_mean.abs().max()) if len(big) else None,
                p95_abs_inc=float(a[a.sel].inc.abs().quantile(0.95)) if a.sel.any() else None,
-               excluded_by_resmax={p: int((a.ID.isin(sel_ev.ID) & (a.phase == p) & (a.res.abs() > RESMAX[p])).sum())
+               excluded_by_resmax={p: int((a.ID.isin(sel_ev.ID) & (a.phase == p) & (a.res.abs() > a.resmax)).sum())
                                    for p in ("P", "S")})
+    ine = a[a.ID.isin(sel_ev.ID) & a.phase.isin(["P", "S"])]
+    rec["by_class"] = {f"{c}|{ph}": dict(arrivals=int(len(g)), beyond_cap=int((g.res.abs() > g.resmax).sum()),
+                                         beyond_cap_late=int((g.res > g.resmax).sum()),
+                                         beyond_production_cap=int((g.res.abs() > RESMAX[ph]).sum()),
+                                         forced_out=int(g.force_out.sum()))
+                       for (c, ph), g in ine.groupby(["cls", "phase"])}
+    rec["obs_s_max"] = OBS_S_MAX
     return rec
 
 
@@ -213,16 +239,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("set")
     ap.add_argument("--maxpass", type=int, default=MAXPASS_DEFAULT)
+    ap.add_argument("--obs-s-max", type=float, default=None, help="S residual cap for OBS (widened-cap arm)")
     a = ap.parse_args()
+    global OBS_S_MAX
+    OBS_S_MAX = a.obs_s_max
     setup_env(a.set, a.maxpass)
     import b4_v6_reloc as V
+    if OBS_S_MAX is not None:
+        V.S.LSPHSTAT = f"0.6 6 300.0 {RESMAX['P']:.1f} {max(RESMAX['S'], OBS_S_MAX):.1f} 30.0"
     orig_account = V.RN.account
-    V.RN.account = lambda rd, kind, n: orig_account(rd, kind, 4)      # stay within the core budget (D-B174)
+    V.RN.account = lambda rd, kind, n: orig_account(rd, kind, 2)      # stay within the core budget (D-B174, 14 cap)
     from concurrent.futures import ProcessPoolExecutor as _PPE
-    V.ProcessPoolExecutor = lambda n=None: _PPE(min(n or 4, 4))      # production uses 16 workers for checks: cap at 4
+    V.ProcessPoolExecutor = lambda n=None: _PPE(min(n or 2, 2))      # production uses 16 workers for checks: cap at 2
     if V.FLOOR != "/wd1/mdenolle_data/reloc_v5/topo/topo_15s_cons_merged_eft.bin":
         raise SystemExit(f"floor {V.FLOOR} differs from the production floor")
-    root = SCR / "ssst" / a.set
+    root = SCR / "ssst" / (a.set if OBS_S_MAX is None else f"{a.set}_obsS{OBS_S_MAX:g}")
     root.mkdir(parents=True, exist_ok=True)
     build_root(root, a.set)
     hist_f = root / "history.json"
@@ -245,6 +276,7 @@ def main():
     json_dump(dict(set=a.set, passes=kf, converged=bool(rec["max_abs_inc_mean_n10"] is not None and
                                                          rec["max_abs_inc_mean_n10"] < TOL),
                    final_increment=rec, lambda_picks=LAMBDA, tol_s=TOL, maxpass=a.maxpass, schedule=list(V.SCHEDULE),
+                   obs_s_max=OBS_S_MAX, lsphstat=V.S.LSPHSTAT,
                    loc2ssst_md5=md5(V.LOC2SSST), utc=time.strftime("%FT%T%z")), root / "ssst.json")
 
 

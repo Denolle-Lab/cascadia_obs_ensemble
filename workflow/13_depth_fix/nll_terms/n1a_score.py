@@ -152,11 +152,12 @@ def arms():
         for rd in sorted((SCR / "runs").glob(f"static_{sname}_it*"), key=lambda p: int(p.name.split("_it")[1])):
             if (rd / "run.json").exists():
                 out.append((sname, "static", int(rd.name.split("_it")[1]), rd))
-        sd = SCR / "ssst" / sname
-        for rd in sorted(sd.glob("it*"), key=lambda p: int(p.name[2:])) if sd.exists() else []:
-            k = int(rd.name[2:])
-            if k > 0 and (rd / "run.json").exists():
-                out.append((sname, "ssst", k, rd))
+        for sd in sorted((SCR / "ssst").glob(f"{sname}*")):
+            arm = sd.name.replace(sname, "ssst")           # ssst, or ssst_obsS4 (widened OBS S cap)
+            for rd in sorted(sd.glob("it*"), key=lambda p: int(p.name[2:])):
+                k = int(rd.name[2:])
+                if k > 0 and (rd / "run.json").exists():
+                    out.append((sname, arm, k, rd))
     for rd in sorted((SCR / "runs").glob("decomp_*")):
         if (rd / "run.json").exists():
             out.append(("nootka", rd.name, 0, rd))
@@ -165,6 +166,59 @@ def arms():
             sname = rd.name.rsplit("_", 1)[1]
             out.append((sname, rd.name.rsplit("_", 1)[0], 0, rd))
     return out
+
+
+def ref_sets(sname, idx, P, SP):
+    """[(reference name, IDs, reference depth km bsl)] for the events in idx (fixed pairs)."""
+    refs = []
+    if sname == "nootka":
+        h = P[(P.src == "Hutchinson") & P.seaward_hutch & P.ID.isin(idx)]
+        refs.append(("Hutchinson seaward", h.ID.values, h.ref_z_bsl.values))
+    else:
+        for src in ("Lange", "Ren"):
+            p = P[(P.src == src) & P.ID.isin(idx)]
+            refs.append((src, p.ID.values, p.ref_z_bsl.values))
+            if src == "Lange":
+                for a_, b_, nm in SEGS:
+                    m = (p.ref_lon >= a_) & (p.ref_lon < b_)
+                    refs.append((f"Lange {nm}", p.ID.values[m], p.ref_z_bsl.values[m]))
+            else:
+                for nm, m in (("east", p.ref_lon > -128.6), ("west", p.ref_lon <= -128.6)):
+                    refs.append((f"Ren {nm}", p.ID.values[m], p.ref_z_bsl.values[m]))
+        for col in ("kuna", "ren"):
+            s = SP[SP.ID.isin(idx) & SP[f"z_bsl_{col}"].notna()]
+            for zone in ("Blanco W", "Blanco E"):
+                q = s[s.zone == zone]
+                refs.append((f"S-P {col} {zone}", q.ID.values, q[f"z_bsl_{col}"].values))
+    return refs
+
+
+def score_refs(sname, arm, k, z, P, SP, no, tile, common=None):
+    """score rows of one arm on the fixed pairs: every distance class, or (common given) one row per reference on the
+    events located in every core arm of the set (dist_class 'all, common events')."""
+    rows = []
+    idx = z.index if common is None else z.index.intersection(common)
+    for rname, ids, zr in ref_sets(sname, idx, P, SP):
+        if len(ids) == 0:
+            continue
+        d = z.depth.reindex(ids).values - zr
+        dc = no.dcls.reindex(ids).astype(str).values
+        tl = tile.reindex(ids).values
+        subs = [("all", np.ones(len(ids), bool))] + [(c[2], dc == c[2]) for c in DCLS]
+        if common is not None:
+            subs = [("all, common events", np.ones(len(ids), bool))]
+        for sub, m in subs:
+            if m.sum() == 0:
+                continue
+            med, lo, hi, n = boot_median(d[m], tl[m])
+            elo, ehi = boot_events(d[m])
+            rows.append(dict(set=sname, arm=arm, it=k, reference=rname, dist_class=sub, n=n, median_km=med,
+                             ci_lo=lo, ci_hi=hi, ci_ev_lo=elo, ci_ev_hi=ehi,
+                             p90_abs_km=float(np.nanpercentile(np.abs(d[m]), 90)), tiles=len(np.unique(tl[m])),
+                             q25_km=float(np.nanpercentile(d[m], 25)), q75_km=float(np.nanpercentile(d[m], 75)),
+                             share_within_3km=float(np.mean(np.abs(d[m][np.isfinite(d[m])]) <= 3)),
+                             share_deeper_10km=float(np.mean(d[m][np.isfinite(d[m])] > 10))))
+    return rows
 
 
 def main():
@@ -205,44 +259,20 @@ def main():
         b["deeper_than_prior_pct"] = 100 * b["deeper_than_prior"] / max(b["located"], 1)
         bounds.append(b)
         # ---------------------------------------------------------------- reference scores
-        z = L.set_index("ID")
-        refs = []
-        if sname == "nootka":
-            h = P[(P.src == "Hutchinson") & P.seaward_hutch & P.ID.isin(z.index)]
-            refs.append(("Hutchinson seaward", h.ID.values, h.ref_z_bsl.values, None))
-        else:
-            for src in ("Lange", "Ren"):
-                p = P[(P.src == src) & P.ID.isin(z.index)]
-                refs.append((src, p.ID.values, p.ref_z_bsl.values, None))
-                if src == "Lange":
-                    for a_, b_, nm in SEGS:
-                        m = (p.ref_lon >= a_) & (p.ref_lon < b_)
-                        refs.append((f"Lange {nm}", p.ID.values[m], p.ref_z_bsl.values[m], None))
-                else:
-                    for nm, m in (("east", p.ref_lon > -128.6), ("west", p.ref_lon <= -128.6)):
-                        refs.append((f"Ren {nm}", p.ID.values[m], p.ref_z_bsl.values[m], None))
-            for col in ("kuna", "ren"):
-                s = SP[SP.ID.isin(z.index) & SP[f"z_bsl_{col}"].notna()]
-                for zone in ("Blanco W", "Blanco E"):
-                    q = s[s.zone == zone]
-                    refs.append((f"S-P {col} {zone}", q.ID.values, q[f"z_bsl_{col}"].values, None))
-        for rname, ids, zr, _ in refs:
-            if len(ids) == 0:
-                continue
-            d = z.depth.reindex(ids).values - zr
-            dc = no.dcls.reindex(ids).astype(str).values
-            tl = tile.reindex(ids).values
-            for sub, m in [("all", np.ones(len(ids), bool))] + [(c[2], dc == c[2]) for c in DCLS]:
-                if m.sum() == 0:
-                    continue
-                med, lo, hi, n = boot_median(d[m], tl[m])
-                elo, ehi = boot_events(d[m])
-                rows.append(dict(set=sname, arm=arm, it=k, reference=rname, dist_class=sub, n=n, median_km=med,
-                                 ci_lo=lo, ci_hi=hi, ci_ev_lo=elo, ci_ev_hi=ehi,
-                                 p90_abs_km=float(np.nanpercentile(np.abs(d[m]), 90)), tiles=len(np.unique(tl[m]))))
+        rows += score_refs(sname, arm, k, L.set_index("ID"), P, SP, no, tile)
         log(f"scored {sname} {arm} it{k}")
     pe = pd.concat(per_event, ignore_index=True)
     pe.to_parquet(SCR / "per_event_depths.parquet", index=False)
+    # same events in every core arm (it0, static and SSST iterations, production SSST): median shifts that come from
+    # events entering or leaving the located set are separated from depth changes of the same events
+    core = pe[pe.arm.isin(["it0", "static", "ssst", "prod_ssst"])]
+    for sname, g in core.groupby("set"):
+        nrun = g.groupby(["arm", "it"]).ngroups
+        ok = g[g.status == "LOCATED"].groupby("ID").size()
+        common = ok.index[ok == nrun]
+        for (arm, k), ga in g.groupby(["arm", "it"]):
+            rows += score_refs(sname, arm, k, ga[ga.status == "LOCATED"].set_index("ID"), P, SP, no, tile, common=common)
+        log(f"{sname}: {len(common)} events located in all {nrun} core runs")
     S = pd.DataFrame(rows)
     S.to_csv(TAB / "n1a_scores.csv", index=False, float_format="%.3f")
     pd.DataFrame(bounds).to_csv(TAB / "n1a_physical_bounds.csv", index=False, float_format="%.3f")
@@ -259,7 +289,7 @@ def main():
         for (arm, k), g in pe[(pe.set == sname) & ~((pe.arm == "it0"))].groupby(["arm", "it"]):
             g = g.set_index("ID")
             prev = None
-            if arm in ("static", "ssst", "prod_ssst") and k > 1:
+            if (arm in ("static", "prod_ssst") or arm.startswith("ssst")) and k > 1:
                 pp = pe[(pe.set == sname) & (pe.arm == arm) & (pe.it == k - 1)]
                 prev = pp.set_index("ID") if len(pp) else None
             for gname, ids in groups.items():

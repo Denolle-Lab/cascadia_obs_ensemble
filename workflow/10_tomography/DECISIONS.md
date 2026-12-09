@@ -1537,3 +1537,17 @@ group table and the reachable levels. A fresh point-process reviewer reads A5 be
 raise p. About 75-110 core-h at no more than 24 workers, within the 64-core cap of D-B168. The same cells serve the
 v6.3 primary. Reversible until the run starts. Fixed before any real-data S1 statistic was computed. Not decided by
 this entry: P-5, P-8 and the other proposals.
+
+### D-B171 Event matching between catalogs: I. McBrearty's bipartite assignment, epicentral for depth comparisons, hypocentral otherwise (adopted 2026-12-08 PST, PI)
+The PI asked on 2026-12-08 that I. McBrearty's matching script be the paper's matching rule and be described in the
+Methods. The PI then confirmed hypocentral distance for the non-depth uses ("OK with hypocentral distances").
+- Rule: one-to-one maximum-weight bipartite assignment; candidate pairs within 10 s and 50 km; Gaussian weights with
+  sigma equal to the windows.
+- Code: /wd1/mdenolle_data/paper_plan/tools/event_matching. The original is kept as received; event_matching.py is
+  tested and gives the same optimum as the original integer program.
+- Distance:
+  - Epicentral for every comparison of depths. Hypocentral matching selects on depth: on the Hutchinson 2023
+    seaward pairs, v6.3 minus Hutchinson is +8.8 km hypocentral and +14.3 km epicentral.
+  - Hypocentral for magnitude anchors, moment-tensor matches and catalog cross-walks.
+- Pending: rerun the existing matches (literature depth pairs, ComCat magnitude anchors, moment-tensor matches,
+  v4/v4B/v6 cross-walk) with this rule. Methods bullets are on paper/cascade-driven.

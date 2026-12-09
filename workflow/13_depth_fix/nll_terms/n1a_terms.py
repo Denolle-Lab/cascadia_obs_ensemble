@@ -28,6 +28,12 @@ F03 = Path("/wd1/mdenolle_data/paper_plan/cascade_driven/rebuild_mins1/gate/v6.3
 # W1 (literature track, under verification): vertical S and P time that published wedge/shelf columns put below the
 # seafloor minus what v0.5.2 holds, per shelf/slope OBS (dS_2, dS_5, dS_wb = to 2 km, 5 km, wedge base; *_fast = fast Vs)
 W1 = Path("/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-fix/W/s_delay_by_station.csv")
+# F1 (EL-123, unverified): production NLL v0.5.2 time minus exact time, per tile-t10_45 OBS and phase (median over
+# 270 source points 0.5-27 km below the seafloor, 0-150 km; rows nll1d__<sta>__T). A term that absorbs it is about -err.
+F1 = Path("/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-fix/F/f1_forward_table.csv")
+# verifier B of W2 (EL-124): the same production-recipe 1D copies against an independent exact solver, per OBS and
+# phase (T_minus_vb_med = production NLL time minus exact); a second estimate of the grid error next to F1
+VB = Path("/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-fix/W/W2/verify_B/tables/f1_reference_check_summary.csv")
 W1_PRED = {"S": ["dS_2", "dS_5", "dS_wb", "dS_2_fast", "dS_5_fast", "dS_wb_fast"], "P": ["dP_2", "dP_5", "dP_wb"]}
 
 
@@ -68,7 +74,9 @@ def regress(t, col):
 
 
 def prod_it2_arrivals(sname):
-    """arrivals of the production v6.3 it2 hyps (read only) for the set's events, cached next to the prod_ssst arm."""
+    """arrivals of the production v6.3 it2 hyps (read only) for the set's events, cached next to the prod_ssst arm.
+    Production SSST corrections live in the corrected time grids, so tcorr is 0 in these hyps: only the it2
+    residuals (after correction) are compared here, not the production SSST corrections themselves."""
     from n1a_common import PROD_ROOT, parse_event_hyp
     rd = SCR / "runs" / f"prod_ssst_{sname}_it2"
     f = rd / "arrivals.parquet"
@@ -125,7 +133,7 @@ def resid_by_distance(st):
             a = a[a.c_old.notna()].assign(corr=lambda x: x.c_old)
             sets.append((f"{sd.name.replace(sname, 'ssst')} it{kf}", a))
         for lab, a in sets:
-            a = a[a.phase.isin(["P", "S"])].join(st[["cls"]], on="sta")
+            a = a[a.phase.isin(["P", "S"])].drop(columns=["cls"], errors="ignore").join(st[["cls"]], on="sta")
             a["dbin"] = np.where(a.dist < 70, "< 70 km", ">= 70 km")
             for (cls, ph, db), g in a.groupby(["cls", "phase", "dbin"]):
                 r = dict(set=sname, scheme=lab, cls=cls, phase=ph, dist_bin=db, arrivals=len(g), stations=g.sta.nunique(),
@@ -156,7 +164,7 @@ def cap_counts(st):
                 from n1a_ssst import pass_arrivals
                 ev, _ = pass_arrivals(sd, k)
             ok = ev[(ev.status == "LOCATED") & (ev.rms <= 0.6) & (ev.nphs >= 6) & (ev.gap <= 300) & (ev.len3 <= 30)].ID
-            a = a[a.ID.isin(ok) & a.phase.isin(["P", "S"])].join(st[["cls"]], on="sta")
+            a = a[a.ID.isin(ok) & a.phase.isin(["P", "S"])].drop(columns=["cls"], errors="ignore").join(st[["cls"]], on="sta")
             pcap = a.phase.map({"P": 1.0, "S": 2.0})
             acap = pcap.copy()
             if obs_s is not None:
@@ -172,7 +180,21 @@ def cap_counts(st):
 def main():
     st = stations()
     f03 = pd.read_csv(F03).set_index(["sta", "phase"]).delay
-    reg, allt, shelf, common, hist, resl, w1r, w1c = [], [], [], [], [], [], [], []
+    reg, allt, shelf, common, hist, resl, w1r, w1c, j63, f1r = [], [], [], [], [], [], [], [], [], []
+    f1 = None
+    if F1.exists():
+        f1 = pd.read_csv(F1)
+        f1 = f1[(f1.kind == "nll1d") & f1.run.str.endswith("__T")].copy()
+        f1["sta"] = f1.run.str.split("__").str[1]
+        # depth_trend_spread_s: spread of the grid error with source depth, which a constant station term cannot absorb
+        f1 = f1.set_index(["sta", "phase"])[["median_dt", "p95_abs_dt", "depth_trend_spread_s"]].rename(
+            columns={"median_dt": "f1_grid_minus_exact_s", "p95_abs_dt": "f1_p95_abs_s",
+                     "depth_trend_spread_s": "f1_depth_trend_spread_s"})
+        if VB.exists():
+            vb = pd.read_csv(VB).set_index(["station", "phase"])[["T_minus_vb_med"]].rename(
+                columns={"T_minus_vb_med": "vb_grid_minus_exact_s"})
+            vb.index.names = ["sta", "phase"]
+            f1 = f1.join(vb, how="left")
     w1 = pd.read_csv(W1).set_index("sta") if W1.exists() else None
     for sname in ("nootka", "blanco"):
         a0 = pd.read_parquet(SCR / "runs" / f"it0_{sname}" / "arrivals.parquet")
@@ -238,12 +260,27 @@ def main():
             t = t.join(r0, on=["sta", "phase"])
             t["prod_v63_it0_static_term"] = [f03.get((s, p), np.nan) for s, p in zip(t.sta, t.phase)]
             t["set"], t["scheme"] = sname, lab
+            if f1 is not None:
+                ff = t.join(f1, on=["sta", "phase"], how="inner")
+                if len(ff):
+                    ff["expected_term_if_absorbed"] = -ff.f1_grid_minus_exact_s
+                    f1r.append(ff[["set", "scheme", "sta", "phase", "n", "term", "it0_med_res", "prod_v63_it0_static_term",
+                                   "prod_it2_med_res", "f1_grid_minus_exact_s", "f1_p95_abs_s", "f1_depth_trend_spread_s",
+                                   "expected_term_if_absorbed"] + (["vb_grid_minus_exact_s"] if "vb_grid_minus_exact_s" in ff else [])])
+            # co-located OBS J63A/B/C (F1, EL-123: grid forward error per station): terms side by side
+            jj = t[t.sta.isin(["J63A.7D", "J63B.7D", "J63C.7D"])]
+            if len(jj):
+                if f1 is not None:
+                    jj = jj.join(f1, on=["sta", "phase"], how="left")
+                j63.append(jj[[c for c in ["set", "scheme", "sta", "phase", "n", "term", "it0_n", "it0_med_res",
+                               "prod_v63_it0_static_term", "prod_it2_med_res", "f1_grid_minus_exact_s",
+                               "vb_grid_minus_exact_s"] if c in jj]])
             sh = t[(t.cls == "shelf/slope OBS") & (t.phase == "S")]
             shelf.append(sh[["set", "scheme", "sta", "z", "n", "term", "it0_n", "it0_med_res", "prod_v63_it0_static_term", "prod_it2_n", "prod_it2_med_res",
                              "dist_med"]])
         # it0 residuals by class and phase, and the share beyond the production Loc2ssst limits (LSPHSTAT: P 1 s, S 2 s),
         # which production SSST never sees
-        a0c = a0.join(st[["cls"]], on="sta")
+        a0c = a0.drop(columns=["cls"], errors="ignore").join(st[["cls"]], on="sta")
         for (cls, ph), g in a0c[a0c.phase.isin(["P", "S"])].groupby(["cls", "phase"]):
             lim = 1.0 if ph == "P" else 2.0
             resl.append(dict(set=sname, cls=cls, phase=ph, arrivals=len(g), stations=g.sta.nunique(),
@@ -277,6 +314,23 @@ def main():
         if f.exists():
             h = pd.json_normalize(json.loads(f.read_text()))
             h.to_csv(TAB / f"n1a_ssst_history_{sd.name}.csv", index=False, float_format="%.4f")
+    if f1r:
+        F = pd.concat(f1r).sort_values(["set", "phase", "scheme", "sta"])
+        F.to_csv(TAB / "n1a_terms_vs_f1_grid_error.csv", index=False, float_format="%.3f")
+        rows = []
+        for (sn, sc, ph), g in F.groupby(["set", "scheme", "phase"]):
+            g = g[g.n >= 10]
+            r = dict(set=sn, scheme=sc, phase=ph, stations=len(g))
+            if len(g) >= 3:
+                lr = ss.linregress(g.expected_term_if_absorbed, g.term)
+                r.update(slope=lr.slope, slope_se=lr.stderr, intercept_s=lr.intercept, pearson_r=lr.rvalue,
+                         station_spread_terms_s=float(g.term.max() - g.term.min()),
+                         station_spread_expected_s=float(g.expected_term_if_absorbed.max() - g.expected_term_if_absorbed.min()))
+            rows.append(r)
+        pd.DataFrame(rows).to_csv(TAB / "n1a_terms_vs_f1_grid_error_fit.csv", index=False, float_format="%.3f")
+    if j63:
+        pd.concat(j63).sort_values(["set", "phase", "scheme", "sta"]).to_csv(TAB / "n1a_J63_terms.csv", index=False,
+                                                                               float_format="%.3f")
     resid_by_distance(st)
     cap_counts(st)
     log(f"term tables in {TAB}")

@@ -226,6 +226,15 @@ def main():
     chk("A5", "forward_times_exact_and_independent", "error", "missing", "forward_check.json for time_v6_v0.5.2", "",
         "no exact-1D or independent-code comparison of the NLL grids found on disk; N1a may not build grids (brief); "
         "defect N1a-D1", str(PROD / "grids_time_v6_v0.5.2.check.json"), "")
+    chk("A5", "forward_times_at_obs_external_F1", "fail",
+        "S per-station median error -0.44 to +0.24 s; 0.2-0.6 s varying with source depth in the top 4 km",
+        "G6: median within 0.02 s (P) / 0.035 s (S), no depth or distance trend", "s",
+        "F1 (EL-123, unverified) and W2 verifier B: production-recipe 1D copies of the NLL grids against exact times "
+        "at tile-t10_45 OBS; the per-station part is absorbed by OBS terms (G7), the depth-varying part is not; "
+        "defect N1a-D6; corrected grids F2a (EL-125)",
+        "/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-fix/F/f1_forward_table.csv;"
+        "/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-fix/W/W2/verify_B/tables/f1_reference_check_summary.csv",
+        "EL-123;EL-125")
     md5s = set()
     for f in list((SCR / "runs").glob("*/run.json")) + list((SCR / "ssst").glob("*/it*/run.json")):
         j = json.loads(f.read_text())
@@ -318,7 +327,8 @@ def main():
                                        "LOCTOPO_SURFACE floor); SSST = production cmd_lss/cmd_nll (b4_v6_reloc.py)"),
                    grids=dict(fine=str(FINE), wide=str(WIDE), manifest=str(GRID_MD5), manifest_md5=md5(GRID_MD5),
                               grid_check=str(PROD / "grids_time_v6_v0.5.2.check.json"),
-                              forward_check="missing (N1a-D1)"),
+                              forward_check="none written by N1a (N1a-D1, no new forward code allowed); external F1 (EL-123) and "
+                                            "W2 verifier B: the grids fail G6 at the OBS (N1a-D6)"),
                    velocity_model=dict(path=str(MODEL), md5=md5(MODEL), sha256=sha256(MODEL), version="v0.5.2 (D-B165)"),
                    floor=dict(path=str(FLOOR), md5=md5(FLOOR), sha256=sha256(FLOOR)),
                    production_catalog=dict(path=str(CAT63), md5=md5(CAT63)),

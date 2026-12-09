@@ -222,6 +222,31 @@ def score_refs(sname, arm, k, z, P, SP, no, tile, common=None):
     return rows
 
 
+def decomp_shared(pe):
+    """Nootka decomposition on the events located with both the OBS-only and the land-only pick sets (each needs >= 5
+    phases), per terms (it0 / static): median depth (km bsl) per variant and the median per-event difference to all picks,
+    with the event-level bootstrap interval (seed 2)."""
+    rows = []
+    L = pe[pe.status == "LOCATED"]
+    for t in ("it0", "static"):
+        get = lambda v: L[L.arm == f"decomp_{t}_{v}"].set_index("ID").depth
+        a, o, l = get("all"), get("obs_only"), get("land_only")
+        c = o.index.intersection(l.index).intersection(a.index)
+        for v in ("all", "obs_only", "land_only", "no_shelf", "P_only"):
+            x = get(v).reindex(c).dropna()
+            d = (x - a.reindex(x.index)).values
+            lo, hi = boot_events(d)
+            mlo, mhi = boot_events(x.values)
+            rows.append(dict(terms=t, variant=v, events=len(x), median_depth_bsl=float(x.median()), ci_ev_lo=mlo,
+                             ci_ev_hi=mhi, median_minus_all=float(np.median(d)), ci_diff_lo=lo, ci_diff_hi=hi,
+                             share_shallower_than_all=float(np.mean(d < 0))))
+        d = (o.reindex(c) - l.reindex(c)).values
+        lo, hi = boot_events(d)
+        rows.append(dict(terms=t, variant="obs_only minus land_only", events=len(c), median_minus_all=float(np.median(d)),
+                         ci_diff_lo=lo, ci_diff_hi=hi, share_shallower_than_all=float(np.mean(d < 0))))
+    pd.DataFrame(rows).to_csv(TAB / "n1a_nootka_decomp_shared_events.csv", index=False, float_format="%.3f")
+
+
 def main():
     TAB.mkdir(parents=True, exist_ok=True)
     sets = pd.read_csv(SCR / "event_sets.csv")
@@ -322,6 +347,7 @@ def main():
                     prs.append(dict(set=sname, arm=arm, it=k, versus=f"it{k - 1}", group=gname, dist_class="all", n=n,
                                     median_dz_km=med, ci_lo=lo, ci_hi=hi, frac_shallower=float(np.mean(d < 0))))
     pd.DataFrame(prs).to_csv(TAB / "n1a_paired.csv", index=False, float_format="%.3f")
+    decomp_shared(pe)
     log(f"tables: {TAB}/n1a_scores.csv ({len(S)} rows), n1a_physical_bounds.csv, n1a_paired.csv")
 
 

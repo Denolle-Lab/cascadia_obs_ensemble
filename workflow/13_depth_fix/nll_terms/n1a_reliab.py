@@ -105,8 +105,11 @@ def main():
                          jackknife_median_abs_dz_km=jk.get("median_abs_dz_km"), jackknife_share_unstable=jk.get("share_unstable"),
                          station_trend_rho=trd.get("value"), station_trend_status=trd.get("status"),
                          no_clamp_max_diff_km=rec["no_clamp_max_diff_km"],
-                         prerequisites="forward check of time_v6_v0.5.2 not on disk (error); G1 PASS on the field (D-B166)",
-                         verdict="not interpretable (model-controlled offshore; forward check missing; references fail)"))
+                         prerequisites="forward check: production NLL grids time_v6_v0.5.2 fail G6 at the OBS (F1 EL-123 and "
+                                       "W2 verifier B: per-station S error -0.44 to +0.24 s plus 0.2-0.6 s varying with source "
+                                       "depth in the top 4 km; N1a-D6); no forward_check.json in N1a (N1a-D1); G1 PASS on the "
+                                       "field (D-B166)",
+                         verdict="not interpretable (model-controlled offshore; grids fail G6 at the OBS; references fail)"))
         log(f"reliability {sname} {arm}: done")
     pd.DataFrame(rows).to_csv(OUT / "depth_reliability.csv", index=False)
 

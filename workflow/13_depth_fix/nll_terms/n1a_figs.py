@@ -27,12 +27,13 @@ def fig_iterations(S):
         g = S[(S.set == sname) & (S.reference == ref) & (S.dist_class == "all")]
         for i, (arm, lab) in enumerate([("static", "static terms (damped, zero-mean)"),
                                         ("ssst", "SSST (damped, zero-mean)"),
-                                        ("prod_ssst", "production SSST (v6.3 it1-it2)")]):
+                                        ("prod_ssst", "production SSST (v6.3 it1-it2)"),
+                                        ("ssst_obsS4", "SSST, OBS S residual cap 4 s")]):
             h = pd.concat([g[g.arm == "it0"].assign(it=0), g[g.arm == arm]]).sort_values("it")
             if len(h) < 2:
                 continue
             a.fill_between(h.it, h.ci_lo, h.ci_hi, color=C[i], alpha=0.15, lw=0)
-            a.plot(h.it, h.median_km, color=C[i], marker="os^"[i], ms=5, label=lab)
+            a.plot(h.it, h.median_km, color=C[i], marker="os^D"[i], ms=5, label=lab)
         a.axhline(0, color=INK2, lw=0.8)
         a.axvline(4, color=INK2, lw=0.8, ls=":")
         n = g[g.arm == "it0"].n
@@ -40,7 +41,7 @@ def fig_iterations(S):
         a.set_xlabel("iteration or pass (0 = it0, no terms)")
     ax[0].set_ylabel("median depth minus reference (km)\nband: tile-block bootstrap 95 %")
     hs, ls_ = ax[0].get_legend_handles_labels()
-    fig.legend(hs, ls_, loc="lower left", ncol=3, frameon=False, bbox_to_anchor=(0.01, 0.045))
+    fig.legend(hs, ls_, loc="lower left", ncol=4, frameon=False, bbox_to_anchor=(0.01, 0.045))
     fig.text(0.015, 0.01, "dotted line: production static stop (4 updates); production SSST = 2 passes (CharDist 9999, 16 km)",
              ha="left", va="bottom", color=INK2, fontsize=8)
     fig.tight_layout(rect=[0, 0.13, 1, 1])

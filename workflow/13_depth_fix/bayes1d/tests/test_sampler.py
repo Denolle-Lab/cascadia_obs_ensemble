@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bayes1d.data import Dataset, Surface  # noqa: E402
 from bayes1d.model import ColumnPrior, Envelope  # noqa: E402
 from bayes1d.sampler import (HypoPrior, NoisePrior, Sampler, Settings, TermPrior, _draw_sigma,  # noqa: E402
-                             column_delay)
+                             column_vtime)
 
 
 def toy_dataset(rng, n_ev=30, n_sta=8, groups=("obs",), p_pick=0.8):
@@ -120,6 +120,44 @@ class TestGibbsTerms(unittest.TestCase):
         # the informative term is held near its prior (0.05 s) more tightly than a hierarchical term
         self.assertLess(np.sqrt(cov[0, 0]), 0.05)
 
+    def test_informative_mean_uses_column_vertical_time(self):
+        """Term prior mean = measured sediment vertical time minus the column's own vertical time over h_a."""
+        rng = np.random.default_rng(14)
+        d = toy_dataset(rng, n_ev=5, n_sta=4)
+        ids = np.unique(d.pk_term)
+        tP, tS = int(ids[0]), int(ids[1])                  # station 0, P and S
+        sm = make_sampler(d, informative={tP: (0.30, 0.05, 0.5), tS: (1.20, 0.1, 0.5)})
+        z, vp, r = np.array([0.2, 3.0]), np.array([1.8, 6.0]), np.array([4.0, 1.75])
+        m = sm.term_prior_means(z, vp, r)
+        # layer boundary at 1.6 km: 0.5 km at Vp 1.8 (Vs 0.45)
+        self.assertAlmostEqual(m[0], 0.30 - 0.5 / 1.8, places=12)
+        self.assertAlmostEqual(m[1], 1.20 - 0.5 / 0.45, places=12)
+        self.assertTrue(sm.has_col_dep)
+
+    def test_log_marginal_terms_identity(self):
+        """log target(x) - log N(x; conditional) is the same for every x and equals the analytic marginal
+        (checks K, P and lin of terms_system, with hierarchical and informative terms, at beta = 1 and 0.3)."""
+        rng = np.random.default_rng(15)
+        d = toy_dataset(rng, n_ev=12, n_sta=5, groups=("obs", "land"))
+        ids = np.unique(d.pk_term)
+        sm = make_sampler(d, informative={int(ids[1]): (0.8, 0.1, 0.4)})
+        st = sm.random_state()
+        st["sig"] = rng.uniform(0.2, 1.0, sm.nH)
+        st["lam"] = np.array([1.3, 0.8])
+        T = sm.predict(st["z"], st["vp"], st["r"], st["hx"], st["hy"], st["hz"])
+        for beta in (1.0, 0.3):
+            lm, mean, L = sm.log_marginal_terms(st, T, beta)
+            cov = np.linalg.inv(L @ L.T)
+            for _ in range(3):
+                x = mean + rng.normal(0, 0.3, mean.size)
+                st["tau"], st["mu"] = x[:sm.nT], x[sm.nT:]
+                f = (beta * sm.ev_loglik(T, st["tau"], st["lam"]).sum() + sm.log_term_prior(st)
+                     + np.sum(-0.5 * ((st["mu"] - sm.tp.mu0) / sm.tp.s0) ** 2 - np.log(sm.tp.s0) - 0.5 * np.log(2 * np.pi)))
+                dx = x - mean
+                lq = (-0.5 * dx @ np.linalg.solve(cov, dx) - 0.5 * np.linalg.slogdet(cov)[1]
+                      - 0.5 * x.size * np.log(2 * np.pi))
+                self.assertAlmostEqual(f - lq, lm, places=6)
+
     def test_sigma_update(self):
         rng = np.random.default_rng(13)
         for n, S, cur in ((20, 20 * 0.3 ** 2, 0.5), (1, 0.04, 0.5), (2, 1e-4, 1.0)):
@@ -196,12 +234,13 @@ class TestPriorOnly(unittest.TestCase):
         sm = make_sampler(d, seed=17)
         sm.prior_only = True
         st = sm.random_state()
-        cache = dict(T=np.zeros(d.n_pk), ll=np.zeros(d.n_ev), step_xy=np.full(d.n_ev, 15.0),
-                     step_z=np.full(d.n_ev, 8.0), acc_ev_epi=np.zeros(d.n_ev), acc_ev_depth=np.zeros(d.n_ev),
-                     n_ev_epi=0, n_ev_depth=0)
+        cache = dict(T=np.zeros(d.n_pk), ll=np.zeros(d.n_ev))
+        lev = sm.new_level(1.0)
+        lev["step_xy"][:] = 15.0
+        lev["step_z"][:] = 8.0
         zz = []
         for it in range(3000):
-            sm.hypo_move(st, cache, depth_only=bool(it % 2))
+            sm.hypo_move(st, cache, bool(it % 2), lev)
             if it > 200 and it % 10 == 0:
                 zz.extend(st["hz"])
         u = (np.array(zz) - 2.0) / (30.0 - 2.0)          # uniform between the surface (2 km) and z_max (30 km)
@@ -209,13 +248,16 @@ class TestPriorOnly(unittest.TestCase):
         np.testing.assert_allclose(h, np.full(10, 0.1), atol=0.015)
 
 
-class TestColumnDelay(unittest.TestCase):
-    def test_column_delay(self):
+class TestColumnVtime(unittest.TestCase):
+    def test_column_vtime(self):
         tops = np.array([0.0, 0.5, 2.0])
         v = np.array([0.5, 2.0, 3.5])
-        # above h = 1.0 (inside layer 1, velocity 2.0): 0.5 km at 0.5 and 0.5 km at 2.0 relative to 2.0
-        self.assertAlmostEqual(column_delay(tops, v, 1.0), 0.5 * (1 / 0.5 - 1 / 2.0), places=12)
-        self.assertEqual(column_delay(tops, v, None), 0.0)
+        # 0.5 km at 0.5 km/s and 0.5 km at 2.0 km/s
+        self.assertAlmostEqual(column_vtime(tops, v, 1.0), 0.5 / 0.5 + 0.5 / 2.0, places=12)
+        self.assertAlmostEqual(column_vtime(tops, v, 3.0), 0.5 / 0.5 + 1.5 / 2.0 + 1.0 / 3.5, places=12)
+        self.assertEqual(column_vtime(tops, v, None), 0.0)
+        # a top layer that starts below 0 is rock-continued upward: the time from 0 uses the top velocity
+        self.assertAlmostEqual(column_vtime(np.array([0.2, 1.0]), np.array([1.0, 3.0]), 0.6), 0.6, places=12)
 
 
 class TestEndToEnd(unittest.TestCase):
@@ -226,6 +268,75 @@ class TestEndToEnd(unittest.TestCase):
         res = sm.run(20, 40, 40, 5, np.linspace(0, 20, 21))
         self.assertEqual(res["hz"].shape, (8, 5))
         self.assertTrue(np.all(np.isfinite(res["ll"])))
+
+    def test_short_run_tempered(self):
+        rng = np.random.default_rng(20)
+        d = toy_dataset(rng, n_ev=5, n_sta=6)
+        sm = make_sampler(d, seed=21)
+        sm.s.n_temps, sm.s.t_max = 3, 20.0
+        res = sm.run(20, 40, 40, 5, np.linspace(0, 20, 21))
+        self.assertEqual(res["hz"].shape, (8, 5))
+        np.testing.assert_allclose(res["swap"]["betas"], [1.0, 20.0 ** -0.5, 1 / 20.0])
+        self.assertTrue(np.all(res["swap"]["accepted"] <= res["swap"]["proposed"]))
+        self.assertTrue(np.all(np.isfinite(res["ll"])))
+
+    def test_cached_state_never_stale(self):
+        """After every kind of move the cached times and collapsed target equal a fresh computation."""
+        rng = np.random.default_rng(24)
+        d = toy_dataset(rng, n_ev=8, n_sta=6)
+        sm = make_sampler(d, seed=25)
+        st = sm.random_state()
+        T = sm.predict(st["z"], st["vp"], st["r"], st["hx"], st["hy"], st["hz"])
+        cache = dict(T=T, ll=sm.ev_loglik(T, st["tau"], st["lam"]))
+        lev = sm.new_level(1.0)
+        n_checked = 0
+        for it in range(150):
+            for _ in range(3):
+                sm.column_move(st, cache, ("birth", "death", "move", "vp", "vpvs")[rng.integers(5)], lev)
+            sm.hypo_move(st, cache, bool(it % 2), lev)
+            sm.shift_move(st, cache, bool(it % 2), lev)
+            sm.gibbs_terms(st, cache, lev)
+            if it % 3 == 0:
+                sm.gibbs_sigma(st, cache)
+            sm.noise_move(st, cache, lev)
+            Tf = sm.predict(st["z"], st["vp"], st["r"], st["hx"], st["hy"], st["hz"])
+            np.testing.assert_allclose(cache["T"], Tf, atol=1e-10)
+            np.testing.assert_allclose(cache["ll"], sm.ev_loglik(Tf, st["tau"], st["lam"]), atol=1e-8)
+            if cache.get("lm") is not None:
+                self.assertAlmostEqual(cache["lm"], sm.log_marginal_terms(st, Tf, 1.0)[0], places=7)
+                n_checked += 1
+        self.assertGreater(n_checked, 20)
+
+    def test_tempered_gibbs_precision(self):
+        """terms_conditional at inverse temperature beta: the data part of the precision scales with beta."""
+        rng = np.random.default_rng(22)
+        d = toy_dataset(rng, n_ev=30, n_sta=5)
+        sm = make_sampler(d, seed=23)
+        st = sm.random_state()
+        T = sm.predict(st["z"], st["vp"], st["r"], st["hx"], st["hy"], st["hz"])
+        st["sig"][:] = 1e6                         # hierarchy and hyper-prior negligible
+        sm.tp.s0 = 1e6
+        _, L1 = sm.terms_conditional(st, T, 1.0)
+        _, L2 = sm.terms_conditional(st, T, 0.25)
+        P1, P2 = L1 @ L1.T, L2 @ L2.T
+        n = sm.nT
+        np.testing.assert_allclose(P2[:n, :n], 0.25 * P1[:n, :n], rtol=1e-6, atol=1e-6)
+
+
+class TestDiagnostics(unittest.TestCase):
+    def test_rhat_ess_ar1(self):
+        from bayes1d.diagnostics import ess, rhat
+        rng = np.random.default_rng(30)
+        phi, m, n = 0.9, 4, 20000
+        x = np.zeros((m, n))
+        for t in range(1, n):
+            x[:, t] = phi * x[:, t - 1] + rng.standard_normal(m)
+        expected = m * n * (1 - phi) / (1 + phi)
+        self.assertLess(abs(ess(x) / expected - 1), 0.15)
+        self.assertLess(rhat(x), 1.01)
+        y = x.copy()
+        y[0] += 3.0                                   # one chain off: R-hat must flag it
+        self.assertGreater(rhat(y), 1.1)
 
 
 if __name__ == "__main__":

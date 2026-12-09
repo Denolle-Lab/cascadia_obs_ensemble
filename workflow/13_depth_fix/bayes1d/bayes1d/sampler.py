@@ -7,12 +7,18 @@ Target (DESIGN.md section 2):
 
 Moves per sweep:
   * n_vel column moves, each chosen among birth, death, move (node depth), Vp, Vp/Vs (Metropolis-Hastings, reversible
-    jump for birth and death, Gaussian birth proposals centred on the current column as Bodin et al. 2012);
+    jump for birth and death, Gaussian birth proposals centred on the current column as Bodin et al. 2012); by default
+    (collapse_terms) the terms and hyper-means are integrated out analytically in the acceptance ratio and redrawn
+    from their exact conditional when the move is accepted (a blocked move on the joint target);
   * one vectorised hypocentre move (an independent Metropolis step per event: the target factorises over events
     given the rest), alternating epicentre-plus-depth and depth-only proposals;
+  * n_shift collective shifts of all hypocentres by one common vector (horizontal, vertical alternately), terms
+    integrated out and redrawn as for the column moves;
   * one exact Gibbs draw of all station terms and the hyper-means jointly (Gaussian given the rest);
   * one exact Gibbs draw of each hyper-spread sigma (truncated inverse gamma, uniform prior on sigma);
   * one Metropolis step on each noise scale lambda_P, lambda_S (log random walk, uniform prior on lambda).
+Optional parallel tempering (n_temps > 1): every level runs the sweep above on the likelihood raised to beta; adjacent
+levels swap states after each sweep; samples come from the beta = 1 level.
 """
 from __future__ import annotations
 
@@ -54,9 +60,12 @@ class HypoPrior:
 @dataclass
 class TermPrior:
     """Station terms: tau_a ~ N(mu_h, sigma_h^2) with h = (station group, phase); mu_h ~ N(mu0, s0^2);
-    sigma_h ~ U(sig_lo, sig_hi). Optional informative terms (measured sediment delays): tau_a ~ N(m_a - c_a, e_a^2)
-    where c_a is the column's own vertical delay above the measured sediment base h_a (0 if h_a is None):
-    informative = {term_index: (m_a, e_a, h_a)}; such terms are not linked to mu and sigma."""
+    sigma_h ~ U(sig_lo, sig_hi). Optional informative terms (measured sediment delays, off by default):
+    tau_a ~ N(m_a - c_a, e_a^2), informative = {term_index: (m_a, e_a, h_a)}, where m_a is the measured one-way
+    vertical time (s) through the sediment of thickness h_a (km) under the station for that phase (e.g. 1 / (4 f0) for
+    S from the H/V resonance f0) and c_a is the column's own one-way vertical time over 0..h_a (so the term is the
+    sediment time the column does not already hold). With h_a = None, m_a is the prior mean of the term itself
+    (c_a = 0). Informative terms are not linked to mu and sigma; they also fix the common-shift gauge."""
 
     mu0: float = 0.0
     s0: float = 2.0
@@ -94,6 +103,11 @@ class Settings:
     step_xy0: float = 1.0                # initial hypocentre proposal sd, km (adapted per event in burn-in)
     step_z0: float = 1.0
     step_loglam: float = 0.05
+    collapse_terms: bool = True          # column moves with the terms and hyper-means integrated out (exact)
+    n_shift: int = 2                     # collective hypocentre shift moves per sweep (horizontal, vertical alternately)
+    step_shift: float = 0.2              # initial sd of the common shift, km (adapted in burn-in)
+    n_temps: int = 1                     # parallel tempering levels (1 = none)
+    t_max: float = 1.0                   # hottest temperature (geometric ladder)
     adapt_every: int = 50
     target_acc: float = 0.30
     init_k: tuple = (3, 8)
@@ -107,14 +121,15 @@ class Settings:
         return asdict(self)
 
 
-def column_delay(tops, v, h):
-    """Vertical delay (s) of the column above depth h relative to the velocity of the layer holding h."""
+def column_vtime(tops, v, h):
+    """One-way vertical time (s) of the column from depth 0 to depth h (0 when h is None or h <= 0)."""
     if h is None or h <= 0:
         return 0.0
-    k = int(np.clip(np.searchsorted(tops, h, side="right") - 1, 0, len(tops) - 1))
-    bot = np.append(tops[1:], np.inf)
-    th = np.clip(np.minimum(bot, h) - np.maximum(tops, 0.0), 0.0, None)
-    return float(np.sum(th * (1.0 / v - 1.0 / v[k])))
+    top = np.asarray(tops, float).copy()
+    top[0] = -np.inf                                   # the top layer is continued upward (rock-continued)
+    bot = np.append(top[1:], np.inf)
+    th = np.clip(np.minimum(bot, h) - np.maximum(top, 0.0), 0.0, None)
+    return float(np.sum(th / v))
 
 
 class Sampler:
@@ -147,9 +162,8 @@ class Sampler:
         self.isP = d.pk_ph == 0
         self.iP = np.flatnonzero(self.isP)
         self.iS = np.flatnonzero(~self.isP)
-        self.acc = {m: [0, 0] for m in VEL_MOVES + ("epi", "depth", "noise")}
-        self.steps = dict(move=settings.step_z, vp=settings.step_vp, vpvs=settings.step_r)
         self.prior_only = False          # tests: switch the likelihood off (prior sampling)
+        self._lev0 = self.new_level(1.0)
         self.timing = {"forward_s": 0.0, "n_forward": 0}
 
     # ------------------------------------------------------------------ state
@@ -230,7 +244,7 @@ class Sampler:
             for i in np.flatnonzero(self.a_inf):
                 h = self.a_inf_h[i]
                 if h is not None:
-                    m[i] -= column_delay(tops, vpl if self.a_ph[i] == 0 else vsl, h)
+                    m[i] -= column_vtime(tops, vpl if self.a_ph[i] == 0 else vsl, h)
         return m
 
     def log_term_prior(self, st, inf_mean=None):
@@ -259,12 +273,26 @@ class Sampler:
         return (-np.log(self.cp.zmax) - 0.5 * ((vpb - vc[0]) / s.birth_vp) ** 2 - np.log(s.birth_vp)
                 - 0.5 * ((rb - rc) / s.birth_r) ** 2 - np.log(s.birth_r) - LOG2PI)
 
-    def column_move(self, st, cache, kind):
+    def new_level(self, beta=1.0):
+        """Per-temperature settings and counters (stay with the temperature when states are swapped)."""
+        E, s = self.d.n_ev, self.s
+        lev = dict(beta=float(beta), steps=dict(move=s.step_z, vp=s.step_vp, vpvs=s.step_r, shift_xy=s.step_shift,
+                                                shift_z=s.step_shift),
+                   step_xy=np.full(E, s.step_xy0), step_z=np.full(E, s.step_z0),
+                   acc={m: [0, 0] for m in VEL_MOVES + ("epi", "depth", "shift_xy", "shift_z", "noise")},
+                   win={m: [0, 0] for m in VEL_MOVES + ("shift_xy", "shift_z")})
+        for key in ("epi", "depth"):
+            lev["acc_ev_" + key] = np.zeros(E)
+            lev["n_ev_" + key] = 0
+        return lev
+
+    def column_move(self, st, cache, kind, lev=None):
+        lev = lev if lev is not None else self._lev0
         s, rng, cp = self.s, self.rng, self.cp
         z, vp, r = st["z"], st["vp"], st["r"]
         k = z.size
         log_extra = 0.0
-        stp = self.steps
+        stp = lev["steps"]
         if kind == "birth":
             if k >= cp.kmax:
                 return False
@@ -324,28 +352,70 @@ class Sampler:
                 ll2 = self.ev_loglik(T2, st["tau"], st["lam"])
         except ValueError:                       # coincident nodes (measure zero): reject
             return False
+        if self.s.collapse_terms and not self.prior_only:
+            # terms and hyper-means integrated out; on acceptance they are drawn from their new conditional
+            lm1 = self._current_lm(st, cache, lev)
+            lm2, mean2, L2 = self.log_marginal_terms(st, T2, lev["beta"], col=(z2, vp2, r2))
+            if np.log(rng.uniform()) < lm2 - lm1 + log_extra:
+                st["z"], st["vp"], st["r"] = z2, vp2, r2
+                cache["T"], cache["lm"] = T2, lm2
+                self._set_terms_from(st, cache, mean2, L2, T2)
+                return True
+            return False
         dlp = 0.0
         if self.has_col_dep:
             st2 = dict(st, z=z2, vp=vp2, r=r2)
             dlp = self.log_term_prior(st2) - self.log_term_prior(st)
-        log_a = float(ll2.sum() - cache["ll"].sum()) + log_extra + dlp
+        log_a = lev["beta"] * float(ll2.sum() - cache["ll"].sum()) + log_extra + dlp
         if np.log(rng.uniform()) < log_a:
             st["z"], st["vp"], st["r"] = z2, vp2, r2
-            cache["T"], cache["ll"] = T2, ll2
+            cache["T"], cache["ll"], cache["lm"] = T2, ll2, None
+            return True
+        return False
+
+    # ------------------------------------------------------------------ collective hypocentre shift
+    def shift_move(self, st, cache, vertical, lev=None):
+        """Shift every hypocentre by one common vector (horizontal or vertical), with the terms and hyper-means
+        integrated out and redrawn on acceptance: moves along the ridge where a common translation of the events is
+        traded against the station terms."""
+        lev = lev if lev is not None else self._lev0
+        rng, E = self.rng, self.d.n_ev
+        key = "shift_z" if vertical else "shift_xy"
+        stp = lev["steps"][key]
+        dx = np.zeros(3)
+        if vertical:
+            dx[2] = stp * rng.standard_normal()
+        else:
+            dx[:2] = stp * rng.standard_normal(2)
+        nx, ny, nz = st["hx"] + dx[0], st["hy"] + dx[1], st["hz"] + dx[2]
+        lev["acc"][key][1] += 1
+        lev["win"][key][1] += 1
+        if not np.all(self.hp.inside(nx, ny, nz)):
+            return False
+        T2 = self.predict(st["z"], st["vp"], st["r"], nx, ny, nz)
+        lm1 = self._current_lm(st, cache, lev)
+        lm2, mean2, L2 = self.log_marginal_terms(st, T2, lev["beta"])
+        if np.log(rng.uniform()) < lm2 - lm1:
+            st["hx"], st["hy"], st["hz"] = nx, ny, nz
+            cache["T"], cache["lm"] = T2, lm2
+            self._set_terms_from(st, cache, mean2, L2, T2)
+            lev["acc"][key][0] += 1
+            lev["win"][key][0] += 1
             return True
         return False
 
     # ------------------------------------------------------------------ hypocentres
-    def hypo_move(self, st, cache, depth_only):
+    def hypo_move(self, st, cache, depth_only, lev=None):
+        lev = lev if lev is not None else self._lev0
         rng, d = self.rng, self.d
         E = d.n_ev
         hx, hy, hz = st["hx"], st["hy"], st["hz"]
         if depth_only:
             nx, ny = hx, hy
         else:
-            nx = hx + cache["step_xy"] * rng.standard_normal(E)
-            ny = hy + cache["step_xy"] * rng.standard_normal(E)
-        nz = hz + cache["step_z"] * rng.standard_normal(E)
+            nx = hx + lev["step_xy"] * rng.standard_normal(E)
+            ny = hy + lev["step_xy"] * rng.standard_normal(E)
+        nz = hz + lev["step_z"] * rng.standard_normal(E)
         ok = self.hp.inside(nx, ny, nz)
         # events outside the prior keep their position in the trial (their proposal is rejected below)
         tx, ty, tz = np.where(ok, nx, hx), np.where(ok, ny, hy), np.where(ok, nz, hz)
@@ -354,34 +424,41 @@ class Sampler:
         else:
             T2 = self.predict(st["z"], st["vp"], st["r"], tx, ty, tz)
             ll2 = self.ev_loglik(T2, st["tau"], st["lam"])
-        acc = ok & (np.log(rng.uniform(size=E)) < ll2 - cache["ll"])
+        acc = ok & (np.log(rng.uniform(size=E)) < lev["beta"] * (ll2 - cache["ll"]))
+        if acc.any():
+            cache["lm"] = None
         st["hx"], st["hy"], st["hz"] = np.where(acc, tx, hx), np.where(acc, ty, hy), np.where(acc, tz, hz)
         pk = acc[d.pk_ev]
         cache["T"] = np.where(pk, T2, cache["T"])
         cache["ll"] = np.where(acc, ll2, cache["ll"])
         key = "depth" if depth_only else "epi"
-        cache["acc_ev_" + key] += acc
-        cache["n_ev_" + key] += 1
-        self.acc[key][0] += int(acc.sum())
-        self.acc[key][1] += E
+        lev["acc_ev_" + key] += acc
+        lev["n_ev_" + key] += 1
+        lev["acc"][key][0] += int(acc.sum())
+        lev["acc"][key][1] += E
 
     # ------------------------------------------------------------------ station terms and hyperparameters
-    def gibbs_terms(self, st, cache):
+    def gibbs_terms(self, st, cache, lev=None):
         """Exact joint Gibbs draw of (terms, hyper-means) given everything else, origin times marginalised."""
-        mean, L = self.terms_conditional(st, cache["T"])
+        lev = lev if lev is not None else self._lev0
+        mean, L = self.terms_conditional(st, cache["T"], lev["beta"])
         x = mean + np.linalg.solve(L.T, self.rng.standard_normal(mean.size))
         st["tau"], st["mu"] = x[:self.nT], x[self.nT:]
         cache["ll"] = self.ev_loglik(cache["T"], st["tau"], st["lam"])
 
-    def terms_conditional(self, st, T):
-        """Mean and Cholesky factor of the precision of (terms, hyper-means) given the rest (Gaussian)."""
+    def terms_system(self, st, T, beta=1.0, col=None):
+        """The log target as a function of x = (terms, hyper-means), all else fixed, at inverse temperature beta:
+        f(x) = K - x'Px / 2 + lin'x (exact: the data part is quadratic in the terms once the origin times are
+        marginalised). col = (z, vp, r) overrides the column of st for the column-dependent informative means.
+        Returns P, lin, K."""
         d = self.d
         nT, nH, E = self.nT, self.nH, d.n_ev
         sig = st["lam"][d.pk_ph] * d.pk_err
-        w = 1.0 / (sig * sig)
+        w = beta / (sig * sig)
         r0 = d.pk_t - T
         W = np.bincount(d.pk_ev, w, E)
         A = np.bincount(d.pk_ev, w * r0, E)
+        B = np.bincount(d.pk_ev, w * r0 * r0, E)
         U = np.zeros((E, nT))
         U[d.pk_ev, self.pk_a] = w / np.sqrt(W[d.pk_ev])
         Q = np.diag(np.bincount(self.pk_a, w, nT)) - U.T @ U
@@ -391,26 +468,66 @@ class Sampler:
         lin = np.zeros(n)
         P[:nT, :nT] = Q
         lin[:nT] = b
+        # data part at x = 0 (beta-tempered log-likelihood, origin times marginalised)
+        K = float(np.sum(beta * (-np.bincount(d.pk_ev, np.log(sig), E) - 0.5 * self.ev_n * LOG2PI
+                                 + 0.5 * (LOG2PI - np.log(W / beta)))) - 0.5 * np.sum(B - A * A / W))
         hier = ~self.a_inf
         ih = np.flatnonzero(hier)
-        prec = 1.0 / st["sig"][self.a_h[ih]] ** 2
+        sg = st["sig"][self.a_h[ih]]
+        prec = 1.0 / sg ** 2
         P[ih, ih] += prec
         P[ih, nT + self.a_h[ih]] -= prec
         P[nT + self.a_h[ih], ih] -= prec
         np.add.at(P, (nT + self.a_h[ih], nT + self.a_h[ih]), prec)
-        P[np.arange(nT, n), np.arange(nT, n)] += 1.0 / self.tp.s0 ** 2
-        lin[nT:] += self.tp.mu0 / self.tp.s0 ** 2
+        K += float(np.sum(-np.log(sg) - 0.5 * LOG2PI))
+        s0 = self.tp.s0
+        P[np.arange(nT, n), np.arange(nT, n)] += 1.0 / s0 ** 2
+        lin[nT:] += self.tp.mu0 / s0 ** 2
+        K += nH * (-0.5 * self.tp.mu0 ** 2 / s0 ** 2 - np.log(s0) - 0.5 * LOG2PI)
         if self.a_inf.any():
             ii = np.flatnonzero(self.a_inf)
-            m = self.term_prior_means(st["z"], st["vp"], st["r"])
-            P[ii, ii] += 1.0 / self.a_inf_e[ii] ** 2
-            lin[ii] += m[ii] / self.a_inf_e[ii] ** 2
+            zc, vc, rc = col if col is not None else (st["z"], st["vp"], st["r"])
+            m = self.term_prior_means(zc, vc, rc)[ii]
+            e = self.a_inf_e[ii]
+            P[ii, ii] += 1.0 / e ** 2
+            lin[ii] += m / e ** 2
+            K += float(np.sum(-0.5 * m ** 2 / e ** 2 - np.log(e) - 0.5 * LOG2PI))
+        return P, lin, K
+
+    def terms_conditional(self, st, T, beta=1.0):
+        """Mean and Cholesky factor of the precision of (terms, hyper-means) given the rest (Gaussian; the data
+        precision is multiplied by the inverse temperature beta)."""
+        P, lin, _ = self.terms_system(st, T, beta)
         L = np.linalg.cholesky(P)
         mean = np.linalg.solve(L.T, np.linalg.solve(L, lin))
         return mean, L
 
-    def gibbs_sigma(self, st):
+    def log_marginal_terms(self, st, T, beta=1.0, col=None):
+        """log of the target with (terms, hyper-means) integrated out analytically (everything else fixed), and the
+        mean and Cholesky factor of their conditional (to draw them after an accepted collapsed move)."""
+        P, lin, K = self.terms_system(st, T, beta, col)
+        L = np.linalg.cholesky(P)
+        y = np.linalg.solve(L, lin)
+        mean = np.linalg.solve(L.T, y)
+        lm = K + 0.5 * float(y @ y) - float(np.sum(np.log(np.diag(L)))) + 0.5 * lin.size * LOG2PI
+        return lm, mean, L
+
+    def _current_lm(self, st, cache, lev):
+        """Collapsed log target of the current state, cached until the hypocentres (per-event move), sigma, lambda or
+        the temperature of the state change (the terms themselves do not enter it)."""
+        if cache.get("lm") is None:
+            cache["lm"] = self.log_marginal_terms(st, cache["T"], lev["beta"])[0]
+        return cache["lm"]
+
+    def _set_terms_from(self, st, cache, mean, L, T):
+        x = mean + np.linalg.solve(L.T, self.rng.standard_normal(mean.size))
+        st["tau"], st["mu"] = x[:self.nT], x[self.nT:]
+        cache["ll"] = self.ev_loglik(T, st["tau"], st["lam"])
+
+    def gibbs_sigma(self, st, cache=None):
         rng, tp = self.rng, self.tp
+        if cache is not None:
+            cache["lm"] = None
         hier = ~self.a_inf
         for h in range(self.nH):
             m = hier & (self.a_h == h)
@@ -421,20 +538,22 @@ class Sampler:
             S = float(np.sum((st["tau"][m] - st["mu"][h]) ** 2))
             st["sig"][h] = _draw_sigma(rng, nh, S, tp.sig_lo, tp.sig_hi, float(st["sig"][h]))
 
-    def noise_move(self, st, cache):
+    def noise_move(self, st, cache, lev=None):
+        lev = lev if lev is not None else self._lev0
         rng = self.rng
         for ph in (0, 1):
             lam2 = st["lam"].copy()
             lam2[ph] *= np.exp(self.s.step_loglam * rng.standard_normal())
+            lev["acc"]["noise"][1] += 1
             if not (self.np_.lo < lam2[ph] < self.np_.hi):
-                self.acc["noise"][1] += 1
                 continue
             ll2 = self.ev_loglik(cache["T"], st["tau"], lam2)
-            log_a = float(ll2.sum() - cache["ll"].sum()) + np.log(lam2[ph] / st["lam"][ph])   # uniform prior on lambda
-            self.acc["noise"][1] += 1
+            # uniform prior on lambda, log random walk: Hastings factor lam2 / lam
+            log_a = lev["beta"] * float(ll2.sum() - cache["ll"].sum()) + np.log(lam2[ph] / st["lam"][ph])
             if np.log(rng.uniform()) < log_a:
                 st["lam"], cache["ll"] = lam2, ll2
-                self.acc["noise"][0] += 1
+                cache["lm"] = None
+                lev["acc"]["noise"][0] += 1
 
     def draw_origin(self, st, cache):
         """Origin-time draw per event (s, relative to the event reference time), for reporting only."""
@@ -445,61 +564,81 @@ class Sampler:
         W = np.bincount(d.pk_ev, w, d.n_ev)
         return np.bincount(d.pk_ev, w * r, d.n_ev) / W + self.rng.standard_normal(d.n_ev) / np.sqrt(W)
 
+    def _adapt(self, lev):
+        s = self.s
+        for key, sk in (("epi", "step_xy"), ("depth", "step_z")):
+            n = max(lev["n_ev_" + key], 1)
+            a = lev["acc_ev_" + key] / n
+            lev[sk] = np.clip(lev[sk] * np.exp(0.6 * (a - s.target_acc)), 0.01, 20.0)
+            lev["acc_ev_" + key][:] = 0
+            lev["n_ev_" + key] = 0
+        for m in ("move", "vp", "vpvs", "shift_xy", "shift_z"):
+            w = lev["win"][m]
+            if w[1] >= 10:
+                a = w[0] / w[1]
+                lo = {"move": 0.02, "vp": 0.005, "vpvs": 0.002, "shift_xy": 0.005, "shift_z": 0.005}[m]
+                hi = {"move": 10.0, "vp": 1.0, "vpvs": 0.5, "shift_xy": 5.0, "shift_z": 5.0}[m]
+                lev["steps"][m] = float(np.clip(lev["steps"][m] * np.exp(0.6 * (a - s.target_acc)), lo, hi))
+        for m in lev["win"]:
+            lev["win"][m] = [0, 0]
+
     # ------------------------------------------------------------------ driver
     def run(self, n_warm, n_burn, n_samp, thin, depth_grid, state=None, log=None, log_every=500):
+        """Parallel tempering when settings.n_temps > 1 (geometric ladder 1 .. t_max; swaps of adjacent levels
+        after every sweep, alternating even and odd pairs); samples are saved from the beta = 1 level only."""
         s, rng = self.s, self.rng
-        st = state if state is not None else self.random_state()
-        E = self.d.n_ev
-        cache = dict(step_xy=np.full(E, s.step_xy0), step_z=np.full(E, s.step_z0))
-        for key in ("epi", "depth"):
-            cache["acc_ev_" + key] = np.zeros(E)
-            cache["n_ev_" + key] = 0
-        cache["T"] = self.predict(st["z"], st["vp"], st["r"], st["hx"], st["hy"], st["hz"])
-        cache["ll"] = self.ev_loglik(cache["T"], st["tau"], st["lam"])
+        nt = max(int(s.n_temps), 1)
+        betas = np.ones(1) if nt == 1 else s.t_max ** (-np.arange(nt) / (nt - 1))
+        levs = [self.new_level(b) for b in betas]
+        states = [state if (state is not None and j == 0) else self.random_state() for j in range(nt)]
+        caches = []
+        for stj in states:
+            T = self.predict(stj["z"], stj["vp"], stj["r"], stj["hx"], stj["hy"], stj["hz"])
+            caches.append(dict(T=T, ll=self.ev_loglik(T, stj["tau"], stj["lam"])))
         probs = np.asarray(s.move_probs, float) / np.sum(s.move_probs)
-        self.steps = steps = dict(move=s.step_z, vp=s.step_vp, vpvs=s.step_r)
         out = {k: [] for k in ("ll", "k", "lam", "mu", "sig", "tau", "hx", "hy", "hz", "t0", "vp_prof", "vs_prof",
                                "z_nodes", "vp_nodes", "r_nodes")}
-        trace = {k: [] for k in ("sweep", "ll", "k", "lamP", "lamS")}
+        trace = {k: [] for k in ("sweep", "ll", "k", "lamP", "lamS", "ll_levels")}
+        swaps = np.zeros((max(nt - 1, 1), 2), int)
         n_tot = n_warm + n_burn + n_samp
         t_start = time.perf_counter()
-        win = {m: [0, 0] for m in VEL_MOVES}
         for it in range(n_tot):
             stage = "warm" if it < n_warm else ("burn" if it < n_warm + n_burn else "samp")
-            if stage != "warm":
-                for _ in range(s.n_vel):
-                    kind = VEL_MOVES[rng.choice(5, p=probs)]
-                    a = self.column_move(st, cache, kind)
-                    self.acc[kind][0] += int(a)
-                    self.acc[kind][1] += 1
-                    win[kind][0] += int(a)
-                    win[kind][1] += 1
-            self.hypo_move(st, cache, depth_only=bool(it % 2))
-            self.gibbs_terms(st, cache)
-            self.gibbs_sigma(st)
-            self.noise_move(st, cache)
-            # adaptation (warm-up and burn-in only; frozen before sampling)
-            if stage != "samp" and (it + 1) % s.adapt_every == 0:
-                for key, sk in (("epi", "step_xy"), ("depth", "step_z")):
-                    n = max(cache["n_ev_" + key], 1)
-                    a = cache["acc_ev_" + key] / n
-                    cache[sk] = np.clip(cache[sk] * np.exp(0.6 * (a - s.target_acc)), 0.01, 20.0)
-                    cache["acc_ev_" + key][:] = 0
-                    cache["n_ev_" + key] = 0
-                for m in ("move", "vp", "vpvs"):
-                    if win[m][1] >= 10:
-                        a = win[m][0] / win[m][1]
-                        lo = {"move": 0.02, "vp": 0.005, "vpvs": 0.002}[m]
-                        hi = {"move": 10.0, "vp": 1.0, "vpvs": 0.5}[m]
-                        steps[m] = float(np.clip(steps[m] * np.exp(0.6 * (a - s.target_acc)), lo, hi))
-                for m in VEL_MOVES:
-                    win[m] = [0, 0]
+            for j in range(nt):
+                st, cache, lev = states[j], caches[j], levs[j]
+                if stage != "warm":
+                    for _ in range(s.n_vel):
+                        kind = VEL_MOVES[rng.choice(5, p=probs)]
+                        a = self.column_move(st, cache, kind, lev)
+                        lev["acc"][kind][0] += int(a)
+                        lev["acc"][kind][1] += 1
+                        lev["win"][kind][0] += int(a)
+                        lev["win"][kind][1] += 1
+                self.hypo_move(st, cache, bool(it % 2), lev)
+                for q in range(s.n_shift):
+                    self.shift_move(st, cache, bool(q % 2), lev)
+                self.gibbs_terms(st, cache, lev)
+                self.gibbs_sigma(st, cache)
+                self.noise_move(st, cache, lev)
+                if stage != "samp" and (it + 1) % s.adapt_every == 0:
+                    self._adapt(lev)
+            if nt > 1:
+                for j in range(it % 2, nt - 1, 2):
+                    lj, lk = caches[j]["ll"].sum(), caches[j + 1]["ll"].sum()
+                    swaps[j, 1] += 1
+                    if np.log(rng.uniform()) < (betas[j] - betas[j + 1]) * (lk - lj):
+                        states[j], states[j + 1] = states[j + 1], states[j]
+                        caches[j], caches[j + 1] = caches[j + 1], caches[j]
+                        caches[j]["lm"] = caches[j + 1]["lm"] = None        # computed at the other temperature
+                        swaps[j, 0] += 1
+            st, cache = states[0], caches[0]
             if (it + 1) % 10 == 0:
                 trace["sweep"].append(it + 1)
                 trace["ll"].append(float(cache["ll"].sum()))
                 trace["k"].append(int(st["z"].size))
                 trace["lamP"].append(float(st["lam"][0]))
                 trace["lamS"].append(float(st["lam"][1]))
+                trace["ll_levels"].append([float(c["ll"].sum()) for c in caches])
             if stage == "samp" and (it - n_warm - n_burn + 1) % thin == 0:
                 out["ll"].append(float(cache["ll"].sum()))
                 out["k"].append(int(st["z"].size))
@@ -521,16 +660,20 @@ class Sampler:
                     out[key].append(a)
             if log is not None and ((it + 1) % log_every == 0 or it == n_tot - 1):
                 el = time.perf_counter() - t_start
-                ar = {m: (self.acc[m][0] / self.acc[m][1] if self.acc[m][1] else np.nan) for m in self.acc}
+                acc0 = levs[0]["acc"]
+                ar = {m: (acc0[m][0] / acc0[m][1] if acc0[m][1] else np.nan) for m in acc0}
+                sw = "" if nt == 1 else " swap " + " ".join(f"{a_ / max(b_, 1):.2f}" for a_, b_ in swaps)
+                lls = "" if nt == 1 else " ll_levels " + " ".join(f"{c['ll'].sum():.0f}" for c in caches)
                 log(f"sweep {it + 1}/{n_tot} [{stage}] ll {cache['ll'].sum():.1f} k {st['z'].size} "
                     f"lam {st['lam'][0]:.3f} {st['lam'][1]:.3f} sig {np.round(st['sig'], 3).tolist()} "
-                    f"acc " + " ".join(f"{m}:{v:.2f}" for m, v in ar.items()) + f" | {el:.0f} s")
+                    f"acc " + " ".join(f"{m}:{v:.2f}" for m, v in ar.items()) + sw + lls + f" | {el:.0f} s")
         res = {k: np.asarray(v) for k, v in out.items()}
         res["trace"] = {k: np.asarray(v) for k, v in trace.items()}
-        res["acc"] = {m: list(v) for m, v in self.acc.items()}
-        res["final_steps"] = dict(steps, step_xy=cache["step_xy"], step_z=cache["step_z"])
-        res["timing"] = dict(self.timing, wall_s=time.perf_counter() - t_start, sweeps=n_tot)
-        res["final_state"] = {k: (np.copy(v) if isinstance(v, np.ndarray) else v) for k, v in st.items()}
+        res["acc"] = {m: list(v) for m, v in levs[0]["acc"].items()}
+        res["swap"] = {"accepted": swaps[:, 0], "proposed": swaps[:, 1], "betas": betas}
+        res["final_steps"] = dict(levs[0]["steps"], step_xy=levs[0]["step_xy"], step_z=levs[0]["step_z"])
+        res["timing"] = dict(self.timing, wall_s=time.perf_counter() - t_start, sweeps=n_tot, n_temps=nt)
+        res["final_state"] = {k: (np.copy(v) if isinstance(v, np.ndarray) else v) for k, v in states[0].items()}
         return res
 
 

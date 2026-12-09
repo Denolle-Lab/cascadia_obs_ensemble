@@ -451,6 +451,34 @@ bibliography: ../references.bib
 - Event flags remove ComCat explosions, quarry blasts and the Mount St Helens analog test signal (D-B108).
 - Depths of catalogs v4 and v4.1 are not used (D-B057).
 
+## Matching events between catalogs
+
+- One rule for every event-by-event comparison: against published local catalogs (depth checks), ComCat
+  (magnitude anchors, explosion and quarry flags), moment-tensor catalogs, and between our catalog versions.
+- Method of I. McBrearty: one-to-one, maximum-weight bipartite assignment between the two catalogs.
+  - Candidate pairs: origin times within 10 s and distance within 50 km.
+  - Weight of a pair: exp(-dt²/2σt²) · exp(-d²/2σd²), with σt = 10 s and σd = 50 km.
+  - The assignment maximises the summed weight, and each event of either catalog is used at most once. Unlike a
+    greedy nearest-neighbour rule, a dense sequence cannot give two of our events the same reference event.
+  - Pairs outside the windows are never matched, so events without a counterpart stay unmatched.
+- Computation:
+  - The graph of candidate pairs is split into connected components, and each component is solved exactly.
+  - The solver is a linear sum assignment. It gives the same optimum as the integer program of the original script,
+    which was checked on synthetic catalogs and on 200 small problems against brute force.
+  - Origin times are absolute UTC. Depths are converted to elevations, and distances are taken between Earth-centred
+    Cartesian positions.
+  - *Code: tools/event_matching (event_matching.py; McBrearty's script kept as received).*
+- Distance used:
+  - Epicentral for every comparison of depths, so the match does not select on the quantity being compared.
+  - Hypocentral distance (the default of the original script) for magnitude anchors and catalog cross-walks
+    *(proposed; PI to confirm)*.
+- **[known]** Hypocentral matching biases a depth comparison toward agreement. On Hutchinson et al. 2023 seaward of
+  Nootka, v6.3 minus Hutchinson is +8.8 km with hypocentral matching (95 pairs) and +14.3 km with epicentral matching
+  (109 pairs). The earlier greedy rule (4 s, 30 km) gave +14.6 km (106 pairs) and shares 393 of the 409 epicentral
+  pairs. *tools/event_matching/rematch_hutchinson_v63.py; v6.3 staging.*
+- **[pending]** Rerun the existing matches with this rule: literature depth pairs, ComCat magnitude anchors,
+  moment-tensor matches and the v4/v4B/v6 cross-walk. The paper quotes numbers from the rerun.
+
 ## Segments and groups
 
 - Segments from plate boundaries v2: redrawn Gorda Ridge, Blanco and Mendocino traces, PB2002 north of 48.4°N

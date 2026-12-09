@@ -15,9 +15,13 @@ first local stacks were seen, so it is labelled post hoc there):
            B: >= 5 events, radial and envelope within 0.3 s and bootstrap 16-84 % width <= 1.0 s (the width
               condition was added post hoc, after a B with a bootstrap wider than 2 s was seen);
            C: other measured; none.
-- psp_local_range_s: max - min of the radial Ps-P over the local bands flagged A or B (band dependence).
+- psp_local_range_s: max - min of the radial Ps-P over the local bands flagged A or B (band dependence). Post hoc
+  (after G02B): when it exceeds 0.5 s the station's Ps-P is ambiguous, psp_flag becomes X (bands disagree) and no
+  conversion or consistency test is made; the per-band values stay in the table.
 - consistency (post hoc): Ps-P should lie between 0.5 and 1.1 t_S for a single layer with Vp/Vs >= 2 (t_S from the
   overtone fit where there is one, else 1/(4 f0)); not tested for a C Ps-P or a -Z or absent H/V peak.
+- hv_psp_agreement (post hoc, after the P-lit relations arrived): psp_tS_s / tS_hv_k_s within 0.8-1.25 (about two
+  combined sigma of 10-15 %) is "agree", else "disagree"; "not_tested" when either is missing.
 - hv_flag suffix -S (post hoc, after NCBC): the day f0 follows the microseism level (|Spearman rho| >= 0.6,
   p <= 0.05, days with f0 within x1.5 of the median), so the peak is shaped by the noise field.
 - overtone fit (post hoc, after J61C/J63C were seen): stacked H/V peaks at 1.5-8 x f0_stack, taken in order as the
@@ -242,8 +246,11 @@ def main():
                 best = (key, tag, p, fl)
         r["psp_local_n_bands_AB"] = len(local_ab)
         r["psp_local_range_s"] = (max(local_ab) - min(local_ab)) if len(local_ab) >= 2 else np.nan
+        band_conflict = len(local_ab) >= 2 and (max(local_ab) - min(local_ab)) > 0.5
         if best:
             _, tag, p, fl = best
+            if band_conflict:
+                fl = "X"
             r.update(psp_s=p.psp_R_s, psp_p16_s=p.psp_R_p16, psp_p84_s=p.psp_R_p84, psp_n=int(p.n_snr),
                      psp_source=tag, psp_flag=fl)
             if np.isfinite(r.get("tS_hv_s", np.nan)):
@@ -255,8 +262,8 @@ def main():
             grad = np.isfinite(r.get("psp_over_tS_hv_grad", np.nan))
             ratio = r.get("psp_over_tS_hv_grad" if grad else "psp_over_tS_hv", np.nan)
             hvf = r.get("hv_flag", "none")
-            if fl == "C":
-                cons = "not_tested_psp_C"
+            if fl in ("C", "X"):
+                cons = f"not_tested_psp_{fl}"
             elif hvf == "none" or "-Z" in hvf or not np.isfinite(ratio):
                 cons = "not_tested_hv"
             else:
@@ -276,6 +283,11 @@ def main():
                                                    "grid_tS_0km_s", "grid_tS_2km_s", "grid_tS_5km_s")})
         rows.append(r)
     O = pd.DataFrame(rows)
+    if "psp_tS_s" in O and "tS_hv_k_s" in O:
+        rr = O.psp_tS_s / O.tS_hv_k_s
+        O["psp_tS_over_tS_hv_k"] = rr
+        O["hv_psp_agreement"] = np.where(~np.isfinite(rr), "not_tested",
+                                         np.where((rr >= 0.8) & (rr <= 1.25), "agree", "disagree"))
     key = O.station + "." + O.network
     if a.it2 and os.path.exists(a.it2):
         I2 = pd.read_csv(a.it2)

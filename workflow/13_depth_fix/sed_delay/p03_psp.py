@@ -110,20 +110,23 @@ def fetch_windows(client, inv, s, E, w0, w1, av):
     from obspy import Stream, UTCDateTime
     n = int(round((w1 - w0) * sc.FS))
     data, keep, log = [], [], []
-    days = {}
-    for i, r in E.iterrows():
-        for d in {str((r.t_ref + w0).date), str((r.t_ref + w1).date)}:
-            days.setdefault(d, []).append(i)
-    cache = {}
-    for d in sorted(days):
-        if d not in av.index or not isinstance(av.loc[d, "band"], str):
-            continue
-        try:
-            cache[d] = sc.read_day(client, s.network, s.station, av.loc[d, "band"], UTCDateTime(d))
-        except Exception as e:
-            log.append(dict(day=d, status="read_error:" + str(e)[:80]))
-    for i, r in E.iterrows():
+    # Events in time order with a rolling cache of at most the days the current window touches (P2: reading every
+    # day first held up to 40 GB per process at the cabled 200 Hz OBS).
+    cache, tried = {}, set()
+    for i in sorted(E.index, key=lambda j: E.at[j, "t_ref"]):
+        r = E.loc[i]
         t0, t1 = r.t_ref + w0, r.t_ref + w1
+        need = {str(t0.date), str(t1.date)}
+        for d in [d for d in cache if d < min(need)]:
+            del cache[d]
+        for d in sorted(need - tried):
+            tried.add(d)
+            if d not in av.index or not isinstance(av.loc[d, "band"], str):
+                continue
+            try:
+                cache[d] = sc.read_day(client, s.network, s.station, av.loc[d, "band"], UTCDateTime(d))
+            except Exception as e:
+                log.append(dict(day=d, status="read_error:" + str(e)[:80]))
         st = Stream()
         for d in {str(t0.date), str(t1.date)}:
             if d in cache:
@@ -166,7 +169,8 @@ def fetch_windows(client, inv, s, E, w0, w1, av):
         if status == "ok":
             data.append(arr)
             keep.append(i)
-    return np.array(data), keep, pd.DataFrame(log), len(cache)
+    n_read = len([d for d in tried if d in av.index and isinstance(av.loc[d, "band"], str)])
+    return np.array(data), keep, pd.DataFrame(log), n_read
 
 
 def cmd_fetch(a):
@@ -191,6 +195,15 @@ def cmd_fetch(a):
             if os.path.exists(ex):
                 have = set(np.load(ex, allow_pickle=True)["ev_id"].astype(str))
                 E = E[~E.ev_id.astype(str).isin(have)]
+        if not len(E) or "t_P" not in E:        # no selected event (P2: an OBS without candidates crashed a group)
+            np.savez_compressed(outf, data=np.zeros((0, 3, int(round((w1 - w0) * sc.FS)))), ev_id=np.array([], "U40"),
+                                baz=np.array([]), dist=np.array([]), M=np.array([]), t_P=np.array([], "U40"),
+                                smp=np.array([]), ids=np.array([f"{s.network}.{s.station}"]), w0=w0, fs=sc.FS)
+            pd.DataFrame(columns=["ev_id", "status"]).to_csv(
+                os.path.join(od, os.path.splitext(a.win_name or f"win_{a.kind}.npz")[0] + "_log.csv"), index=False)
+            print(json.dumps({"sta": s.sta, "kind": a.kind, "events": 0, "ok": 0, "days": 0, "status": {}, "s": 0.0}),
+                  flush=True)
+            continue
         av = pd.read_csv(os.path.join(a.out, "availability", f"{s.sta}.csv")).set_index("day")
         E["t_ref"] = [UTCDateTime(t) for t in E.t_P]
         t_start = time.time()

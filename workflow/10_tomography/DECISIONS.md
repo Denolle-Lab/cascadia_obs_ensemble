@@ -1551,3 +1551,40 @@ Methods. The PI then confirmed hypocentral distance for the non-depth uses ("OK 
   - Hypocentral for magnitude anchors, moment-tensor matches and catalog cross-walks.
 - Pending: rerun the existing matches (literature depth pairs, ComCat magnitude anchors, moment-tensor matches,
   v4/v4B/v6 cross-walk) with this rule. Methods bullets are on paper/cascade-driven.
+
+### D-B172 Put the accretionary wedge and shelf sediments into the start model (adopted 2026-12-08 21:33 PST, PI)
+PI, main session, 2026-12-08 21:33 PST (transcript 89faece1 line 11547): "yes to Put the wedge into the start model".
+Why: start model v0.5.2 has no wedge or shelf sediment under the shelf and slope OBS. At the first nodes below the
+seafloor, NC89, NCBC, M01C and M03C have Vp 3.8-5.6 km/s and Vs 1.9-2.7 km/s. Their S picks are 2.4-3.2 s late at
+the it0 locations. On the 63 Hutchinson-matched events that have picks at those stations, removing them moves the
+median depth from +14.3 to -1.4 km against Hutchinson (P only). Dropping as many other stations instead gives +17.4 km.
+(rebuild_mins1/gate/v6.3/followup_nootka_1208/NOTES.md.)
+What:
+- A new start model v0.5.3 = v0.5.2 plus P and S velocities of the accretionary wedge and the shelf and slope
+  sediments, between the deformation front and the coast, along the whole margin.
+- Values come from published models with DOI, checked first under the literature rule: CASIE21 P and S wedge models,
+  ODP Sites 889/890, margin refraction lines, sediment Vp/Vs from OBS converted waves.
+- The modelled vertical S delay under each shelf/slope OBS is compared with the observed S station terms.
+- Built with b5_start_model.py on a new branch model/start-v053 (from model/start-v052), version controlled. G1 gate
+  as for v0.5.2.
+- The PI approves the literature table before the build is used. Registration, NLL grids for production and any
+  full relocation need a separate PI go.
+Not decided: the version name of the relocated catalog, and whether v6.3 is relocated or rebuilt.
+
+### D-B173 Explore again (a) NonLinLoc with station terms and (b) a Bayesian minimum 1D per sub-region with hierarchical station terms (adopted 2026-12-08 21:33 PST, PI)
+PI, same message: "let's explore again NonLinLoc with station terms (now production) and Bayesian minimum 1D per
+sub-region with hierarchical station terms". P1 (sediment delay per OBS from converted waves) is not adopted.
+Exploration at tile scale only: Nootka-Explorer seaward and Blanco, optionally Gorda/Mendocino.
+(a) NonLinLoc:
+- Arms in v0.5.2 and, once built, v0.5.3.
+- Term schemes: none, static and SSST, with a zero-mean constraint, damping and the iteration count reported.
+- Terms fitted freely, and terms fitted on calibration events: reference events at published depths, matched
+  epicentrally (D-B171), and near-OBS S-P. This measures the trade-off between station terms and depth.
+(b) Bayesian minimum 1D:
+- A new code: transdimensional McMC after Ryberg & Haberland 2019, seafloor-referenced layers, hierarchical P and S
+  station terms, joint hypocentres.
+- Validated on synthetics with a known answer (including wedge-like station delays) before real data.
+Scoring: published references with epicentral matching, and near-OBS S-P.
+Compute: at most 40 cores while the S1 v4B run holds 64.
+Nothing is registered or relocated at catalog scale without the PI. Study: distill/runs/cascadia/20261208-depth-fix
+(tmux session depth_fix). The main session enters any further D-B entries.

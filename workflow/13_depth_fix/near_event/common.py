@@ -26,6 +26,18 @@ RES = Path("/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261208-depth-f
 RE = 6371.0
 SIG = {"P": 0.20, "S": 0.35}          # L1 misfit scale per phase (s); S = P x 1.75
 
+# Region labels by latitude band (revision 2, VLD2-B EL-138). d01_build.py names the regions after region-config units;
+# d15_relabel_tables.py writes these labels into the result tables and keeps the d01 name in "<column>_d1v1". The
+# latitude extents of each set are written by d14 to the private result folder, not here.
+REGION_LABEL = {
+    "Gorda/Mendocino": "MG 40.2-40.7 N",                # Gorda and Mendocino units
+    "WA/OR margin": "MOF 40.4-40.7 N",                  # Mendocino offshore forearc: Offshore forearc + JdF units < 48.5 N
+    "Nootka-Explorer": "Nootka-Explorer 48.7-49.8 N",
+    "Blanco": "Blanco 43.2-44.4 N",
+    "Gorda": "Gorda unit (MG 40.2-40.7 N)",
+    "Mendocino": "Mendocino unit (MG 40.2-40.7 N)",
+}
+
 
 def eft(z):
     """Earth-flattening transform of true depth (km) to the flattened grid coordinate (as the production grids)."""

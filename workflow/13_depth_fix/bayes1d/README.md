@@ -34,9 +34,10 @@ combined checks/forward/forward_check.json next to the output directory.
     nice -n 15 $PY tools/make_syn.py --tile t09_24 --n-events 50 --years 2012,2013 --min-picks 12 --min-s 4 \
         --truth oceanic_kuna2020 --wedge 3 --seed 20261208 --out $B/data
     # 2. chains (detached; one process per chain; DONE marker when finished)
-    echo '{"settings": {"n_vel": 20}}' > $B/main.cfg.json
-    setsid nohup nice -n 15 $PY tools/run_chains.py --data $B/data/dataset.npz --out $B/<run> --chains 8 --nproc 8 \
-        --warm 500 --burn 9500 --samp 15000 --thin 15 --seed <master seed> --config $B/main.cfg.json \
+    echo '{"s0": 0.3, "settings": {"n_vel": 20}}' > $B/main.cfg.json
+    # B1 main runs: --chains 6 --nproc 6 --warm 500 --burn 5500 --samp 15000 --thin 15, seeds 1208 and 2412
+    setsid nohup nice -n 15 $PY tools/run_chains.py --data $B/data/dataset.npz --out $B/<run> --chains 6 --nproc 6 \
+        --warm 500 --burn 5500 --samp 15000 --thin 15 --seed <master seed> --config $B/main.cfg.json \
         > <log> 2>&1 < /dev/null &
     # timing only
     $PY tools/run_chains.py --data $B/data/dataset.npz --out /tmp/x --config $B/main.cfg.json --time-test 200
@@ -51,6 +52,7 @@ git and public pages.
 
 `run_chains.py --config file.json` overrides the defaults of `DEFAULT_CFG` (envelope, zmax, kmin, kmax, ev_zmax_bsl,
 min_bsf, mu0, s0, sig_lo, sig_hi, lam_lo, lam_hi, informative, settings). `settings` takes any field of
-`sampler.Settings` (n_vel, move_probs, collapse_terms, n_shift, step sizes, n_temps, t_max, start ranges). The
+`sampler.Settings` (n_vel, move_probs, collapse_terms, n_shift, step sizes, n_temps, t_max, start ranges). The default
+group-mean term prior sd is s0 = 0.3 s (DESIGN.md section 6; the B1 pilots used 2 s). The
 informative term prior from measured sediment delays is `"informative": {"<2 x station index + phase>": [m, e, h]}`
 (DESIGN.md section 6); the default is none.

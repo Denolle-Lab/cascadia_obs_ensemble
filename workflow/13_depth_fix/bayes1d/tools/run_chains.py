@@ -54,7 +54,7 @@ def build(cfg, d, surf, box, rng):
     return Sampler(d, cp, hp, tp, npr, st, rng)
 
 
-DEFAULT_CFG = dict(envelope=None, zmax=40.0, kmin=1, kmax=30, ev_zmax_bsl=40.0, min_bsf=0.0, mu0=0.0, s0=2.0,
+DEFAULT_CFG = dict(envelope=None, zmax=40.0, kmin=1, kmax=30, ev_zmax_bsl=40.0, min_bsf=0.0, mu0=0.0, s0=0.3,
                    sig_lo=0.01, sig_hi=3.0, lam_lo=0.05, lam_hi=20.0, informative={}, settings={})
 
 

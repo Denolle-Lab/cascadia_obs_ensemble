@@ -68,7 +68,7 @@ class TermPrior:
     (c_a = 0). Informative terms are not linked to mu and sigma; they also fix the common-shift gauge."""
 
     mu0: float = 0.0
-    s0: float = 2.0
+    s0: float = 0.3                     # network mean of the terms ~ 0: the column holds the common delay (DESIGN 6)
     sig_lo: float = 0.01
     sig_hi: float = 3.0
     informative: dict = field(default_factory=dict)

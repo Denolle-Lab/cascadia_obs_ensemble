@@ -42,7 +42,7 @@ station terms a 1D-plus-terms description of the offshore data can resolve, and 
 | Node depth range, k range | 0-200 km, 1-200 | 0-40 km, 1-30 | events are shallower than 40 km bsl; 1-30 is enough for 2-4 real layers plus gradients |
 | Forward | 2D FD eikonal (Podvin & Lecomte), 1 km grid, precomputed tables | exact first arrivals in flat layers (direct ray by Newton on tan(angle), head waves on every layer top), vectorised numpy | no grid error; the 1-2 km of the slow top needs exactness, not a 1 km grid. Checked against NonLinLoc Grid2Time, the code family R&H used (section 9) |
 | Origin time | the event mean of the P and S residuals is subtracted (profiled) | integrated out analytically with a flat prior (weighted by the pick sds); drawn per sample for output | exact marginal; profiling ignores the origin-time uncertainty in the spread of the other parameters |
-| Station corrections | uniform +-5 s, network mean held at zero | hierarchical: tau ~ N(mu_h, sigma_h^2), h = station group x phase; mu_h ~ N(0, 2^2); sigma_h ~ U(0.01, 3) s; no constraint in sampling; gauge applied only when reporting (mean active P term = 0) | partial pooling: well-sampled stations set the spread, thin stations borrow from it; a 2-3 s S delay at a wedge station is allowed (sigma up to 3 s). Optional informative prior from measured sediment delays (section 6) |
+| Station corrections | uniform +-5 s, network mean held at zero | hierarchical: tau ~ N(mu_h, sigma_h^2), h = station group x phase; mu_h ~ N(0, 0.3^2) (a soft form of R&H's zero network mean); sigma_h ~ U(0.01, 3) s; gauge for reporting: mean active P term = 0 | partial pooling: well-sampled stations set the spread, thin stations borrow from it; a 2-3 s S delay at a wedge station is allowed (sigma up to 3 s). The near-zero group mean makes the column hold the common near-station delay (section 6). Optional informative prior from measured sediment delays |
 | Noise | sigma_P, sigma_S sampled, uniform 0.001-10 s | sd = lambda_phase x a-priori pick error, lambda ~ U(0.05, 20) | keeps the pick-quality weights of the production picks |
 | Moves | 7 single-parameter perturbation types, fixed Gaussian widths tuned to 30-40 % acceptance | sweeps: column moves; one vectorised Metropolis step per event; collective shifts of all events; exact Gibbs for (terms, mu) and for sigma; log random walk for lambda. Column moves and shifts integrate the terms out (collapsed) and redraw them. Widths adapted in burn-in only, frozen while sampling. Optional parallel tempering | the terms and a common translation of all events trade off (a ridge); single-parameter moves cross it slowly (section 8) |
 | Births | not detailed (Bodin et al. 2012 cited) | Gaussian around the current column at the new depth (Bodin et al. 2012), or from the prior | both checked against the prior (section 9) |
@@ -99,8 +99,19 @@ per pick on one core (one vectorised call for every pick of the data set).
 
 ## 6. Station terms
 
-* Hierarchy: tau_a ~ N(mu_h, sigma_h^2), h = (station group, phase); mu_h ~ N(mu0 = 0, s0^2 = 4 s^2);
+* Hierarchy: tau_a ~ N(mu_h, sigma_h^2), h = (station group, phase); mu_h ~ N(mu0 = 0, s0^2) with s0 = 0.3 s;
   sigma_h ~ U(0.01, 3) s.
+* Why s0 is small. A slow layer at the top of the column delays every station's arrivals by nearly the same time
+  (rays are close to vertical in it), and so does a common shift of all terms of one phase. With a wide group-mean
+  prior (s0 = 2 s, B1 pilots) the synthetic chains settled in different states along this direction: vertical S
+  times over the top 10 km up to more than twice the truth, mean S terms seconds below the truth and event depths
+  several km too deep, at slightly lower log-likelihood than the chain nearest the truth; they did not mix in 12,000
+  sweeps (numbers in the B1 results, not in git). R&H hold the network mean of the corrections at zero, which assigns the common delay to the column (the usual
+  minimum-1D convention). bayes1d does the same softly: s0 = 0.3 s lets the group means differ from zero by a few
+  tenths of a second (an OBS group and a land group under one column) and leaves each station free to differ from its
+  group by up to sigma_h (2-3 s wedge delays). Without a convention or a measurement (the informative option below),
+  the split between the column's near-station delay and the mean terms, and the event depths that go with it, are not
+  fixed by the picks of syn50.
 * Gauge: adding c to every term and subtracting c from every origin time leaves the data unchanged. The prior on mu
   makes the posterior proper; reported terms and origin times use the gauge "mean of the active P terms = 0" applied to
   every sample and to the truth.
@@ -173,6 +184,15 @@ per move type; time per forward call and per sweep.
   chain (RULES_syn50.md in the results directory).
 
 ## 10. Known limits
+
+* B1 synthetic verdict: fail (results directory, verdict_syn50.json). With the column, the terms and the depths all
+  free, the posterior is wide along one direction: a slower near-surface column, deeper events and lower mean S terms
+  fit the picks as well as the truth. Chains started at the true state drift along it within about 2,000 sweeps, all
+  depths that miss the truth are too deep, and chains from random starts do not mix along it in 21,000 sweeps (split
+  R-hat well above 1.1). Before any real-data use, B2 must (a) add a move along that direction (joint column-and-depth
+  proposal) and a tempering ladder that swaps, and (b) constrain the near-surface column independently (measured
+  sediment delays through the informative term prior, or a column prior from the published local columns), then pass
+  the same rule.
 
 * One column per sub-region: lateral changes (ridge to transform, wedge to plate) are not represented; they go into
   terms and noise. B2/B3 run one column per tectonic unit.

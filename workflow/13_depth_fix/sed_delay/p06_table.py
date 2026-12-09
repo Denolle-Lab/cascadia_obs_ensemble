@@ -43,7 +43,9 @@ first local stacks were seen, so it is labelled post hoc there):
   v052w_* the earlier wide-grid values, for comparison only; grid_t*_{0,2,5}km_s = the station's own time grid at
   the station and 2 and 5 km below it (what NLLoc predicts for a source right below the station).
 - setting: oceanic if the station lies seaward (west) of the deformation front at its latitude
-  (deformation_front.csv), else forearc.
+  (deformation_front.csv), else forearc. setting_note (added after G02B): the front file holds lon_df constant beyond
+  its mapped ends; a station in such a constant end run is marked "front held constant beyond <lat> N; setting
+  uncertain" (the setting is kept, so the conversions do not change; a reader should not rely on it there).
 - conversions (sed_convert.py; relations from P/method_calibration.md, stated assumptions; only for a Ps-P flag A/B):
   oceanic: psp_tS_s, psp_tP_s from the Ruan/Bell Vs + Nafe-Drake Vp curves, interval +-1 sigma with
   sigma = sqrt((r sigma_dT)^2 + (0.035 tS)^2), sigma_dT = max(0.12 s, bootstrap half-width 16-84 %);
@@ -168,14 +170,23 @@ def main():
     a = ap.parse_args()
     S = pd.read_csv(os.path.join(a.out, "p00_stations.csv")).set_index("sta")
     H = pd.read_csv(os.path.join(a.out, "hv_stations.csv")).set_index("sta")
-    Fr = pd.read_csv(a.front).sort_values("lat")
+    Fr = pd.read_csv(a.front).sort_values("lat").reset_index(drop=True)
+    # constant end runs of the front file (lon_df held fixed past the mapped ends)
+    chg = np.flatnonzero(np.diff(Fr.lon_df.values) != 0)
+    lat_s_end = Fr.lat.iloc[chg[0]] if len(chg) else np.nan          # last lat of the southern constant run
+    lat_n_end = Fr.lat.iloc[chg[-1] + 1] if len(chg) else np.nan     # first lat of the northern constant run
     rows = []
     for sta, s in S.iterrows():
         lon_df = float(np.interp(s.lat, Fr.lat, Fr.lon_df)) if Fr.lat.min() <= s.lat <= Fr.lat.max() else np.nan
         setting = ("oceanic" if s.lon < lon_df else "forearc") if np.isfinite(lon_df) else \
             ("oceanic" if s.cls == "deep OBS" else "forearc")
+        note = ""
+        if np.isfinite(lat_s_end) and s.lat < lat_s_end:
+            note = f"front held constant south of {lat_s_end:.2f} N; setting uncertain"
+        elif np.isfinite(lat_n_end) and s.lat > lat_n_end:
+            note = f"front held constant north of {lat_n_end:.2f} N; setting uncertain"
         r = dict(network=s.network, station=s.station, lat=s.lat, lon=s.lon, water_depth_km=s.depth_bsl_km,
-                 cls=s.cls, setting=setting, lon_deformation_front=lon_df)
+                 cls=s.cls, setting=setting, setting_note=note, lon_deformation_front=lon_df)
         # H/V
         if sta in H.index:
             h = H.loc[sta]

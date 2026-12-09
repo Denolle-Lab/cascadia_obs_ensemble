@@ -44,9 +44,13 @@ def final_runs():
 def seismo(args, out):
     r = subprocess.run([SEISMO] + args + ["--out", str(out)], capture_output=True, text=True)
     try:
-        j = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {}
-    except (json.JSONDecodeError, IndexError):
+        j = json.loads(r.stdout) if r.stdout.strip() else {}
+    except json.JSONDecodeError:
         j = {"raw": r.stdout[-2000:]}
+    d = j.pop("details", {}) or {}
+    j["details"] = {k: v for k, v in d.items() if not k.endswith("_ids") and k != "groups"}
+    if "groups" in d:
+        j["details"]["groups"] = d["groups"][:6]
     j["exit_code"] = r.returncode
     j["stderr_tail"] = r.stderr[-500:]
     return j
@@ -64,7 +68,7 @@ def main():
         ev = ev[ev.status == "LOCATED"].copy()
         armkey, it = (arm, 0) if arm == "it0" else (arm.split("_it")[0], int(arm.split("_it")[1]))
         p = pe[(pe.set == sname) & (pe.arm == armkey) & (pe.it == it)].set_index("ID")
-        c = pd.DataFrame(dict(event_id=ev.ID.astype(str), time=ev.time, latitude=ev.lat, longitude=ev.lon,
+        c = pd.DataFrame(dict(event_id=ev.ID.astype(str), time=ev.time, latitude=ev.lat, longitude=ev.lon, lat=ev.lat, lon=ev.lon,
                               depth_km=ev.depth, depth_datum="sea_level", raw_depth_km=ev.zflat, sig_z_km=ev.sig_z,
                               dist_min_km=ev.dist_min, tier="none",
                               surface_km=ev.ID.map(p.bsf - p.depth).values))
@@ -92,13 +96,14 @@ def main():
         (ck / f"{sname}_{arm}.json").write_text(json.dumps(rec, indent=1, default=str))
         mc, trd, jk = rec["model_controlled"], rec["station_trend"], rec.get("jackknife", {})
         rows.append(dict(unit=f"{sname} seaward" if sname == "nootka" else "Blanco", arm=arm, n=len(c),
-                         above_surface=rec["above_surface"].get("n_above", rec["above_surface"].get("value")),
+                         above_surface=rec["above_surface"].get("value"),
                          above_surface_status=rec["above_surface"].get("status"),
-                         share_model_controlled=mc.get("share", mc.get("value")), model_controlled_status=mc.get("status"),
+                         share_model_controlled=mc.get("details", {}).get("per_unit", {}).get("all", {}).get("share", mc.get("value")),
+                         model_controlled_status=mc.get("status"),
                          share_start_controlled="not_applicable (oct-tree global search, no start)",
                          swap_test_dz_km="not run in N1a (needs new grids or a 1D swap; main session swap tests)",
                          jackknife_median_abs_dz_km=jk.get("median_abs_dz_km"), jackknife_share_unstable=jk.get("share_unstable"),
-                         station_trend_rho=trd.get("rho", trd.get("value")), station_trend_status=trd.get("status"),
+                         station_trend_rho=trd.get("value"), station_trend_status=trd.get("status"),
                          no_clamp_max_diff_km=rec["no_clamp_max_diff_km"],
                          prerequisites="forward check of time_v6_v0.5.2 not on disk (error); G1 PASS on the field (D-B166)",
                          verdict="not interpretable (model-controlled offshore; forward check missing; references fail)"))

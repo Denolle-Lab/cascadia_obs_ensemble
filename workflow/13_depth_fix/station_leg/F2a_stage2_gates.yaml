@@ -1,0 +1,67 @@
+# Gates for F2a stage 2 (tile t10_45 diagnosis, not a catalog build). DRAFT/TEST RUN: region config not signed off.
+# Declared 2026-12-09 02:41 PST (from date) before any stage-2 location. Committed with RULES.md.
+# "blocking" here means: stop the next arm and hand back to the study lead. Nothing is accepted or registered (A5).
+declared_at: "2026-12-09 02:41 PST"
+declared_by: "relocation agent (F2a stage 2, plan EL-149)"
+catalog: "none (tile t10_45, 163 events, /wd4/mdenolle_v63_v052/run/v63/plan/obs/t10_45.obs md5 04a5ba45e793566af8c63ee6b4daaa11)"
+gates:
+  - id: c0_reproduces_v63_it0
+    step: A6
+    blocking: true
+    rule: "arm C0 (production grids, all picks, production it0 recipe) gives the v6.3 it0 hypocentres"
+    threshold: "same status for every event; abs(dz) <= 0.01 km and dh <= 0.01 km for every event located in both"
+    source: [EL-149 brief, N1a arm0 gate]
+  - id: corrected_grids_0p25_only
+    step: A5
+    blocking: true
+    rule: "phase 2b reads only the 0.25 km node corrected grids (hung, gap); md5 checked against F2a info.json before reading; 0.5 and 1 km node grids never read"
+    threshold: "0 reads of 0.5 km or 1 km corrected grids; md5 equal"
+    source: [EL-147, F2a_notes.md]
+  - id: phase2b_after_vf2a
+    step: A5
+    blocking: true
+    rule: "no H1/H2/G2 location before the study lead confirms both VF2a verifiers passed (EL-148); one plumbing event allowed, marked plumbing, not scored"
+    threshold: "study lead confirmation in writing"
+    source: [EL-148, EL-149]
+  - id: forward_times
+    step: A5
+    blocking: false
+    rule: "inherited: production grids fail G6 at the OBS (F1 EL-123, VW2-B EL-124, VW2-A EL-133); corrected 0.25 km grids pass G6 at 11 of 11 (EL-147, pending VF2a)"
+    threshold: "C arms are known-failing controls; no depth from them is read as absolute"
+    source: [EL-123, EL-124, EL-133, EL-147, CONSTITUTION G6]
+  - id: rows_accounted
+    step: A1
+    blocking: true
+    rule: "every one of the 163 events gets a row in every arm; arrivals given against used counted; events with < 5 picks at the 11 stations counted for C1/H2/G2"
+    threshold: "rows = 163 per arm; every arrival drop documented by NLLoc (a2_run_nlloc.account, 0 problems)"
+    source: [EXP-003, EXP-010]
+  - id: physical_bounds
+    step: A6
+    blocking: true
+    rule: "no new event at or above the seafloor or above the NLLoc floor relative to C0; counted with the locator's floor lookup and the merged surface; never moved"
+    threshold: "0 new; floor-pinned and CP-NE-2 counts reported"
+    source: [D-B055, EXP-015, CONSTITUTION A1, A2]
+  - id: network_1d_baseline
+    step: A6
+    blocking: false
+    rule: "N1D arm (seismo locate1d, D-B157 PNSN model rule, surface datum) scored on the same references next to every arm"
+    threshold: "reported (tile diagnosis; R7 of RULES.md)"
+    source: [D-B157, EXP-065]
+  - id: station_terms_g7
+    step: A7
+    blocking: false
+    rule: "terms compared old against new next to the F2a old-minus-new per station (R3); depths with and without terms"
+    threshold: "R3 of RULES.md"
+    source: [CONSTITUTION G7, EXP-084]
+  - id: chain_scorecard
+    step: A8
+    blocking: false
+    rule: "each arm and chain step scored on the fixed matched references (R4)"
+    threshold: "R4 of RULES.md; a step moving AWAY from a reference is reported"
+    source: [EXP-042, EXP-061]
+  - id: start_independence
+    step: A8
+    blocking: false
+    rule: "not applicable: oct-tree global search from no start catalog"
+    threshold: "n/a"
+    source: [D-B161]

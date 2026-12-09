@@ -55,6 +55,21 @@ def oceanic_from_dt(dt, sig_dt):
     return tS, tP, H, sig
 
 
+def oceanic_interval(dt, sig_dt, rel=0.035):
+    """(tS, tP, H, tS_lo, tS_hi): the dT interval endpoints dT -+ sig_dt are mapped through the nonlinear tS(dT)
+    curve (not propagated linearly; verifier VP1-A, EL-113), and the relation scatter rel * tS is added in
+    quadrature to each side. H is model-dependent (the map gives a thickness 14-19 % below Zhu 2020 at the same dT):
+    use tS, not H."""
+    tS, tP, H, _ = oceanic_from_dt(dt, sig_dt)
+    if not np.isfinite(tS):
+        return (np.nan,) * 5
+    lo = oceanic_from_dt(dt - sig_dt, 0.0)[0] if dt - sig_dt > 0 else 0.0
+    hi = oceanic_from_dt(dt + sig_dt, 0.0)[0]
+    lo_s = tS - float(np.hypot(tS - lo, rel * tS))
+    hi_s = tS + float(np.hypot(hi - tS, rel * tS)) if np.isfinite(hi) else np.nan
+    return tS, tP, H, lo_s, hi_s
+
+
 def forearc_from_dt(dt, sig_dt):
     """(tS centre, tS lo, tS hi, tP centre): g in G_LO..G_HI, pick sigma added at the ends."""
     if not np.isfinite(dt) or dt <= 0:
@@ -92,6 +107,72 @@ class Setting:
         elif np.isfinite(self.lat_n_end) and lat > self.lat_n_end:
             note = f"front held constant north of {self.lat_n_end:.2f} N; setting uncertain"
         return setting, lon_df, note
+
+
+BOUNDARIES = "/wd1/mdenolle_data/paper_plan/plate_boundaries_v2/adopted_boundaries_v2.geojson"
+
+
+class Plate:
+    """Plate under an OBS from the adopted plate boundaries (v2, D-B117): one chain from the Mendocino triple
+    junction west along the Mendocino transform, north along the Gorda Ridge, west along the Blanco transform, north
+    along the Juan de Fuca Ridge (bathymetric axes) and the PB2002 Explorer segments. Primary traces only (not the
+    "bathymetric alternative" lines). Pacific = inside the polygon closed by that chain, 140 W, and a straight San
+    Andreas trace from the triple junction to Shelter Cove and Point Arena (approximate; no OBS south of 40 N).
+    Within 5 km of the chain: "boundary" (ridge axis or transform zone, not incoming-plate evidence).
+    Returns (plate, dist_km, note); forearc stations are upper plate whatever the polygon says."""
+
+    def __init__(self, path=BOUNDARIES, near_km=5.0):
+        import json
+        from matplotlib.path import Path
+        F = [f for f in json.load(open(path))["features"]
+             if f["geometry"]["type"] == "LineString" and f["properties"].get("type") in ("spreading ridge", "transform")]
+        def seg(code, key):
+            fs = sorted([f for f in F if f["properties"].get("section_code") == code
+                         and str(f["properties"].get("segment")) != "99"], key=lambda f: int(f["properties"]["segment"]))
+            out = []
+            for f in fs:
+                c = np.array(f["geometry"]["coordinates"], float)
+                out.append(c if key(c[-1]) >= key(c[0]) else c[::-1])
+            return out
+        west = lambda c: -c[0]  # noqa: E731
+        north = lambda c: c[1]  # noqa: E731
+        mfz = sorted(seg("MFZ", west), key=lambda c: -c[0, 0])           # east -> west
+        chain = [np.array([[-124.742, 40.313], [-124.82399, 40.35531]])] + mfz
+        chain += seg("GR", north)
+        chain += sorted(seg("BL", west), key=lambda c: -c[0, 0])          # east -> west
+        chain += seg("JRS", north) + seg("JRN", north)
+        pb = {(f["properties"]["section_code"], str(f["properties"]["segment"])): np.array(
+            f["geometry"]["coordinates"], float) for f in F if str(f["properties"].get("section_code")).startswith("PB2002")}
+        for k in (("PB2002NOSR", "0"), ("PB2002NOTF", "0"), ("PB2002NOSR", "1"), ("PB2002NOTF", "1"),
+                  ("PB2002NOSR", "2")):
+            if k in pb:
+                chain.append(pb[k] if pb[k][-1, 1] >= pb[k][0, 1] else pb[k][::-1])
+        self.line = np.concatenate(chain)
+        ring = np.concatenate([self.line, [[-140.0, self.line[-1, 1]], [-140.0, 38.0], [-123.0, 38.0],
+                                           [-123.69, 38.95], [-124.07, 40.02], [-124.742, 40.313]]])
+        self.path = Path(ring)
+        self.near_km = near_km
+
+    def dist_km(self, lat, lon):
+        k = np.cos(np.radians(lat))
+        P = np.c_[(self.line[:, 0] - lon) * 111.19 * k, (self.line[:, 1] - lat) * 111.19]
+        A, B = P[:-1], P[1:]
+        d = B - A
+        L2 = np.maximum((d ** 2).sum(1), 1e-12)
+        s = np.clip(-(A * d).sum(1) / L2, 0, 1)
+        return float(np.sqrt(((A + s[:, None] * d) ** 2).sum(1)).min())
+
+    def __call__(self, lat, lon, setting):
+        dk = self.dist_km(lat, lon)
+        if setting == "forearc":
+            return "upper plate (forearc)", dk, ""
+        if dk < self.near_km:
+            return "boundary", dk, (f"within {self.near_km:.0f} km of a ridge or transform trace (adopted v2): ridge "
+                                    "axis or transform zone, not incoming-plate evidence")
+        if self.path.contains_point((lon, lat)):
+            return "Pacific", dk, "west of the ridge or south of the transform: Pacific plate, not incoming-plate evidence"
+        note = "Explorer segment (north of 48.9 N)" if lat > 48.9 else ""
+        return "Juan de Fuca/Gorda (incoming)", dk, note
 
 
 @functools.lru_cache(maxsize=1)

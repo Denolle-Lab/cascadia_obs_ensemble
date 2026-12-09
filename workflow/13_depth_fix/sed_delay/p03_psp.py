@@ -83,12 +83,12 @@ def cmd_select(a):
             c["t_P"] = c.tP_pick.where(c.tP_pick.notna(), c.tP_pred).astype(str).str.rstrip("Z")
             c = c[(c.t_P != "") & (c.t_P != "nan") & np.isfinite(c.SmP_pred_s)]
             n_grid = len(c)                       # events outside the per-station time grid have no prediction
-            c = c[c.SmP_pred_s >= 7.0]
+            c = c[c.SmP_pred_s >= a.smp_min]
             n_smp = len(c)
             c["rank"] = c.M - 2.0 * np.log10(np.maximum(c.dist_km, 5.0))
             c = c.sort_values("rank", ascending=False).head(a.nmax)
         c = c.rename(columns={"ID": "ev_id"})
-        c.to_csv(os.path.join(od, "events_local.csv"), index=False)
+        c.to_csv(os.path.join(od, a.sel_name), index=False)
         T = pd.read_csv(os.path.join(a.out, "events_tele.csv"))
         t = T[(T.station == s.sta) & (T.M >= a.mtele)].copy()
         t = t[t.time.str[:10].isin(days) | t.t_P.str[:10].isin(days)]
@@ -98,7 +98,8 @@ def cmd_select(a):
                          local_with_P_pick=int(c.tP_pick.notna().sum()) if len(c) else 0,
                          local_M_min=c.M.min() if len(c) else np.nan, tele_selected=len(t)))
     summ = pd.DataFrame(summ)
-    summ.to_csv(os.path.join(a.out, "rf_select_summary.csv"), index=False)
+    summ.to_csv(os.path.join(a.out, "rf_select_summary.csv" if a.sel_name == "events_local.csv"
+                             else f"rf_select_summary_{os.path.splitext(a.sel_name)[0]}.csv"), index=False)
     print(summ.to_string(index=False))
 
 
@@ -181,10 +182,15 @@ def cmd_fetch(a):
     w0, w1 = WIN[a.kind]
     for s in S.itertuples():
         od = os.path.join(a.out, "rf", s.sta)
-        outf = os.path.join(od, f"win_{a.kind}.npz")
+        outf = os.path.join(od, a.win_name or f"win_{a.kind}.npz")
         if os.path.exists(outf) and not a.force:
             continue
-        E = pd.read_csv(os.path.join(od, f"events_{a.kind}.csv"))
+        E = pd.read_csv(os.path.join(od, a.sel_name if a.kind == "local" else f"events_{a.kind}.csv"))
+        if a.exclude_npz:                       # incremental: skip events whose windows exist in another file
+            ex = os.path.join(od, a.exclude_npz)
+            if os.path.exists(ex):
+                have = set(np.load(ex, allow_pickle=True)["ev_id"].astype(str))
+                E = E[~E.ev_id.astype(str).isin(have)]
         av = pd.read_csv(os.path.join(a.out, "availability", f"{s.sta}.csv")).set_index("day")
         E["t_ref"] = [UTCDateTime(t) for t in E.t_P]
         t_start = time.time()
@@ -195,7 +201,7 @@ def cmd_fetch(a):
                             M=K.M.values, t_P=np.array(K.t_P.astype(str).tolist(), dtype="U40"),
                             smp=(K.SmP_pred_s.values if "SmP_pred_s" in K else np.full(len(K), 99.0)),
                             ids=np.array([f"{s.network}.{s.station}"]), w0=w0, fs=sc.FS)
-        lg.to_csv(os.path.join(od, f"win_{a.kind}_log.csv"), index=False)
+        lg.to_csv(os.path.join(od, os.path.splitext(a.win_name or f"win_{a.kind}.npz")[0] + "_log.csv"), index=False)
         print(json.dumps({"sta": s.sta, "kind": a.kind, "events": len(E), "ok": len(keep), "days": ndays,
                           "status": lg.status.value_counts().to_dict() if len(lg) else {},
                           "s": round(time.time() - t_start, 1)}), flush=True)
@@ -393,6 +399,10 @@ def main():
     ap.add_argument("--gauss", type=float, default=0.0, help="rf: Gaussian a; default PAR[kind]")
     ap.add_argument("--tag", default="", help="rf: output tag")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--smp-min", type=float, default=7.0, help="select: minimum predicted S-P (s)")
+    ap.add_argument("--sel-name", default="events_local.csv", help="select/fetch: per-station local event file")
+    ap.add_argument("--win-name", default="", help="fetch: output window file (default win_<kind>.npz)")
+    ap.add_argument("--exclude-npz", default="", help="fetch: skip events already in this window file")
     a = ap.parse_args()
     {"select": cmd_select, "fetch": cmd_fetch, "rf": cmd_rf}[a.cmd](a)
 

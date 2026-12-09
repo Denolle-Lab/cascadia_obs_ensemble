@@ -3,7 +3,7 @@ from an output table. PRIVATE run folder only (terms rest on an unpublished asso
 
 Adds to the table (written as --dest-table):
 - v052_tS_toH_s, v052_tP_toH_s: v0.5.2 vertical S and P time from the station over the Ps-P-derived sediment
-  thickness psp_H_km (oceanic A/B rows), through the locator's field_1 (p00_stations.field_column_time), so the
+  thickness psp_H_model_km (oceanic A/B rows), through the locator's field_1 (p00_stations.field_column_time), so the
   measured sediment time can be compared with what the model holds over the same depth range;
 - d_tS_meas_minus_v052_toH_s = psp_tS_s - v052_tS_toH_s;
 - forearc: term_minus_column_tS_s = term_it0_static_S_s - psp_tS_s and term_minus_column_tS_hi_s (against the upper
@@ -53,7 +53,7 @@ def main():
     fS = np.memmap(p0.FIELD.format("S"), dtype="<f4", mode="r", shape=(p0.FNX, p0.FNY, p0.FNZ))
     tS, tP = [], []
     for k, r in zip(key, T.itertuples()):
-        H = getattr(r, "psp_H_km", np.nan)
+        H = getattr(r, "psp_H_model_km", np.nan)
         if r.setting == "oceanic" and np.isfinite(H) and H > 0 and k in S.index:
             s = S.loc[k]
             tS.append(p0.field_column_time(fS, s.x, s.y, s.z if "z" in s else s.depth_bsl_km, H, "S")[0])
@@ -70,6 +70,10 @@ def main():
     T.to_csv(a.dest_table, index=False, float_format="%.4f")
 
     out = dict(n_rows=len(T), by_setting=T.setting.value_counts().to_dict())
+    if "plate" in T:
+        out["by_setting_plate"] = {f"{k[0]} / {k[1]}": int(v) for k, v in T.groupby(["setting", "plate"]).size().items()}
+        out["flag_by_plate"] = {f"{k[0]} / {k[1]}": int(v) for k, v in
+                                T.groupby(["plate", T.psp_flag.fillna("none")]).size().items()}
     for st, g in T.groupby("setting"):
         d = dict(n=len(g), by_class=g.cls.value_counts().to_dict(),
                  psp_flag=g.psp_flag.fillna("none").value_counts().to_dict())
@@ -78,6 +82,22 @@ def main():
             if c in g:
                 d[f"{tag}_flag"] = g[c].fillna("none").value_counts().to_dict()
         ab = g[g.psp_flag.isin(["A", "B"])]
+        if "psp_flag_reason" in g:
+            rs = g[g.psp_flag == "C"].psp_flag_reason.dropna().str.split(r" \| ").explode()
+            d["C_reasons"] = rs.str.replace(r"\(.*", "", regex=True).str.strip().value_counts().to_dict()
+        if "psp_two_arrivals" in g:
+            d["AB_two_arrivals"] = int(ab.psp_two_arrivals.astype(str).eq("True").sum())
+        if "psp_dom_sign" in g:
+            d["AB_dominant_peak_negative"] = int((ab.psp_dom_sign == "-").sum())
+        if "plate" in g:
+            d["AB_by_plate"] = ab.plate.value_counts().to_dict()
+            if st == "oceanic":
+                inc = ab[ab.plate == "Juan de Fuca/Gorda (incoming)"]
+                d["incoming_dT_AB"] = q(inc.psp_s)
+                d["incoming_tS_AB"] = q(inc.psp_tS_s)
+                d["incoming_meas_minus_v052_toH"] = q(inc.d_tS_meas_minus_v052_toH_s)
+                d["incoming_meas_minus_v052_2km"] = q(inc.d_tS_meas_minus_v052_2km_s)
+                d["incoming_meas_tS_minus_term_it0_S"] = q(inc.psp_tS_s - inc.term_it0_static_S_s)
         d["AB_by_class"] = ab.cls.value_counts().to_dict()
         d["AB_source"] = ab.psp_source.value_counts().to_dict()
         d["dT_AB"] = q(ab.psp_s)
@@ -86,7 +106,7 @@ def main():
         d["res_it2_med_S_AB"] = q(ab.get("res_it2_med_S_s"))
         d["v052_tS_2km_AB"] = q(ab.v052_tS_2km_s)
         if st == "oceanic":
-            d["H_AB_km"] = q(ab.psp_H_km)
+            d["H_AB_km"] = q(ab.psp_H_model_km)
             d["v052_tS_toH_AB"] = q(ab.v052_tS_toH_s)
             d["meas_minus_v052_toH"] = q(ab.d_tS_meas_minus_v052_toH_s)
             d["meas_minus_v052_toH_gt0"] = int((ab.d_tS_meas_minus_v052_toH_s > 0).sum())

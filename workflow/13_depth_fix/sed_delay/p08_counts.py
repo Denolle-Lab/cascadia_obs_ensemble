@@ -4,7 +4,11 @@ PRIVATE run folder only.
 Reads the outputs of p01-p05 in --out and writes <dest> (checks/stage_counts.csv layout: stage, station, class,
 n_in, n_out, dropped, reason).
 
+P2: --arms <p15_rf_arms.py csv> adds, per OBS, windows -> SNR pass per arm and band and the station flag; the
+calibration fetch (win_local_r_log.csv, relaxed selection at the stage-1 OBS) is counted when present.
+
 Usage: python p08_counts.py --out <dir> --dest <csv> [--psp-tags local_lo,local_mid,local_hi,tele_bb,tele_hf]
+       [--arms <psp_arms.csv>]
 """
 import argparse
 import glob
@@ -20,6 +24,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--dest", required=True)
     ap.add_argument("--psp-tags", default="local_lo,local_mid,local_hi,tele_bb,tele_hf")
+    ap.add_argument("--arms", default="")
     a = ap.parse_args()
     S = pd.read_csv(os.path.join(a.out, "p00_stations.csv")).set_index("sta")
     rows = []
@@ -32,6 +37,7 @@ def main():
     hvlog = pd.read_csv(os.path.join(a.out, "hv_run_log.csv"))
     sel = pd.read_csv(os.path.join(a.out, "rf_select_summary.csv")).set_index("sta")
     ev = json.load(open(os.path.join(a.out, "events_local_counts.json")))
+    AR = pd.read_csv(a.arms).set_index("sta") if a.arms else None
     for sta in S.index:
         add("availability: days in index -> days with Z + 2 horizontals", sta, av.loc[sta, "days_indexed"],
             av.loc[sta, "days_3c"], "days without a seismometer Z and two horizontals")
@@ -55,14 +61,26 @@ def main():
             add("local: catalog events within dmax, M >= mmin, data days -> selected", sta,
                 sel.loc[sta, "local_candidates"], sel.loc[sta, "local_selected"],
                 "S-P < 7 s (window), no grid time, or beyond the top 150 by M - 2 log10(d)")
-        for kind in ("local", "tele"):
+        for kind in ("local", "tele", "local_r"):
             f = os.path.join(a.out, "rf", sta, f"win_{kind}_log.csv")
             if os.path.exists(f):
                 lg = pd.read_csv(f)
                 lg = lg[lg.ev_id.notna()] if "ev_id" in lg else lg
-                add(f"{kind}: selected events -> complete 3-component windows", sta, len(lg),
+                add(f"{kind}: selected events -> complete 3-component windows"
+                    + (" (calibration fetch: relaxed selection, events not already fetched)" if kind == "local_r"
+                       else ""), sta, len(lg),
                     int((lg.status == "ok").sum()),
                     ";".join(f"{k}:{v}" for k, v in lg[lg.status != "ok"].status.value_counts().items()) or "none")
+        if AR is not None and sta in AR.index:
+            w = AR.loc[sta]
+            nw = w.get("n_windows", np.nan)
+            for arm in ("S", "E"):
+                for bn in ("mid", "hi"):
+                    add(f"arms {arm} {bn}: windows -> SNR pass (Z >= 3, H >= 2 in the band)", sta, nw,
+                        w.get(f"{arm}_{bn}_n", np.nan), "SNR below threshold in the band")
+            add("arms: station -> Ps-P flag A/B (value converted)", sta, 1, int(w.get("psp_flag") in ("A", "B")),
+                f"flag {w.get('psp_flag')}: {w.get('psp_flag_reason')}" if w.get("psp_flag") not in ("A", "B")
+                else "none")
         for tag in a.psp_tags.split(","):
             f = os.path.join(a.out, f"psp_{tag}.csv")
             if os.path.exists(f):

@@ -194,3 +194,19 @@ Networks: CN 3, PB 3, TA 3, UW 1. None of the 10 is flagged. Stage b (separate c
 
 Any change after this file is committed is appended here with its time (from `date`) and reason, labelled deviation or
 post hoc. Registered sections are not edited.
+
+- DEV-001 (deviation, 2026-12-10 15:19 PST, before any station or profile run): the profile H list also includes
+  H = d + 20 km, so that section 9's tile-local set {d - 20, d, d + 20} exists for stations with d < 280 km (for
+  d >= 280 km it equals H_max). Code: q9a2_common.profile_H.
+- NOTE-001 (2026-12-10 15:19 PST): the header line "Written 15:15-15:25 PST" is the planned window; the file was
+  written 15:15-15:16 PST and committed as d42b9931 at 15:16:13 PST (from `date`).
+- NOTE-002 (2026-12-10 15:31 PST): order. The V2 compute (VF2b-C's vfc_real.py at OZB.CN, 4 processes) was launched
+  at about 15:20:30 PST while V1 was still running; V1 finished at 15:25:10 PST with verdict fail. No V2 row was read
+  before V1's verdict.
+- DEV-002 (deviation, post hoc, 2026-12-10 15:31 PST): V1 failed (section 6 rule: lvz column, P and S, max |diff| up
+  to 11.97 s P and 15.85 s S at 600-720 km, 5 P and 2 S rows without a bracket). By section 5 the stop rule applies:
+  no station of section 2 is run or scored. Three post hoc items, labelled as such, change no registered verdict:
+  (a) a tau-p integration of the same flattened column (q9a2_v1diag.py) to decide whether the exact reference or the
+  shooting code is wrong at the failing rows; (b) an instrumented repeat of the shooting code's bracket step
+  (q9a2_v1bracket.py) on the failing rows; (c) the V2 rows already computed are read as a harness reproduction of
+  VF2b-C only (same code, same inputs); no OZB.CN offset or G6 verdict is taken from them.

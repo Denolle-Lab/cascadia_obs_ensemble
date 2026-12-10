@@ -206,5 +206,33 @@ deviations:
     change: "No independent reviews before the registering commit (preregister skill step 5) and no synthetic power study of the verdict words: this agent has no reviewer to call, and a power study would cost passes the cap does not hold. All three verdict words are reachable by construction (ABOVE: a resolved test; WITHIN: an unresolved test with a small interval; NOT RESOLVED: neither)."
     reason: "no reviewer in this session; 3.5 core-h cap"
     affects: [all]
-post_hoc_outputs: []
+  - id: DEV-002
+    date: "2026-12-10 14:53 PST"
+    kind: post-hoc
+    change: "Added a descriptive table of how many R draws move each event by more than 1 km (tables/posthoc_movers_by_draw_count.csv), after the term-free reading showed heavy tails. No verdict uses it."
+    reason: "to see whether the same events move in every draw"
+    affects: [section 6 description only]
+  - id: DEV-003
+    date: "2026-12-10 14:54 PST"
+    kind: post-hoc
+    change: "Added the absorbed fraction f = (C_base - C_arm) / d of each delayed station-phase's static term (corr_mean of Loc2ssst's constant correction grid) and the term change at undelayed station-phases (tables/posthoc_term_absorption.csv). No verdict uses it."
+    reason: "to separate 'the term does not take up the delay' from 'the chain itself is unstable'"
+    affects: [section 6 description only]
+  - id: DEV-004
+    date: "2026-12-10 14:54 PST"
+    kind: post-hoc
+    change: "Added the 2x2 count of events moving more than 1 km at it0 and at it1 per chain arm (tables/posthoc_movers_it0_vs_it1.csv). No verdict uses it."
+    reason: "to see whether static terms move the same events back or other events"
+    affects: [section 6 description only]
+  - id: NOTE-001
+    date: "2026-12-10 14:52 PST"
+    kind: note
+    change: "Section 4 cost rule applied: R2 chain run (projection 3.00 core-h at 14:46); R3 chain run (used 2.393 + in-flight 0.534 + R3 0.324 = 3.25 core-h at 14:52); R4 and R5 chains not run (3.57 core-h > 3.5)."
+    reason: "registered rule, recorded for the reader"
+    affects: [section 4]
+post_hoc_outputs:
+  - tables/posthoc_movers_by_draw_count.csv
+  - tables/posthoc_term_absorption.csv
+  - tables/posthoc_movers_it0_vs_it1.csv
+  - tables/term_effect_it1_minus_it0.csv
 ```

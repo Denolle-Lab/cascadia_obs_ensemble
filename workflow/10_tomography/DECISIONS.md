@@ -1610,3 +1610,33 @@ corrects it if wrong.
   64 at nice 10.
 Unchanged: no model registration, production grids, catalog-scale relocation, Zenodo or public pages without the PI.
 New outputs of the main session: /wd1/mdenolle_data/paper_plan/cascade_driven/depth_support_1208/.
+
+### D-B175 Depth-fix questions Q2-Q8: start the recommended options that can run now (adopted 2026-12-10 09:58 PST, PI)
+PI, main session, 2026-12-10 09:58 PST (transcript 89faece1 line 12679): "can you start with what can be done now with
+your recommendations? If there's a list of papers I have to download, just make me a list of URLs." This answers the
+depth_fix study's questions Q2-Q8 (study STATUS.md, WAITING FOR PI, as of 2026-12-09 11:28 PST). The main session
+reads it as follows; the PI corrects it if wrong.
+- Q7 (production v0.5.2 travel-time grids fail the exact-time forward check at ocean-bottom stations): option A.
+  Verify the failure of the stage 1b recipe first (VF2b: two verifiers, about 7 core-h, nothing built). One verifier
+  re-derives the failures and measures what NonLinLoc can reach near the Moho with exact times; the other traces the
+  OZB.CN land-station disagreement (1.9-3.3 s in S at 256-296 km) with a third code (fm3d).
+- Q3 (FMTOMO has no licence): option A. Internal forward checks only; no FMTOMO inversion (F2b); nothing published
+  depends on FMTOMO.
+- Q4 (local Ps-P sediment delays failed calibration): option A. The J61A, J61C and NC27 values stay an uncalibrated,
+  sign-dependent cross-check, never a prior or a correction; local Ps-P stops.
+- Q6 (Bayesian minimum 1D failed its synthetic test): option B, staged. The sampler arm and truth-fixed controls first
+  (about 25 core-h); the near-surface constraint arms (up to 55 core-h more) only if every chain then sits in the
+  typical likelihood band. Same pass rule.
+- Q8 (v0.5.2 has no check site south of 41.0 N and disagrees with Henstock & Levander 2000): option A. v0.5.2 is
+  recorded as unvalidated south of 41.0 N; the Mendocino tile waits; the literature check extends to 38.9-41.0 N when
+  the papers arrive; the moho_depth labelling is fixed in the build code (no velocity change, no registration).
+- Q5 (late S at the Mendocino FS-array OBS): option A0, run only once a grid recipe passes its forward check (Q7).
+  Nothing runs now.
+- Q2 (paywalled papers): the PI downloads them. URL list:
+  /wd4/mdenolle_depthfix/W/papers/pi_supplied/DOWNLOAD_LIST.md (19 priority items, DOIs checked against Crossref,
+  plus a second tier). PDFs go in the same private folder.
+No change (the study's defaults stand until the PI says otherwise): N1b (calibration-event terms) stays deferred until
+corrected grids exist; the comment on the public branch model/start-v053 is left as is; the 24 GB of candidate grids
+on /wd4 are kept. Still open: P-DF8 (place stations at their metadata depth in travel-time grids, retiring D-B005).
+Compute within D-B174 (study at most 48 cores, nice 15). Unchanged: no model registration, production grids,
+catalog-scale relocation, Zenodo or public pages without the PI.

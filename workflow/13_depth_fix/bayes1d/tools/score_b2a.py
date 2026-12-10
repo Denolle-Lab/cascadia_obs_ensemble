@@ -492,12 +492,14 @@ def figures(fdir, band, traces, levels, post_tS, post_bsf, tS_pr, bsf_pr, tS_tru
         ax = axs[0, j]
         ax.hist(tS_pr, bins=np.linspace(0, 12, 121), density=True, color="0.8", label="prior")
         for arm in ARMS:
+            if arm == "C1":                  # column held at the truth: a spike on the truth line
+                continue
             if (arm, r) in post_tS:
                 ax.hist(np.concatenate(post_tS[(arm, r)]), bins=np.linspace(0, 12, 241), density=True,
                         histtype="step", color=colors[arm], label=arm)
-        ax.axvline(tS_true, color="k", lw=1)
+        ax.axvline(tS_true, color="k", lw=1, label="truth (= C1, held)")
         ax.set_xlim(1.5, 8)
-        ax.set_xlabel("vertical S time 0-10 km below the station surface (s)")
+        ax.set_xlabel("vertical S 0-10 km below station surface (s)")
         ax.set_title(f"realisation {r}", fontsize=9)
         ax = axs[1, j]
         ax.hist(bsf_pr, bins=np.linspace(0, 40, 161), density=True, color="0.8", label="prior")

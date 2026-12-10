@@ -1640,3 +1640,23 @@ corrected grids exist; the comment on the public branch model/start-v053 is left
 on /wd4 are kept. Still open: P-DF8 (place stations at their metadata depth in travel-time grids, retiring D-B005).
 Compute within D-B174 (study at most 48 cores, nice 15). Unchanged: no model registration, production grids,
 catalog-scale relocation, Zenodo or public pages without the PI.
+
+### D-B176 Depth-fix Q7 update 2, Q9 and Q6 update: design before building, bound before measuring, verify before stage 2 (adopted 2026-12-10 14:14 PST, PI)
+PI, main session, 2026-12-10 14:14 PST (transcript 89faece1 line 12964), verbatim: "Q7B, Q9A , Q6A". This answers the
+depth_fix study's questions of 12:12-12:25 (STATUS.md, WAITING FOR PI; full text in
+F/F2a/stage1b/escalation_Q7_update2_Q9.md, md5 97f6e0ee, and B/escalation_B2a_stage1_result.md).
+- Q7 update 2 (OBS station-leg fix after VF2b; ledger EL-199): option B. Design a per-node reference for the OBS
+  station leg first, with no compute. It targets both remaining failures (the depth trends in the 'pert' test world at
+  5 of 11 stations and the step 3 km from the station). The design and its cost come back to the PI before any build.
+  The 0.125 km cell test (option A) does not run. Stage 2 phase 2b, Q5 A0 and N1b stay blocked.
+- Q9 (production land-station grids off by a constant per station at 240-315 km; ledger EL-200): option A. First
+  bound the depth effect on the 163 tile events: the 3 measured offsets, then random offsets of that size at the 83
+  land stations, with and without static terms (about 2-3 core-h). Then measure the 83 stations with real-field ray
+  shooting after a positive control at OZB.CN (25-35 core-h estimated, measured on the first 10). D-B052 is not
+  changed by this entry; the depth_support report's PQ39 (the same offset) stays open until this result.
+- Q6 update (B2a stage 1 meets the band rule but fails the pass rule in 9 of 9 cells; ledger EL-202): option A.
+  Verify and diagnose first (VB2a: two verifiers, about 6 core-h within stage 1's 25 core-h): recompute the scores
+  and tell a stuck sampler from a real equal-fit ridge with an independent likelihood code and exchange tests. No
+  stage 2.
+Limits unchanged (D-B174, D-B175): study at most 48 cores at nice 15; ask above 1,000 core-h; no registration,
+production grids, catalog relocation, Zenodo or public pages without the PI. Still open: P-DF8.

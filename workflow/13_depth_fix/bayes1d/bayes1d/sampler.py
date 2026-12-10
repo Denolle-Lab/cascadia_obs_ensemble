@@ -17,8 +17,11 @@ Moves per sweep:
   * one exact Gibbs draw of all station terms and the hyper-means jointly (Gaussian given the rest);
   * one exact Gibbs draw of each hyper-spread sigma (truncated inverse gamma, uniform prior on sigma);
   * one Metropolis step on each noise scale lambda_P, lambda_S (log random walk, uniform prior on lambda).
+  * n_joint joint column-and-depth moves (B2a): a column proposal plus a shift of every event depth along the
+    linearised ridge of equal fit plus Gaussian noise, with the exact reverse density (DESIGN.md section 8).
 Optional parallel tempering (n_temps > 1): every level runs the sweep above on the likelihood raised to beta; adjacent
 levels swap states after each sweep; samples come from the beta = 1 level.
+Forward: numpy (bayes1d.forward) or its C port (forward = "c", bayes1d.cforward), equal to 1e-13 s.
 """
 from __future__ import annotations
 
@@ -26,6 +29,7 @@ import time
 from dataclasses import asdict, dataclass, field
 
 import numpy as np
+from scipy.linalg import lapack
 
 from .data import Dataset, Surface
 from .forward import first_arrival
@@ -33,6 +37,7 @@ from .model import ColumnPrior, nodes_to_layers, profile
 
 LOG2PI = np.log(2.0 * np.pi)
 VEL_MOVES = ("birth", "death", "move", "vp", "vpvs")
+JOINT_MOVES = tuple("j_" + m for m in VEL_MOVES)
 
 
 @dataclass
@@ -116,9 +121,34 @@ class Settings:
     init_sigma: float = 0.5
     init_epi_km: float = 20.0            # random start epicentre within this distance of the first-picking station
     init_z: tuple = (0.5, 25.0)          # random start depth, km below the local surface (uniform)
+    # B2a additions (defaults leave the B1 sampler unchanged, random-number sequence included)
+    forward: str = "numpy"               # "c": the C port of the same forward (bayes1d/_fa.c), equal to 1e-13 s
+    n_joint: int = 0                     # joint column-and-depth moves per sweep (DESIGN.md section 8)
+    joint_probs: tuple = (0.2, 0.2, 0.2, 0.2, 0.2)
+    joint_step_mult: float = 2.0         # initial column steps of the joint move, relative to the plain ones
+    joint_noise0: float = 0.10           # initial sd (km) of the depth noise around the ridge shift (adapted in burn-in)
+    joint_damp_z: float = 5.0            # km: damping scale of the depth shifts in the ridge least squares
+    joint_fd: float = 0.005              # km: finite-difference step of dT/dz
+    fix_column: bool = False             # column held fixed (control C1): no column or joint moves
 
     def to_dict(self):
         return asdict(self)
+
+
+def _chol(P):
+    """Lower Cholesky factor (LAPACK dpotrf; raises numpy.linalg.LinAlgError if P is not positive definite)."""
+    L, info = lapack.dpotrf(P, lower=1, clean=1)
+    if info != 0:
+        raise np.linalg.LinAlgError(f"dpotrf info {info}")
+    return L
+
+
+def _tri(L, b, trans=0):
+    """Solve L x = b (trans 0) or L' x = b (trans 1) with L lower triangular (LAPACK dtrtrs)."""
+    x, info = lapack.dtrtrs(L, b, lower=1, trans=trans)
+    if info != 0:
+        raise np.linalg.LinAlgError(f"dtrtrs info {info}")
+    return x
 
 
 def column_vtime(tops, v, h):
@@ -163,13 +193,30 @@ class Sampler:
         self.iP = np.flatnonzero(self.isP)
         self.iS = np.flatnonzero(~self.isP)
         self.prior_only = False          # tests: switch the likelihood off (prior sampling)
+        self.fixed_column = None         # (z, vp, r) nodes used by random_state when settings.fix_column
+        self.joint_debug = None          # tests only: "no_hastings" or "symmetric" break the joint move on purpose
+        if settings.forward == "c":
+            from .cforward import first_arrival_c, first_arrival_ps
+            self.fa = first_arrival_c
+            self._fa_ps = first_arrival_ps
+            self._pk_ph32 = np.ascontiguousarray(data.pk_ph, dtype=np.int32)
+        elif settings.forward == "numpy":
+            self.fa = first_arrival
+        else:
+            raise ValueError(f"unknown forward backend {settings.forward}")
         self._lev0 = self.new_level(1.0)
         self.timing = {"forward_s": 0.0, "n_forward": 0}
 
     # ------------------------------------------------------------------ state
     def random_state(self):
         s, rng, cp, d = self.s, self.rng, self.cp, self.d
-        while True:
+        while s.fix_column:
+            if self.fixed_column is None:
+                raise ValueError("fix_column needs sampler.fixed_column = (z, vp, r)")
+            z, vp, r = (np.array(a, float).copy() for a in self.fixed_column)
+            nodes_to_layers(z, vp, r)
+            break
+        while not s.fix_column:
             k = int(rng.integers(s.init_k[0], s.init_k[1] + 1))
             z = np.sort(rng.uniform(0.0, min(cp.zmax, s.init_zmax), k))
             lo, hi, rlo, rhi = cp.envelope.bounds(z)
@@ -216,9 +263,12 @@ class Sampler:
         e, st = d.pk_ev, d.pk_sta
         D = np.hypot(hx[e] - d.sta_x[st], hy[e] - d.sta_y[st])
         zc = hz[e] - d.sta_w[st]                      # source depth below the station's solid surface
-        T = np.empty(d.n_pk)
-        T[self.iP] = first_arrival(tops, vpl, D[self.iP], zc[self.iP], 0.0)
-        T[self.iS] = first_arrival(tops, vsl, D[self.iS], zc[self.iS], 0.0)
+        if self.s.forward == "c":
+            T = self._fa_ps(tops, vpl, vsl, D, zc, self._pk_ph32)
+        else:
+            T = np.empty(d.n_pk)
+            T[self.iP] = self.fa(tops, vpl, D[self.iP], zc[self.iP], 0.0)
+            T[self.iS] = self.fa(tops, vsl, D[self.iS], zc[self.iS], 0.0)
         self.timing["forward_s"] += time.perf_counter() - t0
         self.timing["n_forward"] += 1
         return T
@@ -276,26 +326,30 @@ class Sampler:
     def new_level(self, beta=1.0):
         """Per-temperature settings and counters (stay with the temperature when states are swapped)."""
         E, s = self.d.n_ev, self.s
+        jm = s.joint_step_mult
         lev = dict(beta=float(beta), steps=dict(move=s.step_z, vp=s.step_vp, vpvs=s.step_r, shift_xy=s.step_shift,
                                                 shift_z=s.step_shift),
+                   jsteps=dict(move=jm * s.step_z, vp=jm * s.step_vp, vpvs=jm * s.step_r, noise=s.joint_noise0),
                    step_xy=np.full(E, s.step_xy0), step_z=np.full(E, s.step_z0),
-                   acc={m: [0, 0] for m in VEL_MOVES + ("epi", "depth", "shift_xy", "shift_z", "noise")},
-                   win={m: [0, 0] for m in VEL_MOVES + ("shift_xy", "shift_z")})
+                   acc={m: [0, 0] for m in VEL_MOVES + ("epi", "depth", "shift_xy", "shift_z", "noise") + JOINT_MOVES},
+                   win={m: [0, 0] for m in VEL_MOVES + ("shift_xy", "shift_z") + JOINT_MOVES + ("j_all",)})
         for key in ("epi", "depth"):
             lev["acc_ev_" + key] = np.zeros(E)
             lev["n_ev_" + key] = 0
         return lev
 
-    def column_move(self, st, cache, kind, lev=None):
-        lev = lev if lev is not None else self._lev0
+    def _propose_column(self, st, kind, stp):
+        """Column proposal of one move kind with step sizes stp. Returns (z2, vp2, r2, log_extra) or None when the
+        proposal is rejected before any forward (outside the support, k at a bound). log_extra = log prior ratio of
+        the column + log proposal ratio (reversible jump for birth and death). The random draws are those of the B1
+        column_move, in the same order."""
         s, rng, cp = self.s, self.rng, self.cp
         z, vp, r = st["z"], st["vp"], st["r"]
         k = z.size
         log_extra = 0.0
-        stp = lev["steps"]
         if kind == "birth":
             if k >= cp.kmax:
-                return False
+                return None
             zb = rng.uniform(0.0, cp.zmax)
             if s.birth_mode == "prior":
                 lo, hi, rlo, rhi = cp.envelope.bounds(zb)
@@ -306,12 +360,12 @@ class Sampler:
                 rb = vc[0] / vsc[0] + s.birth_r * rng.standard_normal()
             lg = cp.envelope.log_density(np.array([zb]), np.array([vpb]), np.array([rb]))[0] - np.log(cp.zmax)
             if not np.isfinite(lg):
-                return False
+                return None
             log_extra = lg - self._q_birth(zb, vpb, rb, z, vp, r)
             z2, vp2, r2 = np.append(z, zb), np.append(vp, vpb), np.append(r, rb)
         elif kind == "death":
             if k <= cp.kmin:
-                return False
+                return None
             i = int(rng.integers(k))
             z2, vp2, r2 = np.delete(z, i), np.delete(vp, i), np.delete(r, i)
             lg = cp.envelope.log_density(z[i:i + 1], vp[i:i + 1], r[i:i + 1])[0] - np.log(cp.zmax)
@@ -320,7 +374,7 @@ class Sampler:
             i = int(rng.integers(k))
             zn = z[i] + stp["move"] * rng.standard_normal()
             if zn < 0.0 or zn > cp.zmax:
-                return False
+                return None
             z2, vp2, r2 = z.copy(), vp, r
             z2[i] = zn
             log_extra = (cp.envelope.log_density(z2[i:i + 1], vp[i:i + 1], r[i:i + 1])[0]
@@ -342,7 +396,16 @@ class Sampler:
         else:
             raise ValueError(kind)
         if not np.isfinite(log_extra):
+            return None
+        return z2, vp2, r2, log_extra
+
+    def column_move(self, st, cache, kind, lev=None):
+        lev = lev if lev is not None else self._lev0
+        prop = self._propose_column(st, kind, lev["steps"])
+        if prop is None:
             return False
+        z2, vp2, r2, log_extra = prop
+        rng = self.rng
         try:
             if self.prior_only:
                 nodes_to_layers(z2, vp2, r2)
@@ -370,6 +433,117 @@ class Sampler:
         if np.log(rng.uniform()) < log_a:
             st["z"], st["vp"], st["r"] = z2, vp2, r2
             cache["T"], cache["ll"], cache["lm"] = T2, ll2, None
+            return True
+        return False
+
+    # ------------------------------------------------------------------ joint column-and-depth move (B2a)
+    def term_prior_precision(self, st):
+        """Prior precision of each term used to damp the ridge least squares: 1/sigma_h^2 (hierarchical) or
+        1/e_a^2 (informative)."""
+        prec = 1.0 / st["sig"][self.a_h] ** 2
+        if self.a_inf.any():
+            prec = np.where(self.a_inf, 1.0 / self.a_inf_e ** 2, prec)
+        return prec
+
+    def ridge_shift(self, col_from, col_to, hx, hy, hz, T_from, lam, prec_tau):
+        """Depth shift of every event along the linearised ridge of a column change col_from -> col_to.
+
+        Linearise the predicted times around (col_from, hz): dT = T(col_to, hz) - T(col_from, hz) and G = dT/dz of
+        each pick with respect to its own event's depth (one-sided finite difference, step joint_fd). Find the depth
+        shifts dz (one per event) and term shifts dtau that, with the origin times free (eliminated per event), best
+        cancel dT in weighted least squares (weights 1/(lambda err)^2), damped by sum dz^2 / joint_damp_z^2 and by the
+        terms' prior precisions. Returns dz (km). A deterministic function of (col_from, col_to, epicentres, depths,
+        lambda, sigma): the reverse move evaluates the same function from the proposed state."""
+        d, E, nT = self.d, self.d.n_ev, self.nT
+        fd = self.s.joint_fd
+        T_to = self.predict(*col_to, hx, hy, hz)
+        T_fd = self.predict(*col_from, hx, hy, hz + fd)
+        G = (T_fd - T_from) / fd
+        dT = T_to - T_from
+        sig = lam[d.pk_ph] * d.pk_err
+        w = 1.0 / (sig * sig)
+        e, a = d.pk_ev, self.pk_a
+        W = np.bincount(e, w, E)
+        Gt = G - (np.bincount(e, w * G, E) / W)[e]
+        dTt = dT - (np.bincount(e, w * dT, E) / W)[e]
+        n = E + nT
+        N = np.zeros((n, n))
+        idx = np.arange(E)
+        N[idx, idx] = np.bincount(e, w * Gt * Gt, E) + 1.0 / self.s.joint_damp_z ** 2
+        N[e, E + a] = w * Gt
+        N[E + a, e] = w * Gt
+        U = np.zeros((E, nT))
+        U[e, a] = w / np.sqrt(W[e])
+        N[E:, E:] = np.diag(np.bincount(a, w, nT) + prec_tau) - U.T @ U
+        rhs = np.concatenate((-np.bincount(e, w * Gt * dTt, E), -np.bincount(a, w * dTt, nT)))
+        L = _chol(N)
+        x = _tri(L, _tri(L, rhs), 1)
+        return x[:E]
+
+    def joint_move(self, st, cache, kind, lev=None):
+        """Column change with every event depth moved along its linearised ridge (Metropolis-Hastings, terms and
+        hyper-means integrated out and redrawn on acceptance, as the plain column moves).
+
+        Forward: column proposal c -> c' of the given kind (plain proposal, its own step sizes), then
+        z'_i = z_i + dz_i(c -> c', z) + s * eps_i, eps_i ~ N(0, 1), with dz from ridge_shift and s the level's joint
+        noise. Reverse: c' -> c by the reverse column proposal and z_i = z'_i + dz_i(c' -> c, z') + s * eps'_i. The
+        acceptance ratio contains the exact densities of both depth proposals:
+          log a = lm(c', z') - lm(c, z) + log_extra(column) + sum log N(z - z' - dz_rev; 0, s^2)
+                  - sum log N(z' - z - dz_fwd; 0, s^2),
+        where lm is the collapsed log target and log_extra the column prior and column proposal ratio (reversible
+        jump for birth and death). Epicentres, noise scales and hyper-spreads do not change."""
+        lev = lev if lev is not None else self._lev0
+        rng, E = self.rng, self.d.n_ev
+        key = "j_" + kind
+        lev["acc"][key][1] += 1
+        lev["win"][key][1] += 1
+        lev["win"]["j_all"][1] += 1
+        prop = self._propose_column(st, kind, lev["jsteps"])
+        if prop is None:
+            return False
+        z2, vp2, r2, log_extra = prop
+        c1, c2 = (st["z"], st["vp"], st["r"]), (z2, vp2, r2)
+        hx, hy, hz = st["hx"], st["hy"], st["hz"]
+        prec = self.term_prior_precision(st)
+        s_n = lev["jsteps"]["noise"]
+        try:
+            nodes_to_layers(z2, vp2, r2)
+            dz_f = self.ridge_shift(c1, c2, hx, hy, hz, cache["T"], st["lam"], prec)
+        except (ValueError, np.linalg.LinAlgError):
+            return False
+        eps = rng.standard_normal(E)
+        hz2 = hz + dz_f + s_n * eps
+        if not np.all(self.hp.inside(hx, hy, hz2)):
+            return False
+        T2 = self.predict(*c2, hx, hy, hz2)
+        try:
+            dz_r = self.ridge_shift(c2, c1, hx, hy, hz2, T2, st["lam"], prec)
+        except np.linalg.LinAlgError:
+            return False
+        if self.joint_debug == "symmetric":          # tests only: assume dz_rev = -dz_fwd (wrong in general)
+            dz_r = -dz_f
+        eps_r = (hz - hz2 - dz_r) / s_n
+        log_q = -0.5 * float(eps_r @ eps_r) + 0.5 * float(eps @ eps)
+        if self.joint_debug == "no_hastings":        # tests only: drop the depth proposal ratio
+            log_q = 0.0
+        if self.prior_only:
+            dlm, mean2, L2 = 0.0, None, None
+        else:
+            lm1 = self._current_lm(st, cache, lev)
+            st2 = dict(st, hz=hz2)
+            lm2, mean2, L2 = self.log_marginal_terms(st2, T2, lev["beta"], col=c2)
+            dlm = lm2 - lm1
+        if np.log(rng.uniform()) < dlm + log_extra + log_q:
+            st["z"], st["vp"], st["r"] = z2, vp2, r2
+            st["hz"] = hz2
+            if self.prior_only:
+                cache["T"] = T2
+            else:
+                cache["T"], cache["lm"] = T2, lm2
+                self._set_terms_from(st, cache, mean2, L2, T2)
+            lev["acc"][key][0] += 1
+            lev["win"][key][0] += 1
+            lev["win"]["j_all"][0] += 1
             return True
         return False
 
@@ -442,7 +616,7 @@ class Sampler:
         """Exact joint Gibbs draw of (terms, hyper-means) given everything else, origin times marginalised."""
         lev = lev if lev is not None else self._lev0
         mean, L = self.terms_conditional(st, cache["T"], lev["beta"])
-        x = mean + np.linalg.solve(L.T, self.rng.standard_normal(mean.size))
+        x = mean + _tri(L, self.rng.standard_normal(mean.size), 1)
         st["tau"], st["mu"] = x[:self.nT], x[self.nT:]
         cache["ll"] = self.ev_loglik(cache["T"], st["tau"], st["lam"])
 
@@ -498,17 +672,17 @@ class Sampler:
         """Mean and Cholesky factor of the precision of (terms, hyper-means) given the rest (Gaussian; the data
         precision is multiplied by the inverse temperature beta)."""
         P, lin, _ = self.terms_system(st, T, beta)
-        L = np.linalg.cholesky(P)
-        mean = np.linalg.solve(L.T, np.linalg.solve(L, lin))
+        L = _chol(P)
+        mean = _tri(L, _tri(L, lin), 1)
         return mean, L
 
     def log_marginal_terms(self, st, T, beta=1.0, col=None):
         """log of the target with (terms, hyper-means) integrated out analytically (everything else fixed), and the
         mean and Cholesky factor of their conditional (to draw them after an accepted collapsed move)."""
         P, lin, K = self.terms_system(st, T, beta, col)
-        L = np.linalg.cholesky(P)
-        y = np.linalg.solve(L, lin)
-        mean = np.linalg.solve(L.T, y)
+        L = _chol(P)
+        y = _tri(L, lin)
+        mean = _tri(L, y, 1)
         lm = K + 0.5 * float(y @ y) - float(np.sum(np.log(np.diag(L)))) + 0.5 * lin.size * LOG2PI
         return lm, mean, L
 
@@ -520,7 +694,7 @@ class Sampler:
         return cache["lm"]
 
     def _set_terms_from(self, st, cache, mean, L, T):
-        x = mean + np.linalg.solve(L.T, self.rng.standard_normal(mean.size))
+        x = mean + _tri(L, self.rng.standard_normal(mean.size), 1)
         st["tau"], st["mu"] = x[:self.nT], x[self.nT:]
         cache["ll"] = self.ev_loglik(T, st["tau"], st["lam"])
 
@@ -579,18 +753,36 @@ class Sampler:
                 lo = {"move": 0.02, "vp": 0.005, "vpvs": 0.002, "shift_xy": 0.005, "shift_z": 0.005}[m]
                 hi = {"move": 10.0, "vp": 1.0, "vpvs": 0.5, "shift_xy": 5.0, "shift_z": 5.0}[m]
                 lev["steps"][m] = float(np.clip(lev["steps"][m] * np.exp(0.6 * (a - s.target_acc)), lo, hi))
+        # joint move: column steps per kind and the depth noise on all joint moves (burn-in only, as the others)
+        for m in ("move", "vp", "vpvs", "noise"):
+            w = lev["win"]["j_all" if m == "noise" else "j_" + m]
+            if w[1] >= 10:
+                a = w[0] / w[1]
+                lo = {"move": 0.02, "vp": 0.005, "vpvs": 0.002, "noise": 0.005}[m]
+                hi = {"move": 10.0, "vp": 1.0, "vpvs": 0.5, "noise": 2.0}[m]
+                lev["jsteps"][m] = float(np.clip(lev["jsteps"][m] * np.exp(0.6 * (a - s.target_acc)), lo, hi))
         for m in lev["win"]:
             lev["win"][m] = [0, 0]
 
     # ------------------------------------------------------------------ driver
-    def run(self, n_warm, n_burn, n_samp, thin, depth_grid, state=None, log=None, log_every=500):
+    def run(self, n_warm, n_burn, n_samp, thin, depth_grid, state=None, log=None, log_every=500, states0=None):
         """Parallel tempering when settings.n_temps > 1 (geometric ladder 1 .. t_max; swaps of adjacent levels
-        after every sweep, alternating even and odd pairs); samples are saved from the beta = 1 level only."""
+        after every sweep, alternating even and odd pairs); samples are saved from the beta = 1 level only.
+        state: start of the beta = 1 level (the others start from random states); states0: one start state per
+        level (B2a truth-start ladders start every level at the true state)."""
         s, rng = self.s, self.rng
         nt = max(int(s.n_temps), 1)
         betas = np.ones(1) if nt == 1 else s.t_max ** (-np.arange(nt) / (nt - 1))
         levs = [self.new_level(b) for b in betas]
-        states = [state if (state is not None and j == 0) else self.random_state() for j in range(nt)]
+        if states0 is not None:
+            if len(states0) != nt:
+                raise ValueError("states0 needs one state per level")
+            states = states0
+        else:
+            states = [state if (state is not None and j == 0) else self.random_state() for j in range(nt)]
+        if s.n_joint and not s.collapse_terms:
+            raise ValueError("the joint move needs collapse_terms")
+        jprobs = np.asarray(s.joint_probs, float) / np.sum(s.joint_probs)
         caches = []
         for stj in states:
             T = self.predict(stj["z"], stj["vp"], stj["r"], stj["hx"], stj["hy"], stj["hz"])
@@ -606,7 +798,7 @@ class Sampler:
             stage = "warm" if it < n_warm else ("burn" if it < n_warm + n_burn else "samp")
             for j in range(nt):
                 st, cache, lev = states[j], caches[j], levs[j]
-                if stage != "warm":
+                if stage != "warm" and not s.fix_column:
                     for _ in range(s.n_vel):
                         kind = VEL_MOVES[rng.choice(5, p=probs)]
                         a = self.column_move(st, cache, kind, lev)
@@ -614,6 +806,8 @@ class Sampler:
                         lev["acc"][kind][1] += 1
                         lev["win"][kind][0] += int(a)
                         lev["win"][kind][1] += 1
+                    for _ in range(s.n_joint):
+                        self.joint_move(st, cache, VEL_MOVES[rng.choice(5, p=jprobs)], lev)
                 self.hypo_move(st, cache, bool(it % 2), lev)
                 for q in range(s.n_shift):
                     self.shift_move(st, cache, bool(q % 2), lev)
@@ -670,8 +864,12 @@ class Sampler:
         res = {k: np.asarray(v) for k, v in out.items()}
         res["trace"] = {k: np.asarray(v) for k, v in trace.items()}
         res["acc"] = {m: list(v) for m, v in levs[0]["acc"].items()}
+        res["level_acc"] = {m: np.array([lv["acc"][m] for lv in levs]) for m in levs[0]["acc"]}
+        res["level_jsteps"] = {m: np.array([lv["jsteps"][m] for lv in levs]) for m in levs[0]["jsteps"]}
+        res["level_steps"] = {m: np.array([lv["steps"][m] for lv in levs]) for m in levs[0]["steps"]}
         res["swap"] = {"accepted": swaps[:, 0], "proposed": swaps[:, 1], "betas": betas}
-        res["final_steps"] = dict(levs[0]["steps"], step_xy=levs[0]["step_xy"], step_z=levs[0]["step_z"])
+        res["final_steps"] = dict(levs[0]["steps"], step_xy=levs[0]["step_xy"], step_z=levs[0]["step_z"],
+                                  **{"joint_" + k: v for k, v in levs[0]["jsteps"].items()})
         res["timing"] = dict(self.timing, wall_s=time.perf_counter() - t_start, sweeps=n_tot, n_temps=nt)
         res["final_state"] = {k: (np.copy(v) if isinstance(v, np.ndarray) else v) for k, v in states[0].items()}
         return res

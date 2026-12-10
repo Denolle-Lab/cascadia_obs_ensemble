@@ -97,6 +97,14 @@ t = tan(angle in the fastest traversed layer) by Newton's method from a lower bo
 so the iterates increase to the root). A depth on an interface belongs to the layer below. About 1.3-2 microseconds
 per pick on one core (one vectorised call for every pick of the data set).
 
+C backend (`Settings.forward = "c"`, B2a): `bayes1d/_fa.c` is a line-by-line port of the same algorithm (same Newton
+start, tolerance and iteration cap, same head-wave rule), compiled with `gcc -O2` without fast-math by
+`bayes1d.cforward` into `bayes1d/_cbuild/` under a name carrying the source sha256, and loaded with ctypes. P and S of
+all picks are computed in one call. It equals the numpy forward to 1e-13 s (test J0, random columns with low-velocity
+zones, sources on interfaces and above the station surface, 0-260 km) and both exact codes at 0-250 km
+(`tools/fwdcheck250.py`). With LAPACK Cholesky and triangular solves in the term algebra, one level-sweep of syn50
+costs about 18 ms instead of 27 ms in numpy (B1), with the same random-number sequence.
+
 ## 6. Station terms
 
 * Hierarchy: tau_a ~ N(mu_h, sigma_h^2), h = (station group, phase); mu_h ~ N(mu0 = 0, s0^2) with s0 = 0.3 s;
@@ -160,6 +168,29 @@ beta, adjacent levels swap after each sweep (even and odd pairs alternately); sa
 4 levels up to T = 10 the swap rates were 0-0.03 on syn50 (the problem has about 250 parameters, so a working ladder
 needs tens of levels); it is kept as an option and not used by default.
 
+Joint column-and-depth move (`n_joint`, B2a). B1 failed because the column, the depths and the mean terms trade off
+along one direction (section 10); single-block moves cross it slowly. The joint move proposes a column change of one
+of the five kinds (same proposals as step 1, steps `joint_step_mult` times wider) together with a shift of every event
+depth that keeps the picks fitted:
+
+* forward shift dz_f = ridge(column -> column', depths): the linearised weighted least-squares depth shift (origin
+  times eliminated per event, term shifts solved jointly, damped by 1/joint_damp_z^2 on dz and by the terms' prior
+  precision), with the depth derivatives from a forward difference of `joint_fd` km and the residual change
+  T(column', depths) - T(column, depths);
+* proposal depths' = depths + dz_f + s * eps, eps ~ N(0, I), s adapted in burn-in (`joint_noise0` at start);
+* reverse density: dz_r = ridge(column' -> column, depths'), computed at the proposed state, and
+  eps_r = (depths - depths' - dz_r) / s; log q ratio = -|eps_r|^2/2 + |eps|^2/2 (plus the column proposal's own
+  ratio, as in step 1). The reverse shift is not minus the forward shift; using it as if it were drops this ratio.
+* acceptance on the collapsed target (terms integrated out), terms redrawn on acceptance, as in step 1. A proposal
+  that puts any event outside its depth prior is rejected.
+
+Tests J1-J3 (`tests/test_joint.py`) check the move against the prior (likelihood off, all five kinds), against an
+exact grid posterior, alone and through the tempering driver, and that a dropped ratio is detected.
+
+B2a ladder (RULES_b2a.md): 20 levels geometric to T = 6, 10 plain column moves and 5 joint moves per level-sweep, swaps
+of adjacent levels after every sweep. `fix_column` holds the column at `Sampler.fixed_column` (arm C1); the C2 arm holds
+the terms through the informative prior. `run(states0=...)` starts every level from a given state (truth-start ladders).
+
 Seeds: numpy SeedSequence(master seed).spawn(n_chains); entropy and spawn keys in manifest.json.
 Diagnostics: rank-normalised split R-hat and bulk ESS (Vehtari et al. 2021) on every monitored quantity; acceptance
 per move type; time per forward call and per sweep.
@@ -182,6 +213,12 @@ per move type; time per forward call and per sweep.
   P and S, 0-150 km, sources 0.05-30 km below the station surface; binned by distance and depth.
 * Synthetic syn50 (`tools/make_syn.py`, `tools/run_chains.py`, `tools/analyze.py`): rule written before the first
   chain (RULES_syn50.md in the results directory).
+* B2a (`tests/test_joint.py`, `tools/fwdcheck250.py`, `tools/b2a_data.py`, `tools/run_b2a.py`): J0 C backend against
+  numpy; J1 prior recovery of the joint move with ESS-based z-scores and a detected injected error; J2 joint move
+  alone against an exact grid posterior over the whole prior box; J3 the same through the tempering driver. Forward
+  check of the C backend at 0-250 km against `seismo forward reference` (sources on an interface excluded there: that
+  reference is wrong for them, P-DF3), VB1-A's independent exact code, the numpy forward and Grid2Time, plus every
+  syn50 path at the truth. Noise realisations 2 and 3 of syn50 from `SeedSequence([20261210, r])`.
 
 ## 10. Known limits
 

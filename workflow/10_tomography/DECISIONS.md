@@ -1773,3 +1773,4 @@ This answers the depth-fix study's open questions of 12-10 16:10:
 Budget: about 150-200 core-h (B3 cost table: 40 core-h per unit, x1.5-2 for load, plus about 20 for relocation), at most
 40 cores, nice 15; ask above 1,000 core-h. Nothing registered, no production grids, no catalog-scale relocation, no
 public pages without the PI. Gorda, Mendocino and the forearc units only after the two tiles show a result.
+[Note 2026-12-11 06:10, main session: the 150-200 core-h figure leaves out tempering. A 30-40 level ladder multiplies each chain's cost by about the number of levels, so B3 may cost several hundred core-h or more. The study costs B3 from the rate measured in the ladder check. If that exceeds 1,000 core-h, it first cuts the events per tile (for example to 200), then asks the PI.]

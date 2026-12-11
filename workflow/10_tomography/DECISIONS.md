@@ -1660,3 +1660,90 @@ F/F2a/stage1b/escalation_Q7_update2_Q9.md, md5 97f6e0ee, and B/escalation_B2a_st
   stage 2.
 Limits unchanged (D-B174, D-B175): study at most 48 cores at nice 15; ask above 1,000 core-h; no registration,
 production grids, catalog relocation, Zenodo or public pages without the PI. Still open: P-DF8.
+
+### D-B177 v4B study proposals: reframe S1 as full declustering (event labels), and P-1, P-2, P-6, P-12 to P-15, P-17 to P-19, P-22 (adopted 2026-12-10 19:49-21:08 PST, PI)
+PI, in the private open-questions doc (Claude Doc d7d0c5c8, read at rev 337 on 2026-12-11 05:51 PST; verbatim record
+/wd1/mdenolle_data/paper_plan/handoff_2026-12-07/PI_ANSWERS_2026-12-10_doc_rev337.md, md5 b3aee0d9). Proposals as in
+the v4b_ds study's PROPOSALS.md.
+- P-20 (K8 drops the known answer at Axial): REFRAME. PI, comment seq 20: "what we want is full declustering: what is
+  background seismicity, what is swarm, what is mainshock-aftershock"; seq 154: "i like the possible reframing proposal
+  go ahead with that". Answer cell: the primary product is an event-level label, background / swarm /
+  mainshock-aftershock (Zaliapin & Ben-Zion nearest-neighbour, checked with ETAS stochastic declustering, fitted within
+  constant-Mc network epochs). The cascade-or-driven verdict follows from the labels. K8 is replaced by a
+  label-stability check on the permanent-station, constant-Mc subset. The v4B S1 run keeps its committed rules and
+  finishes as an exploratory catalog-version comparison. Needs an amendment to the S1 rules, drafted and reviewed by the
+  PI before anything runs (owner: v4b_ds study lead, reviewed by the independent audit of D-B179).
+- P-13 yes ("absolutely!"): word the hot/cold swarm contrast as a regional reproduction, method-robust part only, citing
+  Zaliapin & Ben-Zion 2013/2016, Morton 2023, Holtkamp & Brudzinski 2011, Nishikawa & Ide 2017; never "first".
+- P-14 yes: test the Axial frequency-magnitude shape against a spectral-Mw threshold; fold into the D-B091 Axial anchor
+  gap; Methods/supplement only.
+- P-12 yes: "yes and make me an HTML file that i can visually see the waveforms and label yes or no" (seq 78: "get
+  these started"). The 153 events of the three onshore quarry-like families (PU 41, PU 1262, MSH 130) get a waveform
+  viewer with yes/no labels before any onshore swarm statement. Sending our ComCat blast labels to McBrearty is the
+  PI's step, not decided.
+- P-15 yes to all ("ok go ahead"): add the 21st ComCat Mw event; note the v5.1 raw_ID mismatch (about 43 % of rows);
+  digitise the Kuna 2020 and Chen & McGuire 2016 areas; rerun the claims register on v6.3 after G2.
+- P-1 yes: keep and flag the 2,502 v4B events with no v4 or v6.1 row, report with and without, count the symmetric set,
+  and "show me where they are" (a map).
+- P-2 NO to the note: "no we have to fix it ourselves with a velocity model". Above-surface v4B events are not sent to
+  McBrearty; we relocate them ourselves in our velocity model. Never clamp (fix-root-cause rule).
+- Before the v6.3 primary: P-22 yes (amendment computes the calibration at the v6.3 cells, reviewed before the runner
+  reads data; owner main session); P-18 (a) (fix the K3 code to fit magnitude conversions separately for ocean-bottom
+  and land segments, as the rules say); P-17 yes ("ok but that still seems overkill"); P-19 yes ("fine - also overkill
+  to me"); P-6 yes (freeze the magnitude chain and station-term recipe before the v6.3 primary reads data).
+- Order of work (main session): P-17, P-19 and P-22 apply to the T1/T2 design that the P-20 reframe replaces. They are
+  implemented only for whatever design survives the reframe amendment and the D-B179 audit; the PI's overkill remarks
+  go to that audit. P-18 (a) is a code correctness fix and goes ahead.
+- Not answered: P-5, P-7, P-8, P-21 (P-5 and P-21 drew "overkill" comments, seq 159 and 163). They go to the audit.
+
+### D-B178 Depth-support questions PQ1-PQ23 and PQ3-PQ51 as recommended, and P-DF8 (adopted 2026-12-10 19:49-21:08 PST, PI)
+PI, same doc and record as D-B177. Questions and recommendations as in
+/wd1/mdenolle_data/paper_plan/cascade_driven/depth_support_1208/README.md.
+- PQ2 (b): land-path work now; everything that rests on OBS times after the grid repair; then the model fixes as a set.
+- PQ1 (a) and (c): a model arm with published Vancouver Island crust, mantle and slab after a literature check; until
+  then flag land-P-dominated depths. PQ51 yes: an exact S check at a few land stations first, then a land-path S change.
+- PQ3: "follow publication numbers": lower oceanic-mantle Vp/Vs from 1.75 toward the published 1.67-1.71 (about 1.70)
+  after the grid repair; sediment and Moho kept; a Moho gradient tested separately.
+- PQ4: model the wedge (D-B172), "do NOT drop picks"; shelf/slope station = seafloor shallower than 2.0 km and landward
+  of the deformation front, 1.5 and 2.5 km as sensitivity.
+- PQ8, PQ44, PQ48, PQ49 as recommended (one above-seafloor node rule at the next build; Endeavour ridge Vp/Vs 1.72 kept,
+  sensitivity later; audit the listed station deviations against the forward check and waveforms; station terms from
+  well-constrained events, on copies, once the grids pass).
+- PQ40 (a) and P-DF8 (a): inventory sensor elevations and metadata depths for all stations; place stations at their
+  metadata depth at the next grid build, retiring the D-B005 rule then.
+- Catalog recipe at the next build, as recommended: PQ9 (c) (finer initial grid and a check against the it2 solution);
+  PQ11 (floor kept, with the listed flags and classes); PQ12/14/41 (best-fit depth plus expectation depth, sig_z and
+  floor share; unconstrained mark; separate group for two-minima, far-only and unbounded events; rule fixed before any
+  G2 rerun); PQ13; PQ15 (ComCat hypocentre for 900001-900003, NLLoc in extra columns); PQ16 (321 unlocated rows out with
+  reason flags; add the Mount St Helens and Mendocino equal-time windows to the D-B108 test-signal list); PQ18; PQ20;
+  PQ22; PQ50 (every reading with and without impossible references); PQ19 (epicentral for tensor matches and magnitude
+  anchors until a catalog passes G2 offshore; amends D-B171).
+- PQ17 and PQ46, with an addition: "output a report with an HTML page and waveform plots" for every flagged Blanco
+  event (55 deep after BB200 died in 2013-09, 133 with unassociated BB200 picks) and for the 127 blasts deeper than
+  20 km.
+- PQ10 (a): list the 147 trapped v6.3 events as known errors in the v6.3 notes.
+- PQ21 yes: rebuild the master.parquet moment-tensor column from the D-B171 matches, retire the ver_3 file as default in
+  four scripts, fix the missing-ID collapse in b_master.py.
+- PQ5 (a): dated correction under D-B172. The 12-08 figure of -1.4 km (Hutchinson-matched depths without the four
+  shelf/slope stations) came from solutions in the water; with the topography floor it is +10.9 km. The wedge stays
+  justified by the late S, but it fixes only part of the bias.
+- PQ23: "we fix the dates ourselves" for the 21 date-fix events; that item and the above-surface item (P-2) leave the
+  note to McBrearty. The main session drafts the note with the other items (origin-time lag, Axial/Endeavour
+  association, two bad rows) for the PI to send. PQ45 yes: ask the Krauss 2025 authors about the KEMF days; the main
+  session drafts, the PI sends.
+- Open: the sig_z limit for PQ12/14/41 (the PI's value; 171 of 279 deep-pass rows exceed 20 km); the G2 rule questions
+  PQ24-PQ43 (D-B179 audit first); PQ39 (waits on depth-fix Q9).
+Limits unchanged: no registration, production grids, catalog relocation, Zenodo or public pages without the PI.
+
+### D-B179 Independent audit of the whole test design against Science Advances practice (adopted 2026-12-10 21:01 PST, PI)
+PI, doc comment seq 367 on the G2 rules heading: "I want an independent audit to revisit this whole thing to avoid over
+engineering test. The goal is to understand the science at the level of rigor expected from Science Advances papers
+(check the references to match expectations)".
+- A reviewer with server access that did not build the S1 rules, G2 rules or the depth studies audits them: S1 RULES and
+  amendments, the P-20 reframe, the G2 depth gate and its PQ24-PQ43 rules, the depth-fix and depth-support work.
+- Benchmark: what published papers of this kind actually show (Science Advances and comparable journals on swarms,
+  declustering, OBS catalogs and offshore depths), with every reference opened and checked, not cited from memory.
+- Output: keep / simplify / drop for each test or gate, what a reviewer will ask that the design does not answer, and
+  the minimum set the paper needs. It replaces nothing by itself: the PI decides from it.
+- The first-pass audit section another Claude session added to the doc on 12-10 (no server access, references from
+  memory) is an input, not the audit.

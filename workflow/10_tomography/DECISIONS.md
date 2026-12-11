@@ -1824,3 +1824,18 @@ The S1 run on v4B (pgid 3309439) runs to its end under its committed rules, as a
 comparison; its result is reported as such, INCOMPLETE or FRAGILE where its rules say so.
 Owner: the v4b_ds study lead writes the short rules for this design and runs it, cost first; tens of core-h expected
 (audit). No catalog registration, Zenodo or public pages without the PI.
+
+### D-B183 Relocate the hot-segment swarms with cross-correlation and GrowClust3D, and test migration (adopted 2026-12-11 13:28 PST, PI)
+PI, main session, 2026-12-11 13:28 PST (transcript 89faece1 line 14805), verbatim: "go with the swarm relocation".
+Plan: /wd1/mdenolle_data/paper_plan/swarm_reloc_plan_1211/PLAN.md and swarms.csv (D-B181 4 A), as written:
+- 12 swarm-like sequences of v6.3 (4,804 events; Axial 2015 eruption, 8 Blanco, 2 Gorda Ridge, 1 south of Endeavour),
+  chosen by single linkage at 5 km and 12 h, at least 40 events, largest event under half the summed moment. All 12
+  are relocated; only the 7 that the v6.1 nearest-neighbour labels call swarms count in the paper-level reading.
+- Cached waveforms and the 11-25 cross-correlation times (tomo_v1/cc_dt_all), topped up for 223 events and the
+  unmeasured pairs (3-15 Hz, CC >= 0.7, triangle-closure cut); the 4 OBS with uncorrected clock drift are dropped.
+- GrowClust3D (hypoDD v1.3 fallback), one published 1D model per segment (Wilcock 2016, Kuna 2019, Braunmiller &
+  Nabelek 2008, Weekly 2013); relative errors from a 100-resample bootstrap.
+- Migration: diffusion envelope r = sqrt(4 pi D t), constant-speed front and no migration, against 1,000 time shuffles
+  per swarm.
+Budget about 5 core-h (20 at most), at most 32 cores at nice 15. Outputs private on /wd1 (v6.3 is unpublished): nothing
+in git, Zenodo or public pages. One sanity check per step (D-B179, D-B182).

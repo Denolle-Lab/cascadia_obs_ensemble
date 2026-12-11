@@ -213,7 +213,7 @@ def figure(path, arms_L4, truth, label):
         o = np.argsort(ev["med_Ta_km"].values)
         x = np.arange(o.size)
         ax.fill_between(x, -ev["loc_err_km"].values[o], ev["loc_err_km"].values[o], color="0.85",
-                        label="location error (pooled 68 % half-width)")
+                        label="location error s_e (median within-ladder 68 % half-width)")
         ax.plot(x, ev["offset_km"].values[o], "o", ms=3.5, color="#c2571a", label="random minus truth start")
         ax.plot(x, ev["same_T_km"].values[o] / np.sqrt(2), "_", ms=6, color="#1f5fa8",
                 label="truth a minus truth b, / sqrt 2")

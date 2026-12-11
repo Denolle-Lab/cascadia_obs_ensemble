@@ -69,6 +69,24 @@ def default_envelope():
                     r_hi=[6.0, 4.0, 2.5, 2.2, 2.2])
 
 
+VPVS_FLOOR_PUBLISHED = 1.60
+
+
+def published_envelope(r_floor=VPVS_FLOOR_PUBLISHED):
+    """Envelope of stage L1 (PI decision D-B180, PQ3): the B1 envelope with the Vp/Vs floor raised from 1.45 to about
+    1.6 at every knot. Published oceanic and forearc crust and mantle Vp/Vs lie above it (oceanic mantle 1.67-1.71,
+    PQ3; crust about 1.75-2.0); marine sediment keeps its published high range (Vp/Vs up to 6 at the top, 4 at 2 km),
+    so the floor constrains only the rock below the sediment. The top knots keep the same floor because the column
+    cannot tell sediment from bare basement under a station; the floor excludes no published value there. Vp bounds
+    are those of the B1 envelope."""
+    b1 = default_envelope()
+    return Envelope(z_knots=b1.z_knots, vp_lo=b1.vp_lo, vp_hi=b1.vp_hi,
+                    r_lo=np.full(b1.z_knots.size, float(r_floor)), r_hi=b1.r_hi)
+
+
+ENVELOPES = {"b1": default_envelope, "published": published_envelope}
+
+
 @dataclass
 class ColumnPrior:
     envelope: Envelope = field(default_factory=default_envelope)

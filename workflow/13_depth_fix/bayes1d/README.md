@@ -48,6 +48,20 @@ combined checks/forward/forward_check.json next to the output directory.
 The synthetic data carry the geometry of a private pick set: keep them, and every number derived from them, out of
 git and public pages.
 
+## Stage L1 (ladder repair, RULES_l1.md)
+
+    # one ladder: arm A0 or C2, realisation, run 0|1, start truth|random (40 levels to T = 20, prior redraws at T >= 9,
+    # Vp/Vs floor 1.60); detached, one process per ladder, nice 15
+    $PY tools/run_l1.py --data <dataset.npz> --truth <truth.json> --arm A0 --realisation 3 --run 0 --start random \
+        --out <chains dir>
+    # pilot ladders and the prior-redraw acceptance at the hot levels
+    $PY tools/run_l1.py ... --pilot --warm 100 --burn 700 --samp 0
+    $PY tools/l1_pilot.py --chain <chains dir>/pilot_<arm>_r<r>/chain_1 --n-draws 1000 --n-hot 3 --out <prefix>
+    # the paired truth-start/random-start rule, cost table and figure (--calibration: the B2a stage 1 chains)
+    $PY tools/score_l1.py --chains <chains dir> --arms A0:3,C2:1 --out <results> --truth <truth.json> --rules RULES_l1.md
+    # per level-sweep cost against events, picks and terms (replicated synthetic data sets, timing only)
+    $PY tools/time_l1.py --data <dataset.npz> --truth <truth.json> --out <csv>
+
 ## Configuration
 
 `run_chains.py --config file.json` overrides the defaults of `DEFAULT_CFG` (envelope, zmax, kmin, kmax, ev_zmax_bsl,

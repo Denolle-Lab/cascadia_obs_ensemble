@@ -130,6 +130,13 @@ class Settings:
     joint_damp_z: float = 5.0            # km: damping scale of the depth shifts in the ridge least squares
     joint_fd: float = 0.005              # km: finite-difference step of dT/dz
     fix_column: bool = False             # column held fixed (control C1): no column or joint moves
+    # L1 additions (defaults leave the B2a sampler unchanged, random-number sequence included)
+    level_rng: bool = False              # one random stream per level and one for the swaps (SeedSequence spawned from
+                                         # a seed drawn from the sampler's generator): a level's sweep uses only its own
+                                         # stream, so updating levels in any order, or on separate processes that meet
+                                         # at the swap step, gives the same result bit for bit
+    n_redraw: int = 0                    # prior-redraw moves of the column per sweep at the hot levels (L1)
+    redraw_t_min: float = float("inf")   # levels with temperature >= redraw_t_min get the prior-redraw moves
 
     def to_dict(self):
         return asdict(self)
@@ -195,6 +202,8 @@ class Sampler:
         self.prior_only = False          # tests: switch the likelihood off (prior sampling)
         self.fixed_column = None         # (z, vp, r) nodes used by random_state when settings.fix_column
         self.joint_debug = None          # tests only: "no_hastings" or "symmetric" break the joint move on purpose
+        self.level_order = None          # tests only: order in which the levels are swept (default 0..n-1)
+        self.redraw_debug = None         # tests only: "untempered" judges the prior redraw at beta = 1 on purpose
         if settings.forward == "c":
             from .cforward import first_arrival_c, first_arrival_ps
             self.fa = first_arrival_c
@@ -331,7 +340,8 @@ class Sampler:
                                                 shift_z=s.step_shift),
                    jsteps=dict(move=jm * s.step_z, vp=jm * s.step_vp, vpvs=jm * s.step_r, noise=s.joint_noise0),
                    step_xy=np.full(E, s.step_xy0), step_z=np.full(E, s.step_z0),
-                   acc={m: [0, 0] for m in VEL_MOVES + ("epi", "depth", "shift_xy", "shift_z", "noise") + JOINT_MOVES},
+                   acc={m: [0, 0] for m in VEL_MOVES + ("epi", "depth", "shift_xy", "shift_z", "noise") + JOINT_MOVES
+                        + ("redraw",)},
                    win={m: [0, 0] for m in VEL_MOVES + ("shift_xy", "shift_z") + JOINT_MOVES + ("j_all",)})
         for key in ("epi", "depth"):
             lev["acc_ev_" + key] = np.zeros(E)
@@ -544,6 +554,58 @@ class Sampler:
             lev["acc"][key][0] += 1
             lev["win"][key][0] += 1
             lev["win"]["j_all"][0] += 1
+            return True
+        return False
+
+    # ------------------------------------------------------------------ prior redraw of the column (L1)
+    def prior_column(self):
+        """One draw of the column from its prior: k uniform on kmin..kmax, then k nodes i.i.d. (depth uniform on
+        [0, zmax], Vp and Vp/Vs uniform within the envelope at that depth). Coincident nodes (measure zero) are
+        redrawn."""
+        cp, rng = self.cp, self.rng
+        while True:
+            k = int(rng.integers(cp.kmin, cp.kmax + 1))
+            z = rng.uniform(0.0, cp.zmax, k)
+            lo, hi, rlo, rhi = cp.envelope.bounds(z)
+            vp, r = rng.uniform(lo, hi), rng.uniform(rlo, rhi)
+            try:
+                nodes_to_layers(z, vp, r)
+                return z, vp, r
+            except ValueError:
+                continue
+
+    def redraw_move(self, st, cache, lev=None):
+        """Independence Metropolis-Hastings move of the whole column with the column prior as proposal (stage L1,
+        "hot levels redrawn from the prior"). On unordered node sets the proposal density equals the prior density
+        (k uniform, k i.i.d. nodes), so the two cancel and the acceptance is min(1, exp(lm' - lm)), lm the collapsed
+        target at the level's beta (terms and hyper-means integrated out, redrawn on acceptance, as every collapsed
+        column move). Hypocentres, sigma and lambda do not change. Replacing a state by a prior draw without this test
+        would not leave the level's target invariant (unless beta = 0)."""
+        lev = lev if lev is not None else self._lev0
+        lev["acc"]["redraw"][1] += 1
+        z2, vp2, r2 = self.prior_column()
+        if self.prior_only:
+            st["z"], st["vp"], st["r"] = z2, vp2, r2
+            lev["acc"]["redraw"][0] += 1
+            return True
+        T2 = self.predict(z2, vp2, r2, st["hx"], st["hy"], st["hz"])
+        if self.redraw_debug == "untempered":       # tests only: the acceptance ignores the level's temperature
+            lm1 = self.log_marginal_terms(st, cache["T"], 1.0)[0]
+            lm2 = self.log_marginal_terms(st, T2, 1.0, col=(z2, vp2, r2))[0]
+            if np.log(self.rng.uniform()) < lm2 - lm1:
+                st["z"], st["vp"], st["r"] = z2, vp2, r2
+                cache["T"], cache["lm"] = T2, None
+                self.gibbs_terms(st, cache, lev)
+                lev["acc"]["redraw"][0] += 1
+                return True
+            return False
+        lm1 = self._current_lm(st, cache, lev)
+        lm2, mean2, L2 = self.log_marginal_terms(st, T2, lev["beta"], col=(z2, vp2, r2))
+        if np.log(self.rng.uniform()) < lm2 - lm1:
+            st["z"], st["vp"], st["r"] = z2, vp2, r2
+            cache["T"], cache["lm"] = T2, lm2
+            self._set_terms_from(st, cache, mean2, L2, T2)
+            lev["acc"]["redraw"][0] += 1
             return True
         return False
 
@@ -769,11 +831,27 @@ class Sampler:
         """Parallel tempering when settings.n_temps > 1 (geometric ladder 1 .. t_max; swaps of adjacent levels
         after every sweep, alternating even and odd pairs); samples are saved from the beta = 1 level only.
         state: start of the beta = 1 level (the others start from random states); states0: one start state per
-        level (B2a truth-start ladders start every level at the true state)."""
-        s, rng = self.s, self.rng
+        level (B2a truth-start ladders start every level at the true state).
+        Each start state carries a lineage label (its start level) that travels with it through swaps: the trace
+        records the lineage at every level, and a round trip is counted when a lineage that has reached the hottest
+        level comes back to the beta = 1 level. The final state of every level is returned (final_states)."""
+        s = self.s
         nt = max(int(s.n_temps), 1)
         betas = np.ones(1) if nt == 1 else s.t_max ** (-np.arange(nt) / (nt - 1))
         levs = [self.new_level(b) for b in betas]
+        rng_main = self.rng
+        if s.level_rng:
+            seeds = np.random.SeedSequence(int(rng_main.integers(2 ** 63))).spawn(nt + 1)
+            level_rngs = [np.random.default_rng(q) for q in seeds[:nt]]
+            rng = np.random.default_rng(seeds[nt])                        # swaps only
+        else:
+            level_rngs = [rng_main] * nt
+            rng = rng_main
+        order = list(range(nt)) if self.level_order is None else list(self.level_order)
+        if sorted(order) != list(range(nt)):
+            raise ValueError("level_order must be a permutation of the levels")
+        if self.level_order is not None and not s.level_rng and nt > 1:
+            raise ValueError("level_order needs level_rng")
         if states0 is not None:
             if len(states0) != nt:
                 raise ValueError("states0 needs one state per level")
@@ -790,24 +868,34 @@ class Sampler:
         probs = np.asarray(s.move_probs, float) / np.sum(s.move_probs)
         out = {k: [] for k in ("ll", "k", "lam", "mu", "sig", "tau", "hx", "hy", "hz", "t0", "vp_prof", "vs_prof",
                                "z_nodes", "vp_nodes", "r_nodes")}
-        trace = {k: [] for k in ("sweep", "ll", "k", "lamP", "lamS", "ll_levels")}
+        trace = {k: [] for k in ("sweep", "ll", "k", "lamP", "lamS", "ll_levels", "lineage_levels")}
         swaps = np.zeros((max(nt - 1, 1), 2), int)
+        lineage = np.arange(nt)                  # lineage label of the state at each level (its start level)
+        last_end = np.zeros(nt, int)             # per lineage: -1 last touched level 0, +1 last touched the top
+        last_end[lineage[0]] = -1
+        if nt > 1:
+            last_end[lineage[nt - 1]] = 1
+        trips = np.zeros(nt, int)                # completed round trips (top -> level 0) per lineage
         n_tot = n_warm + n_burn + n_samp
         t_start = time.perf_counter()
         for it in range(n_tot):
             stage = "warm" if it < n_warm else ("burn" if it < n_warm + n_burn else "samp")
-            for j in range(nt):
+            for j in order:
                 st, cache, lev = states[j], caches[j], levs[j]
+                self.rng = level_rngs[j]
                 if stage != "warm" and not s.fix_column:
                     for _ in range(s.n_vel):
-                        kind = VEL_MOVES[rng.choice(5, p=probs)]
+                        kind = VEL_MOVES[self.rng.choice(5, p=probs)]
                         a = self.column_move(st, cache, kind, lev)
                         lev["acc"][kind][0] += int(a)
                         lev["acc"][kind][1] += 1
                         lev["win"][kind][0] += int(a)
                         lev["win"][kind][1] += 1
                     for _ in range(s.n_joint):
-                        self.joint_move(st, cache, VEL_MOVES[rng.choice(5, p=jprobs)], lev)
+                        self.joint_move(st, cache, VEL_MOVES[self.rng.choice(5, p=jprobs)], lev)
+                    if s.n_redraw and 1.0 / lev["beta"] >= s.redraw_t_min * (1 - 1e-12):
+                        for _ in range(s.n_redraw):
+                            self.redraw_move(st, cache, lev)
                 self.hypo_move(st, cache, bool(it % 2), lev)
                 for q in range(s.n_shift):
                     self.shift_move(st, cache, bool(q % 2), lev)
@@ -824,7 +912,13 @@ class Sampler:
                         states[j], states[j + 1] = states[j + 1], states[j]
                         caches[j], caches[j + 1] = caches[j + 1], caches[j]
                         caches[j]["lm"] = caches[j + 1]["lm"] = None        # computed at the other temperature
+                        lineage[j], lineage[j + 1] = lineage[j + 1], lineage[j]
                         swaps[j, 0] += 1
+                if last_end[lineage[0]] == 1:
+                    trips[lineage[0]] += 1
+                last_end[lineage[0]] = -1
+                last_end[lineage[nt - 1]] = 1
+            self.rng = level_rngs[0]
             st, cache = states[0], caches[0]
             if (it + 1) % 10 == 0:
                 trace["sweep"].append(it + 1)
@@ -833,6 +927,7 @@ class Sampler:
                 trace["lamP"].append(float(st["lam"][0]))
                 trace["lamS"].append(float(st["lam"][1]))
                 trace["ll_levels"].append([float(c["ll"].sum()) for c in caches])
+                trace["lineage_levels"].append(lineage.copy())
             if stage == "samp" and (it - n_warm - n_burn + 1) % thin == 0:
                 out["ll"].append(float(cache["ll"].sum()))
                 out["k"].append(int(st["z"].size))
@@ -872,6 +967,11 @@ class Sampler:
                                   **{"joint_" + k: v for k, v in levs[0]["jsteps"].items()})
         res["timing"] = dict(self.timing, wall_s=time.perf_counter() - t_start, sweeps=n_tot, n_temps=nt)
         res["final_state"] = {k: (np.copy(v) if isinstance(v, np.ndarray) else v) for k, v in states[0].items()}
+        res["final_states"] = [{k: (np.copy(v) if isinstance(v, np.ndarray) else v) for k, v in stj.items()}
+                               for stj in states]
+        res["round_trips"] = {"per_lineage": trips.copy(), "total": int(trips.sum()),
+                              "final_lineage": lineage.copy()}
+        self.rng = rng_main
         return res
 
 

@@ -3,7 +3,7 @@
 Transdimensional, hierarchical McMC inversion for a minimum-1D velocity column (Vp and Vp/Vs), hypocentres, station
 terms and pick noise, after Ryberg & Haberland (2019, GJI 218, 840-857, doi:10.1093/gji/ggz177; full text read,
 sha256 25c79fc0...d4fc9). Stage B1 of the depth-fix study (plan EL-094, experiment key
-tomography/offshore-min1d/bayesian-transd-mcmc). Version 0.1.0.
+tomography/offshore-min1d/bayesian-transd-mcmc). Version 0.1.0 (B1), 0.2.0 (B2a), 0.3.0 (L1).
 
 ## 1. Scope
 
@@ -23,7 +23,9 @@ station terms a 1D-plus-terms description of the offshore data can resolve, and 
   r | z ~ U(r_lo(z), r_hi(z)); bounds are piecewise linear in depth (the envelope, `model.default_envelope`):
   Vp 1.5-6.5 km/s at 0 km, 1.5-7.5 at 2 km, 2.5-8.5 at 5 km, 4.0-8.8 from 12 km; Vp/Vs 1.45-6.0 at 0 km, 1.45-4.0
   at 2 km, 1.45-2.5 at 5 km, 1.45-2.2 from 12 km. The top allows marine sediment (Vp/Vs up to 6). There is no
-  continental Vp(Vs) rule and no Vp/Vs floor other than 1.45.
+  continental Vp(Vs) rule and no Vp/Vs floor other than 1.45. Stage L1 (`model.published_envelope`, PI decision
+  D-B180, PQ3) raises the floor to 1.60 at every knot: published oceanic and forearc crust and mantle values lie
+  above it (oceanic mantle 1.67-1.71), and marine sediment keeps its high range at the top (upper bounds unchanged).
 * Hypocentre prior: uniform in a map box (the events' extent plus a pad) and in depth between the local solid
   surface w(x, y) (GMRT bathymetry/topography, events in the solid Earth) and 40 km below sea level.
 * Station terms (section 6), noise (section 7).
@@ -190,6 +192,20 @@ exact grid posterior, alone and through the tempering driver, and that a dropped
 B2a ladder (RULES_b2a.md): 20 levels geometric to T = 6, 10 plain column moves and 5 joint moves per level-sweep, swaps
 of adjacent levels after every sweep. `fix_column` holds the column at `Sampler.fixed_column` (arm C1); the C2 arm holds
 the terms through the informative prior. `run(states0=...)` starts every level from a given state (truth-start ladders).
+
+L1 ladder (bayes1d 0.3.0, RULES_l1.md, PI decision D-B180): the one sampler repair after B2a stage 1. A pilot chose,
+by a rule written before it ran, between a 30-40 level ladder to T = 20 and hot levels redrawn from the prior. Replacing
+a hot state by a prior draw without an acceptance test does not leave that level's target invariant (unless beta = 0),
+so the redraw is an independence Metropolis move of the whole column with the column prior as proposal
+(`redraw_move`): on unordered node sets the proposal and prior densities cancel and the acceptance is
+min(1, exp(lm' - lm)) at the level's beta, terms integrated out and redrawn as in every collapsed move. It is only
+accepted where the likelihood is flat enough, which a ladder to T = 6 does not reach, so it runs on the 40-level
+ladder to T = 20, once per sweep at every level with T >= 9 (`n_redraw`, `redraw_t_min`). Checked against an exact grid
+posterior at beta = 1 and 0.3, with an acceptance judged at the wrong temperature flagged (tests/test_l1.py).
+`level_rng`: one random stream per level and one for the swaps, so that the result does not depend on the order in
+which the levels are swept (tested bit for bit): levels can run on separate processes that meet at the swap step.
+Each state carries a lineage label through the swaps (round trips counted from the hottest level back to T = 1), and
+the final state of every level is returned (`final_states`).
 
 Seeds: numpy SeedSequence(master seed).spawn(n_chains); entropy and spawn keys in manifest.json.
 Diagnostics: rank-normalised split R-hat and bulk ESS (Vehtari et al. 2021) on every monitored quantity; acceptance

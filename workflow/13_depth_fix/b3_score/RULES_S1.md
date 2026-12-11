@@ -142,7 +142,26 @@ registered_outputs:
 ## 9. Deviations log
 
 ```yaml deviations
-deviations: []
+deviations:
+  - id: DEV-001
+    written_at: '2026-12-11T07:41:17-0800'
+    by: study lead
+    before_first_score: true
+    state_at_writing: 'no C or B arm exists; R1a has written only its G6 and recovery tables; no measure has been computed on any arm'
+    change: 'Lange datum. Reading 1 stays bsl, now on the basis of the paper figures (Lange 2026 Fig. 2c p. 8, Sect. 5.3 p. 12; file floor of 3.0 km with 299 of 13,503 events at 3.0 km; S1b, ledger EL-271). Reading 2 (bsf) is demoted to a reported sensitivity: the word uses reading 1 and the bsf word is printed beside it; it no longer makes a word reference-dependent.'
+    why: 'S1b read the datum from the source; the bsf reading contradicts the paper figures.'
+  - id: DEV-002
+    written_at: '2026-12-11T07:41:17-0800'
+    by: study lead
+    before_first_score: true
+    change: 'Hutchinson ez unit. Table A2 ez is in metres (supplement and thesis captions; relative-relocation output layout; S1b, EL-271). PQ50 reading (b) for Hutchinson applies ez > 5 km to ez in metres (ez > 5,000 m) and keeps the above-surface flag; the km reading of section 3 is withdrawn. Flag counts are reported for both unit readings.'
+    why: 'The km reading removed 52 of 113 Nootka pairs on a unit error.'
+  - id: DEV-003
+    written_at: '2026-12-11T07:41:17-0800'
+    by: study lead
+    before_first_score: true
+    change: 'No reference added. Zhou 2024 (Zenodo 12569791; datum not stated, 22.7 % of depths shallower than 3 km, processing undocumented, same X9 stations as Lange) and Journeau 2026 (Zenodo 18501127; paper unread, datum not stated) stay out of the scoring; Kuna 2020 has no public catalogue. Ren 2023 datum reading 1 (bsf) is now stated in the source (S1b).'
+    why: 'Datum and processing unknown; adding them would need both datum readings and an unread paper.'
 post_hoc_outputs: []
 ```
 
@@ -166,6 +185,6 @@ post_hoc_outputs: []
   s1_power.py 304c041b29c2d4d6, power_P1.csv f5ef3f38eaf533ee (P1, P2 and the decision table; section 7).
 - **A6 Reviews**: no fresh reviewers before the commit; D-B180 sets one verifier pass at the end (V1) and this agent
   spawns no agent. The statistics question (can the test reject either hypothesis at the real sizes) is answered by A5.
-- **A7 Amendments**: 0 so far. A change before the first score is a deviation (section 9, with the time from `date`);
+- **A7 Amendments**: 3 before the first score (DEV-001 to DEV-003, section 9). A change before the first score is a deviation (section 9, with the time from `date`);
   after it, post hoc. Results sit outside git: the order check compares this file's commit time with the result files'
   times.

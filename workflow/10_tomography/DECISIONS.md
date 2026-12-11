@@ -1797,3 +1797,30 @@ headline. 3. go with A. 4. go with A."
   migration, with its cost; it comes back to the PI for a go.
 - Open: audit question 1 (adopt the minimal design; the PI asked why the tests use a few hundred events when the
   catalog holds about 200,000) and question 2 (the running S1 run on v4B).
+
+### D-B182 Adopt the audit's minimal design for the swarm-share analysis; the S1 run on v4B finishes (adopted 2026-12-11 13:10 PST, PI)
+PI, main session, 2026-12-11 13:10 PST (transcript 89faece1 line 14532), verbatim: "1 yes adopt minimal design, let
+S1 continue". This answers questions 1 and 2 on the independent audit (D-B179; audit_1211/AUDIT.md section 3), after the
+main session explained that the S1 tests use a few hundred events per cold segment because of one common cut at
+M 2.15 (v6.1: 171,997 events, 130,830 with a magnitude, 9,206 at M >= 2.15), while each segment keeps thousands at its
+own completeness.
+The design (audit section 3, headline of D-B181: the share of swarm seismicity increases at hot boundaries):
+- Completeness Mc(t) per segment and per OBS deployment epoch, recording gaps excluded; b-values by the standard and
+  b-positive methods (Methods/supplement only, D-B mc-not-science rule).
+- Event labels on epicentral distance with the Zaliapin & Ben-Zion nearest-neighbour method: background, swarm,
+  mainshock-aftershock; each segment at its own Mc per epoch; the common Mc is a cross-check only.
+- ETAS cross-check with a time-varying background; the old T1 becomes the ETAS side of the labels: each segment's share
+  of events in excess windows, with an interval. For cold segments, an upper bound on that share (the purpose of P-5).
+- Label checks: location jitter (Monte Carlo within each event's error), Mc + 0.3, NND and ETAS parameters, catalog
+  version (v6.1, v6.3, v4B), time-shuffled catalogs, matched degradation of the hot/cold contrast, synthetic accuracy.
+- Known answers: the 2015 Axial eruption, the 2014 Mw 6.8 Gorda sequence, the Blanco swarms of Kuna et al. 2019.
+- Swarm migration by double-difference relocation of the largest swarms (D-B181 4 A, plan pending).
+- Absolute depth only near stations, checked with S-P; G2 is off this paper's critical path (labels and segment
+  assignment are epicentral). The depth-fix Blanco run of D-B181 goes on as its own question.
+Dropped for this paper: the decision table, Holm and Benjamini-Hochberg, FRAGILE, the size-cell calibrations (P-4,
+P-22, A6), P-17, P-19, T3 and T4 as tests (descriptive supplement at most), and 12 of the 18 controls (audit 2.3 lists
+them). This supersedes those parts of D-B177 for the v6.3 analysis; P-18 (a) and the record fixes stay.
+The S1 run on v4B (pgid 3309439) runs to its end under its committed rules, as an exploratory catalog-version
+comparison; its result is reported as such, INCOMPLETE or FRAGILE where its rules say so.
+Owner: the v4b_ds study lead writes the short rules for this design and runs it, cost first; tens of core-h expected
+(audit). No catalog registration, Zenodo or public pages without the PI.

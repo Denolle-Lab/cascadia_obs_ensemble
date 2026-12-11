@@ -528,10 +528,16 @@ def scale_propagation():
 
 # ------------------------------------------------------------------------------------------- E3 register
 CLAIMS = {
-    "C01": ("With ZBZ clustering, swarm share separates the hot segments (BL GR AX JR MSH) from the cold ones (GP MFZ "
-            "MTJ GS EXP): the lowest hot share is above the highest cold share (GS on its depth-free subset). The "
-            "split is method-dependent: with a second clustering method (C01b) only BL and GR stay above GP, MFZ "
-            "and MTJ in both catalogs tested",
+    "C01": ("Regional reproduction, with ZBZ clustering, of a published result: swarm-like clustering at spreading "
+            "ridges and their transforms (Zaliapin & Ben-Zion 2013, 2016). Swarm share at the hot segments (BL GR AX "
+            "JR MSH; v4B MSH pending the PI's test-pulse labels) against the cold ones (GP MFZ MTJ GS EXP); hot and "
+            "cold are study labels: GP is a young plate interior, MFZ a transform and MTJ a triple junction, not cold "
+            "lithosphere in the published sense, so this does not test heat-flow control. Tested here as: the lowest "
+            "hot share is above the highest cold share (GS on its depth-free subset). That full split is ZBZ only and "
+            "not claimed: with a second clustering method (C01b) only BL and GR stay above GP, MFZ and MTJ in both "
+            "catalogs tested (5 km / 1 day windows; 3 km / 0.5 day windows at Mc only; post hoc). The 10 km / 3 day "
+            "windows cannot type swarms at MTJ and BL, where the shares sit near the time-shuffle null (post hoc, "
+            "verify/p13/new_test). The claim is that method-robust part",
             "epicentre;time;magnitude", "descriptive (min hot > max cold, ZBZ clustering)", "within"),
     "C01b": ("With a second clustering method (fixed space-time windows of 5 km and 1 day; typing TB by time only, "
              "TA by the ZBZ indicators S1 and S2), the lowest hot share is above the highest cold share",
@@ -581,11 +587,16 @@ CLAIMS = {
 def register(vt, lit, sp):
     rows = []
     litcol = {
-        "C01": "not new: the hot/cold contrast is published (Zaliapin & Ben-Zion 2013, doi:10.1002/jgrb.50178; 2016, "
-               "doi:10.1093/gji/ggw300; P-SEQ-153); local pieces in Wilcock, Archer & Purdy 2002, Kuna et al. 2019, "
-               "Hsu et al. 2026, Morton et al. 2023; counterpoints: subduction swarms are common (Holtkamp & "
-               "Brudzinski 2011; Nishikawa & Ide 2017) and GS hosts a published slab swarm (Morton et al. 2023 "
-               "swarm 12). Circular: the groups were chosen with it (circularity.md)",
+        "C01": "regional reproduction: swarm-like clustering at ridges and their transforms is published, with "
+               "burst-like clustering in cold lithosphere (Zaliapin & Ben-Zion 2013, doi:10.1002/jgrb.50178; 2016, "
+               "doi:10.1093/gji/ggw300; P-SEQ-153); the cold group here (young Gorda plate interior, Mendocino "
+               "transform, triple junction; priors row CP-GO-1) is not cold lithosphere in that sense, so the heat-flow "
+               "control is not tested; local pieces in Wilcock, Archer & Purdy 2002, Kuna et al. 2019, Hsu et al. "
+               "2026, Morton et al. 2023; counterpoints: swarms are published at many subduction zones (Holtkamp & "
+               "Brudzinski 2011, doi:10.1016/j.epsl.2011.03.004; Nishikawa & Ide 2017, doi:10.1002/2017JB014188, swarm "
+               "activity correlated with the curvature of the incoming plate) and GS hosts a published slab swarm "
+               "that lasted more than a year (Morton et al. 2023 swarm 12, doi:10.1029/2023JB026607). Circular: the "
+               "groups were chosen with it (circularity.md)",
         "C01b": "as C01; the largest v6.1 GS cluster under the second method (2014-07-15) matches Morton et al. "
                 "(2023) slab swarm 12 and is typed swarm by TA (verifier B, EL-041)",
         "C02": "no published cross-segment reference; per segment see C15 and literature_scores.csv",

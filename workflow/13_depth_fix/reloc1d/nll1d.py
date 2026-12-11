@@ -172,12 +172,15 @@ def build_column_grid(col: Column, phase: str, g: GridSpec, wd: Path, nllbin: Pa
     return info
 
 
-def write_station_grids(info: dict, stations, root: Path, sea_level_datum=False):
+def write_station_grids(info: dict, stations, root: Path, sea_level_datum=False, z_box=None):
     """Per-station headers (z origin shifted by w_s) and links to the shared buffer.
 
     stations: iterable of (label, x_km, y_km, w_km_bsl). sea_level_datum=True writes the alternative convention
     (column hung from sea level for every station, z origin not shifted, station placed at its depth): used only to
-    measure what a wrong datum would do (gate G6_station_datum)."""
+    measure what a wrong datum would do (gate G6_station_datum).
+    z_box=(z_top, z_bottom) of the NLLoc search grid: every station's grid must span it. NLLoc (IsGrid2DBigEnough)
+    otherwise REJECTS the arrival without a message at the default verbosity: with a d range starting at d_min, a
+    station deeper than z_top - d_min loses all its picks."""
     root = Path(root)
     root.parent.mkdir(parents=True, exist_ok=True)
     f0 = info["hdr_lines"][0].split()
@@ -185,9 +188,13 @@ def write_station_grids(info: dict, stations, root: Path, sea_level_datum=False)
     tl = [ln for ln in info["hdr_lines"] if ln.startswith("TRANSFORM")]
     if len(tl) != 1:
         raise RuntimeError("time grid header without one TRANSFORM line")
+    nz, dz = int(f0[2]), float(f0[8])
     n = 0
     for lab, x, y, w in stations:
         oz = float(f0[5]) + (0.0 if sea_level_datum else float(w))
+        if z_box is not None and (oz > z_box[0] + 1e-9 or oz + (nz - 1) * dz < z_box[1] - 1e-9):
+            raise RuntimeError(f"{lab} {ph}: grid z {oz:.3f}..{oz + (nz - 1) * dz:.3f} does not span the search "
+                               f"box {z_box[0]}..{z_box[1]} (NLLoc would reject the arrival)")
         line1 = " ".join(f0[:5] + [f"{oz:.6f}"] + f0[6:])
         hdr = Path(f"{root}.{ph}.{lab}.time.hdr")
         hdr.write_text(f"{line1}\n{lab} {x:.6f} {y:.6f} {w:.6f}\n{tl[0]}\n")
@@ -223,6 +230,8 @@ def obs_lines(eid, picks, t_ref):
     """NLLOC_OBS block. picks: iterable of (sta, phase, t_abs numpy datetime64[ns] or seconds after t_ref, err)."""
     out = [f"PUBLIC_ID {eid}"]
     for sta, ph, t, err in picks:
+        if hasattr(t, "to_datetime64"):
+            t = t.to_datetime64()
         if not isinstance(t, np.datetime64):
             t = t_ref + np.timedelta64(int(round(float(t) * 1e9)), "ns")
         s = str(np.datetime64(t, "ns"))
@@ -282,7 +291,10 @@ def parse_hyp(path):
         elif ln.startswith("STATISTICS"):
             f = ln.split()
             d = {f[i]: f[i + 1] for i in range(1, len(f) - 1, 2)}
-            out.update(expect_z=float(d.get("ExpectZ", "nan")), cov_zz=float(d.get("CovZZ", "nan")))
+            # NLL_FORMAT_VER_2: "STATISTICS ExpectX x Y y Z z CovXX . XY . XZ . YY . YZ . ZZ . EllAz1 ..."
+            out.update(expect_x=float(d.get("ExpectX", "nan")), expect_y=float(d.get("Y", "nan")),
+                       expect_z=float(d.get("Z", "nan")), cov_zz=float(d.get("ZZ", "nan")),
+                       ell_len3=float(d.get("Len3", "nan")))
         elif ln.startswith("PHASE "):
             inph = True
         elif ln.startswith("END_PHASE"):
@@ -333,3 +345,58 @@ def tile_box_tm(tile, proj_tm, n=21):
     tx, ty = proj_tm(lon, lat)
     tx, ty = np.asarray(tx) / 1e3, np.asarray(ty) / 1e3
     return float(np.floor(tx.min())), float(np.ceil(tx.max())), float(np.floor(ty.min())), float(np.ceil(ty.max()))
+
+
+# ------------------------------------------------------------------------------------- replica of NLLoc's 2-D lookup
+VERY_SMALL_DOUBLE = 1.0e-30
+
+
+class GridReader:
+    """Reads the recipe's per-station 2-D time grids exactly as NLLoc does (GridLib.c ReadAbsInterpGrid2d: epicentral
+    distance from the station position of the header, z - origz, bilinear InterpSquareLagrange on the float32 nodes;
+    out of grid or negative corner -> NaN). Buffers are shared by link target."""
+
+    def __init__(self, root):
+        self.root = str(root)
+        self._hdr = {}
+        self._buf = {}
+
+    def hdr(self, phase, sta):
+        k = (phase, sta)
+        if k not in self._hdr:
+            ln = Path(f"{self.root}.{phase}.{sta}.time.hdr").read_text().splitlines()
+            f0, f1 = ln[0].split(), ln[1].split()
+            h = dict(numx=int(f0[0]), ny=int(f0[1]), nz=int(f0[2]), origy=float(f0[4]), origz=float(f0[5]),
+                     dy=float(f0[7]), dz=float(f0[8]), type=f0[9], sx=float(f1[1]), sy=float(f1[2]), sz=float(f1[3]),
+                     buf=os.path.realpath(f"{self.root}.{phase}.{sta}.time.buf"))
+            if h["numx"] != 1 or h["type"] != "TIME2D":
+                raise RuntimeError(f"not a 2-D time grid: {ln[0]}")
+            self._hdr[k] = h
+        return self._hdr[k]
+
+    def grid(self, h):
+        b = h["buf"]
+        if b not in self._buf:
+            n = h["ny"] * h["nz"]                        # Grid2Time GRID2D writes more than one x plane; NLLoc reads ix 0
+            self._buf[b] = np.fromfile(b, "<f4", count=n).reshape(h["ny"], h["nz"]).astype(np.float64)
+        return self._buf[b]
+
+    def tt(self, phase, sta, x, y, z):
+        h = self.hdr(phase, sta)
+        g = self.grid(h)
+        x, y, z = (np.atleast_1d(np.asarray(a, float)) for a in (x, y, z))
+        yl = np.sqrt((h["sx"] - x) ** 2 + (h["sy"] - y) ** 2)
+        yoff = (yl - h["origy"]) / h["dy"]
+        zoff = (z - h["origz"]) / h["dz"]
+        iy0 = np.trunc(yoff - VERY_SMALL_DOUBLE).astype(int)
+        iz0 = np.trunc(zoff - VERY_SMALL_DOUBLE).astype(int)
+        iy1 = np.where(iy0 < h["ny"] - 1, iy0 + 1, iy0)
+        iz1 = np.where(iz0 < h["nz"] - 1, iz0 + 1, iz0)
+        ok = (iy0 >= 0) & (iy1 < h["ny"]) & (iz0 >= 0) & (iz1 < h["nz"])
+        yd, zd = yoff - iy0, zoff - iz0
+        ok &= (yd >= 0) & (yd <= 1) & (zd >= 0) & (zd <= 1)
+        i0, i1, k0, k1 = (np.where(ok, a, 0) for a in (iy0, iy1, iz0, iz1))
+        v00, v01, v10, v11 = g[i0, k0], g[i0, k1], g[i1, k0], g[i1, k1]
+        ok &= (v00 >= 0) & (v01 >= 0) & (v10 >= 0) & (v11 >= 0)
+        v = v00 * (1 - yd) * (1 - zd) + v01 * (1 - yd) * zd + v10 * yd * (1 - zd) + v11 * yd * zd
+        return np.where(ok, v, np.nan)

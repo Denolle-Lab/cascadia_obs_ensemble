@@ -4,9 +4,11 @@ code, at the real B3 stations at their metadata depth (draft/test run, region co
   python r1a_g6.py --tile NAME=DATASET.npz [--tile ...] --events NAME=EVENTS.csv [...] --truth truth.json \
       --out OUTDIR --work SCRATCH --nllbin DIR --bayes1d DIR --plugin-lib DIR [--nproc 12] [--h 0.1] [--ymax 360]
 
-Candidate: NLLoc TTpred at a fixed hypocentre (LOCGRID 1 1 1 at the source, LOCSEARCH GRID), read through the
-per-station headers of the recipe (station-hung column, z origin shifted by w_s), so the check covers the grid, the
-interpolation, the header shift, the station placement and the TM frame.
+Candidate: the recipe's per-station grids read exactly as NLLoc reads them (nll1d.GridReader, a replica of GridLib.c
+ReadAbsInterpGrid2d: station position and z origin from each station's header, bilinear on the float32 nodes), so the
+check covers the grid, the interpolation, the header shift, the station placement and the TM frame. The replica is
+checked against NLLoc's own TTpred on the recovery locations (r1a_recovery.py, column reader_check); fixed-hypocentre
+NLLoc runs were dropped because NLLoc did not return from its error-ellipsoid SVD on one-node or micro-grid searches.
 References: bayes1d 0.3.0 C forward (first_arrival_c, station-hung: source at d = z - w_s, receiver at 0) and the
 plugin exact code (seismo_agents.locate1d, top layer continued upward by an extra top; rows with the source exactly on
 a layer top left out, P-DF3). Also written: the time of the same path in the column hung from sea level with the
@@ -23,7 +25,6 @@ import json
 import subprocess
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -58,38 +59,6 @@ def prior_draw(seed, bayes1d_dir):
 def truth_column(path):
     t = json.loads(Path(path).read_text())
     return N.Column(f"syn50_truth_{t['model']}", t["tops"], t["vp"], t["vs"])
-
-
-def nll_fixed(args):
-    """One NLLoc run at a fixed hypocentre; returns the PHASE rows."""
-    wd, trans, grid_root, src, stations, nllbin = args
-    wd = Path(wd)
-    wd.mkdir(parents=True, exist_ok=True)
-    out = wd / "phases.csv"
-    if out.exists():
-        return str(out)
-    sid, x, y, z = src
-    t_ref = np.datetime64("2012-01-01T00:00:00", "ns")
-    picks = [(s, ph, 10.0, 0.05) for s in stations for ph in ("P", "S")]
-    (wd / "ev.obs").write_text(N.obs_lines(sid, picks, t_ref))
-    lg = f"LOCGRID 1 1 1 {x:.6f} {y:.6f} {z:.6f} 0.001 0.001 0.001 PROB_DENSITY SAVE"
-    (wd / "loc").mkdir(exist_ok=True)
-    (wd / "c.in").write_text(N.control(trans, wd / "ev.obs", grid_root, wd / "loc" / "loc", lg, "LOCSEARCH GRID 500"))
-    rc = N.run([str(Path(nllbin) / "NLLoc"), "c.in"], wd, wd / "nll.log")
-    hyps = [h for h in (wd / "loc").glob("loc.*.grid0.loc.hyp") if not h.name.startswith("loc.sum.")]
-    if rc != 0 or len(hyps) != 1:
-        raise RuntimeError(f"NLLoc failed in {wd} (rc {rc}, {len(hyps)} hyp)")
-    H = N.parse_hyp(hyps[0])
-    if H.get("status") != "LOCATED" or abs(H["x"] - x) > 1e-3 or abs(H["y"] - y) > 1e-3 or abs(H["z"] - z) > 1e-3:
-        raise RuntimeError(f"fixed hypocentre not reproduced in {wd}: {H.get('status')} {H.get('x')} {H.get('y')} "
-                           f"{H.get('z')}")
-    df = pd.DataFrame(H["phases"])
-    df.insert(0, "src_id", sid)
-    df["hyp_lat"], df["hyp_lon"] = H["lat"], H["lon"]
-    df.to_csv(out, index=False)
-    for f in (wd / "loc").glob("*"):
-        f.unlink()
-    return str(out)
 
 
 def main():
@@ -138,7 +107,7 @@ def main():
     t0 = time.time()
     meta = dict(bayes1d_version=b1v, cforward=cinfo(), grid=g.to_dict(), prior_draw=pmeta,
                 columns=[c.to_dict() for c in cols], tolerances=TOL, depths_km_bsl=DEPTHS.tolist(), tiles={})
-    jobs, srcs, geo = [], [], []
+    srcs, geo, rows = [], [], []
     for tname, npz in tiles.items():
         z = np.load(npz)
         lat0, lon0 = float(z["lat0"]), float(z["lon0"])
@@ -149,6 +118,14 @@ def main():
         pick = rng.choice(len(ev), size=min(a.n_epi, len(ev)), replace=False)
         meta["tiles"][tname] = dict(npz=npz, lat0=lat0, lon0=lon0, n_sta=int(names.size), epicentres=pick.tolist(),
                                     w_min=float(sw.min()), w_max=float(sw.max()))
+        for ie in pick:
+            ex, ey = float(ev.x_km.iloc[ie]), float(ev.y_km.iloc[ie])
+            wloc = float(surf(np.array([ex]), np.array([ey]))[0])
+            ztop = wloc + 0.05                             # one source just below the local solid surface
+            for zs in np.r_[ztop, DEPTHS[DEPTHS > ztop]]:
+                srcs.append(dict(tile=tname, src_id=f"{tname}_e{ie}_z{zs:.2f}", x=ex, y=ey, z=float(zs),
+                                 w_local=wloc, ev_row=int(ie)))
+        S = pd.DataFrame([r for r in srcs if r["tile"] == tname])
         for c in cols:
             gd = work / "grids" / tname / c.name
             infos = {ph: N.build_column_grid(c, ph, g, gd / ph, a.nllbin, trans) for ph in ("P", "S")}
@@ -156,33 +133,22 @@ def main():
             root = work / "sta" / tname / c.name / "g"
             for ph in ("P", "S"):
                 N.write_station_grids(infos[ph], zip(names, sx, sy, sw), root)
-            for ie in pick:
-                ex, ey = float(ev.x_km.iloc[ie]), float(ev.y_km.iloc[ie])
-                wloc = float(surf(np.array([ex]), np.array([ey]))[0])
-                D = np.hypot(sx - ex, sy - ey)
-                near = np.where(D <= a.dmax)[0]
-                ztop = wloc + 0.05                         # one source just below the local solid surface
-                for zs in np.r_[ztop, DEPTHS[DEPTHS > ztop]]:
-                    sid = f"{tname}_e{ie}_z{zs:.2f}"
-                    jobs.append((str(work / "runs" / tname / c.name / sid), trans, str(root),
-                                 (sid, ex, ey, float(zs)), [names[i] for i in near], a.nllbin))
-                    if c is cols[0]:
-                        srcs.append(dict(tile=tname, src_id=sid, x=ex, y=ey, z=float(zs), w_local=wloc,
-                                         ev_row=int(ie)))
+            rd = N.GridReader(root)
+            for i, s_ in enumerate(names):
+                D = np.hypot(sx[i] - S.x.values, sy[i] - S.y.values)
+                m = D <= a.dmax
+                if not m.any():
+                    continue
+                for ph in ("P", "S"):
+                    h = rd.hdr(ph, s_)
+                    rows.append(pd.DataFrame(dict(src_id=S.src_id.values[m], sta=s_, phase=ph,
+                                                  tt_pred=rd.tt(ph, s_, S.x.values[m], S.y.values[m], S.z.values[m]),
+                                                  sta_x=h["sx"], sta_y=h["sy"], sta_z=h["sz"],
+                                                  sdist=np.hypot(h["sx"] - S.x.values[m], h["sy"] - S.y.values[m]),
+                                                  column=c.name, tile=tname)))
         geo.append((tname, names, sx, sy, sw, lat0, lon0))
-    print(f"{len(jobs)} NLLoc runs", flush=True)
-    with ProcessPoolExecutor(a.nproc) as ex:
-        res = list(ex.map(nll_fixed, jobs, chunksize=4))
     t_nll = time.time() - t0
-
     srcdf = pd.DataFrame(srcs).set_index("src_id")
-    rows = []
-    for (wd, trans, root, src, stations, _), p in zip(jobs, res):
-        cname = Path(wd).parent.name
-        tname = Path(wd).parent.parent.name
-        d = pd.read_csv(p)
-        d["column"], d["tile"] = cname, tname
-        rows.append(d)
     tab = pd.concat(rows, ignore_index=True)
     stinfo = {}
     for tname, names, sx, sy, sw, lat0, lon0 in geo:
@@ -196,23 +162,10 @@ def main():
     tab["z_src"] = srcdf.loc[tab.src_id, "z"].values
     tab["dist_km"] = np.hypot(tab.sx - tab.ex, tab.sy - tab.ey)
     tab["d_src"] = tab.z_src - tab.w_s
-    # geometry checks: NLLoc's station position and distance against the dataset's
     geo_chk = dict(max_abs_sta_x=float((tab.sta_x - tab.sx).abs().max()),
                    max_abs_sta_y=float((tab.sta_y - tab.sy).abs().max()),
                    max_abs_sta_z=float((tab.sta_z - tab.w_s).abs().max()),
                    max_abs_sdist=float((tab.sdist - tab.dist_km).abs().max()))
-    # NLLoc's TM inverse against pyproj (hypocentre lat/lon)
-    ll = []
-    for tname, names, sx, sy, sw, lat0, lon0 in geo:
-        pr = N.tm_proj(lat0, lon0)
-        s = srcdf[srcdf.tile == tname]
-        lon, lat = pr(s.x.values * 1e3, s.y.values * 1e3, inverse=True)
-        h = tab[tab.tile == tname].drop_duplicates("src_id").set_index("src_id")
-        ll.append(pd.DataFrame(dict(dlat_m=(h.loc[s.index, "hyp_lat"].values - lat) * 111195.0,
-                                    dlon_m=(h.loc[s.index, "hyp_lon"].values - lon) * 111195.0
-                                    * np.cos(np.radians(lat)))))
-    ll = pd.concat(ll)
-    geo_chk.update(max_abs_hyp_lat_m=float(ll.dlat_m.abs().max()), max_abs_hyp_lon_m=float(ll.dlon_m.abs().max()))
     meta["geometry_check"] = geo_chk
 
     cmap = {c.name: c for c in cols}
@@ -311,8 +264,7 @@ def main():
                 cmp[f"{cname}__{ref}"] = dict(exit=r.returncode, out_dir=str(cd))
     meta["compare"] = cmp
     meta["seconds_total"] = time.time() - t0
-    meta["seconds_nll_stage"] = t_nll
-    meta["n_nll_runs"] = len(jobs)
+    meta["seconds_read_stage"] = t_nll
     meta["n_rows"] = int(len(tab))
     g6_pass = bool(summ[summ.reference.isin(["dt_nll_b1d", "dt_nll_plugin", "dt_b1d_plugin"])]["pass"].all())
     meta["verdict"] = "pass" if g6_pass else "fail"

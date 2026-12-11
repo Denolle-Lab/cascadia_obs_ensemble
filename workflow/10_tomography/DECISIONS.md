@@ -1806,7 +1806,7 @@ M 2.15 (v6.1: 171,997 events, 130,830 with a magnitude, 9,206 at M >= 2.15), whi
 own completeness.
 The design (audit section 3, headline of D-B181: the share of swarm seismicity increases at hot boundaries):
 - Completeness Mc(t) per segment and per OBS deployment epoch, recording gaps excluded; b-values by the standard and
-  b-positive methods (Methods/supplement only, D-B mc-not-science rule).
+  b-positive methods (Methods/supplement only: the PI rule that Mc is a data-product property, not science).
 - Event labels on epicentral distance with the Zaliapin & Ben-Zion nearest-neighbour method: background, swarm,
   mainshock-aftershock; each segment at its own Mc per epoch; the common Mc is a cross-check only.
 - ETAS cross-check with a time-varying background; the old T1 becomes the ETAS side of the labels: each segment's share

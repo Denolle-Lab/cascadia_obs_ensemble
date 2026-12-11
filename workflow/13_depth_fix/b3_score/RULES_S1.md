@@ -162,6 +162,25 @@ deviations:
     before_first_score: true
     change: 'No reference added. Zhou 2024 (Zenodo 12569791; datum not stated, 22.7 % of depths shallower than 3 km, processing undocumented, same X9 stations as Lange) and Journeau 2026 (Zenodo 18501127; paper unread, datum not stated) stay out of the scoring; Kuna 2020 has no public catalogue. Ren 2023 datum reading 1 (bsf) is now stated in the source (S1b).'
     why: 'Datum and processing unknown; adding them would need both datum readings and an unread paper.'
+  - id: DEV-004
+    written_at: '2026-12-11T13:09:53-0800'
+    by: study lead
+    before_first_score: true
+    state_at_writing: 'no B3 chain and no C arm exists; no measure computed'
+    change: 'Scope of step 1 (D-B181, PI 2026-12-11 12:59): Blanco only; Nootka waits. Scored set: the Blanco B3 chain events (picks within 250 km). Arms: V (v6.3 as is); C-250 (J1, the R1a 1-D recipe, the same events and picks, one static P and S station-term pass over the set; the it0 run is printed beside); B (the chain events own joint posterior depths from the 4 B3 seeds, km bsl: median, q05 and q95 of the pooled draws; each seed also scored, and a word that differs between seeds is seed-dependent). C-full is not run. Rows: B vs V (headline), B vs C-250, C-250 vs V. Measures, readings, decision table and figure as registered, Blanco rows only; one figure. The verifier test of section 6 does not run (D-B181: the seed spread is the check).'
+    why: 'D-B181 sets step 1 at Blanco on the chain events own posterior depths, with no separate verifier.'
+  - id: DEV-005
+    written_at: '2026-12-11T13:09:53-0800'
+    by: study lead
+    before_first_score: true
+    change: 'Seed-spread stop rule (D-B181), evaluated before any measure: per chain event, s_i = range of the 4 seeds posterior median depths and e_i = max(1 km, (q95 - q05) / 3.29 of the pooled draws). If s_i > e_i for more than 10 % of the chain events, stop and report without scoring. Printed beside: the seeds spread of Vp and Vs at 0-20 km below the seafloor and of the station terms.'
+    why: 'The L1 trap moved 13 of 50 synthetic events (26 %) beyond their location error between starts and 0 of 50 between ladders with the same start.'
+  - id: DEV-006
+    written_at: '2026-12-11T13:09:53-0800'
+    by: study lead
+    before_first_score: true
+    change: 'Step 2 trigger (D-B181): the Blanco set is relocated in 50 posterior draws only if row B vs V is improves and row B vs C-250 is improves. If B vs V is improves and B vs C-250 is no change, the report says a 1-D column with the same picks does as well, and step 2 goes to the PI.'
+    why: 'A gain of B over V is credited to the Bayesian column only when B vs C-250 also improves (section 2).'
 post_hoc_outputs: []
 ```
 
@@ -185,6 +204,6 @@ post_hoc_outputs: []
   s1_power.py 304c041b29c2d4d6, power_P1.csv f5ef3f38eaf533ee (P1, P2 and the decision table; section 7).
 - **A6 Reviews**: no fresh reviewers before the commit; D-B180 sets one verifier pass at the end (V1) and this agent
   spawns no agent. The statistics question (can the test reject either hypothesis at the real sizes) is answered by A5.
-- **A7 Amendments**: 3 before the first score (DEV-001 to DEV-003, section 9). A change before the first score is a deviation (section 9, with the time from `date`);
+- **A7 Amendments**: 6 before the first score (DEV-001 to DEV-006, section 9). A change before the first score is a deviation (section 9, with the time from `date`);
   after it, post hoc. Results sit outside git: the order check compares this file's commit time with the result files'
   times.

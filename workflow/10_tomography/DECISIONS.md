@@ -1774,3 +1774,26 @@ Budget: about 150-200 core-h (B3 cost table: 40 core-h per unit, x1.5-2 for load
 40 cores, nice 15; ask above 1,000 core-h. Nothing registered, no production grids, no catalog-scale relocation, no
 public pages without the PI. Gorda, Mendocino and the forearc units only after the two tiles show a result.
 [Note 2026-12-11 06:10, main session: the 150-200 core-h figure leaves out tempering. A 30-40 level ladder multiplies each chain's cost by about the number of levels, so B3 may cost several hundred core-h or more. The study costs B3 from the rate measured in the ladder check. If that exceeds 1,000 core-h, it first cuts the events per tile (for example to 200), then asks the PI.]
+
+### D-B181 Headline as a contrast in swarm share; Bayesian 1D at Blanco first; plan the swarm relocation (adopted 2026-12-11 12:59 PST, PI)
+PI, main session, 2026-12-11 12:59 PST (transcript 89faece1 line 14222), answering the main session's four questions
+on the independent audit (D-B179; /wd1/mdenolle_data/paper_plan/audit_1211/AUDIT.md), verbatim: "The paper headline
+does not have to be dry cut: the portion of swarm still increases in hot plate boundaries, that's sufficient for a
+headline. 3. go with A. 4. go with A."
+- Headline: the share of swarm seismicity increases at hot plate boundaries. The paper does not need to show that cold
+  boundaries are pure cascades (the audit's A2 finding: SUPPORTS BOTH 0.001 at the planning sizes, power_summary.md).
+- 3 A: the Bayesian minimum 1D runs at Blanco first; Nootka only if Blanco improves. The depth-fix study stopped at
+  08:02 under the D-B180 rule (L1: the ladder repair left 0.90 km of start memory in the terms-held control arm C2; the
+  free arm A0 passed the paired rule but no ladder made a round trip; pi_escalations/escalation_L1_stop.md v2). The
+  main session reads 3 A as the go for that note's option B, step 1, at Blanco only: B3 in the free configuration A0 at
+  500 events with 4 random-start seeds and the level-parallel driver (about 128 core-h, about 8 h on 40 cores),
+  scored on the events' own posterior depths against the Lange 2026 pairs and near-seafloor S-P, beside v6.3 and the
+  network 1D arm with the same picks (about 5 core-h). A seed spread larger than the location error means the trap
+  carries into real data: stop and report. Step 2 (relocating the Blanco set in 50 posterior draws) only if step 1
+  moves depths toward the references by more than the location error. Recovery gate (the note's second question): a
+  miss counts only above max(0.5 km, 0.25 sigma_z), the D-B179 location-error criterion. No separate verifier: the
+  seed spread is the check. Nootka waits.
+- 4 A: the main session plans waveform double-difference relocation of the largest hot-segment swarms, to test
+  migration, with its cost; it comes back to the PI for a go.
+- Open: audit question 1 (adopt the minimal design; the PI asked why the tests use a few hundred events when the
+  catalog holds about 200,000) and question 2 (the running S1 run on v4B).

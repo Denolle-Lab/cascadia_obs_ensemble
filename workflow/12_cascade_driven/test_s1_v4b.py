@@ -701,12 +701,13 @@ def test_seed_spread_flags_and_fragile():
     assert set(zip(nt.seg, nt.threshold)) == {("GP", "CASCADE-CONSISTENT"), ("BL", "DRIVEN")}, nt
     assert abs(R.p_sd(pd.Series(dict(test="T2", p=0.5, B=100)), sizes) - 0.05) < 1e-12
     assert abs(R.p_sd(pd.Series(dict(test="T1", p=0.45, stopped=True)), sizes) - 0.45 * np.sqrt(0.55 / 20)) < 1e-12
-    K = pd.DataFrame(dict(control=["K8_largest_out", "K3_s060", "K6_df10", "K3_obs_hi", "K2_n100", "K9_window",
+    K = pd.DataFrame(dict(control=["K8_largest_out", "K3_s060_obs", "K6_df10", "K3_obs_hi", "K2_n100", "K9_window",
                                    "K4_noqc"], differs=[False, False, False, False, True, False, False],
                           newly_not_testable=[""] * 7))
     assert R.fragile_of(K, R.V4B_INERT) == (True, 3) and R.fragile_of(K, ()) == (False, 6)
-    assert set(R.V4B_INERT) == {"K3_ml_only", "K3_s060", "K3_s075", "K3_Mt25", "K3_Mt40", "K3_obs_hi", "K3_obs_lo",
-                                "K6_eta_minus", "K6_eta_plus", "K6_df10", "K6_df13", "K6_df20"}
+    k3 = {f"K3_{v}_{c}" for v in ("s060", "s075", "Mt25", "Mt40") for c in ("obs", "land")}     # P-18 (a)
+    assert set(R.V4B_INERT) == {"K3_ml_only", "K3_obs_hi", "K3_obs_lo", "K6_eta_minus", "K6_eta_plus", "K6_df10",
+                                "K6_df13", "K6_df20"} | k3
     assert set(R.V4B_INERT) <= set(R.CONTROLS) | set(R.V4B_CONTROLS)
 
 
@@ -1071,7 +1072,7 @@ def test_a4r_obs_hi_v61m():
     obs = S3.E0.seg.isin(C.OBS_SEGMENTS)
     assert (~S3.E0.is_mw[obs]).all() and S3.E0.is_mw[~obs].all()
     assert R.conv_of(spec, "BL") == spec["conv"] and R.conv_of(spec, "GS") == TS.CONV
-    assert R.conv_of({}, "BL") == TS.CONV and R.conv_of(R.CONTROLS["K3_s060"], "GS") == R.CONTROLS["K3_s060"]["conv"]
+    assert R.conv_of({}, "BL") == TS.CONV and R.conv_of(R.CONTROLS["K3_s060_land"], "GS") == R.K3_CONV["s060"]
     M = np.array([2.0, 4.0, 4.0])
     is_mw = np.array([False, False, True])
     assert np.allclose(TS.mw_from_m(M, is_mw, **R.conv_of(spec, "BL")) - M, [0.0, 0.6, 0.0])
@@ -1345,6 +1346,78 @@ def test_a4r3_empty_setting_stops():
             assert "setting K2_n400: no result rows" in str(e) and "N4" in str(e), e
     ok = pd.DataFrame([dict(run="segment", seg="AX", test="T1", testable=True, p=0.5)])
     assert R.rows_or_stop(ok, "x") is ok
+
+
+def test_p18a_k3_conv_by_recording_class():
+    """P-18 (a), D-B177: RULES 3.5 and 11 apply each K3 conversion variant (s 0.60 and 0.75, M_t 2.5 and 4.0) to the
+    ocean-bottom and the land segments separately. Each variant is two settings; a setting converts on the segments of
+    its recording class only and the other class keeps the main conversion (D-B146). K3_ml_only stays one setting.
+    Fails at 1abc08ac, where each variant was one setting converting on both classes."""
+    import s1_run as R
+    import s1_tests as TS
+    obs = list(C.OBS_SEGMENTS)
+    land = [s for s in C.SEG_ORDER if s not in C.OBS_SEGMENTS]
+    assert obs and land and set(land) == {"MSH", "GP", "MFZ", "MTJ", "GS", "EXP", "JP"}, land
+    want = {"s060": dict(s=0.60, Mt=3.0, d=0.0), "s075": dict(s=0.75, Mt=3.0, d=0.0),
+            "Mt25": dict(s=2.0 / 3.0, Mt=2.5, d=0.0), "Mt40": dict(s=2.0 / 3.0, Mt=4.0, d=0.0)}
+    k3 = sorted(k for k in R.CONTROLS if k.startswith("K3_"))
+    assert k3 == sorted(["K3_ml_only"] + [f"K3_{v}_{c}" for v in want for c in ("obs", "land")]), k3
+    M, is_mw = np.array([1.5, 2.5, 3.5]), np.zeros(3, bool)
+    for v, cv in want.items():
+        for cls, mine, other in (("obs", obs, land), ("land", land, obs)):
+            spec = R.CONTROLS[f"K3_{v}_{cls}"]
+            assert spec == dict(conv=cv, conv_class=cls), spec
+            assert all(R.conv_of(spec, s) == cv for s in mine) and all(R.conv_of(spec, s) == TS.CONV for s in other)
+            mw_mine = TS.mw_from_m(M, is_mw, **R.conv_of(spec, mine[0]))
+            assert np.allclose(mw_mine, TS.mw_from_m(M, is_mw, **cv))
+            assert np.allclose(TS.mw_from_m(M, is_mw, **R.conv_of(spec, other[0])), TS.mw_from_m(M, is_mw))
+    assert R.CONTROLS["K3_ml_only"] == dict(ml_only=True)
+    assert "conv_class" in R.KNOWN_KEYS and not any("conv_class" in v for v in R.ACTS_IN.values())
+    never = lambda: (_ for _ in ()).throw(AssertionError("md5 of v6.1 read"))  # noqa: E731
+    for nm in R.K3_CONV_CONTROLS:                    # v4B: the A3 ML reading (v4B M) and A4.6 (v6.1 M) as before
+        assert nm in R.V4B_INERT and nm in R.inert_of(True, C.MAG_V61M) and nm not in R.inert_of(False, "")
+        s3, k = R.control_plan(nm, R.CONTROLS[nm], True, C.MAG_V4BM, False, True, never)
+        assert k == "" and s3 == dict(R.CONTROLS[nm], ml_only=True), s3
+        s4, k = R.control_plan(nm, R.CONTROLS[nm], True, C.MAG_V61M, False, True, never)
+        assert k == "" and s4 == R.CONTROLS[nm], s4
+    # run index 10 + 2 i (seeds, RULES 4.7): each control of 1abc08ac keeps its place; K3_<v>_obs takes the joint
+    # K3_<v>'s place and the land variants come last, so no other setting's seeds change
+    old = ("K1_mc_plus K1_group_mc K2_n100 K2_n400 K3_ml_only K3_s060 K3_s075 K3_Mt25 K3_Mt40 K4_tierAB K5_err_half "
+           "K5_err_double K6_eta_minus K6_eta_plus K6_df10 K6_df13 K6_df20 K6_families K7_v61 K8_largest_out K9_window "
+           "K10_no1h60d K10_ge1d K11_w0 K11_w1 K11_w2 K12_no_stic K13_full_fit K14_kernel_x3 K14_q25 K15_tmem100 "
+           "K16_nomag K17_external K18_no_gaps").split()
+    old_v4b = "K4_noqc K4_v61tierABC K4_no_above_surface K_shared K3_obs_hi K3_obs_lo".split()
+    for v4b, before in ((False, old), (True, old + old_v4b)):
+        now = R.control_names(v4b)
+        moved = [n + "_obs" if n in ("K3_s060", "K3_s075", "K3_Mt25", "K3_Mt40") else n for n in before]
+        assert now[:len(before)] == moved and now[len(before):] == [f"K3_{v}_land" for v in want], now
+
+
+def test_k3_one_conversion_per_pair_and_segment():
+    """P-18 (a), review EL-261 (R1): for each K3 variant, each segment of SEG_ORDER and an unknown name get the
+    variant's conversion from exactly one of K3_<v>_obs and K3_<v>_land and the main conversion from the other, after
+    control_plan on a v6, a v4B (v4B M) and a v4B v61M run; the class of a segment is the same on the three, and the
+    ocean-bottom class is OBS_SEGMENTS. Fails at 1abc08ac (no K3_CONV)."""
+    import s1_run as R
+    import s1_tests as TS
+    never = lambda: (_ for _ in ()).throw(AssertionError("v6.1 md5 read"))  # noqa: E731
+    ML, is_mw = np.array([1.5, 2.5, 3.5]), np.zeros(3, bool)
+    main = TS.mw_from_m(ML, is_mw, **TS.CONV)
+    cls = {}
+    for v, cv in R.K3_CONV.items():
+        assert not np.allclose(TS.mw_from_m(ML, is_mw, **cv), main), v
+        for v4b, mag in ((False, ""), (True, C.MAG_V4BM), (True, C.MAG_V61M)):
+            pair = [f"K3_{v}_obs", f"K3_{v}_land"]
+            assert all(R.control_names(v4b).count(n) == 1 for n in pair)
+            sp = {n: R.control_plan(n, R.CONTROLS[n], v4b, mag, False, True, never) for n in pair}
+            assert all(k == "" for _, k in sp.values())
+            for s in list(C.SEG_ORDER) + ["UNKNOWN_SEG"]:
+                got = [n for n in pair if R.conv_of(sp[n][0], s) == cv]
+                kept = [n for n in pair if R.conv_of(sp[n][0], s) == TS.CONV]
+                assert len(got) == 1 and len(kept) == 1, (v, s, got, kept)
+                c = got[0].rsplit("_", 1)[1]
+                assert cls.setdefault(s, c) == c, s
+    assert {s for s, c in cls.items() if c == "obs"} == set(C.OBS_SEGMENTS)
 
 
 def main():

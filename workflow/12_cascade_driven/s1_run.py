@@ -133,10 +133,11 @@ EVENT_KEYS = {"mc_shift", "group_mc", "n1_min", "ml_only", "tiers", "qc", "no_ab
               "err_scale", "k8", "k9", "k17", "stic", "no_gaps", "tmem"}
 # the other spec keys and the decision tests they act in beyond the inputs (s1_run.analyse, s1_tests.t1, calm_fit and
 # t234): durs sets the T1 scan and the calm windows of the T2 null; full_fit, dscale, q and t2_windows act in T2;
-# eta_shift, df, conv, conv_obs and families act in T3 and T4 only. A key outside KNOWN_KEYS (catalog) never repeats.
+# eta_shift, df, conv, conv_class, conv_obs and families act in T3 and T4 only. A key outside KNOWN_KEYS (catalog)
+# never repeats.
 ACTS_IN = {"T1": {"durs"}, "T2": {"durs", "full_fit", "dscale", "q", "t2_windows"}}
-KNOWN_KEYS = EVENT_KEYS | {"durs", "full_fit", "dscale", "q", "t2_windows", "eta_shift", "df", "conv", "conv_obs",
-                           "families"}
+KNOWN_KEYS = EVENT_KEYS | {"durs", "full_fit", "dscale", "q", "t2_windows", "eta_shift", "df", "conv", "conv_class",
+                           "conv_obs", "families"}
 # A4.3 (seismology review F3): beside the 9.4 call, AX T1 in the segment run with the UTC day 2015-04-24 an excluded
 # calendar interval, applied alike to the real and null catalogs as K8's intervals are; T1 only, its own 4.6 check, the
 # main setting's seeds. A v61M run only; it decides nothing.
@@ -162,29 +163,32 @@ V4B_CONTROLS = {"K4_noqc": dict(qc=0),                               # A3.2 qual
                 "K3_obs_hi": dict(conv=dict(s=1.4, Mt=3.5, d=0.6), conv_obs=True),
                 "K3_obs_lo": dict(conv=dict(s=0.65, Mt=4.0, d=-0.7), conv_obs=True)}
 V4B_SPEC = {"K4_tierAB": dict(qc=C.QC_MIN_PHASES_V4B_AB)}           # on v4B: the pick floor of v6.1 tier B
-V4B_K3_ML = ("K3_s060", "K3_s075", "K3_Mt25", "K3_Mt40")            # on v4B: conversion variants of the ML reading
+# RULES 3.5 and 11 (P-18 (a), D-B177): each K3 conversion variant applies separately to the ocean-bottom and to the
+# land segments (recording class of the segment, s1_common.OBS_SEGMENTS, A3.3); the other class keeps the main
+# conversion (D-B146: s 2/3, M_t 3.0). Two settings per variant, K3_<variant>_obs and K3_<variant>_land.
+K3_CONV = {"s060": dict(s=0.60, Mt=3.0, d=0.0), "s075": dict(s=0.75, Mt=3.0, d=0.0),
+           "Mt25": dict(s=2.0 / 3.0, Mt=2.5, d=0.0), "Mt40": dict(s=2.0 / 3.0, Mt=4.0, d=0.0)}
+K3_CONV_CONTROLS = tuple(f"K3_{v}_{c}" for v in K3_CONV for c in ("obs", "land"))
+V4B_K3_ML = K3_CONV_CONTROLS                                         # on v4B: conversion variants of the ML reading
 # A3.8: controls that reach only the descriptive tests T3 and T4 on v4B (moment or clustering); in T1 and T2 they
 # differ from the main setting through Monte Carlo seeds only. Out of the FRAGILE denominator of a v4B run. A4.6: with
 # v6.1 M, K3_ml_only reads the v6.1 ML, which differs from M on the tensor events, so it reaches T1 and T2 and counts
 # (inert_of); the conversion variants still reach the moment only.
-V4B_INERT = ("K3_ml_only", "K3_s060", "K3_s075", "K3_Mt25", "K3_Mt40", "K3_obs_hi", "K3_obs_lo",
+V4B_INERT = ("K3_ml_only", *K3_CONV_CONTROLS, "K3_obs_hi", "K3_obs_lo",
              "K6_eta_minus", "K6_eta_plus", "K6_df10", "K6_df13", "K6_df20")
 LABEL = ""                                                          # C.V4B_LABEL in a v4B run (A3)
 MAIN = "primary"                                                    # name of the main setting; "v4B_main" on v4B
 
 # Controls (RULES 11). Keys understood by build(): mc ("C", "s", "C+0.3", "group"), n1_min, ml_only, tiers, conv,
-# err_scale, eta_shift, df, families, catalog ("v61"), k8, k9, durs, t2_windows, stic, full_fit, dscale, q, tmem,
-# nomag, k17, no_gaps.
+# conv_class ("obs" or "land": the recording class the conversion applies to), err_scale, eta_shift, df, families,
+# catalog ("v61"), k8, k9, durs, t2_windows, stic, full_fit, dscale, q, tmem, nomag, k17, no_gaps.
 CONTROLS = {
     "K1_mc_plus": dict(mc_shift=0.3),          # Mc_C + 0.3 and each Mc_s + 0.3 (RULES 11; amendment K1, Q6 (b))
     "K1_group_mc": dict(group_mc=True),
     "K2_n100": dict(n1_min=100),
     "K2_n400": dict(n1_min=400),
     "K3_ml_only": dict(ml_only=True),
-    "K3_s060": dict(conv=dict(s=0.60, Mt=3.0, d=0.0)),
-    "K3_s075": dict(conv=dict(s=0.75, Mt=3.0, d=0.0)),
-    "K3_Mt25": dict(conv=dict(s=2.0 / 3.0, Mt=2.5, d=0.0)),
-    "K3_Mt40": dict(conv=dict(s=2.0 / 3.0, Mt=4.0, d=0.0)),
+    **{f"K3_{v}_obs": dict(conv=dict(cv), conv_class="obs") for v, cv in K3_CONV.items()},   # P-18 (a): joint slots
     "K4_tierAB": dict(tiers=("A", "B")),
     "K5_err_half": dict(err_scale=0.5),
     "K5_err_double": dict(err_scale=2.0),
@@ -210,8 +214,18 @@ CONTROLS = {
     "K16_nomag": dict(nomag=True),
     "K17_external": dict(k17=True),
     "K18_no_gaps": dict(no_gaps=True),
+    **{f"K3_{v}_land": dict(conv=dict(cv), conv_class="land") for v, cv in K3_CONV.items()},  # P-18 (a): last
 }
 MANDATORY = ("K7_v61", "K8_largest_out")
+
+
+def control_names(v4b) -> list:
+    """The controls of a run in run-index order (run index 10 + 2 i; seeds, RULES 4.7). P-18 (a): K3_<variant>_obs
+    takes the place of the joint K3_<variant> and the four K3_<variant>_land come last, after the v4B controls, so
+    every control of 1abc08ac keeps its run index and seeds."""
+    names = list(CONTROLS) + (list(V4B_CONTROLS) if v4b else [])
+    land = [n for n in names if n in K3_CONV_CONTROLS and CONTROLS[n]["conv_class"] == "land"]
+    return [n for n in names if n not in land] + land
 
 
 # ------------------------------------------------------------------ helpers
@@ -387,8 +401,13 @@ class Setting:
 # ------------------------------------------------------------------ worker: one segment, one run
 def conv_of(spec, seg_name):
     """The ML -> Mw conversion of a setting in one segment (RULES 3.5, section 11). A recording-class control (conv_obs)
-    converts on the ocean-bottom segments only; the land segments keep the main conversion (A3.3; A4.3)."""
-    if spec.get("conv_obs") and seg_name not in C.OBS_SEGMENTS:
+    converts on the ocean-bottom segments only; the land segments keep the main conversion (A3.3; A4.3). A K3
+    conversion variant (conv_class "obs" or "land") converts on the segments of its class only; the other class keeps
+    the main conversion (RULES 3.5 and 11, P-18 (a))."""
+    obs = seg_name in C.OBS_SEGMENTS
+    if spec.get("conv_obs") and not obs:
+        return TS.CONV
+    if spec.get("conv_class") and (spec["conv_class"] == "obs") != obs:
         return TS.CONV
     return spec.get("conv", TS.CONV)
 
@@ -1850,7 +1869,7 @@ def main():
     # while the pool has fewer ready tasks than FEED, so a few settings are in memory at a time. A setting's outputs
     # are the files of the barrier version; the control table is assembled in the order of the names at the end.
     allc = {**CONTROLS, **(V4B_CONTROLS if v4b else {})}
-    names = list(allc) if a.controls == "all" else a.controls.split(",")
+    names = control_names(v4b) if a.controls == "all" else a.controls.split(",")
     with_controls = a.stage not in ("primary", "calib", "decide")
     prog = Progress(out, a.workers, [MAIN] + (names if with_controls else []))
     pool = TaskPool(a.workers)

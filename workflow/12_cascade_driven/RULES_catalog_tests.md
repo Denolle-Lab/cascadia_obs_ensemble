@@ -75,6 +75,9 @@ workflow/12_cascade_driven/run_s1.sh. Small tables: data/paper_plan/cascade_driv
   with v6.1 magnitudes on v4B places; fresh point-process review 14:54-15:10 (EL-084) and its fix round 15:13-15:46
   (refusals, labels and report columns in the runner; no p or call changes); re-check 15:50-16:05 (EL-087, READY)
   and its fixes 16:04-16:17 (a test fixture and two text items). Before any v4B T1-T4 statistic.
+- 2026-12-11 06:02 PST onward (PI decision D-B177, P-18 (a); ledger plan EL-242): code fix CF7, the K3 conversion
+  variants by recording class as 3.5 and 11 say (section 17). For the next S1 design; the v4B run started at 1abc08ac
+  keeps its code.
 
 ## 1. Question and hypotheses in testable form
 
@@ -2341,6 +2344,43 @@ A5.10 Pre-run statement (12.3, 10.4) and cost.
   second run about 970 s; the F9 check on the old code, the amendments recomputation and the scans; nice 10, 1
   thread each): at most 1.3 core-h. Re-check fixes (16:04-16:17; the six test files once, at most 4 workers, 8.0 min
   wall; the fixture cell check and the scans): at most 0.6 core-h. Total at most 67.5 core-h.
+
+### Code fix CF7 (2026-12-11, P-18 (a), PI decision D-B177; ledger plan EL-242): K3 conversions by recording class
+Not an amendment: 3.5 and section 11 are unchanged, and the code now does what they say. The A4 seismology review
+(F8, EL-067) found that each K3 conversion variant was one setting applied to the ocean-bottom and the land segments
+together, while 3.5 and 11 apply the variants to the two classes separately ("since the break depends on
+attenuation"). The PI chose option (a) of P-18, a code fix (D-B177).
+- Each variant (s 0.60, s 0.75, M_t 2.5, M_t 4.0) is now two settings. K3_<variant>_obs converts on the ocean-bottom
+  segments and K3_<variant>_land on the land segments; the other class keeps the main conversion (D-B146: s = 2/3,
+  M_t = 3.0). Spec key conv_class; s1_run.conv_of. The recording class is the segment's (s1_common.OBS_SEGMENTS, A3.3:
+  AX, JR, EN, EXR, SOV, GR, BL; land: MSH, GP, MFZ, MTJ, GS and the out-group EXP and JP), not the event's: the runner
+  input has no per-event class.
+- K3_ml_only stays one setting: 3.5 attaches "separately for ocean-bottom and land segments" to the conversion (s and
+  M_t) only.
+- Seeds (4.7): K3_<variant>_obs takes the run index of the joint K3_<variant>, and the four K3_<variant>_land come
+  last, after the v4B controls in a v4B run (s1_run.control_names). The other controls keep their run index and
+  seeds.
+- A run has 4 more control settings. The conversion acts in T3 and T4 only (moment). In a v6 run the eight count in
+  the 20 % denominator of 10.4, as the four did, so that denominator grows by 4 (control plan: 32 to 36 counted
+  controls, so FRAGILE needs 8 changing controls in place of 7; the eight, like the four, differ from the main setting
+  in T1 and T2 by seeds only; proposal P-17 would take such controls out). Not changed here; for the PI. In a v4B
+  v61M run the eight are verdict-inert, and the control-plan denominator stays at 26.
+- v4B (A3.8, A4.6): the same in kind. On v4B M the eight settings convert the ML reading (V4B_K3_ML); with v6.1 M they
+  convert the ML-typed events; the eight are verdict-inert (V4B_INERT), as the four were. A3.8 and A4.6 name the four
+  joint settings of the v4B v61M run started at 1abc08ac, which keeps them. This answers the A4.6 note for the PI
+  (S-F8, P-18).
+- By construction the conversion enters neither Mc nor the choice of 3.4 for T1, T2 and T4 (conv and conv_class are
+  not event keys; T4 classes its sequences by event count). It can enter the T3 choice: T3 scores each sequence
+  against the null sequences of its cumulative-Mw bin (s1_tests: MW_BIN 0.5, POOL_MIN 20), so the number of scored
+  sequences, and with it T3's testability in the uniform run, can depend on the conversion. Check of EL-058 (a
+  control aligned with its rule can change the run 3.4 chooses), as confirmation: on the v6.1-layout fake at the
+  dry-run sizes, the main setting, K3_ml_only, the four joint settings before and the eight settings after choose
+  the same run for each test (T1 uniform; T2, T3 and T4 segment), with the same Mc_C and Mc_s and the same testable
+  hot and cold segments per test in the uniform run. The fake does not put any test near the 3.4 switch.
+- Tests: test_p18a_k3_conv_by_recording_class and test_k3_one_conversion_per_pair_and_segment (review EL-261; each
+  segment of SEG_ORDER and an unknown name get the variant's conversion from one setting of each pair, on v6, v4B and
+  v4B v61M plans); both fail at 1abc08ac. test_s1_v4b.py tests that named the joint settings now name the per-class
+  ones.
 
 ## 18. References
 - Abercrombie, R. E. (2021). Resolution and uncertainties of earthquake stress drop estimates. Phil. Trans. R. Soc. A

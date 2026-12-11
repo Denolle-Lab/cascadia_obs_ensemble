@@ -302,9 +302,12 @@ def parse_hyp(path):
         elif inph and ">" in ln:
             a, b = ln.split(">", 1)
             fa, fb = a.split(), b.split()
+            # after '>': TTpred Res Weight StaLoc(X Y Z) SDist SAzim RAz RDip RQual Tcorr TTerr; Tcorr = the LOCDELAY
+            # applied (Res = obs - OT - TTpred - Tcorr; NLLocLib.c ApplyTimeDelays, Q9 step 1 sign test)
             out["phases"].append(dict(sta=fa[0], phase=fa[4], tt_pred=float(fb[0]), res=float(fb[1]),
                                       weight=float(fb[2]), sta_x=float(fb[3]), sta_y=float(fb[4]),
-                                      sta_z=float(fb[5]), sdist=float(fb[6])))
+                                      sta_z=float(fb[5]), sdist=float(fb[6]),
+                                      tcorr=float(fb[11]) if len(fb) > 11 else float("nan")))
     return out
 
 

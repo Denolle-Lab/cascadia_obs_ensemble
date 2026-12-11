@@ -1570,6 +1570,7 @@ What:
 - The PI approves the literature table before the build is used. Registration, NLL grids for production and any
   full relocation need a separate PI go.
 Not decided: the version name of the relocated catalog, and whether v6.3 is relocated or rebuilt.
+[Correction 2026-12-11, D-B178 (PQ5): the -1.4 km above came from solutions in the water. With the topography floor the same test gives +10.9 km. The wedge stays justified by the late S picks, but it fixes only part of the depth bias.]
 
 ### D-B173 Explore again (a) NonLinLoc with station terms and (b) a Bayesian minimum 1D per sub-region with hierarchical station terms (adopted 2026-12-08 21:33 PST, PI)
 PI, same message: "let's explore again NonLinLoc with station terms (now production) and Bayesian minimum 1D per

@@ -1748,3 +1748,28 @@ engineering test. The goal is to understand the science at the level of rigor ex
   the minimum set the paper needs. It replaces nothing by itself: the PI decides from it.
 - The first-pass audit section another Claude session added to the doc on 12-10 (no server access, references from
   memory) is an input, not the audit.
+
+### D-B180 Depth: go to the Bayesian minimum 1D on real data and relocate the tile events; drop the over-built checks (adopted 2026-12-11 05:58 PST, PI)
+PI, main session, 2026-12-11 05:58 PST (transcript 89faece1 line 13867), verbatim: "i have answered all of these
+questions but many asked if this was overall overkill. we need better depth constrains, you had proposed in past
+session a hybrid (as testing among all possible methods) 1D bayesian model to determine and relocate events to see if
+that improved the depth ." The proposal meant is D-B173 (b) (ranked second in the 12-08 depth_alt survey):
+a transdimensional Bayesian minimum 1D per sub-region after Ryberg & Haberland 2019, with hierarchical P and S station
+terms and joint hypocentres (code bayes1d, depth-fix track B).
+This answers the depth-fix study's open questions of 12-10 16:10:
+- Q6 update 2: no stage 2 and no B2 synthetic suite (235 core-h). One sampler repair only: the tempering ladder (30-40
+  levels up to temperature 20, or hot levels redrawn from the prior), checked once on syn50 with a paired comparison of
+  truth-start and random-start chains (it replaces the D-B175 band rule). Priors from published ranges (Vp/Vs floor
+  near 1.6 below the sediment, not 1.45; PQ3). If the repaired ladder still leaves start memory, stop and report.
+- Then B3 on real data in the two D-B173 tiles, Nootka-Explorer seaward and Blanco: v6.3 picks, about 500
+  well-recorded events per tile, uninformative prior, 2 seeds; posterior 1D Vp and Vs, station terms and event depths.
+  Relocate all tile events with NonLinLoc in 50-200 posterior draws.
+- Score with what a reader understands: depth against independent catalogs (Hutchinson, Morton 2023, Kuna 2020 /
+  Lange OBS at Blanco, ComCat), epicentral matching (D-B171, PQ19), and S-P at the nearest OBS; side by side with v6.3
+  (v0.5.2 + SSST) and the network 1D arm. A real depth-velocity trade-off is reported as posterior width, not tested
+  away.
+- Q9 update (step 2), Q10 (SSST chain screen), Q7 update 3 (per-node OBS grids) and Q11: not run. They come back only if
+  the B3 result needs them.
+Budget: about 150-200 core-h (B3 cost table: 40 core-h per unit, x1.5-2 for load, plus about 20 for relocation), at most
+40 cores, nice 15; ask above 1,000 core-h. Nothing registered, no production grids, no catalog-scale relocation, no
+public pages without the PI. Gorda, Mendocino and the forearc units only after the two tiles show a result.

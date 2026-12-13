@@ -181,6 +181,12 @@ deviations:
     before_first_score: true
     change: 'Step 2 trigger (D-B181): the Blanco set is relocated in 50 posterior draws only if row B vs V is improves and row B vs C-250 is improves. If B vs V is improves and B vs C-250 is no change, the report says a 1-D column with the same picks does as well, and step 2 goes to the PI.'
     why: 'A gain of B over V is credited to the Bayesian column only when B vs C-250 also improves (section 2).'
+  - id: DEV-007
+    written_at: '2026-12-12T17:15:03-0800'
+    by: study lead
+    before_first_score: true
+    change: 'After the DEV-005 stop fired at Blanco (ledger EL-280), the PI chose option A (ledger EL-282): arm B is not scored, rows B vs V and B vs C-250 are not computed, and the DEV-006 trigger cannot fire. Row C-250 vs V only, on the Blanco B3 chain events; scored set = chain events located in V and in C-250, events not located in C-250 counted with the reason. Measures P1-P5 (W does not apply), readings, decision table and seeds as registered; it0 printed beside as in DEV-004. The figure shows V and C-250 only. Section 2 reading without the B rows: an improves word says that J1 with the picks within 250 km and one static term pass moves depths toward the references, and says nothing about a Bayesian column.'
+    why: 'DEV-005 forbids scoring B; the PI asked for the network 1-D arm alone. Known before this deviation: R1b summaries of C-250 (medians against v6.3, seafloor pinning, the effect of the terms); no measure against a reference had been computed for any arm.'
 post_hoc_outputs: []
 ```
 
@@ -204,6 +210,6 @@ post_hoc_outputs: []
   s1_power.py 304c041b29c2d4d6, power_P1.csv f5ef3f38eaf533ee (P1, P2 and the decision table; section 7).
 - **A6 Reviews**: no fresh reviewers before the commit; D-B180 sets one verifier pass at the end (V1) and this agent
   spawns no agent. The statistics question (can the test reject either hypothesis at the real sizes) is answered by A5.
-- **A7 Amendments**: 6 before the first score (DEV-001 to DEV-006, section 9). A change before the first score is a deviation (section 9, with the time from `date`);
+- **A7 Amendments**: 7 before the first score (DEV-001 to DEV-007, section 9). A change before the first score is a deviation (section 9, with the time from `date`);
   after it, post hoc. Results sit outside git: the order check compares this file's commit time with the result files'
   times.

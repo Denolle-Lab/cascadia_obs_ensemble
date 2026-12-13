@@ -58,8 +58,11 @@ def classify(dM, frac_before, tm):
     return ("swarm" if (s1 + s2 + s3) >= 2 else "mainshock-aftershock"), (s1, s2, s3)
 
 
-def prep(E, seg, ep_tab, gap_tab):
-    """History + L_s of one segment, time order; Mc per epoch (RULES_minimal 3)."""
+def prep(E, seg, ep_tab, gap_tab, mc_shift=0.0, mc_fix=None, mc_floor=None):
+    """History + L_s of one segment, time order; Mc per epoch (RULES_minimal 3). Stage B checks (all off by default):
+    mc_shift adds to every epoch Mc (7c), mc_fix sets one Mc for every epoch (7g), mc_floor raises each epoch Mc to at
+    least that value (7h, 7i). Events without M (E from load_events(keep_nomag=True), 7f) enter at Mc(s, e), history
+    ones at the history Mc."""
     T0, T1 = C.window(seg)
     ex, edges = C.epochs_and_gaps(seg, ep_tab, gap_tab)
     g = E[(E.seg == seg) & (E.tday >= T0 - C.HIST_DAYS) & (E.tday < T1)]
@@ -73,16 +76,25 @@ def prep(E, seg, ep_tab, gap_tab):
     raw = np.array([C.mc_maxc(M[inw & (ep == e)]) for e in range(ne)])
     mcs = float(np.nanmax(raw)) if np.isfinite(raw).any() else np.nan
     used = np.where(np.isfinite(raw), raw, mcs)
+    if mc_fix is not None:
+        used = np.full(ne, float(mc_fix))
+    if mc_floor is not None:
+        used = np.maximum(used, float(mc_floor))
+    used = used + mc_shift
+    mch = float(np.nanmax(used)) if np.isfinite(used).any() else np.nan     # history Mc; equals Mc_s by default
     mce = np.where(ep >= 0, used[np.maximum(ep, 0)], np.nan)
+    nomag = ~np.isfinite(M)
+    M = np.where(nomag, np.where(t >= T0, mce, mch), M)
     inL = inw & (M >= mce - 1e-9)
-    hist = (t < T0) & (M >= mcs - 1e-9)       # no gap table covers the history year (s1_epochs: gaps inside W_s only)
-    s = g[inL | hist].assign(epoch=ep[inL | hist], Mc_e=mce[inL | hist], inL=inL[inL | hist])
+    hist = (t < T0) & (M >= mch - 1e-9)       # no gap table covers the history year (s1_epochs: gaps inside W_s only)
+    k = inL | hist
+    s = g[k].assign(epoch=ep[k], Mc_e=mce[k], inL=inL[k], M=M[k], M_filled=nomag[k])
     s = s.sort_values("tday", kind="stable").reset_index(drop=True)
     tab = pd.DataFrame(dict(seg=seg, epoch=np.arange(ne), t0=edges[:-1], t1=edges[1:],
                             open_days=[e1 - e0 - sum(max(0.0, min(b, e1) - max(a, e0)) for a, b in ex)
                                        for e0, e1 in zip(edges[:-1], edges[1:])],
                             n_with_M=[int((inw & (ep == e)).sum()) for e in range(ne)], Mc_e_own=raw, Mc_e_used=used,
-                            n_L=[int((inL & (ep == e)).sum()) for e in range(ne)], Mc_s=mcs,
+                            n_L=[int((inL & (ep == e)).sum()) for e in range(ne)], Mc_s=mch,
                             Mc_s_segment_mc=C.segment_mc(E, seg, ep_tab=ep_tab, gap_tab=gap_tab)))
     if s.inL.any():
         s["x"], s["y"] = C.project(s.lon.values, s.lat.values, s.lon[s.inL].median(), s.lat[s.inL].median())
@@ -91,16 +103,16 @@ def prep(E, seg, ep_tab, gap_tab):
     return s, tab
 
 
-def nnd(t, x, y, M):
-    return K.nearest_neighbour(t, x, y, M, chunk=500)        # chunk only sets memory, not the result
+def nnd(t, x, y, M, df=K.DF):
+    return K.nearest_neighbour(t, x, y, M, df=df, chunk=500)        # chunk only sets memory, not the result
 
 
-def label(t, x, y, M, inL, thr, par=None, le=None):
+def label(t, x, y, M, inL, thr, par=None, le=None, rule=1, df=K.DF):
     """NND (unless given), links below thr, components, typing. Returns per-event (cluster id, type, role), cluster
-    rows, par, le."""
+    rows, par, le. rule 1: the 2-of-3 rule (classify); rule 2 (check 7e): swarm when the mean leaf depth is >= 5."""
     n = len(t)
     if par is None:
-        par, le = nnd(t, x, y, M)
+        par, le = nnd(t, x, y, M, df)
     link = np.isfinite(le) & (le < thr) & (par >= 0)
     ii = np.where(link)[0]
     _, comp = connected_components(coo_matrix((np.ones(len(ii)), (ii, par[ii])), shape=(n, n)), directed=False)
@@ -119,6 +131,8 @@ def label(t, x, y, M, inL, thr, par=None, le=None):
             tm = tree_metrics(mem, par, link, M)
             j = tm["imax_local"]
             typ, fl = classify(dM, j / len(mem), tm)
+            if rule == 2:
+                typ = "swarm" if tm["mean_leaf_depth"] >= 5.0 else "mainshock-aftershock"
             rl = np.full(len(mem), typ, dtype=object)
             if typ == "mainshock-aftershock":
                 rl[:j], rl[j], rl[j + 1:] = "foreshock", "mainshock", "aftershock"

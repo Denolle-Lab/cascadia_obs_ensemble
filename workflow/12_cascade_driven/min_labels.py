@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Minimal design (D-B182), stage A: nearest-neighbour event labels and swarm share per segment
-(RULES_minimal.md sections 3-4; no b-values, no ETAS side, no checks 6b-6k).
+(RULES_minimal.md sections 3-4 and the label bootstrap of section 6, revision after D-B187; no b-values, no ETAS
+side, no location jitter, no checks of section 7).
 
 One catalog per call of `run`; `combine` writes shares_all.csv over the catalog folders. Outputs are private data
 (v6.3 unpublished, v4B McBrearty's): write them only under the study's minimal/ folder, never into git.
@@ -288,7 +289,7 @@ def run(a):
               and (sane.parent_not_earlier == 0).all())
     ax = ev[(ev.seg == "AX") & (ev.set == "L") & (utc(ev.tday.values).str.slice(0, 10) == "2015-04-24")]
     meta = dict(catalog=a.catalog, catalog_md5=md5(a.catalog), name=a.name, label=a.label,
-                rules="workflow/12_cascade_driven/RULES_minimal.md sections 2-4",
+                rules="workflow/12_cascade_driven/RULES_minimal.md sections 2-4 and the label bootstrap of section 6 (revision of D-B187)",
                 rules_md5=md5(HERE / "RULES_minimal.md"), code_commit=git("rev-parse", "HEAD"),
                 script_md5=md5(__file__), script_dirty=bool(git("status", "--porcelain", "--", Path(__file__).name)),
                 epochs=a.epochs, epochs_md5=md5(a.epochs), gaps=a.gaps, gaps_md5=md5(a.gaps),

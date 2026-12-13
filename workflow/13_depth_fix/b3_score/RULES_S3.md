@@ -81,3 +81,13 @@ including 0; P2 gain 4.30 km against 4.37 km) and worsens in the bsf reading; th
 0.6 km (bsf) between Lange and S-P on the relocation set. No C-250-full location exists. The study lead wrote this
 rule after reading those results; it does not change any RULES_S1 measure or threshold, except that the two Lange
 readings are scored on an equal footing and PQ50 readings that disagree give a "PQ50-dependent" word.
+
+## 8. Deviations (before the first score)
+
+- **DEV-S3-001** (written 2026-12-13T06:41:42-0800 by the study lead, before the first score; S3 was in its it0 pass and no S3 measure
+  existed). Stage LD (ledger EL-297) found that the Lange 2026 absolute file has 299 events at exactly 3.0 km, the
+  top of the authors' search grid: those depths are bounds, not values. P1 and P2 are also printed without the Lange
+  pairs whose reference depth equals 3.0 km, in both datum readings, as a reported sensitivity with its own word
+  beside the registered word. The registered words, measures and thresholds do not change. Known at this time: the
+  LD verdict (Lange depths below sea level, an inference with high confidence) and the S2 results; no C-250-full
+  location or measure.

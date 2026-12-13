@@ -1982,3 +1982,21 @@ it's a converted S wave that we're picking?"
   H/V and particle motion at the pick, Sp precursor) at BB350, BB480, BB140 and one Z5 OBS, about 0.1-0.2 core-h. Main
   session's first look (sp_depths_v63epi_PRIVATE.csv, 374 events within 5 km): no S-P near the water multiple
   (2.9-6.4 s) and none below 0.9 s (no Ps); one mode per station; Sp would bias shallow, opposite to the observed 4 km.
+
+### D-B194 New offshore depth method: joint station S correction + relative depths from near-OBS polarization and S-P; regional depth phases for M>=3 as the absolute anchor (adopted 2026-12-13 14:57 PST, PI)
+PI, main session, 2026-12-13 14:57:43 PST (transcript 89faece1 line 19765), verbatim: "can we somehow simulataneously
+solve for 1) velocity correction for S wave beneahth the OBS based on all events seen at 1 stations and 2) relative
+depth correction for seismicity using polarization of nearby stations ? even if absolute depth can't be resolved,
+relative depth location will be very iportant. Also explore the M3 and above sPn/pPn timing that will help anchoring
+the absolute depth of seismicity. this would probably be a new kind of methods tailored to this case of offshore OBS
+with unknown velocity model."
+- Stream 1 (polarization agent a4c57eedbde958736, resumed): design and prototype a joint inversion per tile for a
+  station S-P delay and station factor K at each near OBS and a depth for each event, from near-OBS S-P times and P
+  incidence angles (shape across distance; events shared by several near OBS tie the stations). Polarization
+  calibrates each station; S-P then resolves relative depths event by event. One synthetic check with the real
+  geometry, then Blanco (X9 and Z5 OBS) and Axial (Wilcock et al. 2016 as the check). Cap 4 core-h.
+- Stream 2 (new agent): feasibility of regional depth phases (pPn, sPn, water-reflected pwPn) for M>=3 events at
+  Blanco and Gorda as the absolute depth anchor, with the crustal Vp/Vs above the source from the pPn/sPn pair;
+  compare with ComCat moment-tensor centroid depths and Lange 2026. Public waveforms only. Cap 4 core-h.
+- Both: exploration and method design; nothing relocated, registered or published; v6.3 stays local; intervals only
+  (D-B187); figures for the PI; "shallow/deep S-P solution" wording.

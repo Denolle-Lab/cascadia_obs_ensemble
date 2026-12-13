@@ -1877,3 +1877,28 @@ the measured rates, all of it calibration (RULES 4.6), which D-B182 dropped.
 - Why so many tasks: RULES 4.6 simulates 100 catalogs per testable segment per setting and runs T1-T4 on each with
   99 + 99 resamples; 37 settings (main + controls) x 15-21 segments x 100 = 56,162 tasks, about 1.6 CPU-h each
   (2.2 times the EL-031 estimate).
+
+### D-B186 Close the Bayesian 1D route; score only the network 1D arm at Blanco (adopted 2026-12-12 17:16 PST, PI)
+PI, in the depth_fix session, about 2026-12-12 17:16 PST, verbatim: "go with A" (recorded by the study in
+PI_ANSWERS_2026-12-12_B3stop.md, md5 86b1229a, ledger EL-282). Confirmed in the main session 17:28:13 PST (transcript
+89faece1 line 15822): "send the go with A in depth_fix for me".
+It answers EL-281 (pi_escalations/note_B3_blanco_stop.md): the D-B181 step 1 run at Blanco stopped on the seed-spread
+rule (74 of 498 events, 14.9 % > 10 %; 129.5 core-h), and its column fails the literature mantle prior (Vp 6.82 km/s
+at 10 km below the seafloor against at least 7.51).
+- Option A: the Bayesian minimum 1D route closes (Blanco stopped, Nootka not started). Score only the network 1D arm
+  C-250 against v6.3 at Blanco on the registered rows (Lange 2026 pairs, near-OBS S-P), one figure without the
+  Bayesian series (RULES_S1 DEV-007, bbe72a53). Under 1 core-h. Running since 17:16 (plan EL-283).
+- The chains stay on /wd4; nothing is deleted or registered.
+
+### D-B187 Revoke the p-value significance machinery of the catalog tests (adopted 2026-12-12 17:28 PST, PI)
+PI, main session, 2026-12-12 17:28:13 PST (transcript 89faece1 line 15822), verbatim: "revok the p statistical
+significance that was taking over the tasks".
+- Revoked for the cascade-vs-driven paper: the S1 p-values (T1-T4), the RULES 4.6 calibration, power and synthetic
+  size studies, multiple-testing corrections, decision tables and verdict labels built on p-values
+  (RULES_catalog_tests.md and its amendments). No new run computes them. Completes D-B182 and D-B185.
+- The evidence is descriptive: per segment, the shares of background, swarm and mainshock-aftershock events (nearest-
+  neighbour labels) and the ETAS excess share, each with an interval (bootstrap, location jitter, catalog version),
+  plus the known answers. The headline stays D-B181: the swarm share rises at hot boundaries.
+- The 37 main-phase outputs of the stopped v4B run stay on disk; their p-values are not reported.
+- Not covered: the swarm migration test of D-B183/D-B184 (time shuffles, minutes of compute) stays unless the PI says
+  otherwise.

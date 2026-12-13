@@ -1839,3 +1839,28 @@ Plan: /wd1/mdenolle_data/paper_plan/swarm_reloc_plan_1211/PLAN.md and swarms.csv
   per swarm.
 Budget about 5 core-h (20 at most), at most 32 cores at nice 15. Outputs private on /wd1 (v6.3 is unpublished): nothing
 in git, Zenodo or public pages. One sanity check per step (D-B179, D-B182).
+
+### D-B184 Swarm relocation follow-ups: declared burst-onset test, hypoDD fallback, root cause of the above-seafloor Axial events (adopted 2026-12-12 17:10 PST, PI)
+PI, main session, 2026-12-12 17:10:26 PST (transcript 89faece1 line 15388), verbatim: "are we done with the background
+jobs? and try the 3 recommended decisions for the 3 tests". It answers the three recommendations in the main session's
+report of the D-B183 results (/wd1/mdenolle_data/paper_plan/swarm_reloc_1211/RESULTS.md, "For the PI").
+1. Declared burst-onset test. The rule is fixed here, before any rerun (the D-B183 data have been seen, so this second
+   test is reported as declared after the data were seen; the D-B183 test stays the record):
+   - Onset t0: the first event of the first 1-hour bin holding at least 5 events and at least 3 times the swarm's
+     median count over the hours that hold at least one event. No such bin: the swarm has no burst; report it.
+   - Spatial origin: the median relocated position of the first 5 events from t0.
+   - Window: t0 to t0 + 24 h, or to the swarm's last event if sooner.
+   - Unchanged from D-B183: the three models (diffusion envelope r = sqrt(4 pi D t), constant-speed front, no
+     migration), 1,000 time shuffles, at least 30 relocated events in the window, epicentral distance where the
+     vertical error exceeds 3 times the horizontal one.
+   - One sanity check: the same test with 12 h and 48 h windows, reported as a spread, not as further tests.
+2. hypoDD fallback (catalog plus CC times) for the counted Blanco swarms that relocated poorly in GrowClust3D:
+   BL-2013-10, BL-2013-11, BL-2014-02 and BL-2015-06 (BL-2012-10 is kept as relocated). Same 1D model, picks and CC
+   times as D-B183; bootstrap or hypoDD errors reported. Then the D-B183 test and the declared test of item 1 on any
+   swarm that reaches 30 events.
+3. Root cause of the 36 Axial events relocated 0.2-1.0 km above the seafloor (AX-2015-04) before any figure uses these
+   locations. Never clamp or remove them (PI rule: an impossible location is a computation error). The first suspect
+   is the depth datum: the seafloor-referenced 1D model against station elevations and the start depth. Fix the cause,
+   rerun Axial, refit items 1 and the D-B183 test there.
+Budget a few core-h (stop and report above 20), at most 32 processes at nice 15. Outputs private on /wd1 next to the
+D-B183 results (v6.3 is unpublished): nothing in git, Zenodo or public pages. One sanity check per step (D-B179).

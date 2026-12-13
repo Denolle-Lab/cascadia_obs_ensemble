@@ -267,12 +267,10 @@ def run(a):
     shf = shf.sort_values(["seg", "shuffle"])
     shf.to_csv(out / "shuffles.csv", index=False)
     sh = pd.DataFrame(sh)
-    q = shf.groupby("seg").agg(shuf_swarm_median=("share_swarm", "median"),
-                               shuf_swarm_q95=("share_swarm", lambda v: np.quantile(v, 0.95)),
-                               shuf_clustered_median=("share_clustered", "median"),
-                               shuf_clustered_q95=("share_clustered", lambda v: np.quantile(v, 0.95)))
+    # shuffles are a descriptive reference level only (PI D-B187: no tests, no flag): median and 2.5-97.5 % range
+    q = shf.groupby("seg").agg(**{f"shuf_{k}_{n}": (f"share_{k}", f) for k in ("swarm", "clustered") for n, f in (
+        ("median", "median"), ("lo", lambda v: np.quantile(v, 0.025)), ("hi", lambda v: np.quantile(v, 0.975)))})
     sh = sh.merge(q, left_on="seg", right_index=True, how="left")
-    sh["at_density_level"] = sh.share_swarm <= sh.shuf_swarm_q95
     sh.insert(0, "catalog", a.name)
     sh.to_csv(out / "shares.csv", index=False)
     # largest swarm clusters (top 3 per segment by size in L_s), cross-referenced with the D-B183 swarm list
@@ -317,9 +315,22 @@ def combine(a):
     cols = ["catalog", "seg", "role", "n_L", "Mc_s", "n_epochs"]
     for k in LABELS + ["clustered"]:
         cols += [f"share_{k}", f"share_{k}_lo", f"share_{k}_hi"]
-    cols += ["shuf_swarm_median", "shuf_swarm_q95", "at_density_level", "n_swarm_clusters"]
+    cols += [f"shuf_{k}_{n}" for k in ("swarm", "clustered") for n in ("median", "lo", "hi")] + ["n_swarm_clusters"]
     T = pd.concat([pd.read_csv(root / n / "shares.csv") for n in a.names], ignore_index=True)
     T[cols].to_csv(root / "shares_all.csv", index=False)
+    # labels of the L_s events inside each D-B183 swarm interval (same segment), per catalog
+    sw = pd.read_csv(a.swarms)
+    rows = []
+    for n in a.names:
+        e = pd.read_parquet(root / n / "events_labels.parquet")
+        e = e[e.set.eq("L")]
+        for r in sw.itertuples():
+            t0, t1 = C.day(r.start_utc), C.day(r.end_utc)          # swarms.csv times are UTC without a zone
+            g = e[e.seg.eq(r.segment) & (e.tday >= t0) & (e.tday <= t1)]
+            rows.append(dict(catalog=n, swarm_id=r.swarm_id, seg=r.segment, n_L=len(g),
+                             **{f"n_{k}": int(g.label.eq(k).sum()) for k in LABELS},
+                             clusters=";".join(f"{c}:{k}" for c, k in g.groupby("cluster_id").size().items())))
+    pd.DataFrame(rows).to_csv(root / "db183_crossref.csv", index=False)
 
 
 def main():
@@ -337,6 +348,7 @@ def main():
     c = sp.add_parser("combine")
     c.add_argument("--root", required=True)
     c.add_argument("--names", nargs="+", default=["v6.3", "v6.1", "v4B"])
+    c.add_argument("--swarms", default="/wd1/mdenolle_data/paper_plan/swarm_reloc_plan_1211/swarms.csv")
     a = ap.parse_args()
     run(a) if a.cmd == "run" else combine(a)
 

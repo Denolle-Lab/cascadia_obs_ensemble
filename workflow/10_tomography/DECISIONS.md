@@ -1902,3 +1902,14 @@ significance that was taking over the tasks".
 - The 37 main-phase outputs of the stopped v4B run stay on disk; their p-values are not reported.
 - Not covered: the swarm migration test of D-B183/D-B184 (time shuffles, minutes of compute) stays unless the PI says
   otherwise.
+
+### D-B188 Rerun the swarm GrowClust3D relocations with at least 5 linking event pairs per merge; skip Gorda (adopted 2026-12-12 18:00 PST, PI)
+PI, main session, 2026-12-12 18:00:10 PST (transcript 89faece1 line 16017), verbatim: "yes, rerun with 5 linking pairs,
+skip Gorda". It answers the two questions in the main session's report of the D-B184 results.
+- Rerun GrowClust3D on the 11 swarms it relocated (D-B183), with the D-B184 merge-guard fix (guard after re-centring,
+  code/clustertree_fixed.jl) and one new rule: two clusters merge only if at least 5 event pairs link them. Clusters
+  that fail it stay separate; nothing is moved, clamped or removed.
+- Then the D-B183 record test and the D-B184 declared test (24 h, with the 12 h and 48 h spread), unchanged.
+- hypoDD is not used for any figure (D-B184 results: events above the surface, damping-dependent, depths to 68 km);
+  its outputs stay on disk as a failed fallback. GR-2015-08 stays unrelocated.
+Budget a few core-h at most, at most 32 processes at nice 15; outputs private on /wd1 next to the D-B184 results.

@@ -99,3 +99,34 @@ The figure stays in the run folder (v6.3 epicentres are private).
 
 Cost cap: 4 processes, nice 15, stop at 1 core-h. Nothing is registered, uploaded or published. Per-event files go to
 the private folder on /wd4; git gets code and this rule only.
+
+## 9. Deviations (before the first measure)
+
+- **DEV-SP-001** (written 2026-12-13 from 08:36 PST, from `date`, by the relocation agent of stage SP, before any SP
+  measure: no arm root, g, median or interval existed. Known at this time: this rule, the S3 results and judge table,
+  the va04 forward check on the five columns used (75 of 75 within 1 ms, sources off every interface), and the Lange
+  2026 Fig. 10 caption and section 6.3. The literature tables did not exist yet.) Clarifications; no registered word,
+  threshold, arm or reference changes.
+  1. **R2 ratio.** Lange Fig. 10 plots F = (ts - tp)/tp (caption; section 6.3: "modified Wadati plot"). Read
+     literally, "q = (ts - tp)/tp" in tP = tSP / (q - 1) gives q - 1 = F - 1, near zero or negative for path-average
+     vp/vs near 2: not a travel time. R2 uses q = 1 + F (the path-average vp/vs, as the section 3 item "q - 1 is a
+     path average" states), so tP = tSP / F. If the literature table gives vp/vs, F = vp/vs - 1.
+  2. **Seeds.** An interval condition (closes, overshoots) holds only when it holds for each of the three seeds; the
+     conditions are then checked in the section 5 order. This is the RULES_S1 rule that a direction counts only when
+     the seeds agree (s1_measures.direction_across_seeds). Each seed's word is printed.
+  3. **Interval.** The S3 judge-table bootstrap (s3_score.boot_median, imported unchanged): OBS drawn with
+     replacement, median of the pooled events, 2.5 and 97.5 percentiles; each seed's bounds and the envelope over the
+     three seeds are printed.
+  4. **"median g of A0"** in "narrows" is the A0 row: Kuna column, raw S-P, A0's unambiguous events, floor pairs
+     included, bsl.
+  5. **Delay uncertainty** for the A1 +- rows: the reading uncertainty of d_S - d_P given by the literature table; if
+     it gives only u_S and u_P, sqrt(u_S^2 + u_P^2). Every OBS with a delay moves by +u together, then by -u together.
+  6. **Event set.** The S3 S-P rows with a frozen Lange match; rows without a Lange match are counted, not inverted.
+     Per arm, events with no root on 0-30 km (time outside the curve) and events whose OBS has no literature value are
+     counted, not used.
+  7. **bsf row.** Lange filed depth plus the water depth of the merged surface at the Lange epicentre (as RULES_S3;
+     the I1 column of the merged surface).
+  8. **Digitising cross-check.** Our S3 static terms with term_set true; S term minus P term per OBS; the OBS used are
+     those with unambiguous A1 events; each series minus its own mean over those OBS.
+  9. **Premise item.** (ts - tp)/tp of the Kuna column at each A0-unambiguous event's root and distance; per-OBS
+     median; also on the events that match Fig. 10's selection (epicentral distance under 4 km, Lange depth over 5 km).

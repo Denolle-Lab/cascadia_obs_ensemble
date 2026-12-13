@@ -209,8 +209,8 @@ def run(a):
     cpu = 0.0
     with Pool(a.nproc) as P:
         for s, par, le, c in P.imap_unordered(nnd_job, jobs):
-            S[s]["par"], S[s]["le"], cpu = par, le, cpu + c
-    pool = np.concatenate([S[s].le.values[S[s].inL.values] for s in segs if s != "MSH"])
+            S[s]["nn_par"], S[s]["nn_le"], cpu = par, le, cpu + c
+    pool = np.concatenate([S[s].nn_le.values[S[s].inL.values] for s in segs if s != "MSH"])
     thr = K.gmm_threshold(pool)
     if not np.isfinite(thr):
         raise SystemExit("pooled GMM threshold could not be fitted: stop and trace")
@@ -219,7 +219,7 @@ def run(a):
         g = S[s]
         inL = g.inL.values
         cid, ctype, crole, rows, par, le = label(g.tday.values, g.x.values, g.y.values, g.M.values.astype(float), inL,
-                                                 thr, g.par.values, g.le.values)
+                                                 thr, g.nn_par.values, g.nn_le.values)
         si = C.SEG_ORDER.index(s)
         seed = SEED0[a.name] + 1000 * si
         d = dict(seg=s, role=C.role(s), n_L=int(inL.sum()), n_hist=int((~inL).sum()),

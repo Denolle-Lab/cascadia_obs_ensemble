@@ -23,7 +23,10 @@ than at cold ones (GP, MFZ, MTJ, GS)? Segments, roles and windows as in s1_commo
 - Catalog versions, same code: v6.1 (md5 1cd909b5); v4B places with v6.1 M (s1_v4b/input/v4B_s1_input.csv, md5
   fa0c8276, private).
 - Event set: s1_common.load_events (tiers A-C, flagged, P1 and not-earthquake events out; v4B: A3.2 pick rule).
-  Segments by pb_common.assign_segments (axes v2, epicentral). No depth enters anything.
+  Segments by pb_common.assign_segments (axes v2). No depth enters the labels or the shares.
+- Correction 2026-12-12 17:36 PST, after stage A (post hoc): segment assignment is not purely epicentral for GS.
+  Onshore events of region "Other onshore" south of 41.5 N go to GS when they lie deeper than Slab2 - 10 km and to OC
+  otherwise (pb_common, SLAB_CRUST_KM). Check 7j reports GS without them.
 
 ## 3. Completeness (Methods/supplement only)
 - Station epochs and recording gaps: s1_epochs.py run on each catalog (RULES 3.3, unchanged). Events inside a gap or
@@ -80,6 +83,7 @@ f. Events without magnitude added at Mc(s, e). g. Common Mc: the S1 Mc_C rule (s
 h. Matched degradation: AX, BL, MTJ and GS thinned to the largest Mc_s and jittered to the largest median location
    error among GR, GP and MFZ; 20 draws.
 i. Permanent-station subset: MTJ, GS, AX and BL at M >= 2.6.
+j. GS without its "Other onshore" events (epicentral GS; section 2 correction).
 k. Known answers: 2015-04-24 Axial eruption events labelled swarm and their excess-background probability; the
    2014-03-10 Mw 6.8 Gorda plate sequence labelled mainshock-aftershock; recall of the 58 Blanco swarms of Kuna et al.
    (2019) SI table 2 (a listed swarm is found when a swarm-labelled BL event lies within 1 h of its first event).

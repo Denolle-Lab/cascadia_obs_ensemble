@@ -1913,3 +1913,30 @@ skip Gorda". It answers the two questions in the main session's report of the D-
 - hypoDD is not used for any figure (D-B184 results: events above the surface, damping-dependent, depths to 68 km);
   its outputs stay on disk as a failed fallback. GR-2015-08 stays unrelocated.
 Budget a few core-h at most, at most 32 processes at nice 15; outputs private on /wd1 next to the D-B184 results.
+
+### D-B189 Blanco depth: settle the Lange 2026 datum (A) and run the full-set rescore (B) in parallel; a separate agent assesses P-wave polarization for depth (adopted 2026-12-13 06:18 PST, PI)
+PI, main session, 2026-12-13 06:18:24 PST (transcript 89faece1 line 17602), verbatim: "go with A, send B somewhere,
+alternative options to send in a third agent: what about using polarization of P waves for depth constraints (being
+aware that OBS may have misorientation in the horizontals that have been disclosed in the OOI Cascadia Initiative docs
+and are noisier in the horizontal components due to seafloor bottom currents). report what you think we can do with P
+wave polarization to constrain depth since ray tracing is so dependent on it." It answers depth_fix EL-290
+(note_S2_c250_blanco.md: the D-B186 score gave no change against Lange 2026 below sea level, worse below seafloor).
+- A: the depth_fix literature agent settles the depth datum of Lange et al. 2026 (supplement, published code, data
+  record; the Zenodo README states none). If nothing states it, asking the authors comes back to the PI.
+- B: run now, in parallel with A, in its own agent: the network 1D arm (C-250) on the full Blanco relocation set
+  (5,950 events, 4,587 Lange matches), short rule written before the run, about 13 core-h within the study limits;
+  both datum readings scored; intervals only (D-B187).
+- Third agent (main session, /wd1/mdenolle_data/paper_plan/depth_polarization_1213/): what P-wave polarization can
+  add to depth, given OBS horizontal misorientation and horizontal noise; physics, sensitivity, literature, a small
+  real-data check, a written recommendation. A few core-h at most; nothing is relocated or registered.
+Relayed to depth_fix 06:2x (PI_ANSWERS_2026-12-13_S2.md).
+
+### D-B190 Swarm migration: replace the onshore diffusivity reference with marine ridge and transform values (adopted 2026-12-13 06:20 PST, PI)
+PI, main session, 2026-12-13 06:20:02 PST (transcript 89faece1 line 17638), verbatim: "on your agent working with the
+swarm: you take the reference of Ross et al, who worked on onshore crustal faults in california, i need you to explore
+swarm characteristics for permeability and fluid pressure relevant to sea floor oceanic ridges and transform faults".
+- The D-B183/D-B184/D-B188 reading used D = 0.03 m^2/s (Ross et al. 2020, Cahuilla, onshore) up to 0.05 m^2/s as the
+  fluid-diffusion reference. The swarm agent reviews published permeability, hydraulic diffusivity, fluid-pressure and
+  migration-speed values for mid-ocean ridges (hydrothermal and borehole studies, ridge swarms) and oceanic transform
+  faults, and redraws the reference bands on the swarm figures with the marine ranges. Our measured D values are read
+  against them; nothing is refitted.

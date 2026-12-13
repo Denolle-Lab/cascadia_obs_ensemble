@@ -409,7 +409,10 @@ def combine(a):
             g = e[e.seg.eq(s) & (e.t >= C.day(t0)) & (e.t < C.day(t1))]
             st = T[(T.catalog == n) & (T.seg == s)].status
             okfit = len(st) and st.iloc[0] == "ok"
-            K.append(dict(catalog=n, case=name, seg=s, n_target=len(g), fit_status=st.iloc[0] if len(st) else "none",
+            jp = root / n / "jobs" / f"{s}_real_000.pkl"          # target count also where the fit is an error
+            tt = pickle.load(open(jp, "rb")).get("events", {}).get("t", np.zeros(0)) if jp.exists() else np.zeros(0)
+            nt = int(((tt >= C.day(t0)) & (tt < C.day(t1))).sum())
+            K.append(dict(catalog=n, case=name, seg=s, n_target=nt, fit_status=st.iloc[0] if len(st) else "none",
                           excess_bg=g.excess_bg.mean() if okfit and len(g) else None,
                           triggered=g.triggered.mean() if okfit and len(g) else None,
                           const_bg=g.const_bg.mean() if okfit and len(g) else None))

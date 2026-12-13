@@ -1967,3 +1967,18 @@ depth_fix escalation EL-299 (pi_escalations/note_LD_S3_blanco.md).
   and Axial (about 1-2 core-h, nice 15): S-P root choice at the nearest OBS, the catalog depth split tested station by
   station, group depths for swarms within about 1.5 times their depth of a working OBS. Group depths only; nothing is
   relocated, registered or published (v6.3 stays local). Regional sPn/pPn is not part of this decision.
+
+### D-B193 Publish the updated P-polarization report on the reports hub, with a Methods section (adopted 2026-12-13 08:30 PST, PI)
+PI, main session, 2026-12-13 08:30:30 PST (transcript 89faece1 line 19021), verbatim: "And you will update the report on
+polarization and put it on the main page. Or in some aggregate report, or provide this as a method section". It
+follows the PI's question at 08:29:26 (line 18988): "do you think it's possible I just didn't pick the right S? Maybe
+it's a converted S wave that we're picking?"
+- After the D-B192 targeted pass, depth_polarization_1213/REPORT.md becomes one updated report (first pass + targeted
+  pass) with a Methods section in bullets (manuscript rule: bullets only).
+- Published on gh-pages under shared/ with a row on the hub index. The report uses v6.3, so the page follows the
+  shared/swarm-figures conditions: figures and text only, no event-level tables or ids, noindex, unpublished-data
+  notice, no local paths or e-mail. This is the fourth public exception for v6.3 material (PI request).
+- The PI's S question is answered inside the D-B192 pass: an S-pick check (record sections with the v6.3 S picks,
+  H/V and particle motion at the pick, Sp precursor) at BB350, BB480, BB140 and one Z5 OBS, about 0.1-0.2 core-h. Main
+  session's first look (sp_depths_v63epi_PRIVATE.csv, 374 events within 5 km): no S-P near the water multiple
+  (2.9-6.4 s) and none below 0.9 s (no Ps); one mode per station; Sp would bias shallow, opposite to the observed 4 km.

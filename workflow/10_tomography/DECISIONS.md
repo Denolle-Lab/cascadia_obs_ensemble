@@ -1864,3 +1864,16 @@ report of the D-B183 results (/wd1/mdenolle_data/paper_plan/swarm_reloc_1211/RES
    rerun Axial, refit items 1 and the D-B183 test there.
 Budget a few core-h (stop and report above 20), at most 32 processes at nice 15. Outputs private on /wd1 next to the
 D-B183 results (v6.3 is unpublished): nothing in git, Zenodo or public pages. One sanity check per step (D-B179).
+
+### D-B185 Stop the S1 run on v4B (adopted 2026-12-12 17:15 PST, PI)
+PI, main session, 2026-12-12 17:15:31 PST (transcript 89faece1 line 15679), verbatim: "stop S1, why are there so many
+tasks to do?". It answers the main session's 17:12 question, which reported that the run (pgid 3309439, started
+2026-12-08 16:45) had done 9,110 of 56,162 tasks in 96 h, with about 68,000 CPU-h (about 47 days on 60 cores) left at
+the measured rates, all of it calibration (RULES 4.6), which D-B182 dropped.
+- Stopped 17:15:45-17:16:00 PST with SIGTERM to the process group; 0 processes left. 5,831 CPU-h used in all.
+- Kept: the main-phase output of all 37 settings with a main phase, in
+  s1_v4b/run_v4B_s1_input/runs/<setting>/ (raw p-values; no 4.6 calibration and no decision step ran, so no verdict).
+  It is reported only as an exploratory catalog-version comparison (D-B182), never as a test result.
+- Why so many tasks: RULES 4.6 simulates 100 catalogs per testable segment per setting and runs T1-T4 on each with
+  99 + 99 resamples; 37 settings (main + controls) x 15-21 segments x 100 = 56,162 tasks, about 1.6 CPU-h each
+  (2.2 times the EL-031 estimate).

@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""Minimal design (D-B182), stage A: nearest-neighbour event labels and swarm share per segment
+(RULES_minimal.md sections 3-4; no b-values, no ETAS side, no checks 6b-6k).
+
+One catalog per call of `run`; `combine` writes shares_all.csv over the catalog folders. Outputs are private data
+(v6.3 unpublished, v4B McBrearty's): write them only under the study's minimal/ folder, never into git.
+
+  python min_labels.py run --catalog CSV --name v6.3 --label "..." --epochs epochs.csv --gaps gaps.csv --out DIR
+  python min_labels.py combine --root DIR
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import time
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+
+import s1_common as C
+import s1_cluster as K
+
+NBOOT, NSHUF, NPROC = 1000, 20, 24
+SEED0 = {"v6.3": 6300000, "v6.1": 6100000, "v4B": 4000000}   # seed = SEED0 + 1000 * segment index (+ 1 + k: shuffle k)
+LABELS = ["background", "multiplet", "swarm", "mainshock-aftershock"]
+HERE = Path(__file__).resolve().parent
+
+
+# Copied from workflow/06_analysis/v4_clusters_zbz.py (git blob e29dda89b471b96df69589632baad9b93ce6499f, lines 368-409);
+# not imported because that module reads mag_paths at import time. classify keeps only its n >= 5 branch: clusters of
+# 2-4 members are multiplets whatever dM is (RULES_minimal 4).
+def tree_metrics(members, parent, linked, m):
+    pos = {g: k for k, g in enumerate(members)}
+    n = len(members)
+    depth, nchild, par_local = np.zeros(n, int), np.zeros(n, int), np.full(n, -1)
+    for k, g in enumerate(members):
+        p = parent[g]
+        if linked[g] and p in pos:
+            par_local[k] = pos[p]
+            depth[k] = depth[pos[p]] + 1
+            nchild[pos[p]] += 1
+    leaves = nchild == 0
+    imax = int(np.nanargmax(m[members]))
+    return dict(mean_leaf_depth=float(depth[leaves].mean()) if leaves.any() else 0.0,
+                main_offspring_frac=float((par_local == imax).sum() / max(n - 1, 1)), imax_local=imax)
+
+
+def classify(dM, frac_before, tm):
+    s1, s2 = dM < 0.5, frac_before >= 0.2
+    s3 = (tm["mean_leaf_depth"] >= 2.0) and (tm["main_offspring_frac"] < 0.5)
+    return ("swarm" if (s1 + s2 + s3) >= 2 else "mainshock-aftershock"), (s1, s2, s3)
+
+
+def prep(E, seg, ep_tab, gap_tab):
+    """History + L_s of one segment, time order; Mc per epoch (RULES_minimal 3)."""
+    T0, T1 = C.window(seg)
+    ex, edges = C.epochs_and_gaps(seg, ep_tab, gap_tab)
+    g = E[(E.seg == seg) & (E.tday >= T0 - C.HIST_DAYS) & (E.tday < T1)]
+    t, M = g.tday.values, g.M.values.astype(float)
+    ingap = np.zeros(len(g), bool)
+    for a, b in ex:
+        ingap |= (t >= a) & (t < b)
+    inw = (t >= T0) & ~ingap
+    ep = np.where(t >= T0, np.searchsorted(edges, t, side="right") - 1, -1)
+    ne = len(edges) - 1
+    raw = np.array([C.mc_maxc(M[inw & (ep == e)]) for e in range(ne)])
+    mcs = float(np.nanmax(raw)) if np.isfinite(raw).any() else np.nan
+    used = np.where(np.isfinite(raw), raw, mcs)
+    mce = np.where(ep >= 0, used[np.maximum(ep, 0)], np.nan)
+    inL = inw & (M >= mce - 1e-9)
+    hist = (t < T0) & (M >= mcs - 1e-9)       # no gap table covers the history year (s1_epochs: gaps inside W_s only)
+    s = g[inL | hist].assign(epoch=ep[inL | hist], Mc_e=mce[inL | hist], inL=inL[inL | hist])
+    s = s.sort_values("tday", kind="stable").reset_index(drop=True)
+    tab = pd.DataFrame(dict(seg=seg, epoch=np.arange(ne), t0=edges[:-1], t1=edges[1:],
+                            open_days=[e1 - e0 - sum(max(0.0, min(b, e1) - max(a, e0)) for a, b in ex)
+                                       for e0, e1 in zip(edges[:-1], edges[1:])],
+                            n_with_M=[int((inw & (ep == e)).sum()) for e in range(ne)], Mc_e_own=raw, Mc_e_used=used,
+                            n_L=[int((inL & (ep == e)).sum()) for e in range(ne)], Mc_s=mcs,
+                            Mc_s_segment_mc=C.segment_mc(E, seg, ep_tab=ep_tab, gap_tab=gap_tab)))
+    if s.inL.any():
+        s["x"], s["y"] = C.project(s.lon.values, s.lat.values, s.lon[s.inL].median(), s.lat[s.inL].median())
+    else:
+        s["x"], s["y"] = 0.0, 0.0
+    return s, tab
+
+
+def nnd(t, x, y, M):
+    return K.nearest_neighbour(t, x, y, M, chunk=500)        # chunk only sets memory, not the result
+
+
+def label(t, x, y, M, inL, thr, par=None, le=None):
+    """NND (unless given), links below thr, components, typing. Returns per-event (cluster id, type, role), cluster
+    rows, par, le."""
+    n = len(t)
+    if par is None:
+        par, le = nnd(t, x, y, M)
+    link = np.isfinite(le) & (le < thr) & (par >= 0)
+    ii = np.where(link)[0]
+    _, comp = connected_components(coo_matrix((np.ones(len(ii)), (ii, par[ii])), shape=(n, n)), directed=False)
+    size = np.bincount(comp, minlength=n)
+    cid, ctype, crole = np.full(n, -1), np.full(n, "background", dtype=object), np.full(n, "background", dtype=object)
+    rows = []
+    for k, c in enumerate(sorted(set(comp[size[comp] >= 2]), key=lambda c: np.argmax(comp == c))):
+        mem = np.where(comp == c)[0]
+        ms = np.sort(M[mem])[::-1]
+        dM = float(ms[0] - ms[1])
+        row = dict(cluster_id=k, n_members=len(mem), n_L=int(inL[mem].sum()), dM=dM, Mmax=float(ms[0]),
+                   t_first=t[mem[0]], t_last=t[mem[-1]])
+        if len(mem) <= 4:
+            typ, rl = "multiplet", np.full(len(mem), "multiplet", dtype=object)
+        else:
+            tm = tree_metrics(mem, par, link, M)
+            j = tm["imax_local"]
+            typ, fl = classify(dM, j / len(mem), tm)
+            rl = np.full(len(mem), typ, dtype=object)
+            if typ == "mainshock-aftershock":
+                rl[:j], rl[j], rl[j + 1:] = "foreshock", "mainshock", "aftershock"
+            row.update(frac_before=j / len(mem), mean_leaf_depth=tm["mean_leaf_depth"],
+                       main_offspring_frac=tm["main_offspring_frac"], S1=fl[0], S2=fl[1], S3=fl[2], i_largest=mem[j])
+        row["type"] = typ
+        cid[mem], ctype[mem], crole[mem] = k, typ, rl
+        rows.append(row)
+    return cid, ctype, crole, rows, par, le
+
+
+def shares(ctype, inL):
+    lab = ctype[inL]
+    n = max(len(lab), 1)
+    d = {f"share_{k}": float((lab == k).sum() / n) for k in LABELS}
+    d["share_clustered"] = 1.0 - d["share_background"]
+    return d
+
+
+def boot(cid, ctype, inL, rng):
+    """2.5 and 97.5 % of NBOOT draws; units: clusters restricted to their L_s events, and single L_s events."""
+    c, ty = cid[inL], ctype[inL]
+    keys = np.where(c >= 0, c, -1 - np.arange(len(c)))          # singles get their own unit
+    u, inv = np.unique(keys, return_inverse=True)
+    w = np.bincount(inv).astype(float)
+    lab = np.array([LABELS.index(x) for x in pd.Series(ty).groupby(inv).first().values])
+    idx = rng.integers(0, len(u), size=(NBOOT, len(u)))
+    tot = w[idx].sum(1)
+    out = {}
+    for k, name in enumerate(LABELS):
+        q = np.quantile((w * (lab == k))[idx].sum(1) / tot, [0.025, 0.975])
+        out[f"share_{name}_lo"], out[f"share_{name}_hi"] = float(q[0]), float(q[1])
+    q = np.quantile(1 - (w * (lab == 0))[idx].sum(1) / tot, [0.025, 0.975])
+    out["share_clustered_lo"], out["share_clustered_hi"] = float(q[0]), float(q[1])
+    return out
+
+
+def nnd_job(a):
+    c0 = time.process_time()
+    par, le = nnd(a["t"], a["x"], a["y"], a["M"])
+    return a["seg"], par, le, time.process_time() - c0
+
+
+def shuffle_job(a):
+    """Times of L_s events permuted within each epoch; places, magnitudes and history unchanged; real threshold."""
+    c0 = time.process_time()
+    rng = np.random.default_rng(a["seed"])
+    t = a["t"].copy()
+    for e in np.unique(a["epoch"][a["inL"]]):
+        i = np.where(a["inL"] & (a["epoch"] == e))[0]
+        t[i] = t[rng.permutation(i)]
+    o = np.argsort(t, kind="stable")
+    cid, ctype, _, rows, _, _ = label(t[o], a["x"][o], a["y"][o], a["M"][o], a["inL"][o], a["thr"])
+    d = dict(seg=a["seg"], shuffle=a["k"], seed=a["seed"], **shares(ctype, a["inL"][o]),
+             n_swarm_clusters=sum(r["type"] == "swarm" and r["n_L"] > 0 for r in rows))
+    d["cpu_s"] = time.process_time() - c0
+    return d
+
+
+def md5(p):
+    return C.md5(p)
+
+
+def git(*a):
+    return subprocess.run(["git", "-C", str(HERE), *a], capture_output=True, text=True).stdout.strip()
+
+
+def utc(td):
+    return (C.EPOCH + pd.to_timedelta(np.asarray(td, float), unit="D")).astype(str)
+
+
+def run(a):
+    w0, c0 = time.time(), time.process_time()
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    ep_tab, gap_tab = pd.read_csv(a.epochs), pd.read_csv(a.gaps)
+    E = C.load_events(a.catalog)
+    if "magnitude_source" in pd.read_csv(a.catalog, nrows=0).columns:
+        E = E.merge(pd.read_csv(a.catalog, usecols=["ID", "magnitude_source"]), on="ID", how="left")
+    S, tabs = {}, []
+    for s in C.SEG_ORDER:
+        S[s], tb = prep(E, s, ep_tab, gap_tab)
+        tabs.append(tb)
+    mct = pd.concat(tabs, ignore_index=True)
+    mct.to_csv(out / "mc_epochs.csv", index=False)
+    segs = sorted([s for s in C.SEG_ORDER if S[s].inL.any()], key=lambda s: -len(S[s]))
+    jobs = [dict(seg=s, t=S[s].tday.values, x=S[s].x.values, y=S[s].y.values, M=S[s].M.values.astype(float))
+            for s in segs]
+    cpu = 0.0
+    with Pool(a.nproc) as P:
+        for s, par, le, c in P.imap_unordered(nnd_job, jobs):
+            S[s]["par"], S[s]["le"], cpu = par, le, cpu + c
+    pool = np.concatenate([S[s].le.values[S[s].inL.values] for s in segs if s != "MSH"])
+    thr = K.gmm_threshold(pool)
+    if not np.isfinite(thr):
+        raise SystemExit("pooled GMM threshold could not be fitted: stop and trace")
+    ev, cl, sh, top, sane = [], [], [], [], []
+    for s in segs:
+        g = S[s]
+        inL = g.inL.values
+        cid, ctype, crole, rows, par, le = label(g.tday.values, g.x.values, g.y.values, g.M.values.astype(float), inL,
+                                                 thr, g.par.values, g.le.values)
+        si = C.SEG_ORDER.index(s)
+        seed = SEED0[a.name] + 1000 * si
+        d = dict(seg=s, role=C.role(s), n_L=int(inL.sum()), n_hist=int((~inL).sum()),
+                 Mc_s=float(mct[mct.seg == s].Mc_s.iloc[0]),
+                 Mc_s_segment_mc=float(mct[mct.seg == s].Mc_s_segment_mc.iloc[0]),
+                 n_epochs=int((mct.seg == s).sum()), n_epochs_own_Mc=int(np.isfinite(mct[mct.seg == s].Mc_e_own).sum()),
+                 thr_segment=K.gmm_threshold(le[inL]), boot_seed=seed, **shares(ctype, inL),
+                 **boot(cid, ctype, inL, np.random.default_rng(seed)))
+        for k in ("swarm", "mainshock-aftershock", "multiplet"):
+            d[f"n_{k}_clusters"] = sum(r["type"] == k and r["n_L"] > 0 for r in rows)
+        if "magnitude_source" in g:
+            d["n_L_M_v41_converged"] = int((g.magnitude_source.values[inL] == "v4.1_converged").sum())
+        sh.append(d)
+        lab = np.where(inL, ctype, "")
+        cnt = {k: int((lab == k).sum()) for k in LABELS}
+        sane.append(dict(seg=s, n_L=int(inL.sum()), label_sum=sum(cnt.values()),
+                         self_parent=int((par == np.arange(len(par))).sum()),
+                         parent_not_earlier=int(((par >= 0) & (par >= np.arange(len(par)))).sum())))
+        e = pd.DataFrame(dict(ID=g.ID.values, seg=s, set=np.where(inL, "L", "history"), epoch=g.epoch.values,
+                              Mc_e=g.Mc_e.values, M=g.M.values, tday=g.tday.values,
+                              label=np.where(inL, ctype, None), role=np.where(inL, crole, None),
+                              cluster_id=np.where(cid >= 0, [f"{s}-{k}" for k in cid], None), cluster_type=ctype,
+                              parent_ID=np.where(par >= 0, g.ID.values[np.maximum(par, 0)], None), log10_eta=le))
+        ev.append(e)
+        for r in rows:
+            r.update(seg=s, cluster_id=f"{s}-{r['cluster_id']}", t_first_utc=utc([r["t_first"]])[0],
+                     t_last_utc=utc([r["t_last"]])[0], duration_days=r["t_last"] - r["t_first"])
+            if r["n_L"]:
+                tl = g.tday.values[(cid == int(r["cluster_id"].split("-")[-1])) & inL]
+                r["t_first_L_utc"] = utc([tl.min()])[0]
+            if "i_largest" in r:
+                r["ID_largest"] = g.ID.values[r.pop("i_largest")]
+            cl.append(r)
+    ev = pd.concat(ev, ignore_index=True)
+    ev.to_parquet(out / "events_labels.parquet", index=False)
+    cl = pd.DataFrame(cl)
+    cl.to_csv(out / "clusters.csv", index=False)
+    # shuffles (real threshold)
+    sj = [dict(seg=s, k=k, seed=SEED0[a.name] + 1000 * C.SEG_ORDER.index(s) + 1 + k, thr=thr, t=S[s].tday.values,
+               x=S[s].x.values, y=S[s].y.values, M=S[s].M.values.astype(float), inL=S[s].inL.values,
+               epoch=S[s].epoch.values) for s in segs for k in range(NSHUF)]
+    with Pool(a.nproc) as P:
+        shf = pd.DataFrame(list(P.imap_unordered(shuffle_job, sj)))
+    cpu += shf.cpu_s.sum()
+    shf = shf.sort_values(["seg", "shuffle"])
+    shf.to_csv(out / "shuffles.csv", index=False)
+    sh = pd.DataFrame(sh)
+    q = shf.groupby("seg").agg(shuf_swarm_median=("share_swarm", "median"),
+                               shuf_swarm_q95=("share_swarm", lambda v: np.quantile(v, 0.95)),
+                               shuf_clustered_median=("share_clustered", "median"),
+                               shuf_clustered_q95=("share_clustered", lambda v: np.quantile(v, 0.95)))
+    sh = sh.merge(q, left_on="seg", right_index=True, how="left")
+    sh["at_density_level"] = sh.share_swarm <= sh.shuf_swarm_q95
+    sh.insert(0, "catalog", a.name)
+    sh.to_csv(out / "shares.csv", index=False)
+    # largest swarm clusters (top 3 per segment by size in L_s), cross-referenced with the D-B183 swarm list
+    sw = pd.read_csv(a.swarms)
+    sw["t0"] = (pd.to_datetime(sw.start_utc, utc=True) - C.EPOCH).dt.total_seconds() / 86400
+    sw["t1"] = (pd.to_datetime(sw.end_utc, utc=True) - C.EPOCH).dt.total_seconds() / 86400
+    tp = cl[(cl.type == "swarm") & (cl.n_L > 0)].sort_values(["seg", "n_L"], ascending=[True, False])
+    tp = tp.groupby("seg").head(3).copy()
+    tp["db183_overlap"] = [";".join(sw[(sw.segment == r.seg) & (sw.t0 <= r.t_last) & (sw.t1 >= r.t_first)].swarm_id)
+                           for r in tp.itertuples()]
+    tp[["seg", "cluster_id", "t_first_utc", "t_first_L_utc", "t_last_utc", "duration_days", "n_members", "n_L", "Mmax",
+        "db183_overlap"]].to_csv(out / "largest_swarms.csv", index=False)
+    sane = pd.DataFrame(sane)
+    ok = bool((sane.n_L == sane.label_sum).all() and (sane.self_parent == 0).all()
+              and (sane.parent_not_earlier == 0).all())
+    ax = ev[(ev.seg == "AX") & (ev.set == "L") & (utc(ev.tday.values).str.slice(0, 10) == "2015-04-24")]
+    meta = dict(catalog=a.catalog, catalog_md5=md5(a.catalog), name=a.name, label=a.label,
+                rules="workflow/12_cascade_driven/RULES_minimal.md sections 2-4",
+                rules_md5=md5(HERE / "RULES_minimal.md"), code_commit=git("rev-parse", "HEAD"),
+                script_md5=md5(__file__), script_dirty=bool(git("status", "--porcelain", "--", Path(__file__).name)),
+                epochs=a.epochs, epochs_md5=md5(a.epochs), gaps=a.gaps, gaps_md5=md5(a.gaps),
+                swarms=a.swarms, swarms_md5=md5(a.swarms), n_E0=len(E), threshold_log10_eta=thr,
+                threshold_pool="L_s log10 eta, all segments with L_s except MSH",
+                n_pool=int(np.isfinite(pool).sum()), segments_without_L=[s for s in C.SEG_ORDER if s not in segs],
+                nnd=dict(df=K.DF, b=K.B, rmin_km=K.RMIN), hist_days=C.HIST_DAYS, nboot=NBOOT, nshuffles=NSHUF,
+                seeds=f"bootstrap: {SEED0[a.name]} + 1000 * SEG_ORDER index; shuffle k: that + 1 + k "
+                      "(numpy default_rng)",
+                sanity=dict(ok=ok, per_segment=sane.to_dict("records"),
+                            axial_2015_04_24=dict(n_L=len(ax), n_swarm=int((ax.label == "swarm").sum()),
+                                                  share_swarm=float((ax.label == "swarm").mean()) if len(ax) else None,
+                                                  n_by_label=ax.label.value_counts().to_dict())),
+                history_gaps="no gap table covers the 365-day history (s1_epochs.py computes gaps inside W_s only); "
+                             "history events are not gap-filtered",
+                nproc=a.nproc, wall_s=time.time() - w0, cpu_s=cpu + time.process_time() - c0,
+                written=time.strftime("%Y-%m-%d %H:%M:%S %Z"))
+    (out / "run_meta.json").write_text(json.dumps(meta, indent=1, default=str))
+    print(json.dumps(dict(name=a.name, threshold=thr, sanity_ok=ok, wall_s=meta["wall_s"], cpu_s=meta["cpu_s"])))
+
+
+def combine(a):
+    root = Path(a.root)
+    cols = ["catalog", "seg", "role", "n_L", "Mc_s", "n_epochs"]
+    for k in LABELS + ["clustered"]:
+        cols += [f"share_{k}", f"share_{k}_lo", f"share_{k}_hi"]
+    cols += ["shuf_swarm_median", "shuf_swarm_q95", "at_density_level", "n_swarm_clusters"]
+    T = pd.concat([pd.read_csv(root / n / "shares.csv") for n in a.names], ignore_index=True)
+    T[cols].to_csv(root / "shares_all.csv", index=False)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    r = sp.add_parser("run")
+    r.add_argument("--catalog", required=True)
+    r.add_argument("--name", required=True, choices=sorted(SEED0))
+    r.add_argument("--label", required=True)
+    r.add_argument("--epochs", required=True)
+    r.add_argument("--gaps", required=True)
+    r.add_argument("--swarms", default="/wd1/mdenolle_data/paper_plan/swarm_reloc_plan_1211/swarms.csv")
+    r.add_argument("--out", required=True)
+    r.add_argument("--nproc", type=int, default=NPROC)
+    c = sp.add_parser("combine")
+    c.add_argument("--root", required=True)
+    c.add_argument("--names", nargs="+", default=["v6.3", "v6.1", "v4B"])
+    a = ap.parse_args()
+    run(a) if a.cmd == "run" else combine(a)
+
+
+if __name__ == "__main__":
+    main()

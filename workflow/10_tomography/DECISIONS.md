@@ -1940,3 +1940,17 @@ swarm characteristics for permeability and fluid pressure relevant to sea floor 
   migration-speed values for mid-ocean ridges (hydrothermal and borehole studies, ridge swarms) and oceanic transform
   faults, and redraws the reference bands on the swarm figures with the marine ranges. Our measured D values are read
   against them; nothing is refitted.
+
+### D-B191 Swarm figures: mark relocated depths outside Axial as not resolved; epicentral distance outside Axial (adopted 2026-12-13 06:33 PST, PI)
+PI, main session, 2026-12-13 06:33:17 PST (transcript 89faece1 line 18034), verbatim: "yes correct the figures". It
+answers the main session's report on the PI's observation "it looks like growclust messed up the reloation at depth:
+they always fall into a single bin".
+- Cause (main session, from the D-B188 outputs): outside Axial every event started at the swarm-median v6.3 depth;
+  GrowClust keeps cluster centroids at the start; unrelocated events (40-94 %) stay at it; relocated depth IQR is
+  0.04-1.1 km (2.2 km at BL-2015-06) against 0.8-4.4 km horizontally, because the differential times come from stations
+  20-150 km away (median 40-61 km) for events 7-18 km deep. The bootstrap madZ there reflects a depth that did not
+  move, not a resolved depth. Axial (stations within 5 km) is the exception.
+- Figures: unrelocated events drawn distinctly; relocated depths outside Axial labelled not resolved, no madZ error
+  bars; epicentral distance in the r-t figures for every non-Axial swarm (the fitted D of AX-2015-04 and BL-2012-10 are
+  expected unchanged; BL-2012-10 already used epicentral distance); index notes rewritten with a dated correction.
+- Not adopted: the proposed synthetic depth-recovery test (the PI approved only the figure correction).

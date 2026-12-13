@@ -1954,3 +1954,16 @@ they always fall into a single bin".
   bars; epicentral distance in the r-t figures for every non-Axial swarm (the fitted D of AX-2015-04 and BL-2012-10 are
   expected unchanged; BL-2012-10 already used epicentral distance); index notes rewritten with a dated correction.
 - Not adopted: the proposed synthetic depth-recovery test (the PI approved only the figure correction).
+
+### D-B192 Depth: test the near-OBS S-P reference at Blanco (EL-299 A) and run the targeted P-polarization pass (adopted 2026-12-13 08:21 PST, PI)
+PI, main session, 2026-12-13 08:21:04 PST (transcript 89faece1 line 18814), verbatim: "run the targeted polarization
+pass and test the S-P reference". It answers the main session's 07:4x report on the D-B189 polarization agent and the
+depth_fix escalation EL-299 (pi_escalations/note_LD_S3_blanco.md).
+- depth_fix, EL-299 option A: the 1D routes at Blanco close with no catalog change. One test of the S-P reference:
+  recompute the near-OBS S-P depths with each OBS's S delay removed and with Vp/Vs 2.0-2.5 in the top crust, and see
+  whether the 4 km gap to Lange 2026 (below sea level) closes. Under 1 core-h. External checks: Lange 2026, its SI
+  Fig. S2 delays and Fig. 10 Vp/Vs.
+- Main session: the targeted P-polarization pass recommended in depth_polarization_1213/REPORT.md, at Blanco, Gorda
+  and Axial (about 1-2 core-h, nice 15): S-P root choice at the nearest OBS, the catalog depth split tested station by
+  station, group depths for swarms within about 1.5 times their depth of a working OBS. Group depths only; nothing is
+  relocated, registered or published (v6.3 stays local). Regional sPn/pPn is not part of this decision.

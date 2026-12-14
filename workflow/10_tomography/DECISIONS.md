@@ -2055,3 +2055,17 @@ was not run.
   comparison numbers (intervals only). Script swarm_reloc_1211/code/apply_note_DB198.py (rerun after any rebuild).
 - Not decided here: using the Wilcock et al. 2016 catalog as the Axial depth reference in figures; an epicentral
   refit of the Axial diffusion D.
+
+### D-B199 v4B against Wilcock et al. 2016 relative depths at Axial; tomoDD at Nootka requested (adopted 2026-12-14 06:03 PST, PI)
+PI, main session, 2026-12-14 06:03:49 PST (transcript 89faece1 line 21065), verbatim: "yes, run the v4B vs Wilcock
+comparison at Axial. And let's run tomoDD on Nootka". It follows the main session's step-back summary (v4B is the
+best offshore catalog on every independent depth reference; our own offshore relocations deepen events).
+- Part 1 (running, main-session agent, cap 0.2 core-h, no relocation): v4B against the Wilcock et al. 2016 DD
+  catalog for AX-2015-04, matched with McBrearty's matcher (v4B origin-time offset measured first); relative-depth
+  Spearman and IQR with bootstrap intervals, wall offset, early-deep metric and dips, beside v6.3, D-B188 GrowClust
+  and the D-B197 joint DD on the common matched set. Output depth_polarization_1213/ddreal/ (v4B stays local).
+- Part 2 (held for one PI question before any compute): tomoDD at Nootka-Explorer was already run in the D-B158/
+  D-B161 pilot (ridges_north_v2 tile, 53 runs, repeated with the mins-1 tracer on 12-07). There, seaward of the
+  front (no picked OBS within 20 km, median 77 km), tomoDD keeps its start depth (27.3 of a 30.9 km offset; 9.9 of a
+  10 km start span) and NonLinLoc's 95 % depth interval is 39 km. The main session asked the PI what a new run should
+  test before launching it.

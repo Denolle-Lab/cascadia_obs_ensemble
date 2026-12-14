@@ -2041,3 +2041,17 @@ truth (above the model Moho).
   relative depths, v6.3 and D-B188 GrowClust. Model Moho +-1 km sensitivity on one start.
 - Target 1 core-h, cap 2. Nothing registered, published, pushed or written into a catalog; v6.3 stays local; intervals
   only (D-B187); figures (map, across-strike sections, depth through time) for the PI.
+
+### D-B198 Stop the relocation route for relative depths; mark the Axial swarm depths as not resolved on the swarm page (adopted 2026-12-14 05:54 PST, PI)
+PI, main session, 2026-12-14 05:54:26 PST (transcript 89faece1 line 20888), verbatim: "yes, stop relocation and add the
+note to the swarm page". It answers the D-B197 result: the real-data joint DD failed the pre-written Axial check
+against Wilcock et al. 2016 (depth order worse than the v6.3 start; drifts away even from Wilcock's own locations;
+every one of our solutions puts the west caldera wall about 1 km shallower than the east, Wilcock 0.3 km), so Blanco
+was not run.
+- No further double-difference or GrowClust relocation for relative depths (Axial or Blanco). D-B188 relocated depths
+  are not resolved at Axial either (D-B191 already covered the other swarms).
+- Public page shared/swarm-figures: dated D-B198 notes at the header, the depth-start bullet, the 3D bullet, the
+  diffusion notes (the Axial D uses 3-D r and is not refitted) and the AX-2015-04 (c) sections, with the Wilcock
+  comparison numbers (intervals only). Script swarm_reloc_1211/code/apply_note_DB198.py (rerun after any rebuild).
+- Not decided here: using the Wilcock et al. 2016 catalog as the Axial depth reference in figures; an epicentral
+  refit of the Axial diffusion D.

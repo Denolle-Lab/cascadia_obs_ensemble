@@ -2090,3 +2090,19 @@ independent depth reference" is wrong. It held only for median offsets at Nootka
 and the MT centroids. At Axial v4B is worse than v6.3 against Wilcock 2016 (Spearman 0.18 vs 0.27; ddreal/
 REPORT_v4b_wilcock.md); at Gorda v4B is +15.1 km against Morton (n 79); at Blanco v4B's event-level rank correlation with
 Lange is 0.07 against 0.25 for v6.1 (D-B200 review, strategy_review_1214/REPORT.md).
+
+### D-B201 R3 of the D-B200 review: simple OBS forward fix and a fairer NonLinLoc error model, forward check then one Blanco relocation (adopted 2026-12-14 06:36 PST, PI)
+PI, main session, 2026-12-14 06:36:05 PST (transcript 89faece1 line 21490), verbatim: "let's do R3". R3 of
+strategy_review_1214/REPORT.md, as written there; the PI chose it over R1/R2 (not run).
+- Stage 1, forward check (minutes): in the v0.5.2 grids, remove the slow top (water excluded) under each OBS and carry
+  its exact 1D vertical P and S time as a per-station delay; place stations at their metadata depth (not the D-B005
+  model-seafloor rule). Pass, fixed before running: p95 |error| <= 0.05 s (P) and <= 0.1 s (S) at >= 12 of the 14 VW2-A
+  geometries. These tolerances are matched to pick noise and replace the 0.02-0.035 s / 0.2 km rules that blocked D1D
+  (review question 6, taken as accepted by choosing R3). If it fails: stop and report.
+- Stage 2, only if stage 1 passes: relocate one stratified sample of Lange-matched Blanco events with NonLinLoc in the
+  fixed grids, (b) with the D-B069 error model and (c) with a travel-time-scaled, station-correlated error model
+  (LOCGAU about 0.1 s with a 30 km correlation length plus LOCGAU2 about 0.02 of travel time) and a larger oct-tree;
+  v6.3 is (a). Scored once against Lange 2026 (bsl per D-B196; bsf reading shown beside), Spearman and median offset
+  with bootstrap intervals, by distance to the nearest picked OBS. Figures for the PI.
+- Main-session agent; target 5 core-h, cap 12; grids on /wd4 (/wd1 is 97 % full). Nothing registered, no catalog or
+  production grid changed, v6.3 stays local; intervals only (D-B187).

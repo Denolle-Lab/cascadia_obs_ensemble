@@ -2085,7 +2085,7 @@ than $300 in usage credits and write a report before you get there."
 - Budget: under 300 USD of usage. One agent, no sub-agents or workflows, internal caps on tool calls and web use, the
   report returned before the caps; the main session tracks token use and stops further work well before the limit.
 
-Erratum to D-B199 (main session, 2026-12-14 06:36 PST): the D-B199 preamble "v4B is the best offshore catalog on every
+Erratum to D-B199 (main session, 2026-12-14 06:29 PST): the D-B199 preamble "v4B is the best offshore catalog on every
 independent depth reference" is wrong. It held only for median offsets at Nootka seaward, Blanco (all matched events)
 and the MT centroids. At Axial v4B is worse than v6.3 against Wilcock 2016 (Spearman 0.18 vs 0.27; ddreal/
 REPORT_v4b_wilcock.md); at Gorda v4B is +15.1 km against Morton (n 79); at Blanco v4B's event-level rank correlation with

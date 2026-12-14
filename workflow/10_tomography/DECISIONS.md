@@ -2106,3 +2106,15 @@ strategy_review_1214/REPORT.md, as written there; the PI chose it over R1/R2 (no
   with bootstrap intervals, by distance to the nearest picked OBS. Figures for the PI.
 - Main-session agent; target 5 core-h, cap 12; grids on /wd4 (/wd1 is 97 % full). Nothing registered, no catalog or
   production grid changed, v6.3 stays local; intervals only (D-B187).
+
+### D-B202 Visual comparison of v4B and v6.3 against peer-reviewed catalogs, Axial first then every offshore region (adopted 2026-12-14 06:41 PST, PI)
+PI, main session, 2026-12-14 06:41:31 PST (transcript 89faece1 line 21630), verbatim: "i am surprised to see v4b perform
+so poorly at axial against v6.3, can we have more visualization of these comparisons and against peer reviewed
+publication catalogs?"
+- Part A, Axial: maps, offset vectors, offset histograms, depth-depth scatter, sections, depth below seafloor, depth
+  through the 2015 eruption, a 3D view, and light diagnostics of the v4B mislocation (spatial sigma, pick counts, picks
+  before origin), for v4B and v6.3 against Wilcock et al. 2016 and Axial.MLDD (Waldhauser et al. 2020; Wang et al. 2024).
+- Part B, every offshore region with a peer-reviewed catalog that overlaps 2010-2016 (Blanco, Nootka-Explorer,
+  Endeavour, Gorda/MTJ, Mendocino, offshore forearc): the same panel set, binned by distance to the nearest picked OBS,
+  and one cross-region summary. Datum shown both ways where unstated.
+- Main-session agent, no relocation, cap 2 core-h; private local pages (v4B and v6.3 unpublished); intervals only.

@@ -94,7 +94,7 @@ readings are scored on an equal footing and PQ50 readings that disagree give a "
 
 ## 9. PI decision after the results (D-B196; recorded after the run)
 
-- Recorded 2026-12-13 16:18 PST by the study lead. After the S-P reference test (D-B192, RULES_SP), the PI retired
+- Recorded 2026-12-13 16:17 PST by the study lead (commit 153ef5d9 at 16:17:46). After the S-P reference test (D-B192, RULES_SP), the PI retired
   the Kuna-column near-OBS S-P measure (P4) as a depth judge at Blanco (D-B196, 2026-12-13 16:16 PST).
 - The registered "worsens" in the below-sea-level reading rested on P4 alone; under D-B196 it does not stand. S3
   reads "no direction against Lange" on the Lange pair measure P1, in the below-sea-level reading adopted in

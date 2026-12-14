@@ -133,7 +133,7 @@ the private folder on /wd4; git gets code and this rule only.
 
 ## 10. PI decision after the results (D-B196; recorded after the run; no registered word changes)
 
-- Recorded 2026-12-13 16:18 PST by the study lead. On 2026-12-13 at 16:16 PST the PI chose option A of the result
+- Recorded 2026-12-13 16:17 PST by the study lead (commit 153ef5d9 at 16:17:46). On 2026-12-13 at 16:16 PST the PI chose option A of the result
   note ("yes, retire the S-P judge at Blanco"); the main session entered it as D-B196.
 - The near-OBS S-P depths in the Kuna column (v6.3's Blanco top) are retired as a depth judge at Blanco. Lange 2026,
   read below sea level (D-B189 A), is the only depth judge there.

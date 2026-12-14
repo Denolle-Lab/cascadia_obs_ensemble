@@ -91,3 +91,14 @@ readings are scored on an equal footing and PQ50 readings that disagree give a "
   beside the registered word. The registered words, measures and thresholds do not change. Known at this time: the
   LD verdict (Lange depths below sea level, an inference with high confidence) and the S2 results; no C-250-full
   location or measure.
+
+## 9. PI decision after the results (D-B196; recorded after the run)
+
+- Recorded 2026-12-13 16:18 PST by the study lead. After the S-P reference test (D-B192, RULES_SP), the PI retired
+  the Kuna-column near-OBS S-P measure (P4) as a depth judge at Blanco (D-B196, 2026-12-13 16:16 PST).
+- The registered "worsens" in the below-sea-level reading rested on P4 alone; under D-B196 it does not stand. S3
+  reads "no direction against Lange" on the Lange pair measure P1, in the below-sea-level reading adopted in
+  D-B189 A.
+- The registered words, measures, tables and figure stay as computed; the seafloor-reading row stays printed as
+  computed. This is a PI decision after the result, recorded in the decision log (rule A5), not a deviation before
+  the score.

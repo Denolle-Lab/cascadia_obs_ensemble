@@ -130,3 +130,17 @@ the private folder on /wd4; git gets code and this rule only.
      those with unambiguous A1 events; each series minus its own mean over those OBS.
   9. **Premise item.** (ts - tp)/tp of the Kuna column at each A0-unambiguous event's root and distance; per-OBS
      median; also on the events that match Fig. 10's selection (epicentral distance under 4 km, Lange depth over 5 km).
+
+## 10. PI decision after the results (D-B196; recorded after the run; no registered word changes)
+
+- Recorded 2026-12-13 16:18 PST by the study lead. On 2026-12-13 at 16:16 PST the PI chose option A of the result
+  note ("yes, retire the S-P judge at Blanco"); the main session entered it as D-B196.
+- The near-OBS S-P depths in the Kuna column (v6.3's Blanco top) are retired as a depth judge at Blanco. Lange 2026,
+  read below sea level (D-B189 A), is the only depth judge there.
+- The words of sections 5 and 6 and the result tables stay as computed; no measure or threshold changes. They
+  describe this reference test and judge no catalog at Blanco.
+- Reasons, from the result note and its addendum: the reference uses v6.3's own column, so it is not independent of
+  v6.3; the published station delays do not apply to near-station S-P; its agreement with Lange depends on the
+  Lange datum reading.
+- The other two options (ask the authors; an S-P reference built from the published ratios) were not chosen. No
+  compute and no catalog change follow from this decision.

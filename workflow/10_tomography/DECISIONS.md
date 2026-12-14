@@ -2012,3 +2012,14 @@ Lange and Wilcock); relative depths need differential times, and at Blanco most 
   extent); unknown station delays and a velocity-column mismatch; recovery of relative depth with the current pairs
   and with near-OBS P and S differential times added at CC precision. Target under 1 core-h, cap 2.
 - Option A of note_SP_blanco.md is NOT decided by this entry (the PI asked for a reminder).
+
+### D-B196 Retire the Kuna-column near-OBS S-P depths as a depth judge at Blanco (adopted 2026-12-13 16:16 PST, PI)
+PI, main session, 2026-12-13 16:16:25 PST (transcript 89faece1 line 20272), verbatim: "yes, retire the S-P judge at
+Blanco". It answers option A of depth_fix pi_escalations/note_SP_blanco.md (D-B192 S-P reference test).
+- The near-OBS S-P depths computed in the Kuna 2019 column are biased deep at Blanco: the column is too fast in S just
+  under the OBS ((ts-tp)/tp 0.94-1.10 against Lange's observed 1.22-1.27), and it is v6.3's own Blanco top, so it is
+  not an independent judge. They are retired as a depth judge at Blanco.
+- Lange et al. 2026 (read as below sea level) is the only depth judge at Blanco. The S3 result reads "no direction
+  against Lange" (P1 +0.07, 4,585 pairs); the S3 "worsens" (bsl), which came from S-P alone, does not stand.
+- No catalog change, no compute. Reversible. Options B (ask Lange et al. for delays and Fig. 10 data; PI step) and C
+  were not chosen. The D-B192/D-B194 P-polarization results (main session) stand as separate evidence; D-B195 runs.

@@ -2000,3 +2000,15 @@ with unknown velocity model."
   compare with ComCat moment-tensor centroid depths and Lange 2026. Public waveforms only. Cap 4 core-h.
 - Both: exploration and method design; nothing relocated, registered or published; v6.3 stays local; intervals only
   (D-B187); figures for the PI; "shallow/deep S-P solution" wording.
+
+### D-B195 Synthetic test: can near-OBS differential times resolve relative depths at Blanco? (adopted 2026-12-13 16:08 PST, PI)
+PI, main session, 2026-12-13 16:08:24 PST (transcript 89faece1 line 20199), verbatim: "reminder me option A? and run
+synthetic test for near OBS differential times". It follows the D-B194 results: the station S-delay pattern is
+resolved, but per-event relative depths from absolute S-P with fixed epicentres are not (worse than v6.3 against
+Lange and Wilcock); relative depths need differential times, and at Blanco most events have one near OBS.
+- One synthetic test on the real Blanco geometry (events, stations and the CC/catalog differential-time pairs actually
+  available, D-B183/D-B188 swarm_reloc_1211 inputs), with Axial as the control where Wilcock et al. 2016 resolved
+  structure with double-difference. Known relative structure in the truth (dipping plane, two layers, swarm depth
+  extent); unknown station delays and a velocity-column mismatch; recovery of relative depth with the current pairs
+  and with near-OBS P and S differential times added at CC precision. Target under 1 core-h, cap 2.
+- Option A of note_SP_blanco.md is NOT decided by this entry (the PI asked for a reminder).

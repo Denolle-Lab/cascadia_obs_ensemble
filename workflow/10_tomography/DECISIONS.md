@@ -2118,3 +2118,17 @@ publication catalogs?"
   Endeavour, Gorda/MTJ, Mendocino, offshore forearc): the same panel set, binned by distance to the nearest picked OBS,
   and one cross-region summary. Datum shown both ways where unstated.
 - Main-session agent, no relocation, cap 2 core-h; private local pages (v4B and v6.3 unpublished); intervals only.
+
+### D-B203 R3 option B: forward check of F2a's angle-dependent (slant) OBS station leg, then the D-B201 stage 2 only if it passes (adopted 2026-12-14 07:02 PST, PI)
+PI, main session, 2026-12-14 07:02:04 PST (transcript 89faece1 line 21973), verbatim: "yes, run the slant-leg check".
+Context: D-B201 stage 1 failed (10 of 14 against 12; vertical delay fails at NC89.NV and BIB.CN in S; at the Blanco OBS a
+vertical delay undercounts slant S by up to 0.3 s; r3_obs_fix_1214/REPORT.md).
+- Forward check (minutes): F2a's slant station leg (strip zone, Grid2Time source 2 km below the local sediment base,
+  slant tau(p) station leg, exact 1D near zone within 8 km; F/F2a/F2a_notes.md section 1, with the stage 1b corrections)
+  at the same 14 VW2-A geometries against the same exact times, plus the four Blanco OBS for information. Same pass rule
+  as D-B201, fixed before running: p95 |error| <= 0.05 s (P) and <= 0.1 s (S) at >= 12 of 14. Stations at metadata depth.
+- Known risk recorded before running: F2a's 1D incidence test already failed the slant leg at a 3 km wedge (S p95 0.17 s).
+- If it passes: D-B201 stage 2 as written (one Lange-matched Blanco sample, error models (b) and (c), v6.3 as (a)).
+  If it fails: stop and report; no stage 2.
+- Main-session agent; same caps as D-B201 (target 5 core-h, cap 12, grids on /wd4); nothing registered, v6.3 local,
+  intervals only (D-B187).

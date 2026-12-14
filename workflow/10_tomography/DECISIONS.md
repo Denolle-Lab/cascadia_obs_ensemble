@@ -2069,3 +2069,18 @@ best offshore catalog on every independent depth reference; our own offshore rel
   front (no picked OBS within 20 km, median 77 km), tomoDD keeps its start depth (27.3 of a 30.9 km offset; 9.9 of a
   10 km start span) and NonLinLoc's 95 % depth interval is 39 km. The main session asked the PI what a new run should
   test before launching it.
+
+### D-B200 Nootka: no new tomoDD run, keep v4B; independent review of the offshore-depth strategy (adopted 2026-12-14 06:07 PST, PI)
+PI, main session, 2026-12-14 06:07:04 PST (transcript 89faece1 line 21198), verbatim: "option A. then send another
+independent agent to reflect on the entire strategy we have taken and deep research alternative for depth offshore.
+explore tomography, relocation, both, find any weakness in the current methods that can be improved. do not spend more
+than $300 in usage credits and write a report before you get there."
+- Option A (answers D-B199 part 2): no new tomoDD run at Nootka-Explorer; v4B stays the Nootka location set (the
+  pilot showed tomoDD keeps its start seaward, where no picked OBS lies within 20 km).
+- Independent review (main-session agent, no relocation or inversion runs): reconstruct the strategy from the primary
+  records, find weaknesses in the current methods (picks, models, NonLinLoc, tomoDD, double-difference, station terms,
+  S-P, polarization, gates and references) and research alternatives for offshore depth in tomography, relocation and
+  joint methods, with a ranked list and a cheap first test for each. Output
+  /wd1/mdenolle_data/paper_plan/strategy_review_1214/.
+- Budget: under 300 USD of usage. One agent, no sub-agents or workflows, internal caps on tool calls and web use, the
+  report returned before the caps; the main session tracks token use and stops further work well before the limit.

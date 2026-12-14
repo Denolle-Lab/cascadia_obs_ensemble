@@ -2023,3 +2023,21 @@ Blanco". It answers option A of depth_fix pi_escalations/note_SP_blanco.md (D-B1
   against Lange" (P1 +0.07, 4,585 pairs); the S3 "worsens" (bsl), which came from S-P alone, does not stand.
 - No catalog change, no compute. Reversible. Options B (ask Lange et al. for delays and Fig. 10 data; PI step) and C
   were not chosen. The D-B192/D-B194 P-polarization results (main session) stand as separate evidence; D-B195 runs.
+
+### D-B197 Real-data joint double-difference relocation: Axial against Wilcock first, then Blanco from a shallow start (adopted 2026-12-13 19:53 PST, PI)
+PI, main session, 2026-12-13 19:53:05 PST (transcript 89faece1 line 20494), verbatim: "yes, run joint DD on Axial
+first, then Blanco". It answers the D-B195 proposal: GrowClust as set up in D-B183 fails the synthetic Axial control,
+while the joint DD solver (ddsynth/code/ddsolve.py, hypoDD-like, cluster centroid held at its start) passes it and
+recovers Blanco relative depths from the existing differential times only if the cluster starts no deeper than the
+truth (above the model Moho).
+- Stage 1, Axial (AX-2015-04): joint DD on real data (D-B183 CC dt, with and without catalog-pick dt), Wilcock 2016
+  column. Check, written before running: relative depths of events matched to the Wilcock et al. 2016 DD catalog
+  (McBrearty matcher, epicentral) agree better than the v6.3 start and the D-B188 GrowClust result do (Spearman and
+  IQR of differences, with bootstrap intervals), and the caldera section shows Wilcock's ring-fault geometry. If not,
+  stop and report before Blanco.
+- Stage 2, Blanco (BL-2012-10; BB350 and BB480 groups): same solver, Kuna 2019 column, existing dt only (no new CC).
+  Starts: Lange et al. 2026 group median depth (read below sea level, D-B196) and 1.5 km shallower; the v6.3-depth
+  start shown for reference. The centroid is held, so only relative depths are read; they are compared with Lange's
+  relative depths, v6.3 and D-B188 GrowClust. Model Moho +-1 km sensitivity on one start.
+- Target 1 core-h, cap 2. Nothing registered, published, pushed or written into a catalog; v6.3 stays local; intervals
+  only (D-B187); figures (map, across-strike sections, depth through time) for the PI.

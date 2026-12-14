@@ -2132,3 +2132,13 @@ vertical delay undercounts slant S by up to 0.3 s; r3_obs_fix_1214/REPORT.md).
   If it fails: stop and report; no stage 2.
 - Main-session agent; same caps as D-B201 (target 5 core-h, cap 12, grids on /wd4); nothing registered, v6.3 local,
   intervals only (D-B187).
+
+### D-B204 Finish the D-B203 step 2 Blanco relocation within the D-B201 cap (adopted 2026-12-14 07:55 PST, PI)
+PI, main session, 2026-12-14 07:55:50 PST (transcript 89faece1 line 22504), verbatim: "yes, finish the Blanco relocation".
+Context: D-B203 step 1 passed 14 of 14 (slant leg; vertical delay 10, production 4; all four Blanco OBS within tolerance;
+1D test only; r3_obs_fix_1214/slant_B/REPORT.md). Step 2 stopped at the agent's own 8 core-h grid rule after 4.7 core-h,
+before any (b) or (c) relocation.
+- Finish as fixed in slant_B/CHECK_stage2.md: remaining 44 OBS slant grids, arms (b) and (c), parse with it0, score once
+  against Lange 2026 (bsl; bsf beside), intervals by distance to the nearest picked OBS, figures for the PI.
+- About 5.9 more core-h; total about 10.6 within the D-B201 cap of 12 core-h. Stop and report if the total would pass 12.
+- Nothing registered, v6.3 local, intervals only (D-B187).

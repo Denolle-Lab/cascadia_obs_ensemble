@@ -98,7 +98,7 @@ unpublished, v4B is McBrearty's). Git holds only code and these rules. At most 3
 15-25 core-h (labels, jitter and checks 5-8, ETAS side with its 50-catalog bootstrap 10-15); stop and report above 40.
 
 ## 10. Amendments after seeing the data (post hoc)
-Written 2026-12-15 14:36 PST by the v4b_ds study lead.
+Written 2026-12-15 14:34 PST by the v4b_ds study lead (label corrected from 14:36: the commit d8de54cd is 14:34:08).
 - D-B205 (PI, 2026-12-15 13:30 PST): v4B places + v4B M (McBrearty's magnitudes, s1_v4b/input_v4BM) is the primary arm
   for the swarm share. v4B places + v6.1 M, v6.3 and v6.1 are catalog-version checks. Checks 7c-7j run on the primary
   arm.

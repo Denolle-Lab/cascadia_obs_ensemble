@@ -12,7 +12,9 @@ Definitions (also in the README):
   extents      clusters with >= 10 labelled (L_s) events; members = every member (L_s and history parents), and
                L_s members only beside it; r90 = 90th percentile of member distance from the cluster's median
                epicentre (median x, median y of the segment projection of min_labels.prep), km; span = largest
-               member-to-member epicentral distance, km.
+               member-to-member epicentral distance, km; rmax = largest member distance from the median epicentre,
+               km (this radius reproduces the main-session count of 26 of 73 BL swarm clusters "spanning" > 30 km on
+               v4B_v4BM before; the member-to-member span gives 35 of 73).
   Axial        the AX L_s events of 2015-04-24 UTC.
   Gorda        mainshock = the largest GP L_s event of 2014-03-10 UTC; aftershock zone = L_s events of any segment
                within 30 days after it and within 50 km of its epicentre (great circle).
@@ -96,17 +98,18 @@ def load(root, arm, v):
     return e, cl.set_index("cluster_id")
 
 
-def extent(x, y):
+def extent(x, y, with_rmax=False):
     if len(x) < 2:
-        return 0.0, 0.0
-    dx, dy = x - np.median(x), y - np.median(y)
-    r90 = float(np.quantile(np.hypot(dx, dy), 0.9))
+        return (0.0, 0.0, 0.0) if with_rmax else (0.0, 0.0)
+    r = np.hypot(x - np.median(x), y - np.median(y))
+    r90 = float(np.quantile(r, 0.9))
     P = np.column_stack([x, y])
     try:
         P = P[ConvexHull(P).vertices] if len(P) > 3 else P
     except Exception:                       # collinear or repeated points: all pairs
         pass
-    return r90, float(pdist(P).max())
+    span = float(pdist(P).max())
+    return (r90, span, float(r.max())) if with_rmax else (r90, span)
 
 
 def extents(e, cl, pos):
@@ -118,12 +121,13 @@ def extents(e, cl, pos):
         nL = int(g.set.eq("L").sum())
         if nL < 10:
             continue
-        r90a, spa = extent(g.x.values, g.y.values)
+        r90a, spa, rma = extent(g.x.values, g.y.values, with_rmax=True)
         gl = g[g.set.eq("L")]
-        r90l, spl = extent(gl.x.values, gl.y.values)
+        r90l, spl, rml = extent(gl.x.values, gl.y.values, with_rmax=True)
         c = cl.loc[cid]
         rows.append(dict(cluster_id=cid, seg=c.seg, n_members=int(c.n_members), n_L=nL, type1=c.type1, type2=c.type2,
-                         r90_km=r90a, span_km=spa, r90_L_km=r90l, span_L_km=spl, duration_days=c.duration_days,
+                         r90_km=r90a, span_km=spa, rmax_km=rma, r90_L_km=r90l, span_L_km=spl, rmax_L_km=rml,
+                         duration_days=c.duration_days,
                          t_first_utc=c.t_first_utc))
     return pd.DataFrame(rows)
 
@@ -381,7 +385,7 @@ def main():
         for subset, gg in (("all", g), ("swarm rule 1", g[g.type1.eq("swarm")]), ("swarm rule 2", g[g.type2.eq("swarm")])):
             rows.append(dict(arm=arm, variant=v, seg=s, clusters=subset, n_clusters=len(gg),
                              median_r90_km=float(gg.r90_km.median()) if len(gg) else np.nan,
-                             n_span_gt30km=int((gg.span_km > 30).sum()),
+                             n_span_gt30km=int((gg.span_km > 30).sum()), n_rmax_gt30km=int((gg.rmax_km > 30).sum()),
                              median_r90_L_km=float(gg.r90_L_km.median()) if len(gg) else np.nan,
                              n_span_L_gt30km=int((gg.span_L_km > 30).sum()),
                              max_span_km=float(gg.span_km.max()) if len(gg) else np.nan))

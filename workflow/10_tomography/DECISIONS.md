@@ -2184,3 +2184,19 @@ rules themselves are unchanged and both are reported (Q-T open).
   whether the 10 km cut splits the Gorda aftershock zone); the Kuna 2019 swarms that keep >= 3 labelled events.
 - Figures: F1a/F1b and the cluster pages redrawn at the D-B205 readability standard.
 - Intervals only (D-B187); private; nothing registered or pushed. Q-T and Q-E still open.
+
+### D-B207 "Segment" means a cluster; mainshock-aftershock grouping uses the rupture length (amends D-B206) (adopted 2026-12-15 15:00 PST, PI)
+PI, main session, 2026-12-15 15:00:05 PST (transcript 89faece1 line 23757), verbatim: "i mean by segment should be an
+identified cluster of events, MS-AS or swarm cluster or background seismicity. for MS-AS, we need to consider the length
+scale of the rupture to group events".
+- Correction to D-B206: "per-segment labeling" meant labelling each identified cluster (mainshock-aftershock, swarm, or
+  background seismicity), not a threshold per plate-boundary segment. D-B206's "Q-P answered: option A" is withdrawn:
+  Q-P (pooled or per-plate-segment clustered/background threshold) is open again. Both threshold variants are run side by
+  side, as D-B206 already asked, for the PI to see.
+- Link cut, replacing the flat 10 km: a nearest-neighbour link is kept when the parent-child epicentral distance is at
+  most max(10 km, L(M_parent)), with L the subsurface rupture length of Wells and Coppersmith (1994), all mechanisms:
+  log10 L = -2.44 + 0.59 M (about 6 km at M 5.5, 37 km at M 6.8). The parent's magnitude sets the cut; M is the arm's own
+  magnitude (v4B M on the primary arm). The flat-10-km result of D-B206 is kept as the comparison.
+- Labels per cluster as before (swarm or mainshock-aftershock by the typing rules; singles = background). Clusters too
+  small to type (multiplets) stay reported as their own class unless the PI says otherwise.
+- Checks, figures, intervals and limits as in D-B206.

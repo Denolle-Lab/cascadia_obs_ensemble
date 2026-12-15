@@ -2142,3 +2142,24 @@ before any (b) or (c) relocation.
   against Lange 2026 (bsl; bsf beside), intervals by distance to the nearest picked OBS, figures for the PI.
 - About 5.9 more core-h; total about 10.6 within the D-B201 cap of 12 core-h. Stop and report if the total would pass 12.
 - Nothing registered, v6.3 local, intervals only (D-B187).
+
+### D-B205 v4B is the primary catalog for the swarm share; rerun the labels and checks on v4B with McBrearty's own magnitudes (adopted 2026-12-15 13:30 PST, PI)
+PI, main session, 2026-12-15 13:30:32 PST (transcript 89faece1 line 23283), verbatim: "yes, make v4B primary and rerun
+with Ian's magnitudes".
+Context: main-session answer of 2026-12-15 13:06 PST (figures /wd1/mdenolle_data/paper_plan/swarm_share_1215/): the
+D-B182 stage A labels use epicentres, times and magnitudes, no depth; all three arms used v6.1 magnitudes (the v4B arm =
+v4B places + v6.1 M, D-B168); offshore v6.1 M are compressed (mag_bias/VERIFICATION.md, deficit slope 0.59), and the
+magnitude gap is one of the three typing criteria. Disclosure: when asking, the main session did not restate the 12-08
+plausibility finding on v4B magnitudes (D-B168: Axial 2015-04-24 events of M 5.0-5.85 without ComCat counterparts; large
+events off ComCat Mw by 0.5 or more, both signs); it reported it to the PI right after this answer.
+- Supersedes, for the swarm-share analysis, D-B167/D-B168 "v4B-promotion: never" and "S1-v4B-magnitude: v4B M not used".
+  Catalog-version checks: v6.3, v6.1 and v4B places + v6.1 M, as computed in stage A. S1 stays stopped (D-B185).
+- Run (v4b_ds study lead, RULES_minimal under D-B182 and D-B187): stage A labels and the stage B label checks on v4B
+  places + v4B magnitudes (s1_v4b_input.py --magnitude v4BM), Mc per segment and epoch recomputed; events new in v4B
+  enter; both typing rules side by side; no ETAS run.
+- One sanity check: v4B M against ComCat Mw, Lange 2026 and Ren 2023 per segment, with the D-B168 cases listed. No event
+  is dropped or corrected for it.
+- Figures for the PI: the three summary figures with v4B as primary, and one page per swarm cluster (map with plate
+  boundaries and coastline, distance-time, magnitude-time).
+- Cap about 3 core-h; stop and report above it. Private: nothing registered, pushed or put on a public page.
+- Still open: Q-T (typing rule) and Q-E (ETAS share), minimal/PI_QUESTIONS_typing_etas.md.

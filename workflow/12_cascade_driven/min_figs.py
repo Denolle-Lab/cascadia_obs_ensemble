@@ -20,7 +20,14 @@ The only numbers this script makes are plotting geometry per cluster (map extent
 largest event from the cluster's median epicentre), written to cluster_pages.csv. Outputs are private (v4B is
 McBrearty's, unpublished; v6.3 unpublished): never into git, never published.
 
-  python min_figs.py [--out DIR] [--nproc 4]
+--set db206 (D-B206, 2026-12-15 14:32: each segment's own threshold and a 10 km link cut) writes figs_DB206/ from
+minimal/DB206/ (shares_DB206.csv, named_clusters.csv, known_answers.csv, extents_clusters.csv, type_changes.csv and
+<arm>/<variant>/ labels): F1a, F1b (seg_cut10, four arms, grey tick = shuffled level), F1c (v4B_v4BM rule 1: before,
+pool_cut10, seg_cut10), two before/after canvases (BL-694; the Gorda 2014-03-10 mainshock's cluster), one page per
+seg_cut10 cluster typed swarm under rule 1 or 2 with n_members >= 10, and the index. The default set (v4BM) is
+unchanged and reproduces figs_v4BM/ byte for byte.
+
+  python min_figs.py [--set v4BM|db206] [--out DIR] [--nproc 4]
 """
 from __future__ import annotations
 
@@ -142,9 +149,9 @@ def read_coast():
     return segs
 
 
-def load_events(arm=PRIMARY):
-    """Labels of the arm joined on ID to the arm's runner input (time, lat, lon, M of that input)."""
-    e = pd.read_parquet(A / arm / "events_labels.parquet")
+def load_events(arm=PRIMARY, d=None):
+    """Labels of the arm (stage A, or the folder d) joined on ID to the arm's runner input (time, lat, lon, M)."""
+    e = pd.read_parquet((A / arm if d is None else Path(d)) / "events_labels.parquet")
     i = pd.read_csv(INPUTS[arm], usecols=["ID", "time", "lat", "lon", "M"])
     e = e.merge(i, on="ID", how="left", suffixes=("", "_in"))
     if e.lat.isna().any():
@@ -157,12 +164,15 @@ def load_events(arm=PRIMARY):
     return e
 
 
-def load_clusters(arm=PRIMARY):
-    c = pd.read_csv(A / arm / "clusters.csv")
+def load_clusters(arm=PRIMARY, d=None):
+    c = pd.read_csv((A / arm if d is None else Path(d)) / "clusters.csv")
     c["type_r1"] = c["type"]
     big = c.n_members >= 5
-    c["type_r2"] = np.where(~big, "multiplet",
-                            np.where(c.mean_leaf_depth >= 5.0, "swarm", "mainshock-aftershock"))
+    r2 = np.where(~big, "multiplet", np.where(c.mean_leaf_depth >= 5.0, "swarm", "mainshock-aftershock"))
+    if "type_r2" in c.columns:                      # D-B206 runs write rule 2 themselves: must equal the rule
+        if not (c["type_r2"].values == r2).all():
+            raise SystemExit(f"type_r2 in {d} differs from n_members >= 5 and mean leaf depth >= 5")
+    c["type_r2"] = r2
     c["t0"] = pd.to_datetime(c.t_first_utc.str[:26])
     return c
 
@@ -185,22 +195,24 @@ class SegAxis:
 
 
 # ------------------------------------------------------------------------------------------------------ layout helpers
-def fill_map(fig, ax, lon0, lon1, lat0, lat1):
+def fill_map(fig, ax, lon0, lon1, lat0, lat1, passes=1):
     """Widen the shorter side of a lon/lat box so that 1 km has the same length on both axes and the box fills the
-    panel (no empty margin). Constrained layout places the panels first; the layout is then frozen."""
-    fig.canvas.draw()
-    bb = ax.get_window_extent()
-    ratio = bb.height / bb.width
+    panel (no empty margin). Constrained layout places the panels first; the layout is then frozen. passes=2 lays
+    the figure out again with the new tick labels before freezing (figs_DB206; figs_v4BM used one pass)."""
     latc = 0.5 * (lat0 + lat1)
     cl = np.cos(np.radians(latc))
-    wx, wy = (lon1 - lon0) * KM * cl, (lat1 - lat0) * KM
-    if wy / wx < ratio:
-        wy = wx * ratio
-    else:
-        wx = wy / ratio
     xc = 0.5 * (lon0 + lon1)
-    ax.set_xlim(xc - wx / 2 / (KM * cl), xc + wx / 2 / (KM * cl))
-    ax.set_ylim(latc - wy / 2 / KM, latc + wy / 2 / KM)
+    for _ in range(passes):
+        fig.canvas.draw()
+        bb = ax.get_window_extent()
+        ratio = bb.height / bb.width
+        wx, wy = (lon1 - lon0) * KM * cl, (lat1 - lat0) * KM
+        if wy / wx < ratio:
+            wy = wx * ratio
+        else:
+            wx = wy / ratio
+        ax.set_xlim(xc - wx / 2 / (KM * cl), xc + wx / 2 / (KM * cl))
+        ax.set_ylim(latc - wy / 2 / KM, latc + wy / 2 / KM)
     fig.set_layout_engine("none")
 
 
@@ -345,7 +357,12 @@ def header(c):
     return (f"{c.cluster_id}   {c.t0:%Y-%m-%d %H:%M} UTC, {c.duration_days:.2f} days, n {int(c.n_members)} "
             f"({int(c.n_L)} labelled), Mmax {c.Mmax:.2f}, dM {c.dM:.2f}\n"
             f"{100 * c.frac_before:.0f} % before the largest, mean leaf depth {c.mean_leaf_depth:.1f}, "
-            f"rule 1 {c.type_r1}, rule 2 {c.type_r2}   (v4B, private)")
+            f"rule 1 {ab(c.type_r1)}, rule 2 {ab(c.type_r2)}   ({G.get('tag', 'v4B, private')})")
+
+
+def ab(t):
+    """Type name in a page header; figs_DB206 writes MA for mainshock-aftershock (defined in the index caption)."""
+    return ABBR.get(t, t) if G.get("abbr") else t
 
 
 def page(cid):
@@ -430,7 +447,7 @@ def page(cid):
     cc.yaxis.grid(True, color=GRID, lw=0.8)
     cc.set_title("(c) Magnitude, v4B M", loc="left")
 
-    fill_map(fig, a, gm["lon_min"], gm["lon_max"], gm["lat_min"], gm["lat_max"])
+    fill_map(fig, a, gm["lon_min"], gm["lon_max"], gm["lat_min"], gm["lat_max"], passes=G.get("fill_passes", 1))
     fig.savefig(G["out"] / "pages" / f"{cid}.png", dpi=DPI)
     plt.close(fig)
     return cid
@@ -574,16 +591,495 @@ def write_index(out, r1, r2, sel, paged, geom, counts, f2n, now, pv):
     (out / "index.html").write_text("\n".join(p))
 
 
+# ------------------------------------------------------------------------------------------------------ D-B206 set
+# --set db206: labels with each segment's own threshold and a 10 km link cut (D-B206, 2026-12-15 14:32), four arms.
+# Plots saved tables of minimal/DB206/ only; the "before" state is stage A (pooled threshold, no cut).
+DB = MIN / "DB206"
+OUT_DB = MIN / "figs_DB206"
+SHUF_C = "#8a8a8a"
+STATES = {"before": ("before: pooled threshold, no cut", "#56b4e9", "s", 10.0, 2.6),
+          "pool_cut10": ("pool_cut10: pooled threshold, 10 km cut", "#e69f00", "D", 10.0, 2.6),
+          "seg_cut10": ("seg_cut10: own threshold, 10 km cut (D-B206)", "#0d2a6b", "o", 14.0, 5.0)}
+PIECE_C = ["#4477aa", "#ee6677", "#228833", "#ccbb44", "#66ccee", "#aa3377"]   # Tol bright, colour-blind safe
+OTHER_PIECE, SINGLE_C, BACK_C = "#555555", "#a8a8a8", "#e3e3e3"
+ABBR = {"mainshock-aftershock": "MA", "swarm": "swarm", "multiplet": "multiplet"}
+
+
+def share_axes(ax, x0, top):
+    ax.set_xlim(-0.6, x0 - 0.4)
+    ytop = 10 * np.ceil(top / 10.0)
+    ax.set_ylim(-2, ytop * 1.14 + 2)
+    ax.set_yticks(np.arange(0, ytop + 1, 20 if ytop > 60 else 10))
+    ax.yaxis.grid(True, color=GRID, lw=1.0)
+    ax.set_axisbelow(True)
+    return ytop
+
+
+def fig_share_db206(sh, rule, out, fname):
+    """seg_cut10, one rule: four arms side by side (not pooled), bootstrap bars, grey tick = shuffled level."""
+    t = sh[(sh.variant == "seg_cut10") & (sh.rule == rule)]
+    p0 = t[t.arm == PRIMARY].set_index("seg")
+    fig, ax = plt.subplots(figsize=(13, 6.5), layout="constrained")
+    shown, top, x0, ticks, labels, heads = [], 0.0, 0, [], [], []
+    for g, segs in ORDER:
+        start = x0
+        for seg in segs:
+            for k, (arm, (lab, col, mk, ms, lw)) in enumerate(ARMS.items()):
+                r = t[(t.arm == arm) & (t.seg == seg)]
+                if r.empty:
+                    continue
+                r = r.iloc[0]
+                xx = x0 + (k - 1.5) * 0.2
+                v, lo, hi = 100 * r.swarm, 100 * r.swarm_lo, 100 * r.swarm_hi
+                ax.plot([xx, xx], [lo, hi], color=col, lw=lw, solid_capstyle="round",
+                        alpha=1.0 if arm == PRIMARY else 0.85, zorder=3 if arm == PRIMARY else 2)
+                ax.plot(xx, v, mk, color=col, ms=ms, mec="white", mew=1.2, ls="", label=lab if x0 == 0 else None,
+                        zorder=4 if arm == PRIMARY else 3)
+                top = max(top, hi)
+                if pd.notna(r.shuf_swarm_median):
+                    ax.plot(xx, 100 * r.shuf_swarm_median, marker="_", ms=20, mew=3.0, color=SHUF_C, ls="",
+                            zorder=5, label="shuffled level" if (x0 == 0 and k == 0) else None)
+                    top = max(top, 100 * r.shuf_swarm_median)
+                if arm == PRIMARY:
+                    shown.append(dict(rule=rule, seg=seg, swarm=float(r.swarm), lo=float(r.swarm_lo),
+                                      hi=float(r.swarm_hi), n_L=int(r.n_L)))
+            pr = p0.loc[seg]
+            ticks.append(x0)
+            labels.append(f"{SHORT[seg]}\nn {int(pr.n_L):,}" + ("\nunstable" if bool(pr.flag_unstable) else ""))
+            x0 += 1
+        heads.append(((start + x0 - 1) / 2, GROUP[g]))
+        if g != ORDER[-1][0]:
+            ax.axvline(x0 - 0.5, color=GRID, lw=1.5)
+    ytop = share_axes(ax, x0, top)
+    for xh, txt in heads:
+        ax.text(xh, ytop * 1.04, txt, ha="center", va="bottom", color=INK, fontsize=16, weight="bold")
+    ax.set_xticks(ticks, labels, fontsize=14)
+    ax.set_ylabel("Swarm share (%)")
+    ax.set_title(f"Rule {rule}, D-B206 labels (own threshold, 10 km cut): swarm share per segment", loc="left")
+    fig.legend(loc="outside upper center", ncol=3, frameon=False, handlelength=1.2, columnspacing=1.6)
+    fig.savefig(out / fname, dpi=DPI)
+    plt.close(fig)
+    return shown
+
+
+def fig_states_db206(sh, out, fname):
+    """v4B_v4BM, rule 1: before, pool_cut10 and seg_cut10 side by side per segment."""
+    t = sh[(sh.arm == PRIMARY) & (sh.rule == 1)]
+    p0 = t[t.variant == "seg_cut10"].set_index("seg")
+    fig, ax = plt.subplots(figsize=(13, 6.5), layout="constrained")
+    shown, top, x0, ticks, labels, heads = [], 0.0, 0, [], [], []
+    for g, segs in ORDER:
+        start = x0
+        for seg in segs:
+            for k, (st, (lab, col, mk, ms, lw)) in enumerate(STATES.items()):
+                r = t[(t.variant == st) & (t.seg == seg)]
+                if r.empty:
+                    continue
+                r = r.iloc[0]
+                xx = x0 + (k - 1) * 0.25
+                v, lo, hi = 100 * r.swarm, 100 * r.swarm_lo, 100 * r.swarm_hi
+                ax.plot([xx, xx], [lo, hi], color=col, lw=lw, solid_capstyle="round", zorder=3)
+                ax.plot(xx, v, mk, color=col, ms=ms, mec="white", mew=1.2, ls="", label=lab if x0 == 0 else None,
+                        zorder=4)
+                top = max(top, hi)
+                if pd.notna(r.shuf_swarm_median):
+                    ax.plot(xx, 100 * r.shuf_swarm_median, marker="_", ms=20, mew=3.0, color=SHUF_C, ls="",
+                            zorder=5, label="shuffled level" if (x0 == 0 and k == 0) else None)
+                    top = max(top, 100 * r.shuf_swarm_median)
+                shown.append(dict(state=st, seg=seg, swarm=float(r.swarm), lo=float(r.swarm_lo),
+                                  hi=float(r.swarm_hi)))
+            pr = p0.loc[seg]
+            ticks.append(x0)
+            labels.append(f"{SHORT[seg]}\nn {int(pr.n_L):,}" + ("\nunstable" if bool(pr.flag_unstable) else ""))
+            x0 += 1
+        heads.append(((start + x0 - 1) / 2, GROUP[g]))
+        if g != ORDER[-1][0]:
+            ax.axvline(x0 - 0.5, color=GRID, lw=1.5)
+    ytop = share_axes(ax, x0, top)
+    for xh, txt in heads:
+        ax.text(xh, ytop * 1.04, txt, ha="center", va="bottom", color=INK, fontsize=16, weight="bold")
+    ax.set_xticks(ticks, labels, fontsize=14)
+    ax.set_ylabel("Swarm share (%)")
+    ax.set_title("Rule 1, v4B places + v4B M: threshold and cut read apart", loc="left")
+    fig.legend(loc="outside upper center", ncol=2, frameon=False, handlelength=1.2, columnspacing=1.6)
+    fig.savefig(out / fname, dpi=DPI)
+    plt.close(fig)
+    return shown
+
+
+def ba_page(out, fname, title, eb, ea, cid_before, seg, star_id, t_before, t_after, axis, star_label):
+    """Before/after canvas: the before cluster (stage A) against its pieces after seg_cut10. Maps share one extent;
+    below, distance along the segment axis against days since the cluster's first event. Titles are given."""
+    m = eb[eb.cluster_id == cid_before][["ID", "lon", "lat", "t", "M"]].copy()
+    piece = ea.set_index("ID").cluster_id
+    m["piece"] = m.ID.map(piece)
+    cnt = m.piece.dropna().value_counts()                                       # pieces, largest first
+    col = {pid: PIECE_C[i] for i, pid in enumerate(cnt.index[:len(PIECE_C)])}
+    sg = eb[(eb.seg == seg) & (eb["set"] == "L") & (eb.cluster_id != cid_before)]
+    t0 = m.t.min()
+    m["days"] = (m.t - t0).dt.total_seconds() / 86400.0
+    m["d"] = axis.d(m.lon, m.lat)
+    m = m.sort_values("M")
+    Mlo = float(m.M.min())
+    size = np.clip(16 + 30 * (m.M.values - Mlo), 16, 220)
+    st = m[m.ID == star_id]
+
+    fig = plt.figure(figsize=(13, 10), layout="constrained")
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.75, 1.0])
+    a1 = fig.add_subplot(gs[0, 0])
+    a2 = fig.add_subplot(gs[0, 1], sharex=a1, sharey=a1)
+    b1 = fig.add_subplot(gs[1, 0])
+    b2 = fig.add_subplot(gs[1, 1], sharex=b1, sharey=b1)
+    fig.suptitle(title, fontsize=17, x=0.005, ha="left")
+    for ax in (a1, a2):
+        for co in G["coast"]:
+            ax.plot(co[:, 0], co[:, 1], color=INK2, lw=0.8)
+        for _, g in G["pb"].groupby("section"):
+            ax.plot(g.lon, g.lat, color=INK, lw=1.4)
+        ax.scatter(sg.lon, sg.lat, s=5, color=BACK_C, lw=0, rasterized=True, zorder=1)
+        ax.set_xlabel("Longitude (degrees)")
+        ax.xaxis.set_major_locator(MaxNLocator(4))
+    a1.set_ylabel("Latitude (degrees)")
+    a1.scatter(m.lon, m.lat, s=size, color=STATES["seg_cut10"][1], lw=0.4, edgecolor="white", zorder=3)
+    b1.scatter(m.days, m.d, s=size * 0.6, color=STATES["seg_cut10"][1], lw=0.4, edgecolor="white", zorder=3)
+    sgl = m[m.piece.isna()]
+    oth = m[m.piece.notna() & ~m.piece.isin(list(col))]
+    for ax, xs, ys, k in ((a2, "lon", "lat", 1.0), (b2, "days", "d", 0.6)):
+        ax.scatter(sgl[xs], sgl[ys], s=size[m.piece.isna().values] * k, color=SINGLE_C, lw=0.4, edgecolor="white",
+                   zorder=2, label=f"singles ({len(sgl)})" if ax is a2 else None)
+        ax.scatter(oth[xs], oth[ys], s=size[(m.piece.notna() & ~m.piece.isin(list(col))).values] * k,
+                   color=OTHER_PIECE, lw=0.4, edgecolor="white", zorder=3,
+                   label=f"{len(cnt) - len(col)} other pieces" if ax is a2 else None)
+        for pid in reversed(list(col)):
+            q = m[m.piece == pid]
+            cr = G["c_after"].loc[pid]
+            ax.scatter(q[xs], q[ys], s=size[(m.piece == pid).values] * k, color=col[pid], lw=0.4, edgecolor="white",
+                       zorder=4, label=(f"{pid}: n {int(cr.n_members)}, {ABBR[cr.type_r1]} / {ABBR[cr.type_r2]}"
+                                        if ax is a2 else None))
+    for ax, xs, ys, s in ((a1, "lon", "lat", 480), (a2, "lon", "lat", 480), (b1, "days", "d", 380),
+                          (b2, "days", "d", 380)):
+        ax.scatter(st[xs], st[ys], marker="*", s=s, facecolor="none", edgecolor="#d62728", lw=2.0, zorder=6)
+    h, lab = a2.get_legend_handles_labels()
+    h.append(plt.Line2D([], [], ls="", marker="*", ms=16, mfc="none", mec="#d62728", mew=2.0))
+    lab.append(star_label)
+    fig.legend(h[::-1], lab[::-1], loc="outside lower center", ncol=3, frameon=False, markerscale=1.0,
+               title="After seg_cut10: pieces with n and type under rule 1 / rule 2 (MA = mainshock-aftershock)")
+    a1.set_title(t_before, loc="left", fontsize=16)
+    a2.set_title(t_after, loc="left", fontsize=16)
+    dur = float(m.days.max())
+    for ax in (b1, b2):
+        if dur > 10.0:
+            ax.set_xscale("symlog", linthresh=1.0)
+            ax.set_xlabel("Days since first event (log beyond 1 day)")
+        else:
+            ax.set_xlabel("Days since first event")
+        ax.yaxis.grid(True, color=GRID, lw=0.8)
+    b1.set_ylabel(f"Distance along\n{seg} axis (km)")
+    lon0, lon1, lat0, lat1 = m.lon.min(), m.lon.max(), m.lat.min(), m.lat.max()
+    cl = np.cos(np.radians(0.5 * (lat0 + lat1)))
+    padx = max(0.15 * (lon1 - lon0), 3.0 / (KM * cl))
+    pady = max(0.15 * (lat1 - lat0), 3.0 / KM)
+    lon0, lon1, lat0, lat1 = lon0 - padx, lon1 + padx, lat0 - pady, lat1 + pady
+    if (lon1 - lon0) * KM * cl < 40:
+        xc = 0.5 * (lon0 + lon1)
+        lon0, lon1 = xc - 20 / (KM * cl), xc + 20 / (KM * cl)
+    if (lat1 - lat0) * KM < 40:
+        yc = 0.5 * (lat0 + lat1)
+        lat0, lat1 = yc - 20 / KM, yc + 20 / KM
+    fill_map(fig, a1, lon0, lon1, lat0, lat1, passes=2)
+    fig.savefig(out / fname, dpi=DPI)
+    plt.close(fig)
+    return dict(n_members=len(m), n_pieces=len(cnt), n_singles=int(m.piece.isna().sum()),
+                largest_piece=str(cnt.index[0]), piece_types={k: (G["c_after"].loc[k].type_r1,
+                                                                   G["c_after"].loc[k].type_r2) for k in cnt.index})
+
+
+def run_meta_times():
+    out = {}
+    for a in ARMS:
+        for v in ["seg_cut10", "pool_cut10"]:
+            m = json.loads((DB / a / v / "run_meta.json").read_text())
+            out[f"{a}/{v}"] = dict(written=str(m.get("written", "?")), commit=str(m.get("code_commit", "?"))[:8])
+        m = json.loads((A / a / "run_meta.json").read_text())
+        out[f"{a}/before"] = dict(written=str(m.get("written", "?")), commit=str(m.get("code_commit", "?"))[:8])
+    m = json.loads((DB / "db206_meta.json").read_text())
+    out["db206_meta"] = dict(written=str(m.get("written", "?")), commit=str(m.get("code_commit", "?"))[:8])
+    return out
+
+
+def cline_db(c, x, link=True):
+    cid = html.escape(c.cluster_id)
+    head = f'<a href="pages/{cid}.png"><b>{cid}</b></a>' if link else f"<b>{cid}</b>"
+    ext = (f"; r90 {x.r90_km:.1f} km, span {x.span_km:.1f} km" if x is not None else "")
+    return (f'{head}: start {c.t0:%Y-%m-%d}, {c.duration_days:.2f} days, n {int(c.n_members)} '
+            f'({int(c.n_L)} labelled), Mmax {c.Mmax:.2f}, dM {c.dM:.2f}, {100 * c.frac_before:.0f} % before the '
+            f'largest, mean leaf depth {c.mean_leaf_depth:.1f}, rule 1 {c.type_r1}, rule 2 {c.type_r2}{ext}')
+
+
+def write_index_db206(out, sh, sel, paged, ext, counts, now, pv, ba):
+    p = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Swarm share, D-B206 labels: figures (private)"
+         f"</title><style>{CSS}</style></head><body>",
+         "<p class='priv'>Private: v4B is McBrearty's (unpublished), v6.3 is unpublished; local file only; "
+         "no event table</p>",
+         f"<h1>Swarm share per segment with the D-B206 labels: each segment's own threshold and a 10 km link cut</h1>"
+         f"<p>PI decision D-B206 (2026-12-15 14:32 PST). Four arms: v4B places + v4B M (McBrearty; primary), v4B "
+         f"places + v6.1 M, v6.3, v6.1. These pages plot saved tables of minimal/DB206/ (written "
+         f"{pv['db206_meta']['written']}, code {pv['db206_meta']['commit']}); the before state is stage A. "
+         f"Index written {html.escape(now)}.</p>"]
+    lab_def = ("<b>Labels.</b> Nearest-neighbour links (Zaliapin and Ben-Zion; epicentral, df 1.6, b 1.0, rmin 0.5 "
+               "km) within each segment. <b>Threshold</b>: seg_cut10 uses each segment's own 2-Gaussian split of its "
+               "log10 eta; pool_cut10 and the before state use the pooled split of stage A. <b>Cut</b>: a "
+               "parent-child link longer than 10 km (epicentral) is removed before the clusters are formed; a child "
+               "whose link is cut roots its own cluster with the links below it, or becomes a single if nothing "
+               "links to it. Nothing is moved or dropped. <b>Rule 1</b> types a cluster of 5 or more events as swarm "
+               "when 2 of 3 criteria hold: the two largest magnitudes differ by less than 0.5; at least 20 % of the "
+               "events come before the largest; the mean leaf depth is at least 2 with fewer than half of the events "
+               "direct offspring of the largest. <b>Rule 2</b>: swarm when the mean leaf depth is at least 5, "
+               "otherwise mainshock-aftershock (same clusters; only the typing differs). Clusters of 2-4 events are "
+               "multiplets.")
+    bs_def = ("<b>Dot</b>: share of the segment's labelled events in clusters typed swarm. <b>Bar</b>: 2.5-97.5 % of "
+              "1,000 cluster-bootstrap draws (clusters and single events resampled as units). <b>Grey tick</b>: "
+              "median swarm share of 20 catalogs with times shuffled within each segment and epoch, run through the "
+              "same threshold and cut (a reference level; places and magnitudes kept). Segments with fewer than 100 "
+              "labelled events are marked unstable.")
+    t = sh[(sh.variant == "seg_cut10")]
+    p1 = t[(t.arm == PRIMARY) & (t.rule == 1)].set_index("seg")
+    p2 = t[(t.arm == PRIMARY) & (t.rule == 2)].set_index("seg")
+    seglist = ("BL Blanco transform, GR Gorda Ridge, JR Juan de Fuca Ridge, EXR Explorer Ridge, GP Gorda plate "
+               "interior, MFZ Mendocino fracture zone, MTJ Mendocino triple junction, GS Gorda slab, AX Axial "
+               "Seamount, MSH Mount St. Helens")
+    unst = sh[(sh.variant == "seg_cut10") & (sh.rule == 1) & sh.flag_unstable.astype(bool)]
+    ulist = "; ".join(f"{r.arm} {r.seg} (n {int(r.n_L)})" for r in unst.itertuples())
+    src = (f"Source: minimal/DB206/shares_DB206.csv (md5 {md5(DB / 'shares_DB206.csv')[:8]}); seg_cut10 runs written "
+           f"{pv[PRIMARY + '/seg_cut10']['written']} (v4B places + v4B M) and {pv['v6.1/seg_cut10']['written']} "
+           f"(v6.1), code {pv[PRIMARY + '/seg_cut10']['commit']}.")
+    bl1, ax1, bl2 = p1.loc["BL"], p1.loc["AX"], p2.loc["BL"]
+    p.append("<h2>F1a. Swarm share per segment, rule 1, D-B206 labels</h2><img src='F1a_rule1_DB206.png'>")
+    p.append(f"<p class='cap'>{bs_def} Arms, left to right within each segment: v4B places + v4B M (primary, large "
+             f"dark-blue dots), v4B places + v6.1 M (light-blue diamonds), v6.3 (orange squares), v6.1 (green "
+             f"triangles); side by side, not pooled. n under each segment: labelled events on the primary arm. "
+             f"Primary arm, for example: BL {int(bl1.n_L):,} events, swarm share {100 * bl1.swarm:.1f} % "
+             f"({100 * bl1.swarm_lo:.1f}-{100 * bl1.swarm_hi:.1f} %), shuffled level {100 * bl1.shuf_swarm_median:.1f} "
+             f"%; AX {int(ax1.n_L):,} events, {100 * ax1.swarm:.1f} % ({100 * ax1.swarm_lo:.1f}-"
+             f"{100 * ax1.swarm_hi:.1f} %), shuffled level {100 * ax1.shuf_swarm_median:.1f} %. Unstable (n_L below "
+             f"100): {ulist}. SOV and the outgroups EXP and JP are not drawn, as in the earlier figures; their rows "
+             f"are in shares_DB206.csv. Segments: {seglist}. {src}</p>")
+    p.append(f"<p class='cap'>{lab_def}</p>")
+    p.append("<h2>F1b. Swarm share per segment, rule 2, D-B206 labels</h2><img src='F1b_rule2_DB206.png'>")
+    p.append(f"<p class='cap'>Rule 2 typing of the same clusters. {bs_def} Arms and n as in F1a. Primary arm BL: "
+             f"{100 * bl2.swarm:.1f} % ({100 * bl2.swarm_lo:.1f}-{100 * bl2.swarm_hi:.1f} %), shuffled level "
+             f"{100 * bl2.shuf_swarm_median:.1f} %. {src}</p>")
+    b0 = sh[(sh.arm == PRIMARY) & (sh.rule == 1) & (sh.variant == "before")].set_index("seg")
+    pc = sh[(sh.arm == PRIMARY) & (sh.rule == 1) & (sh.variant == "pool_cut10")].set_index("seg")
+    p.append("<h2>F1c. Threshold and cut read apart, v4B places + v4B M, rule 1</h2><img src='F1c_states_DB206.png'>")
+    p.append(f"<p class='cap'>Three states per segment, left to right: before (stage A: pooled threshold, no cut; "
+             f"light-blue squares), pool_cut10 (pooled threshold with the 10 km cut; orange diamonds), seg_cut10 "
+             f"(each segment's own threshold with the 10 km cut, D-B206; large dark-blue dots). Going from before to "
+             f"pool_cut10 shows the cut alone; from pool_cut10 to seg_cut10, the threshold alone. Bars and grey "
+             f"ticks as in F1a. BL: {100 * b0.loc['BL'].swarm:.1f} %, {100 * pc.loc['BL'].swarm:.1f} %, "
+             f"{100 * p1.loc['BL'].swarm:.1f} %; AX: {100 * b0.loc['AX'].swarm:.1f} %, {100 * pc.loc['AX'].swarm:.1f} "
+             f"%, {100 * p1.loc['AX'].swarm:.1f} %. Before state: stage A shares (written "
+             f"{pv[PRIMARY + '/before']['written']}, code {pv[PRIMARY + '/before']['commit']}); pool_cut10 written "
+             f"{pv[PRIMARY + '/pool_cut10']['written']}. {src}</p>")
+    for key, cap in ba:
+        p.append(f"<h2>{html.escape(cap[0])}</h2><img src='{key}'>")
+        p.append(f"<p class='cap'>{cap[1]}</p>")
+    p.append("<h2>Cluster pages, D-B206 labels (seg_cut10), v4B places + v4B M</h2>")
+    p.append(f"<p class='cap'>{counts['n_sel']} seg_cut10 clusters of the primary arm are typed swarm under rule 1 "
+             f"or rule 2 in the nine segments BL, GR, JR, EXR, GP, MFZ, MTJ, GS and AX ({counts['n_r1']} under rule 1, "
+             f"{counts['n_r2']} under rule 2, {counts['n_both']} under both). Each with at least {N_MIN_PAGE} members "
+             f"has a page ({counts['n_pages']} pages); the other {counts['n_listed']} are listed with their numbers "
+             f"only. Pages are in time order within a segment. Page layout as in figs_v4BM: (a) map, members "
+             f"coloured by days since the first event (scale stops at the 95th percentile of member times when the "
+             f"last members trail far behind), segment's other labelled events grey, red star the largest event, "
+             f"MA in the header = mainshock-aftershock, "
+             f"plate boundaries v2 black, coastline grey, box at least 40 km; (b) distance along the segment axis "
+             f"against time, window padded by half the duration or 5 days; (c) magnitude (v4B M) against days since "
+             f"the first event, logarithmic beyond 1 day for clusters longer than 10 days. r90 (90th percentile of "
+             f"member distances from the median epicentre) and span (largest member-to-member distance) come from "
+             f"DB206/extents_clusters.csv, which covers clusters with at least 10 labelled events.</p>")
+    p.append("<ul>" + "".join(f"<li><a href='#{s}'>{sname(s)} ({s})</a>: {counts['per_seg'][s]['pages']} pages, "
+                              f"{counts['per_seg'][s]['listed']} listed</li>" for s in PAGE_SEGS) + "</ul>")
+    for s in PAGE_SEGS:
+        q = sel[sel.seg == s].sort_values("t0")
+        p.append(f"<h3 id='{s}'>{sname(s)} ({s}): {counts['per_seg'][s]['pages']} pages, "
+                 f"{counts['per_seg'][s]['listed']} listed</h3>")
+        if q.empty:
+            p.append("<p>No cluster typed swarm under either rule.</p>")
+            continue
+        for _, c in q[q.cluster_id.isin(paged)].iterrows():
+            x = ext.loc[c.cluster_id] if c.cluster_id in ext.index else None
+            p.append(f"<p class='line'>{cline_db(c, x)}</p><img loading='lazy' src='pages/"
+                     f"{html.escape(c.cluster_id)}.png'>")
+        rest = q[~q.cluster_id.isin(paged)]
+        if len(rest):
+            p.append(f"<details><summary>{len(rest)} clusters with fewer than {N_MIN_PAGE} members "
+                     f"(numbers only)</summary>")
+            for _, c in rest.iterrows():
+                x = ext.loc[c.cluster_id] if c.cluster_id in ext.index else None
+                p.append(f"<p class='line'>{cline_db(c, x, link=False)}</p>")
+            p.append("</details>")
+    p.append("<h2>Reproduce</h2><p class='line'>export LD_LIBRARY_PATH=/home/mdenolle/cascadia_obs_ensemble/.pixi/envs/"
+             "default/lib; cd /home/mdenolle/wt_v4b_ds/workflow/12_cascade_driven; nice -n 15 /home/mdenolle/"
+             "cascadia_obs_ensemble/.pixi/envs/default/bin/python min_figs.py --set db206 --nproc 4</p></body></html>")
+    (out / "index.html").write_text("\n".join(p))
+
+
+def main_db206(a):
+    out = Path(a.out) if a.out else OUT_DB
+    (out / "pages").mkdir(parents=True, exist_ok=True)
+    os.chmod(out, 0o700)
+    now = subprocess.run(["date", "+%Y-%m-%d %H:%M %Z"], capture_output=True, text=True).stdout.strip()
+    sh = pd.read_csv(DB / "shares_DB206.csv")
+    nam = pd.read_csv(DB / "named_clusters.csv")
+    kn = pd.read_csv(DB / "known_answers.csv")
+    exc = pd.read_csv(DB / "extents_clusters.csv")
+    tch = pd.read_csv(DB / "type_changes.csv")
+    dA = DB / PRIMARY / "seg_cut10"
+    e = load_events(PRIMARY, dA)
+    eb = load_events(PRIMARY)
+    c = load_clusters(PRIMARY, dA)
+    coast = read_coast()
+    pb = pd.read_csv(AXES)
+    L = e[e["set"] == "L"]
+    axes = {s: SegAxis(L[L.seg == s]) for s in PAGE_SEGS}
+    seg_d = {s: axes[s].d(L[L.seg == s].lon, L[L.seg == s].lat) for s in axes}
+    sel = c[c.seg.isin(PAGE_SEGS) & ((c.type_r1 == "swarm") | (c.type_r2 == "swarm"))].copy()
+    paged = set(sel.cluster_id[sel.n_members >= N_MIN_PAGE])
+    G.update(e=e, c=c.set_index("cluster_id", drop=False), c_after=c.set_index("cluster_id", drop=False), axes=axes,
+             seg_d=seg_d, coast=coast, pb=pb, out=out, tag="seg_cut10, private", abbr=True, fill_passes=2)
+    geom = {cid: geometry(cid) for cid in sorted(paged)}
+    G["geom"] = geom
+    todo = sorted(paged) if not a.only else a.only.split(",")
+    shown, shown_c, ba = [], [], []
+    pv = run_meta_times()
+    ba_out = {}
+    if not a.only:
+        shown = (fig_share_db206(sh, 1, out, "F1a_rule1_DB206.png") + fig_share_db206(sh, 2, out, "F1b_rule2_DB206.png"))
+        shown_c = fig_states_db206(sh, out, "F1c_states_DB206.png")
+        # BL-694 (BL 2015-06-01) before against seg_cut10
+        r = nam[(nam.arm == PRIMARY) & (nam.name == "BL 2015-06-01") & (nam.variant == "seg_cut10")].iloc[0]
+        star = int(eb[eb.cluster_id == r.before_cluster_id].sort_values("M").ID.iloc[-1])
+        tb = (f"Before: {r.before_cluster_id}, n {int(r.before_n_members)}, span {r.before_span_km:.1f} km\n"
+              f"rule 1 {ABBR[r.before_type1]}, rule 2 {ABBR[r.before_type2]}")
+        ta = (f"After: largest piece {r.after_cluster_id}, n {int(r.after_n_members)}\n"
+              f"span {r.after_span_km:.1f} km, rule 1 {ABBR[r.after_type1]}, rule 2 {ABBR[r.after_type2]}")
+        ba_out["BL-694"] = ba_page(out, "BA_BL-694.png", f"{r.before_cluster_id} (Blanco, 2015-06-01), v4B places + "
+                                   f"v4B M: before and after D-B206 (seg_cut10)",
+                                   eb, e, r.before_cluster_id, "BL", star, tb, ta, axes["BL"],
+                                   "largest event (M %.2f)" % r.before_Mmax)
+        ba.append(("BA_BL-694.png", (
+            f"Before and after: {r.before_cluster_id}, the Blanco 2015-06-01 sequence",
+            f"Left: the stage A cluster {r.before_cluster_id} (pooled threshold, no cut), {int(r.before_n_members)} "
+            f"events, span {r.before_span_km:.1f} km (largest member-to-member distance), r90 "
+            f"{r.before_r90_km:.1f} km, rule 1 {r.before_type1}, rule 2 {r.before_type2}. Right: the same events "
+            f"after seg_cut10, coloured by the cluster that holds them: {int(r.n_pieces)} pieces and "
+            f"{int(r.n_singles)} singles (grey). The largest piece {r.after_cluster_id} holds "
+            f"{100 * r.share_in_largest_piece:.1f} % of the events: n {int(r.after_n_members)}, span "
+            f"{r.after_span_km:.1f} km, {r.after_duration_days:.1f} days, dM {r.after_dM:.2f}, rule 1 "
+            f"{r.after_type1}, rule 2 {r.after_type2}. The six largest pieces have their own colour; the legend "
+            f"gives each piece's n and type (rule 1 / rule 2, MA = mainshock-aftershock) from the seg_cut10 "
+            f"clusters.csv. Red star: the largest event. Bottom: distance along the Blanco axis against days since "
+            f"the cluster's first event. Grey background: the segment's other labelled events. Numbers in the "
+            f"titles from DB206/named_clusters.csv.")))
+        # Gorda 2014-03-10 Mw 6.8: the mainshock's cluster before against seg_cut10
+        kb = kn[(kn.arm == PRIMARY) & (kn.variant == "before") & kn.case.str.startswith("GP 2014")].iloc[0]
+        ka = kn[(kn.arm == PRIMARY) & (kn.variant == "seg_cut10") & kn.case.str.startswith("GP 2014")].iloc[0]
+        tc = tch[(tch.arm == PRIMARY) & (tch.cluster_before == kb.ms_cluster_cluster_id)].iloc[0]
+        xg = exc[(exc.arm == PRIMARY) & (exc.variant == "seg_cut10") & (exc.cluster_id == tc.cluster_after)].iloc[0]
+        tb = (f"Before: {kb.ms_cluster_cluster_id}, n {int(kb.ms_cluster_n_members)}, span "
+              f"{kb.ms_cluster_span_km:.1f} km\nrule 1 {ABBR[kb.ms_cluster_type1]}, rule 2 {ABBR[kb.ms_cluster_type2]}")
+        ta = (f"After: mainshock in {ka.ms_cluster_cluster_id}, n {int(ka.ms_cluster_n_members)}\n"
+              f"span {ka.ms_cluster_span_km:.1f} km, rule 1 {ABBR[ka.ms_cluster_type1]}, "
+              f"rule 2 {ABBR[ka.ms_cluster_type2]}")
+        ba_out["GP-2014"] = ba_page(out, "BA_Gorda2014.png", f"Gorda 2014-03-10 sequence ({kb.ms_cluster_cluster_id}), "
+                                    f"v4B places + v4B M: before and after D-B206 (seg_cut10)",
+                                    eb, e, kb.ms_cluster_cluster_id, "GP", int(kb.mainshock_ID), tb, ta, axes["GP"],
+                                    "mainshock 2014-03-10 (M %.2f)" % kb.mainshock_M)
+        ba.append(("BA_Gorda2014.png", (
+            f"Before and after: the Gorda 2014-03-10 sequence ({kb.ms_cluster_cluster_id})",
+            f"Left: the stage A cluster that holds the 2014-03-10 mainshock (M {kb.mainshock_M:.2f} in v4B M), "
+            f"{kb.ms_cluster_cluster_id}: n {int(kb.ms_cluster_n_members)}, span {kb.ms_cluster_span_km:.1f} km, "
+            f"{kb.ms_cluster_duration_days:.1f} days, rule 1 {kb.ms_cluster_type1}, rule 2 {kb.ms_cluster_type2}. "
+            f"Right: the same events after seg_cut10: {int(tc.n_pieces_after)} pieces and "
+            f"{int(tc.n_singles_after)} singles (grey). The mainshock (red star) is in {ka.ms_cluster_cluster_id}: "
+            f"n {int(ka.ms_cluster_n_members)}, span {ka.ms_cluster_span_km:.1f} km, rule 1 {ka.ms_cluster_type1}, "
+            f"rule 2 {ka.ms_cluster_type2}. The largest piece is {tc.cluster_after} (n {int(tc.n_after)}, span "
+            f"{xg.span_km:.1f} km, Mmax {tc.Mmax_after:.2f}, rule 1 {tc.type1_after}, rule 2 {tc.type2_after}). "
+            f"In the 30-day, 50-km zone around the mainshock ({int(kb.n_zone_L)} labelled events), the groups "
+            f"(clusters + singles) go from {int(kb.n_zone_groups)} to {int(ka.n_zone_groups)}, and the share of the "
+            f"zone in the mainshock's cluster from {100 * kb.share_zone_in_mainshock_cluster:.1f} % to "
+            f"{100 * ka.share_zone_in_mainshock_cluster:.1f} %. Numbers from DB206/known_answers.csv, "
+            f"type_changes.csv and extents_clusters.csv. Bottom: distance along the Gorda plate axis against days "
+            f"since the cluster's first event.")))
+    with Pool(a.nproc) as pool:
+        done = pool.map(page, todo, chunksize=4)
+    if a.only:
+        print("pages:", done)
+        return
+    per_seg = {s: dict(pages=int(sel[(sel.seg == s) & sel.cluster_id.isin(paged)].shape[0]),
+                       listed=int(sel[(sel.seg == s) & ~sel.cluster_id.isin(paged)].shape[0])) for s in PAGE_SEGS}
+    counts = dict(n_sel=len(sel), n_r1=int((sel.type_r1 == "swarm").sum()), n_r2=int((sel.type_r2 == "swarm").sum()),
+                  n_both=int(((sel.type_r1 == "swarm") & (sel.type_r2 == "swarm")).sum()), n_pages=len(paged),
+                  n_listed=len(sel) - len(paged), per_seg=per_seg)
+    pd.DataFrame(geom.values()).to_csv(out / "cluster_pages.csv", index=False)
+    # sanity: F1a/F1b primary values equal shares_DB206.csv (re-read); pages = qualifying clusters; the
+    # before/after joins reproduce the saved piece and single counts
+    s2 = pd.read_csv(DB / "shares_DB206.csv")
+    s2 = s2[(s2.arm == PRIMARY) & (s2.variant == "seg_cut10")].set_index(["rule", "seg"])
+    f = pd.DataFrame(shown).set_index(["rule", "seg"])
+    d = {r: float(np.max(np.abs(f.loc[r][["swarm", "lo", "hi"]].values
+                                - s2.loc[r].loc[f.loc[r].index, ["swarm", "swarm_lo", "swarm_hi"]].values)))
+         for r in (1, 2)}
+    nl = bool((f.loc[1].n_L == s2.loc[1].loc[f.loc[1].index, "n_L"]).all())
+    r = nam[(nam.arm == PRIMARY) & (nam.name == "BL 2015-06-01") & (nam.variant == "seg_cut10")].iloc[0]
+    kb = kn[(kn.arm == PRIMARY) & (kn.variant == "before") & kn.case.str.startswith("GP 2014")].iloc[0]
+    tg = tch[(tch.arm == PRIMARY) & (tch.cluster_before == kb.ms_cluster_cluster_id)].iloc[0]
+    n_png = len(list((out / "pages").glob("*.png")))
+    san = dict(f1a_rule1_primary_max_abs_diff=d[1], f1b_rule2_primary_max_abs_diff=d[2], f1a_n_L_equal=nl,
+               f1a_segments=len(f.loc[1]), pages_written=len(done), pages_expected=len(paged), png_files_in_pages=n_png,
+               n_qualifying_any_n=len(sel),
+               bl694_pieces_singles=[ba_out["BL-694"]["n_pieces"], ba_out["BL-694"]["n_singles"]],
+               bl694_saved=[int(r.n_pieces), int(r.n_singles)],
+               bl694_largest=[ba_out["BL-694"]["largest_piece"], r.after_cluster_id],
+               gorda_pieces_singles=[ba_out["GP-2014"]["n_pieces"], ba_out["GP-2014"]["n_singles"]],
+               gorda_saved=[int(tg.n_pieces_after), int(tg.n_singles_after)],
+               gorda_piece_types=ba_out["GP-2014"]["piece_types"], bl694_piece_types=ba_out["BL-694"]["piece_types"])
+    san["ok"] = bool(d[1] < 1e-12 and d[2] < 1e-12 and nl and len(done) == len(paged) == n_png
+                     and san["bl694_pieces_singles"] == san["bl694_saved"]
+                     and san["bl694_largest"][0] == san["bl694_largest"][1]
+                     and san["gorda_pieces_singles"] == san["gorda_saved"])
+    ext = exc[(exc.arm == PRIMARY) & (exc.variant == "seg_cut10")].set_index("cluster_id")
+    meta = dict(written=now, set="db206", script=str(Path(__file__).resolve()), script_md5=md5(__file__),
+                code_commit=subprocess.run(["git", "-C", str(Path(__file__).parent), "rev-parse", "HEAD"],
+                                           capture_output=True, text=True).stdout.strip(),
+                inputs={str(pth): md5(pth) for pth in [DB / "shares_DB206.csv", DB / "named_clusters.csv",
+                                                       DB / "known_answers.csv", DB / "extents_clusters.csv",
+                                                       DB / "type_changes.csv", dA / "clusters.csv",
+                                                       dA / "events_labels.parquet", A / PRIMARY / "events_labels.parquet",
+                                                       INPUTS[PRIMARY], AXES, COAST]},
+                input_runs=pv, page_rule=f"seg_cut10 clusters typed swarm under rule 1 or 2, n_members >= {N_MIN_PAGE}",
+                counts=counts, sanity=san, style=dict(dpi=DPI, font_pt=FONT, F1=[13, 6.5], BA=[13, 10], page=[13, 8]),
+                privacy="private-unpublished: v4B McBrearty's, v6.3 unpublished; local only")
+    (out / "run_meta.json").write_text(json.dumps(meta, indent=1, default=str))
+    write_index_db206(out, sh, sel, paged, ext, counts, now, pv, ba)
+    print(json.dumps(dict(counts=counts, sanity=san), indent=1, default=str))
+
+
 # --------------------------------------------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(OUT0))
+    ap.add_argument("--set", choices=["v4BM", "db206"], default="v4BM",
+                    help="v4BM: figs_v4BM (D-B205 labels); db206: figs_DB206 (D-B206 labels, own threshold + 10 km cut)")
+    ap.add_argument("--out", default=None, help="output folder (default figs_v4BM or figs_DB206)")
     ap.add_argument("--nproc", type=int, default=4)
     ap.add_argument("--only", default="", help="comma-separated cluster ids (pages only; for a quick look)")
     ap.add_argument("--previous", default=str(OUT0 / "_v1_small"),
                     help="earlier output folder; its cluster_pages.csv must equal the new one (redraw only)")
     a = ap.parse_args()
-    out = Path(a.out)
+    if a.set == "db206":
+        return main_db206(a)
+    out = Path(a.out) if a.out else OUT0
     (out / "pages").mkdir(parents=True, exist_ok=True)
     os.chmod(out, 0o700)
     now = subprocess.run(["date", "+%Y-%m-%d %H:%M %Z"], capture_output=True, text=True).stdout.strip()

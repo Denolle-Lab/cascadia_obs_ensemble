@@ -2200,3 +2200,19 @@ scale of the rupture to group events".
 - Labels per cluster as before (swarm or mainshock-aftershock by the typing rules; singles = background). Clusters too
   small to type (multiplets) stay reported as their own class unless the PI says otherwise.
 - Checks, figures, intervals and limits as in D-B206.
+
+### D-B208 Swarm share: per-plate-segment threshold, both typing rules, no ETAS share, Fortuna stream as a persistent source (answers Q-P, Q-T, Q-E) (adopted 2026-12-15 15:23 PST, PI)
+PI, main session, 2026-12-15 15:23:47 PST (transcript 89faece1 line 24140), verbatim: "yes, accept all four", answering
+the main session's four recommendations of 15:2x PST:
+1. Q-P: each plate-boundary segment's own clustered/background threshold (with v4B M the pooled threshold fails offshore:
+   BL time-shuffled 47.8 % swarm against 49.9 % real; per segment, BL agrees on all four arms). Chosen after seeing the
+   data; the pooled result stays in the supplement.
+2. Q-T: both typing rules reported side by side, none chosen (BL above the cold segments under both; GR under rule 1).
+3. Q-E: the ETAS excess share is dropped as evidence; Methods/supplement note as a cross-check that failed its known
+   answer (40 % of the Gorda 2014 aftershocks to excess background).
+4. The steady 2014 stream near Fortuna (two clusters at about 40.59 N, 124.09 W, 18-19 km; February-October 2014) is
+   labelled "persistent source", neither swarm nor mainshock-aftershock; the Gorda slab (GS) share is reported with and
+   without it. Other clusters of the same kind are listed, not relabelled, unless the PI says so.
+Primary configuration of the swarm share (with D-B205, D-B207): v4B places + McBrearty M, per-segment threshold, link
+cut max(10 km, Wells and Coppersmith 1994 rupture length of the parent), both typing rules; v4B-v61M, v6.3 and v6.1 as
+catalog-version checks; intervals and the time-shuffled level beside each share (D-B187).

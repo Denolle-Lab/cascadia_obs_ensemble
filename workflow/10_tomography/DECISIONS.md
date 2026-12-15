@@ -2163,3 +2163,24 @@ events off ComCat Mw by 0.5 or more, both signs); it reported it to the PI right
   boundaries and coastline, distance-time, magnitude-time).
 - Cap about 3 core-h; stop and report above it. Private: nothing registered, pushed or put on a public page.
 - Still open: Q-T (typing rule) and Q-E (ETAS share), minimal/PI_QUESTIONS_typing_etas.md.
+
+### D-B206 Swarm labels: each segment's own clustering threshold and a 10 km link cut (answers Q-P with A) (adopted 2026-12-15 14:32 PST, PI)
+PI, main session, 2026-12-15 14:32:27 PST (transcript 89faece1 line 23698), verbatim: "yes, rerun with per-segment
+labeling between MS-AS sequence and swarm and the 10 km cut".
+Context: D-B205 rerun (v4B places + v4B M, 13:52 PST): the pooled nearest-neighbour threshold no longer fits the offshore
+segments (v4B M - v6.1 M is +0.7 to +1.1 offshore, about 0 at GS, MTJ, MSH); at BL time-shuffled catalogs reach 47.8 %
+swarm against 49.9 % real; BL clusters chain over 166-167 km. The PI judged the swarm identification misleading from the
+3D distribution of the events. Main-session check (14:2x PST): on v4B with v6.1 M, BL swarm clusters are laterally
+compact (median r90 2.7 km) but span 15-25 km in depth offshore (unresolved v4B depth, not used by the labels); with v4B M
+26 of 73 BL swarm clusters span > 30 km; the Gorda 2014 Mw 6.8 cluster spans 111-217 km on both v4B arms. Kuna 2019:
+36 of 58 swarms in open time, median 8 events; 14 keep >= 3 labelled events (v4B, v6.1 M), 5 typed swarm.
+Main-session reading of "per-segment labeling": each segment's own clustered/background threshold (the 2-Gaussian split
+of its log10 eta), which sets the clusters that the typing rules then call swarm or mainshock-aftershock; the typing
+rules themselves are unchanged and both are reported (Q-T open).
+- Q-P answered: option A. The per-segment variant is chosen after seeing the data and is shown beside the pooled result.
+- Link cut: a nearest-neighbour link whose parent-child epicentral distance exceeds 10 km is removed before clusters are
+  formed and typed. Run on all four arms (v4B-v4BM primary, v4B-v61M, v6.3, v6.1), shown side by side.
+- Checks: shuffled level per segment beside each share; known answers (Axial 2015 eruption, Gorda 2014 Mw 6.8, including
+  whether the 10 km cut splits the Gorda aftershock zone); the Kuna 2019 swarms that keep >= 3 labelled events.
+- Figures: F1a/F1b and the cluster pages redrawn at the D-B205 readability standard.
+- Intervals only (D-B187); private; nothing registered or pushed. Q-T and Q-E still open.

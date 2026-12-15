@@ -126,3 +126,22 @@ Written 2026-12-15 14:34 PST by the v4b_ds study lead (label corrected from 14:3
   - The D-B206 flat-10-km result is kept as the comparison.
   - Labels per cluster are unchanged: swarm or mainshock-aftershock by both typing rules; singles are background;
     multiplets (2-4 events) stay their own class.
+- D-B208 (PI, 2026-12-15 15:23 PST, "yes, accept all four"; answers Q-P, Q-T and Q-E). Written 2026-12-15 15:25 PST by the v4b_ds
+  study lead.
+  - Primary configuration: v4B places + McBrearty M; each plate-boundary segment's own threshold; link cut
+    max(10 km, L(M_parent)); both typing rules side by side, none chosen. v4B places + v6.1 M, v6.3 and v6.1 are run
+    the same way as catalog-version checks. The pooled-threshold result goes to the supplement. No ETAS share; the
+    Methods note records it as a cross-check that failed its known answer.
+  - Persistent source: the steady 2014 stream near Fortuna (February-October 2014, about 40.59 N, 124.09 W). It is
+    identified on each arm as the GS clusters with >= 10 labelled events, a median epicentre within 5 km of
+    40.59 N, 124.09 W, and a first event between 2014-02-01 and 2014-10-31. Its events are labelled "persistent
+    source", neither swarm nor mainshock-aftershock. GS is reported with them (as their own share) and without them
+    (removed from L_s). Their IDs and n are listed per arm.
+  - Listing rule, written before the list is made; listed, not relabelled. A cluster of the same kind has:
+    - n_L >= 10 and a duration of at least 60 days;
+    - no dominating large event: fewer than 25 % of its events within 2 days after any of its events with
+      M >= Mmax - 0.5;
+    - a roughly steady rate: the largest gap between its cumulative event count (as a fraction) and a constant rate
+      over its duration is at most 0.2. This is a descriptive distance, not a test.
+    The table gives one line per cluster, with both numbers, on every arm. It also gives the same numbers for the
+    Fortuna clusters, whether or not they meet the rule.

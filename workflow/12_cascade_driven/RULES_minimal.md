@@ -120,7 +120,9 @@ Written 2026-12-15 14:34 PST by the v4b_ds study lead (label corrected from 14:3
   - Link cut: a parent-child link is kept when its epicentral distance is at most max(10 km, L(M_parent)), where
     log10 L = -2.44 + 0.59 M_parent. L is the subsurface rupture length of Wells and Coppersmith (1994), all
     mechanisms, doi:10.1785/BSSA0840040974: about 6 km at M 5.5 and 37 km at M 6.8, so it exceeds 10 km only above
-    M 5.83. M is the arm's own magnitude. On the v6.1-M arms the offshore M sit about 0.8 low, so L is shorter there.
+    M 5.83. M is the arm's own magnitude. On the v6.1-M arms the median offshore M sits about 0.8 low, but at the large-event end the order reverses: for 5 of
+    the 8 parents near or above M 5.8, v4B M is 0.25-0.82 lower than v6.1 M (EL-319), so L is longer on the v6.1-M arms
+    there.
   - The D-B206 flat-10-km result is kept as the comparison.
   - Labels per cluster are unchanged: swarm or mainshock-aftershock by both typing rules; singles are background;
     multiplets (2-4 events) stay their own class.

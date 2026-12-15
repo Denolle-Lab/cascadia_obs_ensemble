@@ -7,6 +7,7 @@ One catalog per call of `run`; `combine` writes shares_all.csv over the catalog 
 (v6.3 unpublished, v4B McBrearty's): write them only under the study's minimal/ folder, never into git.
 
   python min_labels.py run --catalog CSV --name v6.3 --label "..." --epochs epochs.csv --gaps gaps.csv --out DIR
+  D-B206 variants (RULES_minimal 10): add --thr-mode segment and/or --rmax-km 10 to run
   python min_labels.py combine --root DIR [--names ...] [--out-name shares_all.csv] [--crossref-name db183_crossref.csv]
 """
 from __future__ import annotations
@@ -108,13 +109,27 @@ def nnd(t, x, y, M, df=K.DF):
     return K.nearest_neighbour(t, x, y, M, df=df, chunk=500)        # chunk only sets memory, not the result
 
 
-def label(t, x, y, M, inL, thr, par=None, le=None, rule=1, df=K.DF):
+def link_km(x, y, par):
+    """Epicentral parent-child distance (km) of each event's nearest-neighbour link, before the RMIN floor of the NND
+    (the same projected x, y); NaN where there is no parent."""
+    d = np.full(len(par), np.nan)
+    j = np.where(par >= 0)[0]
+    d[j] = np.hypot(x[j] - x[par[j]], y[j] - y[par[j]])
+    return d
+
+
+def label(t, x, y, M, inL, thr, par=None, le=None, rule=1, df=K.DF, rmax=None):
     """NND (unless given), links below thr, components, typing. Returns per-event (cluster id, type, role), cluster
-    rows, par, le. rule 1: the 2-of-3 rule (classify); rule 2 (check 7e): swarm when the mean leaf depth is >= 5."""
+    rows, par, le. rule 1: the 2-of-3 rule (classify); rule 2 (check 7e): swarm when the mean leaf depth is >= 5.
+    rmax (D-B206, RULES_minimal 10): links whose parent-child epicentral distance exceeds rmax km are removed before
+    the components are formed, whatever their eta; the child then roots its own cluster with the links below it, or is
+    a single event. The tree metrics use the kept links only. None: no cut (the stage A rule)."""
     n = len(t)
     if par is None:
         par, le = nnd(t, x, y, M, df)
     link = np.isfinite(le) & (le < thr) & (par >= 0)
+    if rmax is not None:
+        link &= link_km(x, y, par) <= rmax
     ii = np.where(link)[0]
     _, comp = connected_components(coo_matrix((np.ones(len(ii)), (ii, par[ii])), shape=(n, n)), directed=False)
     size = np.bincount(comp, minlength=n)
@@ -186,9 +201,15 @@ def shuffle_job(a):
         i = np.where(a["inL"] & (a["epoch"] == e))[0]
         t[i] = t[rng.permutation(i)]
     o = np.argsort(t, kind="stable")
-    cid, ctype, _, rows, _, _ = label(t[o], a["x"][o], a["y"][o], a["M"][o], a["inL"][o], a["thr"])
+    cid, ctype, _, rows, par, le = label(t[o], a["x"][o], a["y"][o], a["M"][o], a["inL"][o], a["thr"],
+                                         rmax=a.get("rmax"))
     d = dict(seg=a["seg"], shuffle=a["k"], seed=a["seed"], **shares(ctype, a["inL"][o]),
              n_swarm_clusters=sum(r["type"] == "swarm" and r["n_L"] > 0 for r in rows))
+    if a.get("rule2"):                          # D-B206 variants: the second typing rule on the same clusters
+        _, ct2, _, rows2, _, _ = label(t[o], a["x"][o], a["y"][o], a["M"][o], a["inL"][o], a["thr"], par, le,
+                                       rule=2, rmax=a.get("rmax"))
+        d.update({f"{k}_r2": v for k, v in shares(ct2, a["inL"][o]).items()},
+                 n_swarm_clusters_r2=sum(r["type"] == "swarm" and r["n_L"] > 0 for r in rows2))
     d["cpu_s"] = time.process_time() - c0
     return d
 
@@ -230,12 +251,23 @@ def run(a):
     thr = K.gmm_threshold(pool)
     if not np.isfinite(thr):
         raise SystemExit("pooled GMM threshold could not be fitted: stop and trace")
+    # D-B206 (RULES_minimal 10): --thr-mode segment uses each segment's own GMM threshold on its L_s log10 eta (the
+    # thr_segment of shares.csv); --rmax-km cuts longer links. Both off by default: the stage A rule.
+    variant = a.thr_mode == "segment" or a.rmax_km is not None
+    thr_use, errors = {}, []
+    for s in segs:
+        thr_use[s] = (K.gmm_threshold(S[s].nn_le.values[S[s].inL.values]) if a.thr_mode == "segment" else thr)
+        if not np.isfinite(thr_use[s]):
+            errors.append(dict(seg=s, n_L=int(S[s].inL.sum()), error="segment GMM threshold could not be fitted "
+                               "(s1_cluster.gmm_threshold returned NaN: fewer than 20 finite log10 eta, zero spread or "
+                               "an empty component); segment not labelled, no value substituted"))
+    segs = [s for s in segs if np.isfinite(thr_use[s])]
     ev, cl, sh, top, sane = [], [], [], [], []
     for s in segs:
         g = S[s]
         inL = g.inL.values
         cid, ctype, crole, rows, par, le = label(g.tday.values, g.x.values, g.y.values, g.M.values.astype(float), inL,
-                                                 thr, g.nn_par.values, g.nn_le.values)
+                                                 thr_use[s], g.nn_par.values, g.nn_le.values, rmax=a.rmax_km)
         si = C.SEG_ORDER.index(s)
         seed = SEED0[a.name] + 1000 * si
         d = dict(seg=s, role=C.role(s), n_L=int(inL.sum()), n_hist=int((~inL).sum()),
@@ -248,17 +280,43 @@ def run(a):
             d[f"n_{k}_clusters"] = sum(r["type"] == k and r["n_L"] > 0 for r in rows)
         if "magnitude_source" in g:
             d["n_L_M_v41_converged"] = int((g.magnitude_source.values[inL] == "v4.1_converged").sum())
+        if variant:                             # D-B206: threshold used, the cut, rule 2 on the same clusters
+            dk = link_km(g.x.values, g.y.values, par)
+            below = np.isfinite(le) & (le < thr_use[s]) & (par >= 0)
+            kept = below & ((dk <= a.rmax_km) if a.rmax_km is not None else True)
+            _, ctype2, crole2, rows2, _, _ = label(g.tday.values, g.x.values, g.y.values, g.M.values.astype(float),
+                                                   inL, thr_use[s], par, le, rule=2, rmax=a.rmax_km)
+            if [r["n_members"] for r in rows2] != [r["n_members"] for r in rows]:
+                raise SystemExit(f"{s}: rule 2 formed other clusters than rule 1 (computation error)")
+            d.update(threshold_mode=a.thr_mode, threshold_used=thr_use[s], threshold_pooled=thr,
+                     rmax_km=a.rmax_km if a.rmax_km is not None else np.nan, flag_unstable=bool(inL.sum() < 100),
+                     n_links_below_thr=int(below.sum()), n_links_cut=int((below & ~kept).sum()),
+                     max_kept_link_km=float(np.nanmax(dk[kept])) if kept.any() else np.nan,
+                     **{f"{k}_r2": v for k, v in shares(ctype2, inL).items()},
+                     **{f"{k}_r2": v for k, v in boot(cid, ctype2, inL, np.random.default_rng(seed)).items()})
+            for k in ("swarm", "mainshock-aftershock"):
+                d[f"n_{k}_clusters_r2"] = sum(r["type"] == k and r["n_L"] > 0 for r in rows2)
         sh.append(d)
         lab = np.where(inL, ctype, "")
         cnt = {k: int((lab == k).sum()) for k in LABELS}
         sane.append(dict(seg=s, n_L=int(inL.sum()), label_sum=sum(cnt.values()),
                          self_parent=int((par == np.arange(len(par))).sum()),
                          parent_not_earlier=int(((par >= 0) & (par >= np.arange(len(par)))).sum())))
+        if variant and a.rmax_km is not None:   # D-B206: no kept link longer than the cut, from the cluster labels
+            same = (par >= 0) & (cid >= 0) & (cid == cid[np.maximum(par, 0)])
+            sane[-1]["n_same_cluster_links_over_rmax"] = int((same & (link_km(g.x.values, g.y.values, par)
+                                                                      > a.rmax_km)).sum())
         e = pd.DataFrame(dict(ID=g.ID.values, seg=s, set=np.where(inL, "L", "history"), epoch=g.epoch.values,
                               Mc_e=g.Mc_e.values, M=g.M.values, tday=g.tday.values,
                               label=np.where(inL, ctype, None), role=np.where(inL, crole, None),
                               cluster_id=np.where(cid >= 0, [f"{s}-{k}" for k in cid], None), cluster_type=ctype,
                               parent_ID=np.where(par >= 0, g.ID.values[np.maximum(par, 0)], None), log10_eta=le))
+        if variant:
+            e["link_km"], e["link_kept"] = dk, kept
+            e["label_r2"], e["role_r2"] = np.where(inL, ctype2, None), np.where(inL, crole2, None)
+            e["cluster_type_r2"] = ctype2
+            for r, r2 in zip(rows, rows2):
+                r["type_r2"] = r2["type"]
         ev.append(e)
         for r in rows:
             r.update(seg=s, cluster_id=f"{s}-{r['cluster_id']}", t_first_utc=utc([r["t_first"]])[0],
@@ -274,9 +332,10 @@ def run(a):
     cl = pd.DataFrame(cl)
     cl.to_csv(out / "clusters.csv", index=False)
     # shuffles (real threshold)
-    sj = [dict(seg=s, k=k, seed=SEED0[a.name] + 1000 * C.SEG_ORDER.index(s) + 1 + k, thr=thr, t=S[s].tday.values,
-               x=S[s].x.values, y=S[s].y.values, M=S[s].M.values.astype(float), inL=S[s].inL.values,
-               epoch=S[s].epoch.values) for s in segs for k in range(NSHUF)]
+    sj = [dict(seg=s, k=k, seed=SEED0[a.name] + 1000 * C.SEG_ORDER.index(s) + 1 + k, thr=thr_use[s],
+               t=S[s].tday.values, x=S[s].x.values, y=S[s].y.values, M=S[s].M.values.astype(float),
+               inL=S[s].inL.values, epoch=S[s].epoch.values, rmax=a.rmax_km, rule2=variant)
+          for s in segs for k in range(NSHUF)]
     with Pool(a.nproc) as P:
         shf = pd.DataFrame(list(P.imap_unordered(shuffle_job, sj)))
     cpu += shf.cpu_s.sum()
@@ -286,6 +345,11 @@ def run(a):
     # shuffles are a descriptive reference level only (PI D-B187: no tests, no flag): median and 2.5-97.5 % range
     q = shf.groupby("seg").agg(**{f"shuf_{k}_{n}": (f"share_{k}", f) for k in ("swarm", "clustered") for n, f in (
         ("median", "median"), ("lo", lambda v: np.quantile(v, 0.025)), ("hi", lambda v: np.quantile(v, 0.975)))})
+    if variant:
+        q = q.join(shf.groupby("seg").agg(**{f"shuf_{k}_r2_{n}": (f"share_{k}_r2", f) for k in ("swarm", "clustered")
+                                             for n, f in (("median", "median"),
+                                                          ("lo", lambda v: np.quantile(v, 0.025)),
+                                                          ("hi", lambda v: np.quantile(v, 0.975)))}))
     sh = sh.merge(q, left_on="seg", right_index=True, how="left")
     sh.insert(0, "catalog", a.name)
     sh.to_csv(out / "shares.csv", index=False)
@@ -302,6 +366,8 @@ def run(a):
     sane = pd.DataFrame(sane)
     ok = bool((sane.n_L == sane.label_sum).all() and (sane.self_parent == 0).all()
               and (sane.parent_not_earlier == 0).all())
+    if "n_same_cluster_links_over_rmax" in sane:
+        ok = ok and bool((sane.n_same_cluster_links_over_rmax == 0).all())
     ax = ev[(ev.seg == "AX") & (ev.set == "L") & (utc(ev.tday.values).str.slice(0, 10) == "2015-04-24")]
     meta = dict(catalog=a.catalog, catalog_md5=md5(a.catalog), name=a.name, label=a.label,
                 rules="workflow/12_cascade_driven/RULES_minimal.md sections 2-4 and the label bootstrap of section 6 (revision of D-B187)",
@@ -323,6 +389,14 @@ def run(a):
                              "history events are not gap-filtered",
                 nproc=a.nproc, wall_s=time.time() - w0, cpu_s=cpu + time.process_time() - c0,
                 written=time.strftime("%Y-%m-%d %H:%M:%S %Z"))
+    if variant:
+        meta.update(variant=dict(decision="D-B206", rules="RULES_minimal.md section 10", threshold_mode=a.thr_mode,
+                                 rmax_km=a.rmax_km, thresholds_used=thr_use, errors=errors,
+                                 cut_rule="a link whose parent-child epicentral distance (projected x, y, before the "
+                                          "RMIN floor) exceeds rmax_km is removed before the components; the child "
+                                          "roots its own cluster with the links below it, or is a single event",
+                                 rule2="the second typing rule (mean leaf depth >= 5) on the same clusters; bootstrap "
+                                       "with the rule 1 seed; shuffles carry both rules"))
     (out / "run_meta.json").write_text(json.dumps(meta, indent=1, default=str))
     print(json.dumps(dict(name=a.name, threshold=thr, sanity_ok=ok, wall_s=meta["wall_s"], cpu_s=meta["cpu_s"])))
 
@@ -362,6 +436,9 @@ def main():
     r.add_argument("--swarms", default="/wd1/mdenolle_data/paper_plan/swarm_reloc_plan_1211/swarms.csv")
     r.add_argument("--out", required=True)
     r.add_argument("--nproc", type=int, default=NPROC)
+    r.add_argument("--thr-mode", choices=["pooled", "segment"], default="pooled",
+                   help="D-B206: 'segment' = each segment's own GMM threshold on its L_s log10 eta")
+    r.add_argument("--rmax-km", type=float, default=None, help="D-B206: maximum parent-child link length (km)")
     c = sp.add_parser("combine")
     c.add_argument("--root", required=True)
     c.add_argument("--names", nargs="+", default=["v6.3", "v6.1", "v4B"])

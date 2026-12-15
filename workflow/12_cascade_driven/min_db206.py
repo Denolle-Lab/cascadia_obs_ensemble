@@ -16,9 +16,12 @@ Definitions (also in the README):
   Axial        the AX L_s events of 2015-04-24 UTC.
   Gorda        mainshock = the largest GP L_s event of 2014-03-10 UTC; aftershock zone = L_s events of any segment
                within 30 days after it and within 50 km of its epicentre (great circle).
-  Kuna         a listed swarm's events = BL L_s events from its first event time to first time + its duration T_hr
-               (KUNA_PAD_H added on both sides; the table gives times to the minute and no places); kept when >= 3;
-               typed swarm when at least half of those events are swarm-labelled ("any": at least one).
+  Kuna         the table gives first-event times to the minute, durations T_hr and no places. Window "pm1h" (primary;
+               the RULES 7k window): BL L_s events within 1 h of the first event; it reproduces the main-session
+               count of 14 kept on v4B-v61M before. Window "T_hr": first event to first event + T_hr (+ 1 min).
+               A swarm is kept when its window holds >= 3 events; typed swarm when at least half of them are
+               swarm-labelled ("any": at least one). n_7k = listed swarms with any swarm-labelled event in the window,
+               without the >= 3 condition (the stage B 7k count; 5 on v4B-v61M before, the main-session 5).
   type changes before -> seg_cut10 on one arm: each before cluster with >= 5 members is matched to the seg_cut10
                cluster holding most of its events (shared IDs; the event sets are the same).
 """
@@ -52,7 +55,7 @@ KUNA = STUDY / "literature/derived/kuna2019_si_table2.csv"
 SWARMS = "/wd1/mdenolle_data/paper_plan/swarm_reloc_plan_1211/swarms.csv"
 SEGS = ["BL", "GR", "JR", "EXR", "SOV", "GP", "MFZ", "MTJ", "GS", "AX", "MSH", "EXP", "JP"]
 LABELS = ["background", "multiplet", "swarm", "mainshock-aftershock"]
-KUNA_PADS_H = (0.0, 1.0)
+KUNA_WINDOWS = ("pm1h", "T_hr")
 R_EARTH = 6371.0
 
 
@@ -189,20 +192,24 @@ def kuna(arm, v, e, ep, gp):
     ex, _ = C.epochs_and_gaps("BL", ep, gp)
     T0, T1 = C.window("BL")
     per, rec = [], []
-    for pad in KUNA_PADS_H:
+    for win in KUNA_WINDOWS:
         for r in K.itertuples():
             t0 = C.day(" ".join(str(r.first_event_utc).replace("/", "-").split()))
-            m = (b.tday >= t0 - pad / 24) & (b.tday <= t0 + (r.T_hr + pad) / 24 + 1.0 / 1440)
+            if win == "pm1h":
+                m = (b.tday >= t0 - 1.0 / 24) & (b.tday <= t0 + 1.0 / 24)
+            else:
+                m = (b.tday >= t0) & (b.tday <= t0 + r.T_hr / 24 + 1.0 / 1440)
             x = b[m]
-            per.append(dict(arm=arm, variant=v, pad_h=pad, kuna_id=r.id, first_event_utc=r.first_event_utc,
+            per.append(dict(arm=arm, variant=v, window=win, kuna_id=r.id, first_event_utc=r.first_event_utc,
                             T_hr=r.T_hr, n_events_kuna=r.n_events, in_gap=any(a <= t0 < c for a, c in ex),
                             in_window=T0 <= t0 < T1, n_L=len(x), n_swarm_rule1=int(x.label.eq("swarm").sum()),
                             n_swarm_rule2=int(x.label_r2.eq("swarm").sum()),
                             n_clusters=int(x.cluster_id.dropna().nunique())))
-        p = pd.DataFrame([q for q in per if q["pad_h"] == pad])
+        p = pd.DataFrame([q for q in per if q["window"] == win])
         k3 = p.n_L >= 3
-        rec.append(dict(arm=arm, variant=v, pad_h=pad, n_listed=len(p), n_in_gap=int(p.in_gap.sum()),
-                        n_keep_ge3=int(k3.sum()),
+        rec.append(dict(arm=arm, variant=v, window=win, n_listed=len(p), n_in_gap=int(p.in_gap.sum()),
+                        n_open=int((p.in_window & ~p.in_gap).sum()), n_keep_ge3=int(k3.sum()),
+                        **{f"n_7k_rule{q}": int((p[f"n_swarm_rule{q}"] > 0).sum()) for q in (1, 2)},
                         **{f"n_typed_swarm_half_rule{q}": int((k3 & (2 * p[f"n_swarm_rule{q}"] >= p.n_L)).sum())
                            for q in (1, 2)},
                         **{f"n_typed_swarm_any_rule{q}": int((k3 & (p[f"n_swarm_rule{q}"] > 0)).sum())
@@ -388,7 +395,7 @@ def main():
     dirty = bool(subprocess.run(["git", "-C", str(HERE), "status", "--porcelain", "--", Path(__file__).name],
                                 capture_output=True, text=True).stdout.strip())
     meta = dict(code_commit=sha, script_dirty=dirty, script_md5=C.md5(__file__), arms=a.arms, variants=a.variants,
-                kuna=str(KUNA), kuna_md5=C.md5(KUNA), kuna_pads_h=KUNA_PADS_H,
+                kuna=str(KUNA), kuna_md5=C.md5(KUNA), kuna_windows=KUNA_WINDOWS,
                 inputs={arm: dict(path=str(ARMS[arm][0]), md5=C.md5(ARMS[arm][0])) for arm in a.arms},
                 threshold_check_all_equal=bool(pd.DataFrame(thr_check).equal.all()) if thr_check else None,
                 wall_s=time.time() - w0, written=time.strftime("%Y-%m-%d %H:%M:%S %Z"))

@@ -114,3 +114,13 @@ Written 2026-12-15 14:34 PST by the v4b_ds study lead (label corrected from 14:3
   - Known answers (7k) are read before any share is quoted. Whether the cut splits the Gorda 2014 aftershock zone is
     reported as a property of the rule; the cut stays at 10 km. Kuna 2019 recall counts the swarms that keep >= 3
     labelled events.
+- D-B207 (PI, 2026-12-15 15:00 PST; amends D-B206). Written 2026-12-15 15:01 PST by the v4b_ds study lead.
+  - "Segment" in D-B206 meant an identified cluster, not a plate-boundary segment. Q-P (pooled or per-plate-segment
+    threshold) is open again. Both threshold variants are run side by side and neither is called the answer.
+  - Link cut: a parent-child link is kept when its epicentral distance is at most max(10 km, L(M_parent)), where
+    log10 L = -2.44 + 0.59 M_parent. L is the subsurface rupture length of Wells and Coppersmith (1994), all
+    mechanisms, doi:10.1785/BSSA0840040974: about 6 km at M 5.5 and 37 km at M 6.8, so it exceeds 10 km only above
+    M 5.94. M is the arm's own magnitude. On the v6.1-M arms the offshore M sit about 0.8 low, so L is shorter there.
+  - The D-B206 flat-10-km result is kept as the comparison.
+  - Labels per cluster are unchanged: swarm or mainshock-aftershock by both typing rules; singles are background;
+    multiplets (2-4 events) stay their own class.

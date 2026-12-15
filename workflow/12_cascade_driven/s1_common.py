@@ -59,6 +59,11 @@ MAG_SOURCES = {MAG_V61M: "v6.1 M, M_type and ML of the same detection (A4.3)", M
 # A4 revision (review R4): the words of the PI's Q3 record ("exploratory (v4B)", "not gated") kept, the magnitude
 # source added; run_s1.sh writes the label that matches the input's column mag_source.
 V4B_LABEL_V61M = "exploratory (v4B), v6.1 M, not gated, no paper claim (RULES A3, A4)"
+# D-B205 (PI, 2026-12-15 13:30 PST): for the swarm-share analysis (minimal design, RULES_minimal.md) v4B places + v4B M
+# is the primary arm; this supersedes, for that analysis only, D-B167/D-B168 "v4B-promotion: never" and "v4B M not
+# used". Nothing here refused a v4BM input; only the label of a v4BM runner input (s1_v4b_input.py) changes. The S1
+# path (s1_run.py, run_s1.sh) keeps V4B_LABEL and its PI-line check: S1 stays stopped (D-B185).
+V4B_LABEL_V4BM_DB205 = ("v4B places + v4B M (McBrearty), primary for the swarm share (D-B205), not gated, private")
 # A4.3: the v6.1 magnitudes at Axial carry the open anchor gap of D-B091 (study 20261207-v4b-downstream, checks
 # CK-SEQ-AX) and the completeness break of the eruption day (seismology review of A4, F3); moved to v4B places, the
 # AX ML shifts by a level and the MSH ML scatters (review F4; the sizes are v4B-derived and stay in the private

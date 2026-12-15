@@ -4,6 +4,10 @@ known answers 7k and b-values (section 3), on the stage A labels of min_labels.p
 with intervals only. Outputs are private data (v6.3 unpublished, v4B McBrearty's): never into git.
 
   python min_checks.py --stagea DIR --out DIR [--nproc 12]
+  D-B205 (v4B places + v4B M primary for the swarm share):
+  python min_checks.py --stagea DIR --out DIR --catalogs v4B_v4BM --checks-on v4B_v4BM --b-on none \
+      --shares-all shares_all_4arms.csv
+  Defaults reproduce the 2026-12-12 run (three catalogs, checks 7c-7j and b on v6.3, stage A shares_all.csv).
 """
 from __future__ import annotations
 
@@ -24,10 +28,14 @@ V4B_INV = "/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-down
 CATS = {"v6.3": ("/wd1/mdenolle_data/catalog_v6/v6.3_staging/catalog_b4_v6.3.csv", "v6.3/inventory"),
         "v6.1": ("/wd1/mdenolle_data/catalog_v6/v6.1/cascadia_catalog_v6.1.csv", "v6.1/inventory"),
         "v4B": ("/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b/input/"
-                "v4B_s1_input.csv", V4B_INV)}
+                "v4B_s1_input.csv", V4B_INV),
+        # D-B205: v4B places + v4B M (s1_v4b_input.py --magnitude v4BM); same v4B inventory (no magnitude in it)
+        "v4B_v4BM": ("/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/s1_v4b/"
+                     "input_v4BM/v4B_s1_input.csv", V4B_INV)}
 KUNA = "/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/literature/derived/kuna2019_si_table2.csv"
 NJIT, NDEG = 100, 20
-SEEDJ = {"v6.3": 7300000, "v6.1": 7100000, "v4B": 5000000}   # jitter seed = SEEDJ + 1000 * seg index + 100 * scale + k
+SEEDJ = {"v6.3": 7300000, "v6.1": 7100000, "v4B": 5000000,   # jitter seed = SEEDJ + 1000 * seg index + 100 * scale + k
+         "v4B_v4BM": 5200000}
 SEEDH = 8300000                                                 # degradation draw k: SEEDH + 1000 * seg index + k
 LOG10E = np.log10(np.e)
 SHARES = L.LABELS + ["clustered"]
@@ -185,13 +193,23 @@ def main():
     ap.add_argument("--stagea", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--nproc", type=int, default=12)
+    ap.add_argument("--catalogs", nargs="+", default=["v6.3", "v6.1", "v4B"], choices=sorted(CATS))
+    ap.add_argument("--checks-on", default="v6.3", help="catalog of checks 7c-7j (RULES_minimal 7; D-B205: the "
+                    "primary arm v4B_v4BM)")
+    ap.add_argument("--b-on", default="v6.3", help="catalog of the b-values, or none")
+    ap.add_argument("--shares-all", default="shares_all.csv", help="stage A table under --stagea for the sanity "
+                    "check (its rows of --catalogs)")
     a = ap.parse_args()
+    if a.checks_on not in a.catalogs:
+        raise SystemExit(f"--checks-on {a.checks_on} is not among --catalogs {a.catalogs}")
     w0, root, out = time.time(), Path(a.stagea), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     kuna = pd.read_csv(KUNA)
     checks, jit, ka, kr, kp, timing, nfilled = [], [], [], [], [], {}, {}
+    mc_t = sig_t = mcc = dsum = None
+    cats = {n: CATS[n] for n in a.catalogs}
     with Pool(a.nproc) as P:
-        for name, (csv, inv) in CATS.items():
+        for name, (csv, inv) in cats.items():
             inv = Path(inv) if inv.startswith("/") else root / inv
             ep, gp = pd.read_csv(inv / "epochs.csv"), pd.read_csv(inv / "gaps.csv")
             E = C.load_events(csv)
@@ -205,7 +223,7 @@ def main():
                 ka += rows
                 kr.append(rec)
                 kp.append(per)
-            if name == "v6.3":
+            if name == a.b_on:
                 b_values(name, labs, out)
             # location jitter, x1 (interval) and x2 (check); history jittered too; threshold fixed
             jobs = []
@@ -218,7 +236,7 @@ def main():
                                          seed=SEEDJ[name] + 1000 * C.SEG_ORDER.index(s) + 100 * scale + k, **arrays(g)))
             jit += list(P.imap_unordered(jitter_job, jobs, chunksize=4))
             timing[f"{name}_done_s"] = time.time() - w0
-            if name != "v6.3":
+            if name != a.checks_on:
                 continue
             # 7c Mc + 0.3; 7d df and threshold; 7f events without M; 7g common Mc; threshold fixed unless refitted
             checks += variant(name, "7c Mc+0.3", build(E, ep, gp, mc_shift=0.3), P, thr=thr)[0]
@@ -250,10 +268,11 @@ def main():
                               build(E, ep, gp, segs=["AX", "BL", "MTJ", "GS"], mc_floor=2.6), P)[0]
             Ej = E[~(E.seg.eq("GS") & E.region.eq("Other onshore"))]
             checks += variant(name, "7j GS without Other onshore", build(Ej, ep, gp, segs=["GS"]), P, thr=thr)[0]
-            timing["v6.3_checks_done_s"] = time.time() - w0
+            timing[f"{name}_checks_done_s"] = time.time() - w0
     ck = pd.DataFrame(checks)
     ck.to_csv(out / "checks.csv", index=False)
-    dsum.to_csv(out / "degradation.csv", index=False)
+    if dsum is not None:
+        dsum.to_csv(out / "degradation.csv", index=False)
     J = pd.DataFrame(jit).sort_values(["catalog", "seg", "scale", "draw"])
     J.to_csv(out / "jitter_draws.csv", index=False)
     js = summary(J, ["catalog", "seg", "scale"], lambda v: np.quantile(v, 0.025), lambda v: np.quantile(v, 0.975))
@@ -265,7 +284,8 @@ def main():
     pd.DataFrame(kr).to_csv(out / "kuna_recall.csv", index=False)
     pd.concat(kp).to_csv(out / "kuna_per_swarm.csv", index=False)
     # the one sanity check: with every check off, the share and bootstrap columns of stage A shares_all.csv
-    A = pd.read_csv(root / "shares_all.csv")
+    A = pd.read_csv(root / a.shares_all)
+    A = A[A.catalog.isin(a.catalogs)]
     B = pd.read_csv(out / "checks.csv")
     B = B[B.check.eq("base")]
     cols = [c for c in A.columns if not c.startswith("shuf_")]
@@ -276,7 +296,8 @@ def main():
                 script_md5=L.md5(__file__), min_labels_md5=L.md5(L.__file__),
                 script_dirty=bool(L.git("status", "--porcelain", "--", Path(__file__).name, Path(L.__file__).name)),
                 rules_md5=L.md5(L.HERE / "RULES_minimal.md"), kuna=KUNA, kuna_md5=L.md5(KUNA),
-                catalogs={n: dict(path=c, md5=L.md5(c)) for n, (c, _) in CATS.items()},
+                catalogs={n: dict(path=c, md5=L.md5(c)) for n, (c, _) in cats.items()},
+                checks_on=a.checks_on, b_on=a.b_on, shares_all=str(root / a.shares_all),
                 sanity=dict(reproduces_stageA_shares_all=same, columns_compared=cols, columns_differing=bad,
                             rows=int(len(m))),
                 seeds=dict(bootstrap="stage A seeds (SEED0 + 1000 * SEG_ORDER index)", jitter=SEEDJ,

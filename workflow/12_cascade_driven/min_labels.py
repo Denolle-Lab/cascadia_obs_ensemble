@@ -7,7 +7,7 @@ One catalog per call of `run`; `combine` writes shares_all.csv over the catalog 
 (v6.3 unpublished, v4B McBrearty's): write them only under the study's minimal/ folder, never into git.
 
   python min_labels.py run --catalog CSV --name v6.3 --label "..." --epochs epochs.csv --gaps gaps.csv --out DIR
-  python min_labels.py combine --root DIR
+  python min_labels.py combine --root DIR [--names ...] [--out-name shares_all.csv] [--crossref-name db183_crossref.csv]
 """
 from __future__ import annotations
 
@@ -28,7 +28,8 @@ import s1_common as C
 import s1_cluster as K
 
 NBOOT, NSHUF, NPROC = 1000, 20, 24
-SEED0 = {"v6.3": 6300000, "v6.1": 6100000, "v4B": 4000000}   # seed = SEED0 + 1000 * segment index (+ 1 + k: shuffle k)
+SEED0 = {"v6.3": 6300000, "v6.1": 6100000, "v4B": 4000000,   # seed = SEED0 + 1000 * segment index (+ 1 + k: shuffle k)
+         "v4B_v4BM": 4200000}   # D-B205: v4B places + v4B M (the "v4B" name stays v4B places + v6.1 M)
 LABELS = ["background", "multiplet", "swarm", "mainshock-aftershock"]
 HERE = Path(__file__).resolve().parent
 
@@ -307,6 +308,7 @@ def run(a):
                 rules_md5=md5(HERE / "RULES_minimal.md"), code_commit=git("rev-parse", "HEAD"),
                 script_md5=md5(__file__), script_dirty=bool(git("status", "--porcelain", "--", Path(__file__).name)),
                 epochs=a.epochs, epochs_md5=md5(a.epochs), gaps=a.gaps, gaps_md5=md5(a.gaps),
+                mag_source=C.mag_source(a.catalog) if C.catalog_kind(a.catalog) == C.V4B_KIND else None,
                 swarms=a.swarms, swarms_md5=md5(a.swarms), n_E0=len(E), threshold_log10_eta=thr,
                 threshold_pool="L_s log10 eta, all segments with L_s except MSH",
                 n_pool=int(np.isfinite(pool).sum()), segments_without_L=[s for s in C.SEG_ORDER if s not in segs],
@@ -332,7 +334,7 @@ def combine(a):
         cols += [f"share_{k}", f"share_{k}_lo", f"share_{k}_hi"]
     cols += [f"shuf_{k}_{n}" for k in ("swarm", "clustered") for n in ("median", "lo", "hi")] + ["n_swarm_clusters"]
     T = pd.concat([pd.read_csv(root / n / "shares.csv") for n in a.names], ignore_index=True)
-    T[cols].to_csv(root / "shares_all.csv", index=False)
+    T[cols].to_csv(root / a.out_name, index=False)
     # labels of the L_s events inside each D-B183 swarm interval (same segment), per catalog
     sw = pd.read_csv(a.swarms)
     rows = []
@@ -345,7 +347,7 @@ def combine(a):
             rows.append(dict(catalog=n, swarm_id=r.swarm_id, seg=r.segment, n_L=len(g),
                              **{f"n_{k}": int(g.label.eq(k).sum()) for k in LABELS},
                              clusters=";".join(f"{c}:{k}" for c, k in g.groupby("cluster_id").size().items())))
-    pd.DataFrame(rows).to_csv(root / "db183_crossref.csv", index=False)
+    pd.DataFrame(rows).to_csv(root / a.crossref_name, index=False)
 
 
 def main():
@@ -364,6 +366,9 @@ def main():
     c.add_argument("--root", required=True)
     c.add_argument("--names", nargs="+", default=["v6.3", "v6.1", "v4B"])
     c.add_argument("--swarms", default="/wd1/mdenolle_data/paper_plan/swarm_reloc_plan_1211/swarms.csv")
+    c.add_argument("--out-name", default="shares_all.csv", help="file under --root (D-B205: a new name, so the "
+                   "three-arm shares_all.csv is not overwritten)")
+    c.add_argument("--crossref-name", default="db183_crossref.csv")
     a = ap.parse_args()
     run(a) if a.cmd == "run" else combine(a)
 

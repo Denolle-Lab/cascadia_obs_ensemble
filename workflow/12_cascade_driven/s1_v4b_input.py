@@ -29,7 +29,9 @@ Columns written (A3):
   v61_status             "joined" or "not evaluated" (no v6.1 row); read by control K_shared (A3.8)
   n_p_picks, n_s_picks   v4B Num_p_picks and Num_s_picks as received: the A3.2 quality rule reads their sum
   catalog_version        "v4B": marks the A3 input for s1_common.load_events and s1_run.py
-  mag_source             "v4BM" or "v61M" (A4): the magnitude source, checked by s1_run.py against the PI's decision
+  mag_source             "v4BM" or "v61M" (A4): the magnitude source, checked by s1_run.py against the PI's decision;
+                         a v4BM input is the primary arm of the minimal-design swarm share (D-B205, label
+                         s1_common.V4B_LABEL_V4BM_DB205 in input_meta.json)
   v61_ID                 the v6.1 ID of the joined detection, empty for events new in v4B (A4 revision, reviews R6 and
                          R12): s1_run.py checks a v61M input's M, M_type and ML against the registered v6.1 release
   seg_depth_R2           A4.7 diagnostic, read by no test: the segment with the depth below the local surface (ingest
@@ -301,9 +303,10 @@ def main():
     sha = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(["git", "-C", str(HERE), "status", "--porcelain", "--", str(HERE)],   # script and loader
                            capture_output=True, text=True).stdout.strip()
-    meta = dict(run_label=C.V4B_LABEL_V61M if a.magnitude == C.MAG_V61M else C.V4B_LABEL,
+    # D-B205: a v4BM input is the primary arm of the swarm share (minimal design); its label says so (s1_common)
+    meta = dict(run_label=C.V4B_LABEL_V61M if a.magnitude == C.MAG_V61M else C.V4B_LABEL_V4BM_DB205,
                 rules="RULES_catalog_tests.md section 17, amendments A3" + (" and A4" if a.magnitude == C.MAG_V61M
-                                                                            else ""),
+                                                                            else "; D-B205 (RULES_minimal.md)"),
                 v61_catalog=str(Path(a.v61).resolve()) if a.magnitude == C.MAG_V61M else None,
                 v61_catalog_md5=C.md5(a.v61) if a.magnitude == C.MAG_V61M else None,
                 derived=str(f.resolve()), derived_md5=m_out, source=str(Path(a.source).resolve()),

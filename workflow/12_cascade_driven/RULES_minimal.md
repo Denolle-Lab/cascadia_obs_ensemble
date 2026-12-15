@@ -96,3 +96,21 @@ used, not redone. Absolute depth: none. No p-value, test or synthetic-size study
 Outputs in /wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/minimal/ (private: v6.3 is
 unpublished, v4B is McBrearty's). Git holds only code and these rules. At most 32 processes at nice 15. Estimate: about
 15-25 core-h (labels, jitter and checks 5-8, ETAS side with its 50-catalog bootstrap 10-15); stop and report above 40.
+
+## 10. Amendments after seeing the data (post hoc)
+Written 2026-12-15 14:36 PST by the v4b_ds study lead.
+- D-B205 (PI, 2026-12-15 13:30 PST): v4B places + v4B M (McBrearty's magnitudes, s1_v4b/input_v4BM) is the primary arm
+  for the swarm share. v4B places + v6.1 M, v6.3 and v6.1 are catalog-version checks. Checks 7c-7j run on the primary
+  arm.
+- D-B206 (PI, 2026-12-15 14:32 PST). Chosen after the D-B205 run showed that on v4B M the pooled threshold no longer fits
+  the offshore segments: at BL the shuffled level reached the real share, and clusters chained over 166 km.
+  - Threshold: each segment's own s1_cluster.gmm_threshold on its L_s log10 eta (thr_segment) replaces the pooled one.
+    n and the threshold are printed per segment. Segments with n_L < 100 are flagged as unstable, not dropped.
+  - Link cut: a parent-child link longer than 10 km (epicentral) is removed before clusters are formed, whatever its
+    eta. The child then roots its own cluster with the links below it. If it has none, it is a single (background) event.
+  - Both typing rules, the tree metrics, the shares, the cluster bootstrap and the 20 time shuffles are computed on the
+    cut links. Shuffled catalogs use the real catalog's per-segment threshold and the same cut.
+  - Shown beside it: the pooled threshold with the same cut, and the section 4 result (pooled, no cut). All four arms.
+  - Known answers (7k) are read before any share is quoted. Whether the cut splits the Gorda 2014 aftershock zone is
+    reported as a property of the rule; the cut stays at 10 km. Kuna 2019 recall counts the swarms that keep >= 3
+    labelled events.

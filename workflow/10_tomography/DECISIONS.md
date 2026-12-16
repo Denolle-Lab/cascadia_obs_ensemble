@@ -2353,3 +2353,23 @@ most of it will be in supplementary materials, we are still looking for a scienc
   events) and the swap rerun with McBrearty's trained correction; they are listed as open.
 - Nothing is written to Overleaf or the paper branches (manuscript edits are bullets only, on request). Private, local.
 - Runs in the tmux study v4b_ds; stop to ask before 60 USD of tokens for this entry.
+
+### D-B216 Focal mechanisms from P polarities for the high-SNR events, after D-B215; supporting evidence for the swarm-share argument (adopted 2026-12-16 11:21 PST, PI)
+PI, main session, 2026-12-16 11:21:51 PST (transcript 89faece1 line 26125), verbatim: "could we do the FM for the larger
+SNR events? queue it after B215 it should just strengthen the argument but noo change beak." Answer to the main
+session's note that mechanisms bear on the D-B213 physics the data could not separate (thin hot brittle layer, slow
+slip, fluid pressure).
+- Starts after D-B215 is done. It does not reopen the D-B215 conclusion: results go in an addendum. If they cut against
+  the argument, the study says so plainly and the PI decides.
+- Polarities only for high-SNR P picks of v4B events, where the FM_ML AxialPolCap_final model (1fede842, causal 3-20 Hz
+  at 100 Hz, onset re-centred) agreed with automatic first motions (0.86-0.88 above 20 dB; 0.946 re-centred, 12-13
+  retest). Threshold stated before computing. Per-station vertical sign check before use.
+- Mechanisms with SKHASH (polarities, optionally S/P ratios); takeoff angles over a sampled depth range, no depth work
+  (D-B211); only well-constrained mechanisms kept. Composites where single events are too few (Axial).
+- Compare swarm, mainshock-aftershock and background clusters by segment (hot BL, GR, AX against cold MTJ, GS, MFZ
+  where land stations allow): mechanism type, within-cluster spread (Kagan angle), alignment with the boundary
+  strike. Intervals by bootstrap over clusters; no p-values. Maps with mechanisms and geology for the PI.
+- One check: against Kuna's 2020 mechanisms (same 2012-13 Blanco OBS) and the ComCat moment tensors matched to our
+  events.
+- Code on the polarity worktree (branch polarity/axialpolcap-test, public repo): commit locally, do not push; no v4B
+  data in git. Runs in the tmux study v4b_ds; stop to ask before 40 USD of tokens or 50 core-hours.

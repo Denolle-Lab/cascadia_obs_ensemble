@@ -2258,3 +2258,17 @@ the box kept other labels and the stream's lower-rate tail runs to early 2015 (m
 - The main session asked one question with two parts (Fortuna as one unit, then manuscript bullets); only the first is
   answered here. Bullets are not started.
 - Queued to the tmux study v4b_ds after the D-B209 step 1 report; a few core-minutes; private, local.
+
+### D-B211 Stop improving offshore depth; D-B209 step 1 fail accepted, no v4B relocation (option A) (adopted 2026-12-15 17:02 PST, PI)
+PI, main session, 2026-12-15 17:02:08 PST (transcript 89faece1 line 24992), verbatim: "OK, we are giving up on improving
+the depth and keeping A." It answers pi_escalations/PQ_DB209_after_step1.md (v4b_ds, 16:41). D-B209 step 1 failed by
+its rule: resolved v6.3 events at Blanco follow Lange better than the others (bsl rho 0.50 [0.31, 0.72] against 0.24
+[0.13, 0.38]; bsf 0.63 [0.41, 0.70] against 0.23 [0.11, 0.37]), but the bsl intervals overlap by 0.07. 711 of 5,950
+events are resolved, all within 15 km of an OBS (REPORT_DB209.md).
+- Option A: the fail stands. D-B209 step 2 (v4B NonLinLoc relocation) is not run; options B and C are not taken.
+- Offshore depths are not given as resolved; the paper uses epicentres offshore. Depth enters only where a result
+  already uses it descriptively (the 616 onshore GS events assigned by depth to Slab2 stay as they are).
+- Depth-improvement work ends: no new velocity models, relocations, tomography, station-term schemes or depth tests
+  aimed at offshore depth. The depth_fix study (20261208-depth-fix) is closed; it stops its own leftover processes
+  and writes a closing STATUS line. Products and reports stay where they are; nothing is deleted.
+- Not decided here: Lange 2026's depth datum (the authors could settle it; contacting them is the PI's step).

@@ -46,7 +46,15 @@ final), the Fortuna stream page (map, distance-, depth- and M-time on the primar
 pages (final swarm clusters with n_members >= 10, the PS clusters, clusters holding a parent with L > 10 km),
 plotted_values.csv and the index.
 
-  python min_figs.py [--set v4BM|db206|db207|db208] [--out DIR] [--nproc 4]
+--set db210 (D-B210, 2026-12-15 16:30: the Fortuna stream as one unit, RULES_minimal 10 at d9466be2) writes
+minimal/FINAL_DB210/figs/ (dirs 700, files 600) from FINAL_DB210/ (final_shares.csv, gs_unit_split_bootstrap.csv,
+literal_reading_GS.csv, box_events_summary.csv, left_unit_db208_ps_outside_box.csv, <arm>/ labels): F1a rule 1
+(layout of F1a_rule1_final; GS and GS without the unit; the GS persistent-source share with the one-unit interval and
+the split-by-cluster interval beside it), the Fortuna stream page (layout of Fortuna_stream_final; the box drawn as the
+space-time rectangle, events changed by D-B210 ringed, the events that left the unit as diamonds), plotted values and
+the index. The earlier sets are unchanged.
+
+  python min_figs.py [--set v4BM|db206|db207|db208|db210] [--out DIR] [--nproc 4]
 """
 from __future__ import annotations
 
@@ -1707,7 +1715,7 @@ BA8 = dict(BA7, seg_rup="final, D-B208 (equals seg_rup here)")
 ABBR["persistent source"] = "PS"                 # only final (db208) tables carry this type
 
 
-def panel8(ax, series, legend, ps_note=None):
+def panel8(ax, series, legend, ps_note=None, short=None):
     """One panel: per segment, the series side by side (arms or states), bootstrap bar, grey tick = shuffled level
     (not drawn for GS_noFortuna: its shuffles were not rerun). series: list of (key, label, colour, marker, ms, lw,
     table indexed by seg). Returns the drawn values."""
@@ -1741,7 +1749,8 @@ def panel8(ax, series, legend, ps_note=None):
                                   unstable=bool(r.flag_unstable)))
             pr = p0.loc[seg]
             ticks.append(x0)
-            labels.append(f"{SHORT8[seg]}\nn {int(pr.n_L):,}" + ("\nunstable" if bool(pr.flag_unstable) else ""))
+            labels.append(f"{(short or SHORT8)[seg]}\nn {int(pr.n_L):,}" + ("\nunstable" if bool(pr.flag_unstable)
+                                                                            else ""))
             x0 += 1
         heads.append(((start + x0 - 1) / 2, GROUP[g]))
         if g != ORDER8[-1][0]:
@@ -1751,13 +1760,13 @@ def panel8(ax, series, legend, ps_note=None):
     return shown, top, x0, heads
 
 
-def finish8(ax, x0, heads, top, title, note=None):
+def finish8(ax, x0, heads, top, title, note=None, note_xy=(0.405, 0.60)):
     ytop = share_axes(ax, x0, top)
     for xh, txt in heads:
         ax.text(xh, ytop * 1.04, txt, ha="center", va="bottom", color=INK, fontsize=16, weight="bold")
     ax.set_title(title, loc="left", fontsize=17)
     if note:
-        ax.text(0.405, 0.60, note, transform=ax.transAxes, ha="left", va="top", fontsize=14, color=INK,
+        ax.text(*note_xy, note, transform=ax.transAxes, ha="left", va="top", fontsize=14, color=INK,
                 bbox=dict(boxstyle="round,pad=0.4", fc="white", ec=GRID, lw=1.2), zorder=6)
 
 
@@ -2253,13 +2262,481 @@ def write_index_db208(out, fs, s7, ps, fm, c, sel, paged_sw, paged_ps, paged_L, 
     (out / "index.html").write_text("\n".join(p))
 
 
+# --set db210: D-B210 (PI 2026-12-15 16:30): the Fortuna stream as one unit (RULES_minimal 10, d9466be2). Labelled
+# events within 5 km of 40.59 N 124.09 W from 2014-02-01 to 2015-01-31 are persistent source under both rules; D-B208
+# PS events outside the box go back to their D-B207 labels. Plots saved tables of minimal/FINAL_DB210/ only (and
+# FINAL_DB208/final_shares.csv for the before values in the text).
+D10 = MIN / "FINAL_DB210"
+OUT_D10 = D10 / "figs"
+SHORT10 = dict(SHORT8, GS_noFortuna="GS, no\nunit")
+NEIGH_KM10 = 11.0                    # drawn neighbourhood around the point: holds the 3 leavers per arm (6.6-10.0 km)
+WIN10 = (pd.Timestamp("2014-01-01"), pd.Timestamp("2015-03-01"))      # one month either side of the box
+BOX_C = "#000000"
+
+
+def ps_note10(fs, sp):
+    """GS persistent-source share per arm, rule 1: the one-unit interval (final_shares.csv) and, beside it, the
+    interval with the box split by D-B208 cluster (gs_unit_split_bootstrap.csv)."""
+    rows, vals = [], []
+    for a, (lab, *_r) in ARMS.items():
+        r = fs[(fs.arm == a) & (fs.seg == "GS") & (fs.rule == 1)].iloc[0]
+        q = sp[(sp.arm == a) & (sp.seg == "GS") & (sp.rule == 1)].iloc[0]
+        rows.append(f"{lab.replace(' (primary)', '')}: {100 * r['persistent-source']:.1f} "
+                    f"[{100 * r['persistent-source_lo']:.1f}, {100 * r['persistent-source_hi']:.1f}]; split "
+                    f"[{100 * q['persistent-source_lo']:.1f}, {100 * q['persistent-source_hi']:.1f}]")
+        vals.append(dict(figure="F1a_rule1_DB210.png note", arm=a, seg="GS", rule=1, ps=float(r["persistent-source"]),
+                         ps_lo_unit=float(r["persistent-source_lo"]), ps_hi_unit=float(r["persistent-source_hi"]),
+                         ps_split=float(q["persistent-source"]), ps_lo_split=float(q["persistent-source_lo"]),
+                         ps_hi_split=float(q["persistent-source_hi"])))
+    head = ("GS persistent-source share, % [2.5, 97.5]:\nbox as one bootstrap unit; split = the box\n"
+            "split by D-B208 cluster\n")
+    return head + "\n".join(rows), vals
+
+
+def fig_share_db210(fs, sp, out, fname):
+    """D-B210 labels, rule 1: four arms per segment (primary most prominent), GS and GS without the unit side by
+    side, the GS persistent-source share with both intervals in a note."""
+    fig, ax = plt.subplots(figsize=(13, 7.5), layout="constrained")
+    series = []
+    for a, (lab, col, mk, ms, lw) in ARMS.items():
+        series.append((a, lab, col, mk, ms, lw, fs[(fs.arm == a) & (fs.rule == 1)].set_index("seg")))
+    shown, top, x0, heads = panel8(ax, series, legend=True, short=SHORT10)
+    note, vals = ps_note10(fs, sp)
+    finish8(ax, x0, heads, top, "Rule 1, D-B210 labels (Fortuna stream as one unit): swarm share per segment", note,
+            note_xy=(0.37, 0.66))
+    fig.legend(loc="outside upper center", ncol=3, frameon=False, handlelength=1.2, columnspacing=1.6)
+    fig.savefig(out / fname, dpi=DPI)
+    plt.close(fig)
+    return [dict(figure=fname, rule=1, arm=x.pop("series"), **x) for x in shown], vals
+
+
+def fortuna_page10(out, fname, ev, pt, r_km, b0, b1, win, rn):
+    """Fortuna stream as one unit: primary-arm map (5 km circle), distance-, depth- and M-time panels coloured by the
+    final rule-1 label; the box as the space-time rectangle on the distance-time panels; events changed by D-B210
+    ringed (newly PS) or drawn as diamonds (left the unit); second row, the four arms. Draws the box events and the
+    labelled events within rn km of the point in the window win."""
+    lat0, lon0 = pt
+    cl = np.cos(np.radians(lat0))
+
+    def dist(e):
+        return np.hypot((e.lon.values - lon0) * KM * cl, (e.lat.values - lat0) * KM)
+
+    sel = {}
+    for a, e in ev.items():
+        e = e[(e["set"] == "L") & (e.t >= win[0]) & (e.t < win[1])].copy()
+        e["dist"] = dist(e)
+        e = e[(e.dist <= rn) | e.in_box_db210.astype(bool)].sort_values("M", kind="stable")
+        e["new"] = e.changed_db210.astype(bool) & e.in_box_db210.astype(bool)
+        e["left"] = e.changed_db210.astype(bool) & ~e.in_box_db210.astype(bool)
+        sel[a] = e
+    fig = plt.figure(figsize=(13, 17.5), layout="constrained")
+    top, bot = fig.subfigures(2, 1, height_ratios=[3.0, 1.35], hspace=0.02)
+    gs = top.add_gridspec(3, 2, width_ratios=[1.0, 1.25])
+    am = top.add_subplot(gs[0:2, 0])
+    lax = top.add_subplot(gs[2, 0])
+    lax.axis("off")
+    ad = top.add_subplot(gs[0, 1])
+    az = top.add_subplot(gs[1, 1], sharex=ad)
+    aM = top.add_subplot(gs[2, 1], sharex=ad)
+    bx = bot.subplots(1, 4, sharex=True, sharey=True)
+    xb0, xb1 = mdates.date2num(b0), mdates.date2num(b1)
+
+    def draw(ax, e, xcol, ycol, s0, sk, smax, lw):
+        cols = np.array([LAB8[x][1] if x in LAB8 else "#000000" for x in e.label])
+        size = np.clip(s0 + sk * (e.M.values - float(e.M.min())), s0, smax)
+        X, Y = e[xcol].values, e[ycol].values
+        k = ~e.left.values
+        ax.scatter(X[k], Y[k], s=size[k], c=cols[k], edgecolors="white", lw=lw, zorder=3)
+        n = e.new.values
+        ax.scatter(X[n], Y[n], s=size[n] * 2.4 + 0.6 * s0, facecolors="none", edgecolors=BOX_C, lw=1.2, zorder=4)
+        lf = e.left.values
+        ax.scatter(X[lf], Y[lf], s=size[lf] * 2.2 + 2 * s0, marker="D", c=cols[lf], edgecolors=BOX_C, lw=1.8, zorder=5)
+
+    def rect(ax):
+        ax.add_patch(plt.Rectangle((xb0, 0.0), xb1 - xb0, r_km, fill=False, ec=BOX_C, lw=2.2, zorder=6))
+
+    e = sel[PRIMARY]
+    draw(am, e, "lon", "lat", 16, 30, 220, 0.6)
+    th = np.linspace(0, 2 * np.pi, 361)
+    am.plot(lon0 + r_km * np.cos(th) / (KM * cl), lat0 + r_km * np.sin(th) / KM, color=CIRC_C, lw=2.0, ls=(0, (5, 3)),
+            zorder=6)
+    am.plot(lon0, lat0, marker="+", ms=22, mew=3, color=CIRC_C, zorder=7)
+    for co in G["coast"]:
+        am.plot(co[:, 0], co[:, 1], color=INK2, lw=0.8)
+    w = max(r_km + 3.0, float(e.dist.max()) + 1.0)
+    am.set_xlim(lon0 - w / (KM * cl), lon0 + w / (KM * cl))
+    am.set_ylim(lat0 - w / KM, lat0 + w / KM)
+    am.set_aspect(1.0 / cl, adjustable="box")
+    am.xaxis.set_major_locator(MaxNLocator(4))
+    am.set_xlabel("Longitude (degrees)")
+    am.set_ylabel("Latitude (degrees)")
+    am.set_title("(a) Map, v4B places + v4B M", loc="left", fontsize=16)
+    for ax, col_, ylab, ttl in ((ad, "dist", "Distance (km)", "(b) Distance from the rule's point"),
+                                (az, "depth_catalog_km", "Depth (km)", "(c) Catalog depth (described only)"),
+                                (aM, "M", "Magnitude", "(d) Magnitude, v4B M")):
+        e["tn"] = mdates.date2num(e.t)
+        draw(ax, e, "tn", col_, 10, 18, 130, 0.5)
+        ax.set_ylabel(ylab)
+        ax.set_title(ttl, loc="left", fontsize=16)
+        ax.yaxis.grid(True, color=GRID, lw=0.8)
+        ax.set_axisbelow(True)
+        if ax is not ad:
+            for xv in (xb0, xb1):
+                ax.axvline(xv, color=BOX_C, lw=1.5, ls=(0, (4, 3)), zorder=1)
+    rect(ad)
+    az.invert_yaxis()
+    loc = mdates.MonthLocator(bymonth=[1, 3, 5, 7, 9, 11])
+    for ax in (ad, az, aM):
+        ax.xaxis.set_major_locator(loc)
+        ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(loc))
+    ad.set_xlim(mdates.date2num(win[0]), mdates.date2num(win[1]))
+    ymax = max(float(x.dist.max()) for x in sel.values()) + 0.5
+    ad.set_ylim(-0.3, ymax)
+    res = {}
+    for ax, (a, (lab, *_r)) in zip(bx, ARMS.items()):
+        x = sel[a]
+        x["tn"] = mdates.date2num(x.t)
+        draw(ax, x, "tn", "dist", 8, 14, 90, 0.4)
+        rect(ax)
+        nb = int(ev[a].in_box_db210.astype(bool).sum())
+        ax.set_title(f"{lab.replace(' (primary)', '')}\nbox {nb} PS ({int(x.new.sum())} new); {int(x.left.sum())} left",
+                     loc="left", fontsize=14)
+        ax.yaxis.grid(True, color=GRID, lw=0.8)
+        ax.set_axisbelow(True)
+        ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[3, 7, 11]))
+        ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(ax.xaxis.get_major_locator()))
+        o = x[~x.in_box_db210.astype(bool)]
+        af = o[(o.dist <= r_km) & (o.t >= b1)]                  # within the radius, after the box's time end
+        asw = af[af.label == "swarm"]
+        res[a] = dict(n_drawn=len(x), n_box_drawn=int(x.in_box_db210.astype(bool).sum()), n_box_L=nb,
+                      n_ps_total=int(ev[a].persistent_source.astype(bool).sum()),
+                      n_ps_drawn=int(x.persistent_source.astype(bool).sum()), n_new_drawn=int(x.new.sum()),
+                      n_left_drawn=int(x.left.sum()), n_changed_L=int(ev[a].changed_db210.astype(bool).sum()),
+                      left_times=sorted(x.t[x.left].astype(str).str[:19]), left_cids=sorted(x.cluster_id[x.left]),
+                      left_rule2_swarm=int((x.left & (x.label_r2 == "swarm")).sum()),
+                      n_outside_drawn=len(o), outside_rule1=o.label.value_counts().to_dict(),
+                      outside_rule2=o.label_r2.value_counts().to_dict(), after_end_n=len(af),
+                      after_end_rule1=af.label.value_counts().to_dict(), after_end_rule2=af.label_r2.value_counts().to_dict(),
+                      after_end_swarm_clusters=", ".join(f"{k} {str(g.t.min())[:10]} ({len(g)} events within "
+                                                         f"{r_km:.0f} km)"
+                                                         for k, g in asw.groupby("cluster_id")),
+                      after_end_swarm_in_box=int(sum(ev[a].cluster_id.isin(asw.cluster_id.unique())
+                                                     & ev[a].in_box_db210.astype(bool))))
+    bx[0].set_ylabel("Distance (km)")
+    bx[0].set_ylim(-0.3, ymax)
+    bx[0].set_xlim(mdates.date2num(win[0]), mdates.date2num(win[1]))
+    bot.suptitle("(e) D-B210 labels on the four arms: distance from the point against time", x=0.01, ha="left",
+                 fontsize=16)
+    an = [ARMS[a][0].replace(" (primary)", "") for a in ARMS]
+    o2 = {k: " / ".join(str(res[a]["outside_rule2"].get(k, 0)) for a in ARMS)
+          for k in ("swarm", "mainshock-aftershock", "multiplet", "background")}
+    bot.supxlabel(f"Drawn events outside the box, rule-2 labels (arms left to right): swarm {o2['swarm']}, MA "
+                  f"{o2['mainshock-aftershock']},\nmultiplet {o2['multiplet']}, background (single) {o2['background']}",
+                  x=0.01, ha="left", fontsize=14)
+    h = [plt.Line2D([], [], ls="", marker="o", ms=12, mfc=c, mec="white", label=l) for l, c in LAB8.values()]
+    h += [plt.Line2D([], [], ls="", marker="o", ms=15, mfc="none", mec=BOX_C, mew=1.3, label="ring: newly PS (D-B210)"),
+          plt.Line2D([], [], ls="", marker="D", ms=11, mfc="white", mec=BOX_C, mew=1.8,
+                     label="diamond: left the unit (D-B208 PS\noutside the box, D-B207 label)"),
+          plt.Rectangle((0, 0), 1, 1, fill=False, ec=BOX_C, lw=2.2,
+                        label=f"the box: {r_km:.0f} km, {b0:%Y-%m-%d} to\n{b1 - pd.Timedelta(days=1):%Y-%m-%d} "
+                              "(dashed in c, d)"),
+          plt.Line2D([], [], color=CIRC_C, lw=2.0, ls=(0, (5, 3)), label=f"{r_km:.0f} km of the rule's point")]
+    lax.legend(handles=h, loc="center", ncol=1, frameon=False, fontsize=14, labelspacing=0.45,
+               title="Colour: final rule-1 label")
+    fig.suptitle(f"Fortuna stream as one unit ({lat0:.2f} N, {-lon0:.2f} W), D-B210 labels", x=0.005, ha="left",
+                 fontsize=17)
+    fig.savefig(out / fname, dpi=DPI)
+    plt.close(fig)
+    return res
+
+
+def main_db210(a):
+    os.umask(0o077)                                            # dirs 700, files 600
+    out = Path(a.out) if a.out else OUT_D10
+    out.mkdir(parents=True, exist_ok=True)
+    os.chmod(out, 0o700)
+    now = subprocess.run(["date", "+%Y-%m-%d %H:%M %Z"], capture_output=True, text=True).stdout.strip()
+    fs = pd.read_csv(D10 / "final_shares.csv")
+    fs8 = pd.read_csv(D8 / "final_shares.csv")
+    sp = pd.read_csv(D10 / "gs_unit_split_bootstrap.csv")
+    lit = pd.read_csv(D10 / "literal_reading_GS.csv")
+    bes = pd.read_csv(D10 / "box_events_summary.csv")
+    lv = pd.read_csv(D10 / "left_unit_db208_ps_outside_box.csv")
+    fm = json.loads((D10 / "final_meta.json").read_text())
+    bxm = fm["box"]
+    G.update(coast=read_coast())
+    ev = {x: load_events(x, D10 / x) for x in ARMS}
+    for x, e in ev.items():                                     # D-B210 never changes a cluster id
+        e8 = pd.read_parquet(D8 / x / "events_labels.parquet", columns=["ID", "cluster_id"])
+        if not ((e.ID.values == e8.ID.values).all() and (e.cluster_id.fillna("") == e8.cluster_id.fillna("")).all()):
+            raise SystemExit(f"{x}: D-B210 cluster ids differ from FINAL_DB208")
+    plotted, note = fig_share_db210(fs, sp, out, "F1a_rule1_DB210.png")
+    b0 = pd.Timestamp(bxm["t0_utc"][:19])
+    b1 = pd.Timestamp(bxm["t1_utc_exclusive"][:19])
+    fort = fortuna_page10(out, "Fortuna_stream_DB210.png", ev, (bxm["lat"], bxm["lon"]), float(bxm["radius_km"]), b0,
+                          b1, WIN10, NEIGH_KM10)
+    # checks: plotted F1a values and note values equal the tables; the drawn box, new and left counts equal the
+    # labels' tables; the GS rule-2 swarm events are the events that left the unit
+    pv = pd.DataFrame(plotted)
+    pv.to_csv(out / "plotted_values.csv", index=False)
+    nv = pd.DataFrame(note)
+    nv.to_csv(out / "plotted_note_values.csv", index=False)
+    ref = fs.set_index(["arm", "seg", "rule"])
+    rr = ref.loc[list(zip(pv.arm, pv.seg, pv.rule))]
+    d_sw = float(np.max(np.abs(pv[["swarm", "lo", "hi"]].values - rr[["swarm", "swarm_lo", "swarm_hi"]].values)))
+    dr = pv.shuf_drawn.notna().values
+    d_sh = float(np.max(np.abs(pv.shuf_drawn.values[dr] - rr.shuf_swarm_median.values[dr])))
+    n_ok = bool((pv.n_L.values == rr.n_L.values).all() and (pv.unstable.values == rr.flag_unstable.values).all())
+    noshuf = sorted(set(pv.seg[~dr]))
+    rn = ref.loc[[(x, "GS", 1) for x in nv.arm]]
+    spi = sp[sp.rule == 1].set_index("arm").loc[nv.arm]
+    d_note = float(max(np.max(np.abs(nv[["ps", "ps_lo_unit", "ps_hi_unit"]].values - rn[
+        ["persistent-source", "persistent-source_lo", "persistent-source_hi"]].values)),
+        np.max(np.abs(nv[["ps_split", "ps_lo_split", "ps_hi_split"]].values - spi[
+            ["persistent-source", "persistent-source_lo", "persistent-source_hi"]].values))))
+    pt_same = bool(np.allclose(nv.ps.values, nv.ps_split.values, rtol=0, atol=1e-12))
+    bs = bes[bes.seg == "GS"].set_index("arm")
+    ba = bes[bes.seg == "ALL"].set_index("arm")
+    chk = {}
+    for x, f in fort.items():
+        L = ev[x][ev[x]["set"] == "L"]
+        gs2 = L[(L.seg == "GS") & (L.label_r2 == "swarm")]
+        q = lv[lv.arm == x]
+        r2 = ref.loc[(x, "GS", 2)]
+        chk[x] = dict(box_equal_meta_and_summary=f["n_box_L"] == fm["box_n"][x] == int(bs.loc[x, "n_box"]),
+                      box_drawn=f["n_box_drawn"] == f["n_box_L"], ps_equal_box=f["n_ps_total"] == f["n_box_L"]
+                      and bool((L.persistent_source.astype(bool) == L.in_box_db210.astype(bool)).all()),
+                      new_equal_summary=f["n_new_drawn"] == int(bs.loc[x, "n_changed"]),
+                      left_equal_table=f["n_left_drawn"] == len(q) == int(ba.loc[x, "n_left_unit"])
+                      and f["left_cids"] == sorted(q.cluster_id)
+                      and all(abs((pd.Timestamp(u) - pd.Timestamp(v)).total_seconds()) <= 1.0
+                              for u, v in zip(f["left_times"], sorted(q.t_utc))),
+                      changed_equal_summary=f["n_changed_L"] == int(ba.loc[x, "n_changed_all"]),
+                      gs_rule2_swarm_n=len(gs2), gs_rule2_swarm_n_from_share=round(float(r2.swarm) * int(r2.n_L), 6),
+                      gs_rule2_swarm_are_leavers=bool(gs2.changed_db210.astype(bool).all()
+                                                      and (~gs2.in_box_db210.astype(bool)).all()))
+    ok_f = all(v["box_equal_meta_and_summary"] and v["box_drawn"] and v["ps_equal_box"] and v["new_equal_summary"]
+               and v["left_equal_table"] and v["changed_equal_summary"] and v["gs_rule2_swarm_are_leavers"]
+               and v["gs_rule2_swarm_n"] == v["gs_rule2_swarm_n_from_share"] for v in chk.values())
+    san = dict(f1a_rows=len(pv), f1a_max_abs_diff_swarm_lo_hi=d_sw, f1a_shuffled_rows=int(dr.sum()),
+               f1a_max_abs_diff_shuffled=d_sh, f1a_n_and_flags_equal=n_ok, shuffled_not_drawn=noshuf,
+               note_rows=len(nv), note_max_abs_diff=d_note, note_point_unit_equals_split=pt_same, fortuna=fort,
+               fortuna_checks=chk)
+    san["ok"] = bool(d_sw < 1e-12 and d_sh < 1e-12 and n_ok and d_note < 1e-12 and pt_same and ok_f
+                     and noshuf == ["GS_noFortuna"])
+    meta = dict(written=now, set="db210", script=str(Path(__file__).resolve()), script_md5=md5(__file__),
+                code_commit=subprocess.run(["git", "-C", str(Path(__file__).parent), "rev-parse", "HEAD"],
+                                           capture_output=True, text=True).stdout.strip(),
+                inputs={str(pth): md5(pth) for pth in
+                        [D10 / fn for fn in ("final_shares.csv", "gs_unit_split_bootstrap.csv", "literal_reading_GS.csv",
+                                             "box_events_summary.csv", "left_unit_db208_ps_outside_box.csv",
+                                             "final_meta.json", "README.md")]
+                        + [D8 / "final_shares.csv", COAST]
+                        + [D10 / x / "events_labels.parquet" for x in ARMS]
+                        + [D8 / x / "events_labels.parquet" for x in ARMS] + [INPUTS[x] for x in ARMS]},
+                final_meta=dict(written=fm["written"], code_commit=fm["code_commit"][:8]),
+                drawn=dict(neighbourhood_km=NEIGH_KM10, window=[str(WIN10[0].date()), str(WIN10[1].date())],
+                           window_end="exclusive"),
+                sanity=san, style=dict(dpi=DPI, font_pt=FONT, F1a=[13, 7.5], fortuna=[13, 17.5]),
+                privacy="private-unpublished: v4B McBrearty's, v6.3 unpublished; local only")
+    (out / "run_meta.json").write_text(json.dumps(meta, indent=1, default=str))
+    write_index_db210(out, fs, fs8, sp, lit, bes, lv, fm, fort, chk, now, san)
+    print(json.dumps(dict(sanity=san), indent=1, default=str))
+
+
+def write_index_db210(out, fs, fs8, sp, lit, bes, lv, fm, fort, chk, now, san):
+    an = {a: lab.replace(" (primary)", "") for a, (lab, *_r) in ARMS.items()}
+    arms4 = " / ".join(an[a] for a in ARMS)
+    bxm = fm["box"]
+    r_km, lat0, lon0 = float(bxm["radius_km"]), bxm["lat"], bxm["lon"]
+    bs = bes[bes.seg == "GS"].set_index("arm")
+    ba = bes[bes.seg == "ALL"].set_index("arm")
+    gi = fs.set_index(["arm", "rule", "seg"])
+    g8 = fs8.set_index(["arm", "rule", "seg"])
+    si = sp.set_index(["arm", "rule"])
+    li = lit.set_index(["arm", "rule"])
+    ab = {"mainshock-aftershock": "MA"}
+
+    def per(f):
+        return " / ".join(f(a) for a in ARMS)
+
+    def pc(v):
+        return f"{100 * v:.1f}"
+
+    def iv(r, k):
+        return f"{pc(r[k])} % [{pc(r[k + '_lo'])}, {pc(r[k + '_hi'])}]"
+
+    p = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Fortuna stream as one unit (D-B210): figures "
+         f"(private)</title><style>{CSS}</style></head><body>",
+         "<p class='priv'>Private: v4B is McBrearty's (unpublished), v6.3 is unpublished; local file only; "
+         "no event table</p>",
+         "<h1>Swarm share with the Fortuna stream as one unit (D-B210)</h1>"]
+    d210 = (f"<b>D-B210</b> (PI, 2026-12-15 16:30 PST: \"yes, treat the Fortuna stream as one unit\"; RULES_minimal.md "
+            f"section 10, commit d9466be2). The labelled events within {r_km:.0f} km (great-circle) of {lat0:.2f} N, "
+            f"{-lon0:.2f} W with origin times from 2014-02-01 to 2015-01-31 (UTC, both days included) are persistent "
+            f"source (PS) under rule 1 and rule 2: {per(lambda a: str(fm['box_n'][a]))} events on the four arms "
+            f"({arms4}). This replaces the D-B208 cluster rule. D-B208 PS events outside the box go back to their "
+            f"D-B207 labels. The other events keep their D-B208 label, role, cluster and type; there is no new "
+            f"clustering. Base configuration as in D-B208: seg_rup (each segment's own threshold, link cut max(10 km, "
+            f"L(M<sub>parent</sub>))), both typing rules side by side, no ETAS. Labels: minimal/FINAL_DB210 "
+            f"(min_final_db210.py, commit {fm['code_commit'][:8]}, written {html.escape(fm['written'])}; ledger "
+            f"EL-328).")
+    lvx = {a: lv[lv.arm == a].sort_values("t_utc") for a in ARMS}
+    lvl = "; ".join(f"{an[a]} " + ", ".join(f"{r.cluster_id} {r.t_utc[:10]} {ab.get(r.label, r.label)} / "
+                                            f"{ab.get(r.label_r2, r.label_r2)}" for r in lvx[a].itertuples())
+                    for a in ARMS)
+    box = (f"<b>The box and what changed</b> (box_events_summary.csv, left_unit_db208_ps_outside_box.csv). Box events: "
+           f"{per(lambda a: str(int(ba.loc[a, 'n_box'])))}; in GS {per(lambda a: str(int(bs.loc[a, 'n_box'])))}, "
+           f"outside GS {per(lambda a: str(int(ba.loc[a, 'n_box']) - int(bs.loc[a, 'n_box'])))}. Of the box events, "
+           f"{per(lambda a: str(int(bs.loc[a, 'n_was_ps_db208'])))} were PS under D-B208 and "
+           f"{per(lambda a: str(int(bs.loc[a, 'n_changed'])))} are newly PS. Under D-B208 rule 1 the newly PS events "
+           f"were background (single) {per(lambda a: str(int(bs.loc[a, 'from_background_rule1'])))}, multiplet "
+           f"{per(lambda a: str(int(bs.loc[a, 'from_multiplet_rule1'])))}, swarm "
+           f"{per(lambda a: str(int(bs.loc[a, 'from_swarm_rule1'])))} and mainshock-aftershock (MA) "
+           f"{per(lambda a: str(int(bs.loc[a, 'from_mainshock-aftershock_rule1'])))}; under D-B208 rule 2 those "
+           f"that were swarm or MA under rule 1 were MA "
+           f"({per(lambda a: str(int(bs.loc[a, 'from_mainshock-aftershock_rule2'])))}). "
+           f"{per(lambda a: str(len(lvx[a])))} D-B208 PS events lie outside the box "
+           f"({lv.dist_km.min():.1f}-{lv.dist_km.max():.1f} km from the point) and left the unit; they went back to "
+           f"their D-B207 labels (cluster, date, rule 1 / rule 2): {lvl}. Events changed in total: "
+           f"{per(lambda a: str(int(ba.loc[a, 'n_changed_all'])))}.")
+    n2 = per(lambda a: str(chk[a]["gs_rule2_swarm_n"]))
+    lv_ok = all(chk[a]["gs_rule2_swarm_are_leavers"] for a in ARMS)
+    r2sw = (f"<b>GS rule-2 swarm: {n2} events, not 0.</b> Under rule 2, {n2} labelled GS events are swarm "
+            f"({per(lambda a: pc(gi.loc[(a, 2, 'GS'), 'swarm']))} % of the labelled GS events; D-B208 "
+            f"{per(lambda a: pc(g8.loc[(a, 2, 'GS'), 'swarm']))} %). "
+            + (f"These {n2} events are D-B208 PS events that left the unit and went back to their D-B207 type "
+               f"(checked on the event labels). " if lv_ok else "")
+            + f"The literal reading of the note (the {per(lambda a: str(int(li.loc[(a, 2), 'n_db208_ps_outside_box'])))} "
+            f"D-B208 PS events outside the box kept as PS; literal_reading_GS.csv) gives a GS rule-2 swarm share of "
+            f"{per(lambda a: pc(li.loc[(a, 2), 'swarm']))} % and a rule-1 share of "
+            f"{per(lambda a: pc(li.loc[(a, 1), 'swarm']))} % (D-B210: "
+            f"{per(lambda a: pc(gi.loc[(a, 1, 'GS'), 'swarm']))} %).")
+    shuf = (f"<b>Shuffled level.</b> Carried from FINAL_DB208, which carried the 20 D-B207 seg_rup time shuffles: the "
+            f"box events are not relabelled in them and the shuffles were not rerun. The GS grey tick therefore still "
+            f"includes the box events (rule 1: {per(lambda a: pc(gi.loc[(a, 1, 'GS'), 'shuf_swarm_median']))} %; "
+            f"rule 2: {per(lambda a: pc(gi.loc[(a, 2, 'GS'), 'shuf_swarm_median']))} %). GS without the unit has no "
+            f"shuffled level of its own and no grey tick.")
+    nbel = {r: sum(gi.loc[(a, r, "AX"), "swarm"] < gi.loc[(a, r, "AX"), "shuf_swarm_median"] for a in ARMS)
+            for r in (1, 2)}
+    axs = (f"<b>AX</b> (rows unchanged from D-B208). The real swarm share sits below the shuffled level on {nbel[1]} "
+           f"of 4 arms under rule 1 and {nbel[2]} of 4 under rule 2: rule 1 "
+           + "; ".join(f"{an[a]} {pc(gi.loc[(a, 1, 'AX'), 'swarm'])} % against "
+                       f"{pc(gi.loc[(a, 1, 'AX'), 'shuf_swarm_median'])} %" for a in ARMS)
+           + "; rule 2 " + "; ".join(f"{an[a]} {pc(gi.loc[(a, 2, 'AX'), 'swarm'])} % against "
+                                     f"{pc(gi.loc[(a, 2, 'AX'), 'shuf_swarm_median'])} %" for a in ARMS) + ".")
+    nd = int(fs.differs_from_db208.sum())
+    dsegs = ", ".join(sorted(fs.seg[fs.differs_from_db208].unique()))
+    rest = (f"Intervals and counts only: no p-value, test or verdict (D-B187). Completeness (Mc) is in Methods only. "
+            f"{len(fs) - nd} of {len(fs)} rows of final_shares.csv equal FINAL_DB208; the {nd} that differ are {dsegs} "
+            f"(GS_noFortuna = GS without the unit). Only F1a (rule 1) and the Fortuna page are redrawn here. F1b "
+            f"(rule 2), F1c, the before/after pages and the cluster pages stay in <a href='../../FINAL_DB208/figs/"
+            f"index.html'>FINAL_DB208/figs</a> with the D-B208 labels; they differ from D-B210 only at GS and GS "
+            f"without the unit (rule-2 GS values in the table below). The six PS cluster pages there show the D-B208 "
+            f"PS clusters; under D-B210 the unit is the box, not those clusters. These figures plot saved tables of "
+            f"minimal/FINAL_DB210/ (D-B208 values in the text from FINAL_DB208/final_shares.csv). Index written "
+            f"{html.escape(now)}.")
+    p.append(f"<p>{d210}</p><p>{box}</p><p>{r2sw}</p><p>{shuf}</p><p>{axs}</p><p>{rest}</p>")
+    # GS rows, D-B208 against D-B210
+    t = ["<table><tr><th>arm</th><th>rule</th><th>row</th><th>n_L D-B208 to D-B210</th><th>swarm D-B208</th>"
+         "<th>swarm D-B210</th><th>PS D-B208</th><th>PS D-B210, unit</th><th>PS D-B210, split</th></tr>"]
+    for a in ARMS:
+        for r in (1, 2):
+            for sg, nm in (("GS", "GS"), ("GS_noFortuna", "GS without the unit")):
+                x, y = gi.loc[(a, r, sg)], g8.loc[(a, r, sg)]
+                ps = sg == "GS"
+                t.append(f"<tr><td>{an[a]}</td><td>{r}</td><td>{nm}</td><td>{int(y.n_L):,} to {int(x.n_L):,}</td>"
+                         f"<td>{iv(y, 'swarm')}</td><td>{iv(x, 'swarm')}</td>"
+                         f"<td>{iv(y, 'persistent-source') if ps else '-'}</td>"
+                         f"<td>{iv(x, 'persistent-source') if ps else '-'}</td>"
+                         f"<td>{iv(si.loc[(a, r)], 'persistent-source') if ps else '-'}</td></tr>")
+    t.append("</table>")
+    p.append("<h2>GS rows, D-B208 against D-B210</h2>" + "".join(t))
+    p.append("<p class='cap'>% of the labelled events of the row, [2.5, 97.5 %] of 1,000 cluster-bootstrap draws. "
+             "D-B208: FINAL_DB208/final_shares.csv (GS without Fortuna = the D-B208 PS events removed). D-B210: "
+             "FINAL_DB210/final_shares.csv, the box events of GS as one bootstrap unit (GS without the unit = the box "
+             "events removed). Split: FINAL_DB210/gs_unit_split_bootstrap.csv, the box events split by their D-B208 "
+             "cluster; the point value is the same as with the unit.</p>")
+    bs_def = ("<b>Dot</b>: share of the segment's labelled events in clusters typed swarm. <b>Bar</b>: 2.5-97.5 % of "
+              "1,000 cluster-bootstrap draws (clusters and single events resampled as units; the box events of GS "
+              "form one unit). <b>Grey tick</b>: median swarm share of 20 catalogs with times shuffled within each "
+              "segment and epoch (D-B207 seg_rup shuffles, carried; a reference level). Segments with fewer than 100 "
+              "labelled events are marked unstable under their name.")
+    seglist = ("BL Blanco transform, GR Gorda Ridge, JR Juan de Fuca Ridge, EXR Explorer Ridge, GP Gorda plate "
+               "interior, MFZ Mendocino fracture zone, MTJ Mendocino triple junction, GS Gorda slab (with the box "
+               "events as their own PS class), GS without the unit (the box events removed from the labelled set, "
+               "shares and bootstrap recomputed), AX Axial Seamount, MSH Mount St. Helens")
+    unst = fs[(fs.rule == 1) & fs.flag_unstable.astype(bool)]
+    ulist = "; ".join(f"{r.arm} {r.seg} (n {int(r.n_L)})" for r in unst.itertuples())
+    n0 = sum(gi.loc[(a, 1, "GS"), "persistent-source_lo"] == 0.0 for a in ARMS)
+    pr = {sg: gi.loc[(PRIMARY, 1, sg)] for sg in ("GS", "GS_noFortuna", "BL")}
+    pr8 = {sg: g8.loc[(PRIMARY, 1, sg)] for sg in ("GS", "GS_noFortuna")}
+    p.append("<h2>F1a. Swarm share per segment, rule 1, D-B210 labels</h2><img src='F1a_rule1_DB210.png'>")
+    p.append(f"<p class='cap'>Layout of F1a_rule1_final (FINAL_DB208/figs). Rule 1, D-B210 labels. {bs_def} Arms, "
+             f"left to right within each segment: v4B places + v4B M (primary, large dark-blue dots), v4B places + "
+             f"v6.1 M (light-blue diamonds), v6.3 (orange squares), v6.1 (green triangles); side by side, not pooled. "
+             f"n under each segment: labelled events on the primary arm. GS and GS without the unit stand side by "
+             f"side (n_L without the unit {per(lambda a: format(int(gi.loc[(a, 1, 'GS_noFortuna'), 'n_L']), ','))}; "
+             f"D-B208 without Fortuna {per(lambda a: format(int(g8.loc[(a, 1, 'GS_noFortuna'), 'n_L']), ','))}). The "
+             f"box gives the GS PS share per arm, % of the labelled GS events, with the 2.5-97.5 % interval of the "
+             f"draws in which the box events form one unit: a draw that leaves the unit out has no PS, so the lower "
+             f"bound is 0.0 on {n0} of 4 arms. Beside it, marked split, the interval with the box events split by "
+             f"their D-B208 cluster (gs_unit_split_bootstrap.csv); the point values are the same. Primary arm, rule 1: "
+             f"GS {iv(pr['GS'], 'swarm')} (D-B208 {iv(pr8['GS'], 'swarm')}), GS without the unit "
+             f"{iv(pr['GS_noFortuna'], 'swarm')} (D-B208 without Fortuna {iv(pr8['GS_noFortuna'], 'swarm')}), BL "
+             f"{iv(pr['BL'], 'swarm')}. The GS grey tick includes the box events (shuffles not rerun). At AX the real "
+             f"share sits below the shuffled level on {nbel[1]} of 4 arms (values above). Unstable (n_L below 100): "
+             f"{ulist}. SOV and the outgroups EXP and JP are not drawn; their rows are in final_shares.csv. Segments: "
+             f"{seglist}. Source: FINAL_DB210/final_shares.csv (md5 {md5(D10 / 'final_shares.csv')[:8]}); plotted "
+             f"values in plotted_values.csv and plotted_note_values.csv (largest difference from the sources "
+             f"{max(san['f1a_max_abs_diff_swarm_lo_hi'], san['note_max_abs_diff']):.1g}).</p>")
+    o1 = {k: per(lambda a: str(fort[a]["outside_rule1"].get(k, 0)))
+          for k in ("swarm", "mainshock-aftershock", "multiplet", "background")}
+    o2 = {k: per(lambda a: str(fort[a]["outside_rule2"].get(k, 0)))
+          for k in ("swarm", "mainshock-aftershock", "multiplet", "background")}
+    l2 = per(lambda a: str(fort[a]["left_rule2_swarm"]))
+    w0, w1 = WIN10[0], WIN10[1] - pd.Timedelta(days=1)
+    p.append("<h2>Fortuna stream as one unit</h2><img src='Fortuna_stream_DB210.png'>")
+    p.append(f"<p class='cap'>Layout of Fortuna_stream_final (FINAL_DB208/figs). Top: v4B places + v4B M. Drawn: the "
+             f"box events and the labelled events within {NEIGH_KM10:.0f} km of the point from {w0:%Y-%m-%d} to "
+             f"{w1:%Y-%m-%d} (one month either side of the box; the events that left the unit lie "
+             f"{lv.dist_km.min():.1f}-{lv.dist_km.max():.1f} km from the point). (a) Map (dashed circle: "
+             f"{r_km:.0f} km of the point; cross: the point). (b) Distance from the point, (c) catalog depth "
+             f"(described only; the depths are not checked here), (d) magnitude (v4B M), plotted against time. Black "
+             f"rectangle in (b) and (e): the box ({r_km:.0f} km, 2014-02-01 to 2015-01-31); dashed lines in (c) and "
+             f"(d): its time limits. Colour: final rule-1 label; the box events are PS "
+             f"({per(lambda a: str(fort[a]['n_box_drawn']))} drawn of "
+             f"{per(lambda a: str(fort[a]['n_box_L']))}). Ring: newly PS in D-B210 "
+             f"({per(lambda a: str(fort[a]['n_new_drawn']))}). Diamond: D-B208 PS events that left the unit, in the "
+             f"colour of their D-B207 rule-1 label ({per(lambda a: str(fort[a]['n_left_drawn']))}). (e) The four "
+             f"arms, same selection; the panel titles give the box count, the newly PS events and the events that "
+             f"left. Drawn events outside the box: {per(lambda a: str(fort[a]['n_outside_drawn']))}. Their rule-1 "
+             f"labels (the colours): swarm {o1['swarm']}, MA {o1['mainshock-aftershock']}, multiplet "
+             f"{o1['multiplet']}, background (single) {o1['background']}. Their rule-2 labels (the note under (e)): "
+             f"swarm {o2['swarm']}, MA {o2['mainshock-aftershock']}, multiplet {o2['multiplet']}, background (single) "
+             f"{o2['background']}; of the rule-2 swarm events, {l2} left the unit. After the box's time end, within "
+             f"{r_km:.0f} km of the point and up to {w1:%Y-%m-%d}: {per(lambda a: str(fort[a]['after_end_n']))} "
+             f"labelled events, of which swarm under rule 1 "
+             f"{per(lambda a: str(fort[a]['after_end_rule1'].get('swarm', 0)))} (MA under rule 2: "
+             f"{per(lambda a: str(fort[a]['after_end_rule2'].get('mainshock-aftershock', 0)))}); the swarm clusters: "
+             f"{per(lambda a: fort[a]['after_end_swarm_clusters'] or '-')}, with "
+             f"{per(lambda a: str(fort[a]['after_end_swarm_in_box']))} members in the box. The rule leaves them "
+             f"outside the unit. Arms in the order {arms4}. "
+             f"MA = mainshock-aftershock.</p>")
+    p.append("<h2>Reproduce</h2><p class='line'>export LD_LIBRARY_PATH=/home/mdenolle/cascadia_obs_ensemble/.pixi/envs/"
+             "default/lib; cd /home/mdenolle/wt_v4b_ds/workflow/12_cascade_driven; nice -n 15 /home/mdenolle/"
+             "cascadia_obs_ensemble/.pixi/envs/default/bin/python min_figs.py --set db210</p></body></html>")
+    (out / "index.html").write_text("\n".join(p))
+
+
 # --------------------------------------------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", choices=["v4BM", "db206", "db207", "db208"], default="v4BM",
+    ap.add_argument("--set", choices=["v4BM", "db206", "db207", "db208", "db210"], default="v4BM",
                     help="v4BM: figs_v4BM (D-B205 labels); db206: figs_DB206 (D-B206 labels, own threshold + 10 km "
                          "cut); db207: figs_DB207 (D-B207 labels, cut max(10 km, L), pooled and own threshold); "
-                         "db208: FINAL_DB208/figs (final labels, D-B208)")
+                         "db208: FINAL_DB208/figs (final labels, D-B208); db210: FINAL_DB210/figs (F1a and the "
+                         "Fortuna page, the Fortuna stream as one unit, D-B210)")
     ap.add_argument("--out", default=None, help="output folder (default figs_v4BM, figs_DB206 or figs_DB207)")
     ap.add_argument("--nproc", type=int, default=4)
     ap.add_argument("--only", default="", help="comma-separated cluster ids (pages only; for a quick look); "
@@ -2273,6 +2750,8 @@ def main():
         return main_db207(a)
     if a.set == "db208":
         return main_db208(a)
+    if a.set == "db210":
+        return main_db210(a)
     out = Path(a.out) if a.out else OUT0
     (out / "pages").mkdir(parents=True, exist_ok=True)
     os.chmod(out, 0o700)

@@ -2293,3 +2293,27 @@ swarms against mainshock-aftershock sequences with respect to geodynamics and ge
   (manuscript stays bullets only, on request).
 - Runs in the tmux study v4b_ds after D-B210. Main-session estimate 30-60 USD of tokens for (1)-(3); the session reports
   its use and stops to ask before 75 USD. Private, local; v4B data never in git, Zenodo or public pages.
+
+### D-B213 D-B212 follow-ups 2, 4 and 5 (full-text reading, Mendocino offset against independent catalogs, causes of the magnitude differences); no common-window recompute; write-up wording and physics (adopted 2026-12-16 06:26 PST, PI)
+PI, main session, 2026-12-16 06:26:11 PST (transcript 89faece1 line 25383), verbatim: "go for step 2, 4, 5 (for that,
+probe what in the waveform amplitude data or different earthquake location  or attenution correction (Ian used one) can
+lead to differences in magnitude). The seismic network is moving and we can't do anything about it except for a
+spatio-temporal evaluation of Mc". Then, 06:26:32 PST (line 25394), verbatim: "also update the D-B212 write-up and my
+summary to say 'higher swarm share' instead of 'sit above', and add the physics explanation."
+- Step 2: read in full the 2010 and 2014 triple-junction sequence papers, the Gorda-plate deformation papers (Wilson
+  1989; Chaytor et al. 2004) and the D-B212 items marked "to confirm in full text"; decide whether any of the 4
+  candidate traces is a new fault. Copyrighted PDFs stay private; papers that cannot be reached are listed for the PI.
+- Step 4: the Mendocino offset from PB2002 in independent published relocated catalogs, same bins as D-B212 (1),
+  with intervals, beside v4B and v6.1 (the D-B116 bias_tests.csv rows are the starting point).
+- Step 5: why EXP and JR swarm shares change with the magnitudes alone (v4B places with McBrearty M against v6.1 M).
+  Probe the three candidate causes the PI named: the waveform amplitudes (ours against McBrearty's pick amplitudes,
+  station by station), the event locations used in the distance term (v4B against v6.1 places), and the attenuation
+  correction (McBrearty's against ours); decompose the magnitude difference by swapping one ingredient at a time.
+- Step 1 (common observation window) is not run. The network moves and nothing can be done about it beyond a
+  spatio-temporal evaluation of Mc; the labelled set already uses a per-segment, per-epoch Mc, which the study states
+  and shows (Methods or supplement only, D-B mc-not-science rule).
+- Write-up: in REPORT_DB212.md and SCIENCE_LEARNING_DB212.md, "lie/sit above" becomes "higher swarm share than", and a
+  physics explanation of why hot boundaries have a higher swarm share is added (mechanisms, what each predicts in
+  depth-free observables, what our data can and cannot tell apart, verified DOIs). The main session rewrites its own
+  summary to the PI the same way.
+- Runs in the tmux study v4b_ds; stop to ask before 50 USD of tokens for this entry. Private, local.

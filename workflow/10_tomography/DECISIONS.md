@@ -2272,3 +2272,24 @@ events are resolved, all within 15 km of an OBS (REPORT_DB209.md).
   aimed at offshore depth. The depth_fix study (20261208-depth-fix) is closed; it stops its own leftover processes
   and writes a closing STATUS line. Products and reports stay where they are; nothing is deleted.
 - Not decided here: Lange 2026's depth datum (the authors could settle it; contacting them is the PI's step).
+
+### D-B212 Three depth-free analyses on v4B (plate boundaries v2 check, offshore map-view fault traces, swarm share against depth-free geology) and a science-learning synthesis (adopted 2026-12-15, PI)
+PI, main session, 2026-12-15 (transcript 89faece1), verbatim: "yes, queue all three to v4b_ds. Also consider that we still
+need to explore science learning outcome from this". It answers the main session's question after D-B211 (offshore
+depth not improved; epicentres only offshore): can we still conclude on new plate boundaries, projected fault maps and
+swarms against mainshock-aftershock sequences with respect to geodynamics and geology.
+- (1) Plate boundaries v2 (D-B117) rechecked on v4B epicentres: the same section and segment offsets against PB2002 and
+  the Blanco step-overs, compared with the v6.1 values; differences with intervals.
+- (2) Offshore faults as map-view traces from v4B epicentres (no dips or depth extents offshore); onshore fault surfaces
+  v1 kept in 3D and flagged by source; Axial left to the literature maps; ComCat mechanisms do not steer the traces
+  (PI rule 2026-11-22); literature match per trace with verified DOIs.
+- (3) Swarm share (D-B208/D-B210 labels, both rules, all arms) against depth-free covariates only: plate age, heat flow,
+  spreading rate, seafloor roughness, sediment thickness, boundary type and the Blanco geometry classes of D-B118.
+  Isotherm depth and family Vp/Vs dropped (they need offshore depth). Intervals only (D-B187); a written comparison plan
+  before any number, reusing the 2026-11-27 Q1 plan with these changes.
+- Science learning: one synthesis of what these results teach about how the offshore plate boundaries are placed and
+  release slip, each finding with its strength (holds, suggestive, not supported), comparison with published work, and
+  the new questions it raises; the offshore-depth limit recorded as a methods lesson. A report, not manuscript text
+  (manuscript stays bullets only, on request).
+- Runs in the tmux study v4b_ds after D-B210. Main-session estimate 30-60 USD of tokens for (1)-(3); the session reports
+  its use and stops to ask before 75 USD. Private, local; v4B data never in git, Zenodo or public pages.

@@ -2273,8 +2273,8 @@ events are resolved, all within 15 km of an OBS (REPORT_DB209.md).
   and writes a closing STATUS line. Products and reports stay where they are; nothing is deleted.
 - Not decided here: Lange 2026's depth datum (the authors could settle it; contacting them is the PI's step).
 
-### D-B212 Three depth-free analyses on v4B (plate boundaries v2 check, offshore map-view fault traces, swarm share against depth-free geology) and a science-learning synthesis (adopted 2026-12-15, PI)
-PI, main session, 2026-12-15 (transcript 89faece1), verbatim: "yes, queue all three to v4b_ds. Also consider that we still
+### D-B212 Three depth-free analyses on v4B (plate boundaries v2 check, offshore map-view fault traces, swarm share against depth-free geology) and a science-learning synthesis (adopted 2026-12-15 17:22 PST, PI)
+PI, main session, 2026-12-15 17:22:50 PST (transcript 89faece1 line 25143), verbatim: "yes, queue all three to v4b_ds. Also consider that we still
 need to explore science learning outcome from this". It answers the main session's question after D-B211 (offshore
 depth not improved; epicentres only offshore): can we still conclude on new plate boundaries, projected fault maps and
 swarms against mainshock-aftershock sequences with respect to geodynamics and geology.

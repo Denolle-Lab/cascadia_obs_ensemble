@@ -2317,3 +2317,19 @@ summary to say 'higher swarm share' instead of 'sit above', and add the physics 
   depth-free observables, what our data can and cannot tell apart, verified DOIs). The main session rewrites its own
   summary to the PI the same way.
 - Runs in the tmux study v4b_ds; stop to ask before 50 USD of tokens for this entry. Private, local.
+
+### D-B214 Trace of the 1,005 matched events missing from our amp-distance dataset; v4B station set in 2010 (adopted 2026-12-16 07:30 PST, PI)
+PI, main session, 2026-12-16 07:30:50 PST (transcript 89faece1 line 25561), verbatim: "start the trace, the 2010
+station set check". Answer to the main session's question after the D-B213 report (REPORT_DB213.md next steps 2 and 3).
+- Trace: the 1,005 events matched between v4B and v6.1 that have amplitude rows marked ok but no row in the v6.3
+  amp-distance dataset (854 BL, 146 JR, 5 EXP; FINAL_DB213/mag_probe/match_accounting.csv). Find where each one drops
+  out of our magnitude pipeline and count events per cause. If the cause is a defect, describe the root-cause fix and
+  how many events per segment would gain an ML; do not change the v6.3 magnitude files (applying a fix is a later PI
+  choice). Out of scope: the events with fewer than 3 picks within 150 km (9,068 BL, 831 JR, 88 EXP), which the
+  pipeline's rule excludes by design.
+- Station set: which stations carried v4B picks for offshore events in 2010, by month, January 2010 in particular (the
+  2010-01-10 M 6.5 sequence). For the FA-04 and FA-06 trace members: nearest-station distance, azimuthal gap and pick
+  count, beside the same quantities for the Blanco and Axial events whose 2 km precision was measured. Say whether
+  the FA-04 and FA-06 orientations could come from the station geometry.
+- One sanity check per step; intervals, no p-values. Runs in the tmux study v4b_ds; stop to ask before 10 USD of
+  tokens for this entry. Private, local.

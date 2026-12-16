@@ -2373,3 +2373,14 @@ slip, fluid pressure).
   events.
 - Code on the polarity worktree (branch polarity/axialpolcap-test, public repo): commit locally, do not push; no v4B
   data in git. Runs in the tmux study v4b_ds; stop to ask before 40 USD of tokens or 50 core-hours.
+
+### D-B217 Science Advances stays the target; framing: the most comprehensive catalog of one plate, across all boundary types; the D-B215 venue verdict is not adopted (adopted 2026-12-16 15:18 PST, PI)
+PI, main session, 2026-12-16 15:18:46 PST (transcript 89faece1 line 26340), verbatim: "i push back that it's not SA yet.
+it's the most comprehensive catalog across a single plate, as consistent as data permits, and it's telling us a story
+around all types of plate boundaries."
+- CONCLUSION_DB215.md section 6 ("No, as it stands; yes-if") judged the paper as the stopped cascade-against-driven
+  hypothesis test (round-1 rubric). That verdict is not adopted. The paper is the single catalog-plus-science paper
+  (2026-11-22): one plate system, one amphibious array, every boundary type (ridges, transforms, triple junction,
+  subducting slab and quiet megathrust, plate interiors, arc), with the swarm share by segment as one result in it.
+- The rest of D-B215 (claims C1-C15, what is not claimed, the technical report and the methods) stands.
+- No new work queued by this entry; follow-ups wait for the PI's go.

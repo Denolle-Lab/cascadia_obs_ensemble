@@ -2244,3 +2244,17 @@ under v4B tests.
 - Runs detached in the tmux study session v4b_ds so it survives the PI logging off; results and status in its run
   folder (20261207-v4b-downstream) and the handoff file.
 - Nothing registered, published or committed with v4B or v6.3 data; private local pages; McBrearty attribution.
+
+### D-B210 Fortuna stream as one unit (amends D-B208, persistent source) (adopted 2026-12-15 16:30 PST, PI)
+PI, main session, 2026-12-15 16:30:14 PST (transcript 89faece1 line 24824), verbatim: "yes, treat the Fortuna stream
+as one unit". It answers the option the v4b_ds study lead left open after D-B208: the written rule took 6 pieces on the
+primary arm (3 on each check arm), including a 6-day piece and pieces typed mainshock-aftershock, while 24-49 events in
+the box kept other labels and the stream's lower-rate tail runs to early 2015 (minimal/FINAL_DB208/README.md section 3).
+- New rule: every labelled event whose epicentre lies within 5 km of 40.59 N, 124.09 W and whose origin time falls in
+  2014-02-01 to 2015-01-31 is "persistent source", whatever its cluster, type or label; every other event keeps its
+  D-B208 label. Same box centre and radius as RULES_minimal 10; the end date follows the tail seen on the Fortuna page.
+- All four arms (v4B-v4BM primary; v4B-v61M, v6.3, v6.1 checks), both typing rules. The GS row is given with and without
+  the unit; any box event outside GS is listed. Shuffled levels are carried as in D-B208 (not rerun).
+- The main session asked one question with two parts (Fortuna as one unit, then manuscript bullets); only the first is
+  answered here. Bullets are not started.
+- Queued to the tmux study v4b_ds after the D-B209 step 1 report; a few core-minutes; private, local.

@@ -432,15 +432,15 @@ def measures(zv, zl, w=None):
     return n, spearman(zv, zl), float(np.median(zv - zl))
 
 
-def boot(df, cells, draws):
-    """df: events of one reading with columns cell_i, group, zV, zL. Returns per-resample rho, med per group."""
+def boot(df, cells, draws, cell_col="cell_i"):
+    """df: events of one reading with columns cell_col, group, zV, zL. Returns per-resample rho, med per group."""
     out = {g: dict(rho=np.full(len(draws), np.nan), med=np.full(len(draws), np.nan), n=np.zeros(len(draws), int))
            for g in ("resolved", "other")}
     for b, dr in enumerate(draws):
         cnt = np.bincount(dr, minlength=len(cells))
         for g in ("resolved", "other"):
             e = df[df.group == g]
-            w = cnt[e.cell_i.values]
+            w = cnt[e[cell_col].values]
             n, rho, med = measures(e.zV.values, e.zL.values, w)
             out[g]["n"][b] = n
             if n >= MIN_N_RESAMPLE:
@@ -480,8 +480,8 @@ def score_stage(a):
     def cnt(section, key, n, reading="", group=""):
         counts.append(dict(section=section, key=key, reading=reading, group=group, n=int(n)))
 
-    def score_set(sub, reading, setname, draws_):
-        bt = boot(sub, cells, draws_)
+    def score_set(sub, reading, setname, draws_, cells_=None, cell_col="cell_i"):
+        bt = boot(sub, cells if cells_ is None else cells_, draws_, cell_col)
         res = {}
         for g in ("resolved", "other"):
             e = sub[sub.group == g]
@@ -517,6 +517,13 @@ def score_stage(a):
         sub2 = sub[~sub.gridtop]
         rows2, _ = score_set(sub2, rd, "without L_flag_gridtop", draws)
         srows += rows2
+        # post hoc (added 2026-12-15 16:35 PST after the first score run at 16:34, no effect on the pass): the brief said 43 cells hold
+        # Lange depths; 33 do. Same resampling drawing 33 cells from the 33 cells that hold Lange events.
+        lc = np.array(sorted(sub.block.unique()))
+        sub33 = sub.assign(cell33=pd.Categorical(sub.block, categories=lc).codes)
+        d33 = np.random.default_rng(SEED).integers(0, len(lc), size=(NBOOT, len(lc)))
+        rows4, _ = score_set(sub33, rd, f"post hoc: {len(lc)} Lange cells", d33, lc, "cell33")
+        srows += rows4
         for sd in SEED_CHECK:
             d2 = np.random.default_rng(sd).integers(0, len(cells), size=(NBOOT, len(cells)))
             rows3, _ = score_set(sub, rd, f"seed check {sd}", d2)
@@ -636,9 +643,10 @@ def figures(E):
             a.set_ylim(hi, 0)
             r = S[(S.reading == rd) & (S.group == g)].iloc[0]
             out = int(((e[c] > hi) | (e.zV > hi)).sum())
-            a.text(0.03, 0.97, f"n = {len(e):,}\nrho {r.rho:.2f} [{r.rho_lo:.2f}, {r.rho_hi:.2f}]\n"
+            a.set_axisbelow(True)
+            a.text(0.97, 0.03, f"n = {len(e):,}\nrho {r.rho:.2f} [{r.rho_lo:.2f}, {r.rho_hi:.2f}]\n"
                    f"median zV - zL {r.med_offset_km:+.1f} km" + (f"\n{out} beyond axes" if out else ""),
-                   transform=a.transAxes, va="top", ha="left", fontsize=14,
+                   transform=a.transAxes, va="bottom", ha="right", fontsize=14,
                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.8))
             a.set_title(f"{g}, Lange read {rd}")
             if i == 1:
@@ -646,7 +654,7 @@ def figures(E):
             if k == 0:
                 a.set_ylabel("v6.3 depth (km below sea level)")
             a.grid(color="#e6e6e6", lw=0.6)
-    ax[0, 0].legend(loc="lower right", markerscale=2)
+    ax[0, 0].legend(loc="upper right", markerscale=2, fontsize=14)
     fig.suptitle("v6.3 against Lange 2026 at Blanco", fontsize=19)
     fig.tight_layout()
     fig.savefig(OUT / "F1_depth_vs_lange.png", dpi=150)
@@ -681,8 +689,11 @@ def figures(E):
     land = inb[inb.depth_km <= 0]
     ou = obs[obs.index.isin(used)]
     lu = land[land.index.isin(used)]
-    a.scatter(ou.lon, ou.lat, marker="^", s=90, facecolor="#f47230", edgecolor="k", lw=0.6, zorder=4,
-              label=f"OBS with used arrivals ({len(ou)})")
+    x9 = ou.index.str.endswith(".X9")
+    a.scatter(ou[x9].lon, ou[x9].lat, marker="^", s=100, facecolor="#f47230", edgecolor="k", lw=0.6, zorder=4,
+              label=f"X9 OBS with used arrivals ({int(x9.sum())})")
+    a.scatter(ou[~x9].lon, ou[~x9].lat, marker="v", s=90, facecolor="#666666", edgecolor="k", lw=0.6, zorder=4,
+              label=f"other OBS with used arrivals ({int((~x9).sum())})")
     a.scatter(obs[~obs.index.isin(used)].lon, obs[~obs.index.isin(used)].lat, marker="^", s=60, facecolor="none",
               edgecolor="#f47230", lw=0.8, zorder=4, label=f"OBS, no used arrival ({(~obs.index.isin(used)).sum()})")
     a.scatter(lu.lon, lu.lat, marker="s", s=60, facecolor="#00b894", edgecolor="k", lw=0.6, zorder=4,
@@ -693,7 +704,8 @@ def figures(E):
     a.set_xlabel("longitude")
     a.set_ylabel("latitude")
     a.set_title("Blanco: resolved and other v6.3 events")
-    a.legend(loc="lower left", fontsize=13, framealpha=0.9)
+    a.legend(loc="lower left", fontsize=14, framealpha=0.9)
+    a.set_axisbelow(True)
     a.grid(color="#e6e6e6", lw=0.6)
     fig.tight_layout()
     fig.savefig(OUT / "F2_map.png", dpi=150)

@@ -127,4 +127,16 @@ p-values (D-B187). Compute: at most 16 cores, nice 15, at most 0.5 core-h.
 
 ## Deviations
 
-(none yet)
+
+1. 17:52 PST, after the first fit of all four regions (bug fix, no effect on traces). The v0 lit_dois column
+   separates DOIs with ';', and two GSA DOIs contain ';2'; the first parse cut them. The parse now rejoins pieces that
+   do not start with "10.". The fit is deterministic; the rerun gave the same 41 traces with the same geometry and
+   stability scores.
+2. 17:52 PST, post hoc, printed beside (no effect on class): column posthoc_v0_comcat_based lists v0 "known
+   structure" rows excluded because their basis cites ComCat that a trace would match under the section 6 geometry
+   rule.
+3. 17:52-17:54 PST, maps only: offshore forearc map in two panels (Cape Mendocino zoom, whole strip); epicentres drawn
+   darker; legend below the panels.
+4. 17:53 PST, DOI check: "resolved" means the doi.org handle API returns responseCode 1 and content negotiation
+   returns a CSL title. A plain HEAD request returned 403 or 405 at the publisher for 17 of the 29 DOIs (bot blocks);
+   all 29 have a registered handle and a title (doi_resolution.csv).

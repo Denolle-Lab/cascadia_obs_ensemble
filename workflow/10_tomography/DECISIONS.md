@@ -2216,3 +2216,31 @@ the main session's four recommendations of 15:2x PST:
 Primary configuration of the swarm share (with D-B205, D-B207): v4B places + McBrearty M, per-segment threshold, link
 cut max(10 km, Wells and Coppersmith 1994 rupture length of the parent), both typing rules; v4B-v61M, v6.3 and v6.1 as
 catalog-version checks; intervals and the time-shuffled level beside each share (D-B187).
+
+### D-B209 Resolved-depth check (review R1) on v6.3 at Blanco first; if it passes, relocate v4B's own picks with NonLinLoc in the v0.5.2 grids, no tomoDD offshore (adopted 2026-12-15 16:17 PST, PI)
+PI, main session, 2026-12-15 16:17:19 PST (transcript 89faece1 line 24622), verbatim: "yes, run the resolved-depth
+check first and remotely incase i have to log off". It answers the main session's question: "Want me to run the
+resolved-depth check on v6.3 at Blanco now, and, if it passes, relocate v4B's own picks with NonLinLoc in the v0.5.2
+grids without tomoDD offshore?" Context: no full v4B run through the v6.3 chain exists; the D-B158-D-B161 pilot, the
+ray-tracer fix (D-B162) and the D-B201-D-B204 Blanco tests found no correction that brings offshore depths to the
+literature, and far from the OBS our picks do not fix depth (strategy_review_1214/REPORT.md, R1). Correction recorded
+here: the D-B204 Blanco test relocated v6.3 (v4.1) events, not v4B; the main session's 12-15 answer had filed it
+under v4B tests.
+- Step 1 (R1 as written in strategy_review_1214/REPORT.md section 5; < 0.1 core-h, cap 0.5, no relocation): v6.3 at
+  Blanco matched to Lange 2026 (the S3 set, /wd4/mdenolle_depthfix/B3/score_s3/s3_events_PRIVATE.csv). An event is
+  "resolved" when (i) a station with an S pick lies within 10 km of the v6.3 epicentre, (ii) the NonLinLoc 68 % depth
+  interval is at most 4 km wide, (iii) the misfit has no second minimum. The operational form of (ii) and (iii) is
+  written down before any Lange depth is looked at. Pass: the 95 % interval of Spearman against Lange for resolved
+  events lies entirely above that of the other events, under both datum readings (bsl, the judge per D-B196, and bsf).
+  Intervals by block bootstrap over the S3 25 km cells. Values and intervals only (D-B187).
+- Step 2, only if step 1 passes: relocate McBrearty's own v4B picks (data/catalog_v4B/Cascadia_picks_ver_2.csv) with
+  NonLinLoc in the production v0.5.2 grids, as v6.3's final pass with v6.3's final station terms, and the
+  correlated, travel-time-scaled error model of D-B201 arm (c) (LOCGAU 0.1 30.0, LOCGAU2 0.02 0.1 2.0, oct-tree as
+  arm (c)). No tomoDD offshore. The product (working name v4B-NLL, not registered) carries epicentres and origin times
+  for every event and a depth with its interval, flagged resolved or not by the step 1 rule. One short report with
+  figures (Axial, Blanco, Gorda maps and sections; resolved depths against Lange at Blanco), and the swarm labels on
+  v4B-NLL as a fourth catalog-version check (D-B208 configuration). Cap 150 core-h, at most 48 cores at nice 15,
+  scratch on /wd4. If step 1 fails: stop and report; no relocation.
+- Runs detached in the tmux study session v4b_ds so it survives the PI logging off; results and status in its run
+  folder (20261207-v4b-downstream) and the handoff file.
+- Nothing registered, published or committed with v4B or v6.3 data; private local pages; McBrearty attribution.

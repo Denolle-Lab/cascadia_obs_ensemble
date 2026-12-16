@@ -145,3 +145,14 @@ Written 2026-12-15 14:34 PST by the v4b_ds study lead (label corrected from 14:3
       over its duration is at most 0.2. This is a descriptive distance, not a test.
     The table gives one line per cluster, with both numbers, on every arm. It also gives the same numbers for the
     Fortuna clusters, whether or not they meet the rule.
+- D-B210 (PI, 2026-12-15 16:30 PST, "yes, treat the Fortuna stream as one unit"; amends the D-B208 persistent-source
+  rule). Written 2026-12-15 16:31 PST by the v4b_ds study lead, before any D-B210 label or share was computed.
+  - The Fortuna stream is one unit: every labelled event (set L) whose epicentre lies within 5.0 km (great-circle,
+    R = 6371 km) of 40.59 N, 124.09 W and whose origin time falls from 2014-02-01T00:00:00 to 2015-01-31T23:59:59.999
+    UTC inclusive is "persistent source" under rule 1 and rule 2, whatever its cluster, type or earlier label.
+  - Every other event keeps its D-B208 label, role, cluster ID and cluster type. A D-B208 persistent-source event
+    outside the box goes back to its D-B207 label (the D-B208 cluster rule is replaced, not added to); clusters cut
+    by the box keep their type for the members outside it.
+  - Shares, bootstrap (1,000 draws, D-B208 seeds) and the carried D-B207 shuffled level as in D-B208; GS is reported
+    with the unit (own share) and without it (removed from L_s); box events outside GS are listed and relabelled the
+    same way, and any segment row that changes is named.

@@ -2333,3 +2333,23 @@ station set check". Answer to the main session's question after the D-B213 repor
   the FA-04 and FA-06 orientations could come from the station geometry.
 - One sanity check per step; intervals, no p-values. Runs in the tmux study v4b_ds; stop to ask before 10 USD of
   tokens for this entry. Private, local.
+
+### D-B215 Conclude the scientific interpretation; technical report of every test (passed, failed, stopped) and full methods for the supplement; target Science Advances (adopted 2026-12-16 10:52 PST, PI)
+PI, main session, 2026-12-16 10:52:58 PST (transcript 89faece1 line 25888), verbatim: "ok we need to conclude on the
+scientific interpretation, list in a technical report all of the test we did, what has failed, document all methods,
+most of it will be in supplementary materials, we are still looking for a science advances".
+- Scope: the single Science Advances paper (one paper, 2026-11-22; story D-B121, headline D-B181/182: swarm share is
+  higher at hot plate boundaries). Every test that bears on it, from the catalogs and locations to the swarm labels
+  and the physics, including the failed and stopped ones (depth, D-B211; S1, D-B185; p-values, D-B187).
+- Three deliverables in the v4B downstream run folder:
+  1. the scientific conclusion: the claims the data support with their numbers and intervals, strength words, what is
+     not claimed, the explanations that cannot be separated, and what the paper would put in the main text. A
+     proposal for the PI to accept or change;
+  2. the technical report: every test with its question, method, data, result, status (used, failed, superseded,
+     stopped, not run) and references (D-B, EL, commit, file), with a section on what failed and why;
+  3. the methods, complete for everything the final results use, laid out as supplement sections with the
+     supplement figure and table list.
+- Existing results only; no new analyses. Not run: the D-B214 optional tests (S-pick noise window, FA-06 on OBS-pick
+  events) and the swap rerun with McBrearty's trained correction; they are listed as open.
+- Nothing is written to Overleaf or the paper branches (manuscript edits are bullets only, on request). Private, local.
+- Runs in the tmux study v4b_ds; stop to ask before 60 USD of tokens for this entry.

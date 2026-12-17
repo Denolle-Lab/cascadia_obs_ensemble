@@ -2406,3 +2406,23 @@ can share"
 - Not decided here: D-B216 (stop the polarity route or not; the ComCat moment tensors). The PI asked what polarity the
   Blanco agreement was compared to.
 - Runs in the tmux study v4b_ds; stop to ask before 30 USD of tokens for this entry.
+
+### D-B219 v4B goes on the private Zenodo draft (amends D-B158, D-B212: v4B now allowed on Zenodo, private draft only) (adopted 2026-12-17 15:38 PST, PI)
+PI, main session, 2026-12-17 15:38:11 PST (transcript 89faece1 line 27256), verbatim: "upload the v4b on zenodo".
+Follows D-B218 ("v4b will be public - it's just private now so that we can share") and the PI's question on how to
+share the picks with a new colleague.
+- Content: McBrearty's two v4B files as received (Cascadia_relocated_file_ver_2.csv, 171,459 events, md5 11876cc6...;
+  Cascadia_picks_ver_2.csv, 2,502,107 picks, md5 2ea43199...), a README (catalog_v4B_README.md: provenance,
+  columns, counts, consistency checks, attribution, not for redistribution) and MD5SUMS, as catalog_v4B.zip plus the
+  README as its own file. Staging: /wd1/mdenolle_data/picks_share/catalog_v4B/. None of our derived per-event v4B
+  products (labels, matches, v4B-NLL) and no v6.3 data.
+- Where: the private working-copy draft 23084158 only, like catalog v4.1; never published, no DOI. Anyone holding a
+  share link to the draft sees v4B.
+- Amends the "v4B stays out of Zenodo" lines of D-B158, D-B160/D-B161 and D-B212 for this private draft. git and
+  public pages are unchanged (v4B event data stay out; the D-B218 page exceptions stand).
+- State at entry: Zenodo answers 500 to every upload above 1-5 MB on both upload APIs since 15:40 (a 1 MB test
+  passes, 5 MB fails; no proxy). The README went up at 15:51 (md5 OK). A detached job (retry_upload.sh, pid in
+  retry.pid) probes with 5 MB every 30 min for at most 48 h, then uploads the zip, checks its md5 and adds a v4B
+  bullet to the draft description; markers UPLOADED / FAILED / GAVE_UP, log upload.log.
+- Not decided here: the PI's next message, "we may need a simpler way to share the ver6 picks and a simple zenodo"
+  (15:39), waits for her answer on a proposal.

@@ -2384,3 +2384,25 @@ around all types of plate boundaries."
   subducting slab and quiet megathrust, plate interiors, arc), with the swarm share by segment as one result in it.
 - The rest of D-B215 (claims C1-C15, what is not claimed, the technical report and the methods) stands.
 - No new work queued by this entry; follow-ups wait for the PI's go.
+
+### D-B218 Conclusion and technical report on a GitHub page; plate-wide reframing in bullet points; comparison table with other catalogs (matched and missed); v4B will be public; Fortuna match dropped (adopted 2026-12-17 11:57 PST, PI)
+PI, main session, 2026-12-17 11:57:37 PST (transcript 89faece1 line 26571), verbatim: "for blanco agreement, what
+polarity are you comparing it too? output the conclusion tech report into GH page. I agree with the follow up on teh
+plate wide framing, make sure that you just write bullet points and no prose. yes build a table to compare with other
+catalogs (include: matched & missed), don't worry about fortuna. v4b will be public - it's just private now so that we
+can share"
+- GitHub page: the D-B215 conclusion, technical report and methods (one HTML file with the D-B216 addenda) go on
+  gh-pages under shared/v4b-downstream/conclusion-db215/. Fifth public exception to the no-public-v4B/v6.3 rule:
+  text and figures only, no event tables, noindex, an unpublished-data banner and a D-B217 note. Updated when the
+  reframing is done.
+- v4B will be public; it is private now so that it can be shared. The Science Advances data-availability point
+  (CONCLUSION_DB215.md section 5) is met by the planned release.
+- Reframing for D-B217 (the most comprehensive catalog across one plate, all boundary types): sections 5-7 of
+  CONCLUSION_DB215.md rewritten as bullet points only, no prose.
+- Comparison table: our catalog against the other catalogs of the region (published and network), with event counts,
+  period, area, magnitude range, boundary types covered, and matched and missed counts in both directions (theirs
+  matched in ours, theirs missed by ours, ours not in theirs), using McBrearty's matcher. Bullets and tables only.
+- Fortuna against Morton et al. 2023: dropped.
+- Not decided here: D-B216 (stop the polarity route or not; the ComCat moment tensors). The PI asked what polarity the
+  Blanco agreement was compared to.
+- Runs in the tmux study v4b_ds; stop to ask before 30 USD of tokens for this entry.

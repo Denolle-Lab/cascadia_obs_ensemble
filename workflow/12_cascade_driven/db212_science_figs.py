@@ -105,6 +105,22 @@ def pb2002(ax, bbox, **kw):
             ax.plot(c[:, 0], c[:, 1], **kw)
 
 
+def pb2002_in_frame(code):
+    """The PB2002 PA-JF line in the (s, u) frame of a D-B116 section (pbv2_common.SECTIONS)."""
+    sys.path.insert(0, "/home/mdenolle/wt_v4b_ds/workflow/11_paper_plan")
+    from pbv2_common import SECTIONS
+    sec, S, U = SECTIONS[code], [], []
+    for f in json.load(open(PB2002))["features"]:
+        n = f["properties"].get("Name") or ""
+        if "PA" in n and "JF" in n:
+            c = np.array(f["geometry"]["coordinates"])
+            c = np.concatenate([np.linspace(c[i], c[i + 1], 50) for i in range(len(c) - 1)])
+            s, u = sec.su(c[:, 0], c[:, 1])
+            m = (s >= 0) & (s <= sec.length) & (u >= sec.uwin[0]) & (u <= sec.uwin[1])
+            S.append(np.where(m, s, np.nan)); U.append(np.where(m, u, np.nan))
+    return np.concatenate(S), np.concatenate(U)
+
+
 def epicentres_p80():
     e = pd.read_parquet(CAT, columns=["lon", "lat", "spatial_sigma_km", "is_earthquake_v4b"])
     e = e[e.is_earthquake_v4b.astype(bool) & (e.spatial_sigma_km <= P80_KM)]
@@ -233,8 +249,13 @@ def fig3():
         for a in (a1, a2, a3):
             a.axvline(s, color=col, ls="--", lw=1.6)
         a1.text(s + 2, yy, txt, fontsize=14, color=col, va="top", transform=a1.get_xaxis_transform())
-    a1.axhline(0, color="#c00000", lw=1.4, label="PB2002")
-    a1.set_ylabel("pick offset (km)\n+ north")
+    # corrected 2026-12-18: y = 0 is the straight line of the Blanco v2 frame; PB2002 is drawn at its own place in it
+    a1.axhline(0, color="0.6", lw=1.2, ls=":", label="straight reference line")
+    sp, up = pb2002_in_frame("BL")
+    sp = np.where(sp > 3, sp, np.nan)                    # leave out the Gorda Ridge step at the east end
+    a1.plot(sp, up, color="#c00000", lw=1.6, label="PB2002")
+    a1.set_ylim(-19, 11)
+    a1.set_ylabel("position across strike (km)\n+ north")
     a1.legend(loc="lower left", ncol=1)
     a1.set_title("Blanco: axis position and swarm share along strike")
     colc = {"R": "#e07b00", "N": "#1f5fbf", "X": "#7f7f7f"}

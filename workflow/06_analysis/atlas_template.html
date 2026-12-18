@@ -1356,7 +1356,8 @@ seg("segTier", v => { F.tmax = v; EU.uTierMax.value = v; refresh(); });
 // Catalog switch: same events, positions and depths from the catalog shown (tier U / not located: reference location,
 // drawn as a ring). The reference (v4) and the catalogs marked datum_open (v4B) have an unconfirmed datum; the others are km below sea level,
 // so the datum switch applies to those views only. Compare: events at their B location, coloured by B − A.
-const SUB4 = $("sub").textContent;
+const OPEN0 = Math.max(0, CATS.findIndex(c => c.open));   // the view the page opens on (builder: --open, D-B222)
+const SUB4 = (OPEN0 ? `Catalog ${CATS[0].id}, shown for comparison. ` : "") + $("sub").textContent;
 const catName = k => CATS[k].id + stTag(CATS[k]);
 const viewCat = () => F.cmp ? F.cb : F.cat;
 function tierSrc() {                         // catalog whose tiers are shown / filtered
@@ -2093,7 +2094,7 @@ function setPanel(id, open) {
 }
 PANELS.forEach(id => setPanel(id, !PHONE && (id === "controls" || id === "legend")));   // Places and Time from the toolbar
 document.querySelectorAll("#toolbar button").forEach(b => b.onclick = () => setPanel(b.dataset.p, $(b.dataset.p).classList.contains("closed")));
-applyView(); layoutPanels();
+setCatalog(OPEN0); layoutPanels();
 camera.position.set(0, 900, 900); controls.target.set(0, 0, 0);
 applyHash();
 $("loading").remove();

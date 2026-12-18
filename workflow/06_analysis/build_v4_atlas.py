@@ -69,6 +69,8 @@ tier filter are hidden (the page hides them when no catalog has tiers) and toolt
 layer is byte-identical to the D-B163 page:
   ... --catalogs v4.1 --v4b data/catalog_v4B/Cascadia_relocated_file_ver_2.csv --catalog2 v4B \\
       --catalog-before none --clusters none --out /tmp/cascadia_atlas.html
+D-B222 (2026-12-18, PI: v4B for the whole paper and the dashboard): the page opens on v4B, marked "Catalog of the
+paper"; v4.1 stays as the second view, for comparison. Same command with --open v4B; the data arrays do not change.
 v4B events are matched to the v4.1 events on raw_ID (the GENIE detection index; v4B IDs are renumbered). The v4B
 events without a v4.1 match are appended to the event set (drawn in the v4B view only); the v4.1 events without a v4B
 match are not drawn in the v4B view. v4B keeps the 21 one-day-early dates that catalog v4 fixed: the v4 fix of
@@ -270,6 +272,7 @@ SEL = {"rel": None, "rel_label": None, "rel_note": None, "before": None, "before
 # unpublished), same columns as catalog v4. Not in the registry: read from disk at build time, never committed.
 V4B = {"file": None, "id": "v4B", "label": "v4B (McBrearty, GENIE + GraphDD, version 2, unpublished)",
        "date": "2026-12-06", "fix_tol_s": 60.0}
+OPEN = {"id": None}      # catalog view the page opens on (main(): --open; None = the reference)
 
 # Earthquake families (colour mode Cluster): nearest-neighbour clustering of one registry catalog (main(): --clusters,
 # --clusters-catalog). Files are looked up in CLU["dir"], then data/<CLU_REPO>/ in the data folders, then on CLU_GIT_REF.
@@ -1132,6 +1135,8 @@ def main(argv=None):
                     "in his csv format (e.g. data/catalog_v4B/Cascadia_relocated_file_ver_2.csv, a path under data/ is "
                     "also looked up in the data folders); read at build time, matched to the reference on raw_ID; "
                     "'none' (default): not shown. --catalog2 v4B makes it the default B of Compare")
+    ap.add_argument("--open", metavar="ID", help="catalog view the page opens on, marked as the catalog of the paper "
+                    "(D-B222: v4B); default: the reference catalog")
     ap.add_argument("--catalog-before-label", help="its name on the page (default: its registry label)")
     ap.add_argument("--clusters", default=str(CLU_DIR), help="folder of the clustering outputs (events_zbz_<tag>.csv.gz, "
                     f"families_zbz_<tag>.csv, sensitivity_zbz.csv; tag from --clusters-catalog, e.g. v60; default {CLU_DIR}; files missing there are read from "
@@ -1171,6 +1176,7 @@ def main(argv=None):
         V4B["file"] = f
     elif a.catalog2 == V4B["id"]:
         raise SystemExit("--catalog2 v4B needs --v4b FILE")
+    OPEN["id"] = a.open
     CLU.update(dir=None if a.clusters.lower() == "none" else Path(a.clusters), **clu_for(a.clusters_catalog))
     ev, ev_meta = events()
     ter, ter_meta = terrain()
@@ -1178,6 +1184,12 @@ def main(argv=None):
     fa, fa_meta = faults()
     mc, mc_meta = mc_grids(ev_meta["cats"])
     tm, tm_meta = tomo_model(a.model) if a.model else (None, None)
+    if OPEN["id"]:
+        hit = [k for k in ev_meta["cats"] if k["id"] == OPEN["id"]]
+        if len(hit) != 1:
+            raise SystemExit(f"--open {OPEN['id']}: not a catalog of this page ({[k['id'] for k in ev_meta['cats']]})")
+        hit[0]["open"] = True
+        hit[0]["sub"] = "Catalog of the paper. " + (hit[0].get("sub") or hit[0]["label"] + ".")
     payload = {
         "meta": dict(lon0=LON0, lat0=LAT0, region=REGION, regions=[dict(key=k, label=l, box=b) for k, l, b in REGIONS],
                      events=ev_meta, terrain=ter_meta, slab=sl_meta, faults=fa_meta, mc=mc_meta, tomo=tm_meta,

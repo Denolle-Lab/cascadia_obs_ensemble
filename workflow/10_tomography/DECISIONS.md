@@ -2426,3 +2426,25 @@ share the picks with a new colleague.
   bullet to the draft description; markers UPLOADED / FAILED / GAVE_UP, log upload.log.
 - Not decided here: the PI's next message, "we may need a simpler way to share the ver6 picks and a simple zenodo"
   (15:39), waits for her answer on a proposal.
+
+### D-B220 A second private Zenodo draft with the ver6 picks only, assembled, in QuakeScope's Parquet layout (adopted 2026-12-18 09:15 PST, PI)
+PI, main session, 2026-12-18 09:15:21 PST (transcript 89faece1 line 27627), verbatim: "go with the second private zenodo
+draft, look back at the quakescope project on how we prepared the datasets for S3 on parquet, make sure it's still
+compatible". It answers the main session's proposal of 2026-12-17 (after "we may need a simpler way to share the ver6
+picks and a simple zenodo", 15:39).
+- New private Zenodo draft (never published, no DOI), separate from 23084158, which stays as it is. One share link per
+  colleague, each revocable alone; links are kept in a new file, the old ~/zenodo_picks_share_link.txt is untouched.
+- Content: the ver6 table (73,636,558 picks) already assembled, so nobody rebuilds it from ver3 + deltas.
+- Format: QuakeScope's (SeisSCOPED/QuakeScope docs/data_access.md and sb_catalog/src/parquet_writer.py PICK_SCHEMA at
+  9243c668, 2026-11-18; live obs objects read 2026-12-18): Hive partitions picks/network=NET/year=YYYY/month=MM/,
+  columns tid, cha, pha, start, peak, end (timestamp ms), conf, amp, amp_vel (float32), rid (string), zstd with
+  dictionary; stations.parquet (id, network_code, station_code, location_code, channels, latitude, longitude,
+  elevation, start_date, end_date as date32, 3000-01-01 for open); runs/<rid>.json.
+- ELEP mapping: tid = station_id, cha = band_inst, pha = label, start/peak/end = trigger_onset/pick_time/trigger_offset,
+  conf = max_prob (NaN where the first runs kept none). amp and amp_vel stay NaN: Route A amplitudes are not
+  QuakeScope's (window, component rule), as QuakeScope's own 2025 catalogue leaves amp_vel empty. One extra column,
+  pick_id, keeps the join to the ver5/ver6 amplitude files and to the catalog v4 picks. rid names the pick-table
+  version that added the pick (elep-ver3, -ver4, -ver5, -ver6).
+- Zenodo holds no folders and at most 100 files: the partition tree goes in one zip per year, plus stations.parquet,
+  the run records, a README and MD5SUMS.
+- Not decided here: amplitudes and v4B in the new draft (both stay in 23084158 for now).

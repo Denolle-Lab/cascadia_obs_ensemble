@@ -2448,3 +2448,19 @@ picks and a simple zenodo", 15:39).
 - Zenodo holds no folders and at most 100 files: the partition tree goes in one zip per year, plus stations.parquet,
   the run records, a README and MD5SUMS.
 - Not decided here: amplitudes and v4B in the new draft (both stay in 23084158 for now).
+
+### D-B221 Present every relocation experiment, failed ones included; bullet-point record of the swarm relocations (adopted 2026-12-18 14:50 PST, PI)
+PI, main session, 2026-12-18 14:50:27 PST (transcript d1fa366d line 7817), verbatim: "we are presenting everything. does
+any of the relocation methods of the swarm will make sense? we need to document what we have experimented. do not write
+any prose, just bullet points." It follows the main session's status report on v4B with NonLinLoc-SSST and the paper
+structure, which had proposed to drop or move some sections.
+- Reading (main session): nothing tested is left out; what failed goes to the supplement with its result. The proposal
+  to drop the velocity-structure section is withdrawn until the PI says otherwise.
+- Record: /wd1/mdenolle_data/paper_plan/relocation_experiments_1218/RELOCATION_EXPERIMENTS.md (bullets only, private:
+  v6.3 and v4B), from the existing reports.
+- One read-only check added (check_bl2012_expansion.py): on the same 206 events of BL-2012-10, the first-day growth in
+  map view is present in GrowClust3D (D 23.2 m^2/s), v6.3 (28.0) and v4B (26.6, McBrearty matcher, epicentral), so
+  GrowClust3D does not create it. With all swarm events of v6.3 or v4B it does not show. No intervals computed. No
+  relocation run, no catalog changed.
+- Not decided here: v4B with McBrearty's locations as the catalog of the whole paper (D-B057 still says NonLinLoc
+  locations; D-B205 covers the swarm share only); the new outline; a public page for the record.

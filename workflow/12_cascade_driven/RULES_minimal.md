@@ -156,3 +156,17 @@ Written 2026-12-15 14:34 PST by the v4b_ds study lead (label corrected from 14:3
   - Shares, bootstrap (1,000 draws, D-B208 seeds) and the carried D-B207 shuffled level as in D-B208; GS is reported
     with the unit (own share) and without it (removed from L_s); box events outside GS are listed and relabelled the
     same way, and any segment row that changes is named.
+- D-B223 (PI, 2026-12-18 15:53 PST, "yes, move those 121 events and rerun the swarm shares"). Written 2026-12-18 15:57 PST by the main
+  session, before any D-B223 label or share was computed.
+  - Cause: the Mendocino test of pb_common.assign_segments used the nearest trace of any transform class south of 41 N.
+    The short Gorda Ridge offset at 41.05 N is one, so ridge events at 40.92-41.00 N, 47-56 km from the Mendocino
+    transform, were labelled MFZ.
+  - Rule: MFZ = within 15 km of the Mendocino transform's own trace (sections MFZ* of the adopted axes), south of 41 N.
+    Every other test, its order and its distance stay as they were. Applied to all catalog events on the four arms.
+    PB_MFZ_RULE=any_otf gives the earlier segments.
+  - Labelled events that move on the primary arm: 109 of the 121 counted on 2026-12-18. The other 12 lie 9-12.5 km from
+    the west end of the Mendocino trace and stay MFZ; none is a swarm event under either typing rule.
+  - Station epochs and gaps are rebuilt on each arm with the new segments; clustering, per-segment thresholds, link cut,
+    typing rules, 1,000 draws, seeds and 20 shuffles as in D-B207/D-B208; Fortuna box as in D-B210.
+  - One check: on the earlier labels the new script gives FINAL_DB210/final_shares.csv, and segments other than MFZ and
+    GR keep their D-B210 values.

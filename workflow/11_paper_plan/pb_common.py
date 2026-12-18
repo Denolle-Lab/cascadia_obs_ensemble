@@ -54,6 +54,13 @@ AXES_FILES = {"gmrt": ROOT / "data/paper_plan/plate_boundaries/plate_axes_v1.csv
               "v2": ROOT / "data/paper_plan/plate_boundaries_v2/plate_axes_v2_adopted.csv",
               "v2proposal": ROOT / "data/paper_plan/plate_boundaries_v2/plate_axes_v2_proposal.csv"}
 AXES_FILE = Path(_env("PB_AXES_FILE", AXES_FILES.get(AXES, AXES_FILES["gmrt"])))
+# D-B223 (PI, 2026-12-18): the Mendocino segment (MFZ) is tested against the Mendocino transform's own trace. The earlier
+# rule used the nearest trace of ANY transform class south of 41 N; the short offset of the Gorda Ridge at 41.05 N is one,
+# so ridge events up to 56 km from the Mendocino transform were labelled MFZ. PB_MFZ_RULE=any_otf reproduces the
+# segments of every result before D-B223 (D-B115 to D-B222).
+MFZ_RULE = _env("PB_MFZ_RULE", "own_trace")
+if MFZ_RULE not in ("own_trace", "any_otf"):
+    raise ValueError(f"PB_MFZ_RULE={MFZ_RULE}: use own_trace or any_otf")
 SLAB = Path("/home/mdenolle/cascadia_obs_ensemble/data/slab2/cas_slab2_dep.xyz")
 OUT = Path(_env("PB_OUT", ROOT / "data/paper_plan/plate_boundaries"))  # small tables (git)
 BIG = Path(_env("PB_BIG", WD1 / "paper_plan"))                          # page, figures, large tables
@@ -113,7 +120,9 @@ SEGMENT_RULE = [
     (f"MTJ: within {R_MTJ_KM:.0f} km of the triple junction (" + ("v2 proposal: where the Mendocino transform meets "
      "the PB2002 subduction trace" if AXES == "v2proposal" else "PB2002: southern end of the JF\\NA subduction trace")
      + ")."),
-    f"MFZ: within {D_AXIS_KM:.0f} km of the PA-JF transform trace, south of 41 N.",
+    (f"MFZ: within {D_AXIS_KM:.0f} km of the Mendocino transform's own trace, south of 41 N (D-B223)."
+     if MFZ_RULE == "own_trace" else
+     f"MFZ: within {D_AXIS_KM:.0f} km of the PA-JF transform trace, south of 41 N."),
     f"Ridges: within {D_AXIS_KM:.0f} km of a PA-JF spreading axis: GR south of 43 N, JR 43-48.35 N, "
     "EXR north of 48.35 N.",
     f"Explorer region, rest: SOV within {D_AXIS_KM:.0f} km of a transform step, else EXP.",
@@ -194,6 +203,20 @@ def pb2002(axes=None):
     return pts, sub, tj
 
 
+def mendocino_trace(axes=None):
+    """Densified trace of the Mendocino transform alone (sections MFZ* of the axes file), or None where the axes file has
+    no such sections (PB2002 and GMRT axes)."""
+    ax = axes or AXES
+    f = AXES_FILE if ax == AXES else AXES_FILES.get(ax)
+    if ax == "pb2002" or f is None or not Path(f).exists():
+        return None
+    a = pd.read_csv(f)
+    a = a[(a.kind == "OTF") & a.section.astype(str).str.startswith("MFZ")]
+    if a.empty:
+        return None
+    return np.vstack([_densify(g[["lon", "lat"]].values) for _, g in a.groupby("section", sort=False)])
+
+
 def dist_to_trace(lon, lat, xy):
     """Horizontal distance (km) of points to the nearest point of a densified trace."""
     from scipy.spatial import cKDTree
@@ -258,7 +281,9 @@ def assign_segments(c: pd.DataFrame, axes=None) -> pd.DataFrame:
     put(reg == "Blanco", "BL")
     put(reg == "Endeavour", "EN")
     put(d_tj <= R_MTJ_KM, "MTJ")
-    put((d_otf <= D_AXIS_KM) & (lat < 41.0), "MFZ")
+    mend = mendocino_trace(axes) if MFZ_RULE == "own_trace" else None
+    d_mfz = d_otf if mend is None else dist_to_trace(lon, lat, mend)
+    put((d_mfz <= D_AXIS_KM) & (lat < 41.0), "MFZ")
     near_r = d_osr <= D_AXIS_KM
     put(near_r & (lat < 43.0), "GR")
     put(near_r & (lat >= 43.0) & (lat < 48.35), "JR")

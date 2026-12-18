@@ -2464,3 +2464,19 @@ structure, which had proposed to drop or move some sections.
   relocation run, no catalog changed.
 - Not decided here: v4B with McBrearty's locations as the catalog of the whole paper (D-B057 still says NonLinLoc
   locations; D-B205 covers the swarm share only); the new outline; a public page for the record.
+
+### D-B222 v4B with McBrearty's locations is the catalog of the whole paper and of the public atlas; the paper outline is written in bullets (adopted 2026-12-18 15:32 PST, PI)
+PI, main session, 2026-12-18 15:32:50 PST (transcript d1fa366d line 8039), verbatim: "yes, record v4B for the whole
+paper, the dashboard, write the outline. Did we find anything interesting between in Vp/Vs ratios on fault zone? anything
+interesting alongstrike of these plate boundaries?" It answers the open points of D-B221.
+- Paper: every figure, table and number of the main text uses catalog v4B (GENIE + GraphDD, version 2, 171,459 events),
+  with McBrearty's locations and his magnitudes (D-B205). This extends D-B205 from the swarm share to the whole paper
+  and supersedes D-B057 (paper hypocentres from the final NonLinLoc relocation).
+- v4.1 and the NonLinLoc catalogs (v5.x, v6.x) are comparisons, in the supplement (D-B221).
+- Offshore depths of v4B are not used (D-B211): epicentres and times only.
+- "The dashboard" is read as the public 3D atlas (gh-pages index.html). v4B is already on it (D-B163); it becomes the
+  view the page opens on. v4.1 stays as a second view. The attribution, the depth-datum caveat and "unpublished" stay.
+- Outline: bullets only, private folder /wd1/mdenolle_data/paper_plan/paper_outline_1218/. It follows the order shown to
+  the PI on 2026-12-18. Nothing goes to Overleaf without her go.
+- Not decided here: the paper title; whether the triple junction and forearc get a main figure; a public page for the
+  relocation record; the release date of v4B.

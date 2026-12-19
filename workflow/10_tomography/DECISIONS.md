@@ -2763,3 +2763,17 @@ Mendocino for the supplement, all relocated catalogs with their own best vel mod
   - Map view only offshore; depths are not a result (D-B211).
 - Rules before the first production location: /wd1/mdenolle_data/paper_plan/v4b_reloc_1219/production/RULES.md.
 - Entered 12:02 PST.
+- Results (12:25 PST, main session; code analysis/v4b-downstream ba3766e0, folder db232_v4b_regional; record
+  v4b_reloc_1219/production/README.md). Models: v0.5.2 at Axial and Nootka, v0.5.3-B at Mendocino. 60,918 events, 60,598
+  located. Median distance to published epicentres, same events, v4B then relocated:
+  - Axial: 2.9 to 0.4 km (cabled array, days not used for the terms); 2.5 to 0.5 km (Wilcock et al. 2016, not used).
+  - Nootka: 5.4 to 3.0 km (Hutchinson et al. 2023, other days); 7.7 to 5.5 (Littel et al. 2023) and 9.1 to 7.1 km
+    (Earthquakes Canada), neither used. 1,437 of 2,110 events are within reach of the terms.
+  - Mendocino west of 124.6 W: 6.5 to 4.0 km (Niksejel and Zhang 2026, not used). East of it the relocation is worse
+    than v4B: 1.8 to 2.8 km (northern California double difference) and 3.3 to 5.0 km (Niksejel and Zhang 2026). The
+    relocated epicentres there are flagged as not recommended. The line at 124.6 W was chosen after seeing this.
+  - v6.3, which uses no published catalog, does as well at Axial and Nootka against the catalogs not used for the terms.
+- Supplement: Figures S16 and S17, Tables S9 (relocated catalogs with their models) and S10 (best model by region),
+  short bullets in section 6 and Methods. gh-pages 3e54a380 (replaces a984902a). Report inventory: 183 experiments.
+- Product: v4B_regional_relocation.zip on the private Zenodo draft 23084158 (md5 e537b9f5f447853b797ed1092dbda063).
+- v4B stays the catalog of the main text. Grids on /wd4/mdenolle_231 are kept until the PI says they can go.

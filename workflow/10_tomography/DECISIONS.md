@@ -2738,3 +2738,17 @@ out? all events that belong to our catalogs will be public (it's okay if we with
   Part A: ten models against S minus P times at independently published positions. Part B: pilot relocation of about
   2,900 v4B events in the same models, scored on those positions.
 - Results follow in this entry. Entered 09:18 PST.
+- Results (10:06 PST, main session; code analysis/v4b-downstream 01d91b6b, folder db231_v4b_reloc; record v4b_reloc_1219/README.md):
+  - Models: no single best one. S minus P misfit (rms of station medians): Blanco deep sea 0.35 s in v0.4.2 against 0.77
+    in v0.5.2 and v0.5.3; Mendocino shelf and slope 0.59 in v0.5.3-B against 0.89 in v0.5.2; Mendocino deep sea 0.90
+    against 1.22; Oregon-Washington shelf a tie; land alike. The picks do not show the sediment delay of the v0.5.2
+    deep-sea columns (rank correlation -0.82 over 57 stations): sediment too slow, or S picks that are S-to-P
+    conversions; not separated.
+  - Relocation of the whole of v4B: not worth proposing by the rule written before. Station terms from the events
+    themselves pass in 2 of 5 regions at best (v0.5.2) and make Blanco epicentres worse in all four models.
+  - Terms anchored to reference events, tested on the other half of the region (arm added after the scores were seen),
+    v0.5.2: Axial 2.9 to 0.4 km, Nootka 5.5 to 3.5, Mendocino 5.5 to 3.3; no gain at Blanco (1.1 to 1.6) or off Oregon
+    and Washington (5.3 to 5.1, interval includes no change). Anchored terms inherit any shift of the reference catalog.
+  - Depth is not fixed. D-B211 stands again. No catalog made, nothing on the paper page. v4B stays the paper catalog.
+  - Open for the PI: a regional map-view relocation of Axial, Nootka and Mendocino. Grids on /wd4/mdenolle_231 (490 GB)
+    are kept until then.

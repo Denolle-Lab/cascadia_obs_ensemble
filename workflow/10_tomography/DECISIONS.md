@@ -2780,3 +2780,22 @@ Mendocino for the supplement, all relocated catalogs with their own best vel mod
 - PI, after the report of these results, verbatim: "yes, delete the grids and add the README line". Done 13:13 PST:
   /wd4/mdenolle_231 deleted (490 GB of travel-time grids; the code makes them again). README of v4B on the private
   Zenodo draft 23084158 now says that 21 events and their 338 picks are dated one day early in the files as received.
+
+### D-B233 Figures 10 to 12 to the supplement; supplementary text in bullets; new Science Advances files on Overleaf (adopted 2026-12-19 14:12 PST, PI)
+PI, main session, 2026-12-19 14:12:38 PST (transcript d1fa366d line 17765), verbatim: "move Fig 10-12 to the supplements. you can
+upload the figures to the overleaf. draft the supplements with bullet points. make a new tex file for science advances and
+copy paste the bullet points and figures to the overleaf"
+- Paper page (gh-pages 386c9a77, replaces 3e54a380):
+  - Figures 10, 11, 12 (first motions, S/P ratios, waveforms) are now Figures S18, S19, S20. The triple junction is Figure 10.
+  - Section 5.1 keeps one short block on how the patch slipped; the detail and its methods are in Text S14.
+  - New supplementary text S1 to S22, bullets only; the "everything we tried" section is Text S23 in the LaTeX copy.
+- Overleaf repository Offshore-Cascadia-Ensemble-Catalog (private), commit 20e79e2: new folder sciadv_plate_boundaries/ with
+  main.tex, supplement.tex, references.bib and 30 figures. The older sciadv/ draft and all other files are not changed.
+- Checks: compiled with tectonic (main 30 pages, supplement 48), no undefined reference; not compiled with pdfLaTeX.
+  Wording compared with the page: 6 of 14,778 word pairs differ, all line ends or section references.
+- 10 figures, 1 table and 49 references in the main text.
+- Text S13 (swarm share against plate age, sediment, heat flow, roughness) was computed before the segment change of
+  18 December and not run again; the text says so.
+- Code: analysis/v4b-downstream 16b9dfa6, folder db233_overleaf (html2tex.py, build.sh), db233_build_page.py,
+  db233_supplement_text.py. The page stays the source; the Overleaf copy is made from it.
+- Entered 14:32 PST.

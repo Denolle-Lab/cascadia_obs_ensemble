@@ -72,7 +72,7 @@ def CHANCE(m): a,b=m.L_m.mean(),m.N_m.mean(); return 100*(a*b+(1-a)*(1-b))
 
 
 def s15():
-    """Nootka and Explorer: epicentres against two seafloor arrays and two Canadian land catalogs."""
+    """Nootka and Explorer: epicentres against two seafloor arrays and two Canadian regional catalogs, which also used array stations."""
     B="/wd1/mdenolle_data/paper_plan/nootka_1219/"; sys.path.insert(0,B+"code"); import n1_match as n; K=n.load(); A=pd.read_parquet(B+"nootka_matches.parquet"); bx0=n.BOX; inb=lambda d,x="lon",y="lat": d[x].between(bx0[0],bx0[1])&d[y].between(bx0[2],bx0[3])
     fig=plt.figure(figsize=(24,21)); gs=fig.add_gridspec(2,2,hspace=.34,wspace=.42,height_ratios=[1.35,1]); bb=(-130.6,-126.0,47.9,50.4)
     for i,(t,L) in enumerate((("a  Seafloor arrays, 2010 and 2014",(("SeaJade II 2014",PURP,"January to November 2014"),("SeaJade I 2010",GREEN,"July to September 2010"))),("b  This catalog, 2010-2016",(("this catalog",INK,"all years"),)))):
@@ -83,13 +83,13 @@ def s15():
         ax.set_xlim(bb[0],bb[1]); ax.set_ylim(bb[2],bb[3]); degfmt(ax); ax.set_title(t); ax.legend(loc="upper center",bbox_to_anchor=(.5,-.07),ncol=1 if i==0 else 2,frameon=False,handletextpad=.3)
         for tx,x,y in (("Nootka\nfault zone",-128.45,48.3),("Vancouver Island",-126.8,50.28),("Explorer\nplate",-129.6,49.55)): ax.text(x,y,tx,fontsize=FS,ha="center",weight="bold",bbox=BOX,zorder=8)
     H=K["SeaJade II 2014"]; H=H[inb(H)]; key=lambda d:set(zip(d.tb.round(3),d.lab.round(5))); e=np.array([.5,1,1.5,2,2.5,3,3.5,7]); ax=fig.add_subplot(gs[1,0]); m=np.arange(len(e)-1); N=[int(H.mag.between(a,b,inclusive="left").sum()) for a,b in zip(e[:-1],e[1:])]; T=[]
-    for k,c,mk,l in (("this catalog",VERM,"o","this catalog"),("NonLinLoc",BLUE,"s","comparison catalog (NonLinLoc)"),("Merrill 2022",GOLD,"^","Merrill et al. 2022, land"),("Littel 2023",INK,"D","Littel et al. 2023, land")):
+    for k,c,mk,l in (("this catalog",VERM,"o","this catalog"),("NonLinLoc",BLUE,"s","comparison catalog (NonLinLoc)"),("Merrill 2022",GOLD,"^","Merrill et al. 2022, regional"),("Littel 2023",INK,"D","Littel et al. 2023, regional")):
         q=key(A[(A.a==k)&(A.b=="SeaJade II 2014")]); f=np.array([x in q for x in zip(H.t.round(3),H.lat.round(5))]); y=[100*f[H.mag.between(a,b,inclusive="left").values].mean() for a,b in zip(e[:-1],e[1:])]; ax.plot(m,y,mk+"-",ms=20 if k=="NonLinLoc" else 12,lw=7 if k=="NonLinLoc" else 3,color=c,label=l,zorder=3 if k=="NonLinLoc" else 4); T.append((k,f.sum(),np.round(y).tolist()))
     ax.set_xticks(m); ax.set_xticklabels([f"{a:g}-{b:g}\n({n_})" if b<7 else f">{a:g}\n({n_})" for a,b,n_ in zip(e[:-1],e[1:],N)]); ax.set_ylim(0,100); ax.grid(axis="y",color=".92"); ax.set_xlabel("magnitude in the seafloor-array catalog (number of events)"); ax.set_ylabel("also in the other catalog (%)"); ax.set_title("c  2014 seafloor-array events found by others"); ax.legend(loc="upper center",bbox_to_anchor=(.45,-.2),ncol=2,frameon=False,columnspacing=1.2,handletextpad=.4); print(*T,sep="\n")
     ax=fig.add_subplot(gs[1,1]); nm=("this catalog","NonLinLoc","Merrill 2022","Littel 2023"); q=pd.concat({k:A[(A.a==k)&(A.b=="SeaJade II 2014")&inb(A,"lob","lab")].drop_duplicates(["tb","lab","lob"]).set_index(["tb","lab","lob"]).d for k in nm},axis=1,join="inner"); day=(q.index.get_level_values(0)//86400).values; u=np.unique(day); rng=np.random.default_rng(4); ix=[np.flatnonzero(day==x) for x in u]
-    for i,(k,l,c) in enumerate(zip(nm,("this catalog","comparison catalog\n(NonLinLoc)","Merrill et al. 2022\n(land)","Littel et al. 2023\n(land)"),(VERM,BLUE,GOLD,INK))):
+    for i,(k,l,c) in enumerate(zip(nm,("this catalog","comparison catalog\n(NonLinLoc)","Merrill et al. 2022","Littel et al. 2023"),(VERM,BLUE,GOLD,INK))):
         v=q[k].values; w=np.percentile([np.median(v[np.concatenate([ix[z] for z in rng.integers(0,len(u),len(u))])]) for _ in range(1000)],[2.5,97.5]); ax.errorbar(np.median(v),i,xerr=[[np.median(v)-w[0]],[w[1]-np.median(v)]],fmt="o",ms=18,lw=4.5,color=c); print(k,round(np.median(v),1),w.round(1))
-    ax.set_yticks(range(4)); ax.set_yticklabels(["this catalog","comparison catalog\n(NonLinLoc)","Merrill et al. 2022\n(land)","Littel et al. 2023\n(land)"]); ax.set_ylim(3.6,-.6); ax.set_xlim(0,12); ax.grid(axis="x",color=".92"); ax.set_xlabel("km from the seafloor-array epicentre (median, 95 %)"); ax.set_title(f"d  Same {len(q)} earthquakes of 2014 in all five"); save(fig,"S15_nootka")
+    ax.set_yticks(range(4)); ax.set_yticklabels(["this catalog","comparison catalog\n(NonLinLoc)","Merrill et al. 2022","Littel et al. 2023"]); ax.set_ylim(3.6,-.6); ax.set_xlim(0,12); ax.grid(axis="x",color=".92"); ax.set_xlabel("km from the seafloor-array epicentre (median, 95 %)"); ax.set_title(f"d  Same {len(q)} earthquakes of 2014 in all five"); save(fig,"S15_nootka")
 
 
 if __name__=="__main__":

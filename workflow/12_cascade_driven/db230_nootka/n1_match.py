@@ -1,5 +1,6 @@
 """Nootka, Explorer and Sovanco: our two catalogs against the Canadian catalogs, epicentres and times only (no depth work, D-B211).
-Seafloor arrays: Hutchinson 2020 thesis, SeaJade I (July-September 2010); Hutchinson et al. 2023, SeaJade II (January-November 2014). Land networks: Merrill et al. 2022 and Littel et al. 2023 (CRESCENT catalog service).
+Seafloor arrays: Hutchinson 2020 thesis, SeaJade I (July-September 2010); Hutchinson et al. 2023, both arrays, of which only the 2,866 events of January-November 2014 (SeaJade II) are used here. Regional catalogs: Merrill et al. 2022 (CRESCENT catalog service) and Littel et al. 2023 (Zenodo 6795945); both also used SeaJade stations, so they are not independent of the arrays.
+Corrected 2026-12-19: the first version took all 3,918 events of the 2023 list as 2014; 1,052 of them are of 2010.
 McBrearty's matcher: one to one, 10 s, 50 km, epicentral. Intervals: resampled days. Writes nootka_matches.parquet (private) and nootka_summary.csv."""
 import sys, numpy as np, pandas as pd, multiprocessing as mp
 sys.path.insert(0,"/wd1/mdenolle_data/paper_plan/tools/event_matching"); from event_matching import match_catalogs
@@ -7,10 +8,11 @@ B="/wd1/mdenolle_data/paper_plan/nootka_1219/"; D=B+"data/"; C="/wd1/mdenolle_da
 def hdd(f):                                                                                     # seconds are printed without the decimal point: 1007 is 10.07 s
     a=np.loadtxt(f); s=a[:,15]; t=pd.to_datetime(dict(year=a[:,10],month=a[:,11],day=a[:,12],hour=a[:,13],minute=a[:,14]),utc=True).astype("datetime64[ns, UTC]").astype("int64")/1e9+s/100.; return   pd.DataFrame(dict(lat=a[:,1],lon=a[:,2],dep=a[:,3],mag=a[:,16],t=t))
 def cres(f): d=pd.read_csv(f); d["t"]=pd.to_datetime(d.origin_time,utc=True,format="ISO8601").astype("datetime64[ns, UTC]").astype("int64")/1e9; d=d.drop_duplicates(["longitude","latitude","origin_time"]); return d.rename(columns=dict(latitude="lat",longitude="lon",depth="dep",magnitude="mag"))[["lat","lon","dep","mag","t"]]
+def reloc(f): a=np.loadtxt(f); t=pd.to_datetime(dict(year=a[:,10],month=a[:,11],day=a[:,12],hour=a[:,13],minute=a[:,14]),utc=True).astype("datetime64[ns, UTC]").astype("int64")/1e9+a[:,15]; return pd.DataFrame(dict(lat=a[:,1],lon=a[:,2],dep=a[:,3],mag=np.nan,t=t))   # seconds with decimals here
 def load():
     v=pd.read_parquet("/wd1/mdenolle_data/paper_plan/distill/runs/cascadia/20261207-v4b-downstream/ingest/v4B_events.parquet",columns=["event_id","time","lat","lon","magnitude","is_earthquake_v4b"]); v=v[v.is_earthquake_v4b.astype(bool)]; v["t"]=pd.to_datetime(v.time,utc=True).astype("datetime64[ns, UTC]").astype("int64")/1e9; v=v.rename(columns=dict(magnitude="mag"))
     c=pd.read_parquet(C+"cache_v63.parquet").rename(columns=dict(M="mag")); h=pd.read_parquet(C+"cache_ref_hutchinson.parquet")
-    K={"this catalog":v,"NonLinLoc":c,"SeaJade I 2010":hdd(D+"hutchinson_2020_thesis/Appendix_Table_A2.txt"),"SeaJade II 2014":h,"Merrill 2022":cres(D+"merrill_2022/crescent_api_catalog6_sorted.csv"),"Littel 2023":cres(D+"littel_2023/crescent_api_catalog5_sorted.csv")}
+    K={"this catalog":v,"NonLinLoc":c,"SeaJade I 2010":hdd(D+"hutchinson_2020_thesis/Appendix_Table_A2.txt"),"SeaJade II 2014":h[h.t>=1388534400],"Merrill 2022":cres(D+"merrill_2022/crescent_api_catalog6_sorted.csv"),"Littel 2023":reloc(D+"littel_2023/6795945_hypreloc_fix5_4pr_all.reloc")}
     return {k:d[d.lat.notna()&d.t.between(1262304000,1483228800)][["lat","lon","mag","t"]].sort_values("t").reset_index(drop=True) for k,d in K.items()}
 def cutbox(d,m=.6): return d[d.lon.between(BOX[0]-m,BOX[1]+m)&d.lat.between(BOX[2]-m,BOX[3]+m)].reset_index(drop=True)
 def pair(a):

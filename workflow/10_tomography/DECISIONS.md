@@ -2589,3 +2589,11 @@ PI, 21:24:33 PST (line 11399), verbatim: "Mc maps (over time) should be in suppl
   shared/paper-draft/.
 - Not decided here: section 5.2 in the main text or the supplement; telling McBrearty about the 72 shots; D-B216;
   PQ_DB218_coverage.
+
+### D-B226 The triple junction section stays in the main text (adopted 2026-12-19 05:10 PST, PI)
+PI, main session, 2026-12-19 05:10:58 PST (transcript d1fa366d line 12241), verbatim: "keep the triple junction in the
+main text"
+- Section 5.2 (triple junction and southern forearc) and its figure (Figure 13) are main text. This closes the choice left
+  open in D-B222 to D-B225.
+- The claims do not change: no new fault is claimed near the triple junction (4 candidates, none confirmed).
+- Draft page updated: gh-pages 98a5ac46, shared/paper-draft/; page source 0ed9a8ce (local).

@@ -2776,4 +2776,7 @@ Mendocino for the supplement, all relocated catalogs with their own best vel mod
 - Supplement: Figures S16 and S17, Tables S9 (relocated catalogs with their models) and S10 (best model by region),
   short bullets in section 6 and Methods. gh-pages 3e54a380 (replaces a984902a). Report inventory: 183 experiments.
 - Product: v4B_regional_relocation.zip on the private Zenodo draft 23084158 (md5 e537b9f5f447853b797ed1092dbda063).
-- v4B stays the catalog of the main text. Grids on /wd4/mdenolle_231 are kept until the PI says they can go.
+- v4B stays the catalog of the main text.
+- PI, after the report of these results, verbatim: "yes, delete the grids and add the README line". Done 13:13 PST:
+  /wd4/mdenolle_231 deleted (490 GB of travel-time grids; the code makes them again). README of v4B on the private
+  Zenodo draft 23084158 now says that 21 events and their 338 picks are dated one day early in the files as received.

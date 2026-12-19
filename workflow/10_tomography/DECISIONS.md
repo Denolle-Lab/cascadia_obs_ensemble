@@ -2798,4 +2798,4 @@ copy paste the bullet points and figures to the overleaf"
   18 December and not run again; the text says so.
 - Code: analysis/v4b-downstream 16b9dfa6, folder db233_overleaf (html2tex.py, build.sh), db233_build_page.py,
   db233_supplement_text.py. The page stays the source; the Overleaf copy is made from it.
-- Entered 14:32 PST.
+- Entered 14:29 PST.

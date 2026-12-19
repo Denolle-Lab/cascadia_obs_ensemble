@@ -2673,3 +2673,39 @@ pale too"
 - Only the map panels changed; every other panel is identical to the version before (pixel comparison).
 - Earlier versions kept in paper_draft_1218/before_db228/ and before_db229/.
 - Code: 05b8779e on analysis/v4b-downstream (local, not pushed). Page: gh-pages 807df435. Entered 08:14 PST.
+
+### D-B230 Branches cleaned and pushed, airgun test, Blanco classes, two Blanco catalogs compared, Nootka (adopted 2026-12-19 08:38 PST, PI)
+PI, main session, 2026-12-19 08:38:21 PST (transcript d1fa366d line 15002), verbatim: "yes, clean and push, add the
+airgun test, build the Blanco map, also writes the disagreements between Lange and Niksekel. For Nookta, there must be
+other papers from Hutchinson or other canadian teams to do follow up OBS surveys and different seismicity that we can
+compare"
+It answers the three questions of the main session of 08:2x PST (push after cleaning; airgun test in section 6; three-
+class map of Blanco) and adds two tasks (Lange against Niksejel; Nootka literature and data).
+- Push: analysis/v4b-downstream and study/depth-fix are on GitHub since 08:42 PST, as branches, not merged. Before the
+  push, history included: four event positions of the unpublished catalog removed from db225_alvin_wf/w0_download.py
+  (now read from a private file), and the name of a private file removed from db227_traceability/report_section.py.
+  study/depth-fix needed no change.
+- Ten commits have new ids (old to new): 07091896 to 08e341b9, 92fddfab to af60785f, 187ce28e to d298d6e7, 0ed9a8ce to
+  a57e2025, 7f2b6d60 to a91bfbc8, 88c497af to 73641fb7, 41c23b21 to 53c02166, 05b8779e to 3d0ccf7e, 61223c87 to
+  6c3855da, 40a3c724 to c3151429. Earlier entries of this log keep the old ids. Originals: private bundle
+  traceability_1219/branch_backup_1219/ and local ref refs/backup/v4b-downstream-1219.
+- Inventory: 180 experiments (6 new: TOM-12, DEP-24 to DEP-27, CAT-17); the paper page and the report link every
+  commit except three of the polarity branch (c12e21b5, 46362572, 0cc45c19). 34 older experiments have scripts that
+  were never in git.
+- Airgun test (section 6, Figure S12): rms 0.73 s in v0.5.2, 0.39 s in v0.5.3, difference -0.33 s [-0.57, -0.03]; all
+  of the gain at three shelf and upper-slope stations. v0.5.3 is not adopted for a relocation; D-B211 stands.
+- Crust, mantle, unclassified at Blanco (section 4, Figure S13): 4,563, 1,469 and 35,780 of 41,812. Correction of what
+  the PI was told at 08:2x: the accuracy of 87 % and 92 % leaned on the east-west contrast. At 0 to 180 km along
+  strike mantle calls are right 92 % [88, 97] and crust calls 71 % [62, 80]; on the western strands the rule has no
+  skill and is not used.
+- Lange et al. 2026 against Niksejel and Zhang 2026 (section 4, Figure S14): 7,561 common events, same side of the
+  Moho 73 % [67, 79], 57 % by chance; Lange deeper at the east end, Niksejel and Zhang deeper at the Cascadia
+  Depression and west; hardly any agreement on single mantle events in the west (kappa 0.13). Depth references not
+  stated by either: asking the authors is the PI's step.
+- Nootka and Explorer (section 1, Figure S15): new catalogs matched with McBrearty's matcher: the 2010 seafloor array
+  (Hutchinson 2020 thesis, 1,052 events), Merrill et al. 2022, Littel et al. 2023. We hold 10 % of the 2014 array
+  events (83 % above M 3.5) and 19 events of 2010; for the same 60 events our epicentres are 6.9 km [6.1, 8.4] from
+  the array, like the land catalogs (6.4 and 6.6 km).
+- The report page of D-B230 was published before its render check had finished, because a failed step did not stop the
+  chain; checked right after: same as the version before, no broken image or link.
+- Code: a565295f and cccf667c on analysis/v4b-downstream. Pages: gh-pages bc53bedb. Entered 08:54 PST.

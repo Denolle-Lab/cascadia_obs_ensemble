@@ -1,0 +1,7 @@
+run,model,type,nootka_km,blanco_km,mt_km,mt_n,source
+Catalog used here,McBrearty's model (documentation to come),catalog,0.49,-0.10,5.9,107,chain_steps_v63.csv
+Start model,CRESCENT on land + 1-D ocean,no tomography,22.29,3.07,13.4,91,chain_steps_v63.csv
+Tiles 1 (v0.3.1),4 tiles merged,tiles,30.48,1.47,14.2,112,chain_steps_v63.csv
+Tiles 2 (v0.4.1),re-timed picks; surface floor,tiles,34.20,1.42,18.9,114,chain_steps_v63.csv
+Tiles 3 (v0.4.2),clean pairs; final tiles,tiles,33.41,1.05,17.1,113,chain_steps_v63.csv
+Ocean start (v0.5.2),tiles with 1 km rays + published ocean columns and sediment,tiles + ocean,14.59,5.34,15.0,114,chain_steps_v63.csv

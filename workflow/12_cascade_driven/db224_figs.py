@@ -7,6 +7,7 @@ import numpy as np, pandas as pd
 import db223_paper_figs as F
 from db223_paper_figs import plt, Line2D, G, FS, BOX, PBRED, AXC, BLUE, VERM, GREEN, PURP, INK, save, degfmt, epic
 import db224_north_boundaries as NB, db224_north_lines as NL
+from db228_faults import faults, FC
 from db224_alvin_labels import R as AR, G as GEO, zone
 from db224_alvin_reloc import xy, KX
 C = NB.C
@@ -92,6 +93,7 @@ def a1():
     z = z[z.lon >= -124.9]
     ax.scatter(w.lon, w.lat, s=14, color="0.45", lw=0, alpha=0.6, zorder=3)
     ax.scatter(z.lon, z.lat, s=26, color="k", lw=0, alpha=0.65, zorder=4)
+    faults(ax, bb, 1.6, z=2.5)
     for k, col in (("797", VERM), ("798", PURP)):
         for L in GEO["faults"][k]["lines"]:
             ax.plot(*np.array(L).T, color="white", lw=7, zorder=5)
@@ -101,13 +103,13 @@ def a1():
     far = tip + 22 * np.array([np.sin(az) / KX, np.cos(az) / 111.2])
     ax.plot([tip[0], far[0]], [tip[1], far[1]], color=VERM, lw=3.5, ls=(0, (2, 1.5)), zorder=6)
     T = pd.read_csv(AR + "results/orientation.csv").set_index("cid")
-    for k, col, t, off in ((1, BLUE, "fault-end cluster", (-124.2, 44.2)), (2, GREEN, "northern cluster", (-124.15, 44.75)), (3, "#E69F00", "25 Jan 2013", (-124.86, 44.28))):
+    for k, col, t, off in ((1, BLUE, "fault-end cluster", (-124.2, 44.2)), (2, GREEN, "northern cluster", (-124.15, 44.75)), (3, "#E69F00", "25 Jan 2013", (-124.93, 44.36))):
         ax.scatter(T.lon[k], T.lat[k], s=620, fc="none", ec="white", lw=7, zorder=7)
         ax.scatter(T.lon[k], T.lat[k], s=620, fc="none", ec=col, lw=4.5, zorder=8)
         ax.annotate(t, (T.lon[k], T.lat[k]), off, fontsize=FS, ha="center", va="center", bbox=BOX, zorder=12, arrowprops=dict(arrowstyle="-", lw=2.2, color="k", shrinkB=15))
     ax.scatter([-124.489, -124.300], [44.334, 44.664], marker="*", s=620, fc="#FFD400", ec="k", lw=1.6, zorder=9)
-    ax.legend(handles=[Line2D([], [], marker="*", lw=0, ms=24, mfc="#FFD400", mec="k", label="M 4.9 and 4.7, 2004"), Line2D([], [], color=VERM, lw=3.5, ls=(0, (2, 1.5)), label="fault strike continued")], loc="lower left", framealpha=0.92, bbox_to_anchor=(0.1, 0.0))
-    for t, x, y, r, col in [("Alvin Canyon fault", -125.02, 44.585, -20, VERM), ("Daisy Bank fault", -124.97, 44.815, -25, PURP)]:
+    ax.legend(handles=[Line2D([], [], marker="*", lw=0, ms=24, mfc="#FFD400", mec="k", label="M 4.9 and 4.7, 2004"), Line2D([], [], color=VERM, lw=3.5, ls=(0, (2, 1.5)), label="fault strike continued"), Line2D([], [], color=FC, lw=2, label="other mapped fault")], loc="lower left", framealpha=0.92, bbox_to_anchor=(0.1, 0.0))
+    for t, x, y, r, col in [("Alvin Canyon fault", -125.02, 44.585, -20, VERM), ("Daisy Bank fault", -124.97, 44.815, -25, PURP), ("Stonewall", -124.465, 44.775, -80, FC)]:
         ax.text(x, y, t, fontsize=FS + 1, weight="bold", color=col, rotation=r, ha="center", va="center", zorder=12, bbox=BOX)
     ax.text(-123.955, 44.5, "coast", fontsize=FS, rotation=90, ha="center", va="center", color="0.25")
     degfmt(ax)

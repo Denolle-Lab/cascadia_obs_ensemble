@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "11_paper_plan")]
 import db212_science_figs as G                      # basemap, pb2002 and trace helpers
 import db223_axes as AX
+from db228_faults import faults, FC                  # D-B228: mapped faults on the maps
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 from matplotlib.lines import Line2D
@@ -148,6 +149,7 @@ def fig2():
     G.basemap(ax, bb, step=3)
     q = e[e.lon.between(*bb[:2]) & e.lat.between(*bb[2:]) & (e.spatial_sigma_km <= G.P80_KM)]
     ax.scatter(q.lon, q.lat, s=1.6, color="k", alpha=0.25, lw=0, rasterized=True, zorder=2)
+    faults(ax, bb, 1.3)                                                             # mapped faults
     G.pb2002(ax, bb, color=PBRED, lw=3.2, zorder=7)
     boundary(ax, "BL")
     boundary(ax, "GR")
@@ -157,7 +159,7 @@ def fig2():
         ax.text(x, y, t, fontsize=FS + 2 if "\n" not in t else FS, weight="bold" if "\n" not in t else "normal", ha="center", va="center", zorder=12, bbox=BOX)
     ax.annotate("", (-128.6, 43.79), (-128.05, 43.94), arrowprops=dict(arrowstyle="-|>", lw=2.5, color="k"), zorder=11)
     ax.legend(handles=[Line2D([], [], color=AXC, lw=6, label="boundary from the earthquakes (this catalog)"), Line2D([], [], color=PBRED, lw=3.5, label="plate model PB2002"),
-                       Line2D([], [], marker="o", lw=0, color="k", ms=6, label="earthquake")], loc="upper center", bbox_to_anchor=(0.45, -0.045), ncol=1, frameon=False, labelspacing=0.25)
+                       Line2D([], [], color=FC, lw=2.5, label="mapped fault (USGS)"), Line2D([], [], marker="o", lw=0, color="k", ms=6, label="earthquake")], loc="upper center", bbox_to_anchor=(0.45, -0.045), ncol=1, frameon=False, labelspacing=0.25)
     degfmt(ax)
     ax.set_title("a  Plate boundaries drawn from the earthquakes")
     o = pd.read_csv(R + "FINAL_DB212/plate_boundaries/offsets_v61_vs_v4B.csv")
@@ -395,6 +397,7 @@ def fig7():
     for k, (c, _) in col.items():
         z = L[(L.label == k) & L.lon.between(*bb[:2]) & L.lat.between(*bb[2:])]
         ax.scatter(z.lon, z.lat, s=20, color=c, lw=0, alpha=0.9, zorder=4, rasterized=True)
+    faults(ax, bb, 1.9)
     G.pb2002(ax, bb, color=PBRED, lw=3.2, zorder=5)
     tc = {"known fault": BLUE, "new candidate": GREEN, "artefact": "#7f7f7f"}
     z = t[t.mid_lon.between(*bb[:2]) & t.mid_lat.between(*bb[2:])]
@@ -403,8 +406,8 @@ def fig7():
         ax.plot([r.lon1, r.lon2], [r.lat1, r.lat2], color=tc[r.lit_class], lw=6, zorder=8, solid_capstyle="round")
     for n, x, y, ha in [("Mendocino transform", -125.55, 40.27, "center"), ("Cape\nMendocino", -123.98, 40.33, "center"), ("Gorda plate", -125.65, 41.16, "center"), ("Fortuna", -123.88, 40.67, "center")]:
         ax.text(x, y, n, fontsize=FS + 1, weight="bold", ha=ha, va="center", zorder=12, bbox=BOX)
-    h = [Line2D([], [], color=tc[k], lw=7, label=v) for k, v in (("known fault", "earthquake line on a known fault"), ("new candidate", "line, no known fault"), ("artefact", "line, location artefact"))]
-    h += [Line2D([], [], color=PBRED, lw=3.5, label="PB2002")] + [Line2D([], [], marker="o", lw=0, ms=14, color=c, label=v) for c, v in col.values()]
+    h = [Line2D([], [], color=tc[k], lw=7, label=v) for k, v in (("known fault", "line near a published boundary or fault"), ("new candidate", "line, nothing published near it"), ("artefact", "line, location artefact"))]
+    h += [Line2D([], [], color=FC, lw=2.5, label="mapped fault (USGS)"), Line2D([], [], color=PBRED, lw=3.5, label="PB2002")] + [Line2D([], [], marker="o", lw=0, ms=14, color=c, label=v) for c, v in col.values()]
     ax.legend(handles=h, loc="upper center", bbox_to_anchor=(0.5, -0.045), ncol=2, frameon=False, fontsize=FS)
     ax.set_xticks([-125.5, -125, -124.5, -124])
     degfmt(ax)

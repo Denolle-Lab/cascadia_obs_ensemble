@@ -2637,3 +2637,26 @@ full tracability (including the package we have played with growclust3D, hypoDD 
 - Open for the PI: push the local branches that hold 38 cited commits (after a check for private rows), put the
   scripts that sit only in run folders into git, open GitHub issues for the failed experiments, the papers and data
   files to download.
+
+### D-B228 Figure 1 on a pale background, mapped faults on the maps, regional zoom figures (adopted 2026-12-19 07:03 PST, PI)
+PI, main session, 2026-12-19 07:03:11 PST (transcript d1fa366d line 13954), verbatim: "Figure 1 has a background that is
+too colorful we cannot really see the seismiity. I appreciate seein the sharpness of the figures fore ach regions, and
+maybe we wll still have a zoom in for each regions in the paper, I still think that adding known faults would help."
+- Figure 1: pale grey relief with the same sharp hillshade, mapped faults, stations moved to an inset, boxes a to h.
+  155,292 events drawn (the caption said 155,377).
+- New Figures S10 (Explorer and Nootka, Juan de Fuca Ridge, Blanco, Gorda) and S11 (Vancouver Island and Puget Sound,
+  southern Washington Cascades, central Oregon margin, triple junction).
+- Mapped faults also on Figures 2, 9 and 13. Their blue backgrounds are unchanged.
+- Fault file: paper_plan/known_faults_1219/known_faults.gpkg, from USGS (10.5066/P9BCVRCK), Watt 2026
+  (10.5066/P14HJMM9) and BC Digital Geology. No file covers the ridges, Blanco west of its eastern end, or most of the
+  seafloor off Canada.
+- Northern cluster off central Oregon: 1.3 km from the trace of the Stonewall anticline (USGS class A, 70 km, strike 176
+  beside the cluster); the next mapped structure is 10.5 km away. Cluster trend 160 [103, 181] agrees with it and does
+  not exclude the Daisy Bank strike. Location error about 3 km, depth not resolved: a position, not proof of slip.
+- Fault-end cluster: nearest mapped fault is unnamed, 40 km long, east-west, 5.1 km to the north; the Alvin Canyon trace
+  ends 11.0 km away.
+- Figure 13 (triple junction): six of the seven "known fault" lines match a plate boundary (PB2002 or the Mendocino
+  fault of GEM/UCERF3), one matches the Little Salmon fault. The legend now reads "line near a published boundary or
+  fault". The four green lines also match nothing in the new fault file (limits 10 km and 20 degrees).
+- Code: 41c23b21 on analysis/v4b-downstream (local, not pushed). Page: gh-pages 5e79115d. Entered 07:15 PST.
+- Open for the PI: switch Figures 2, 3, 9, 13 and the northern map to the pale background or keep them blue.

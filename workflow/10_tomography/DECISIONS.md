@@ -2709,3 +2709,15 @@ class map of Blanco) and adds two tasks (Lange against Niksejel; Nootka literatu
 - The report page of D-B230 was published before its render check had finished, because a failed step did not stop the
   chain; checked right after: same as the version before, no broken image or link.
 - Code: a565295f and cccf667c on analysis/v4b-downstream. Pages: gh-pages bc53bedb. Entered 08:54 PST.
+- Correction, 2026-12-19 (after the entry above, same day): the list of Hutchinson et al. 2023 (3,918 events) holds
+  both seafloor arrays, 1,052 events of 2010 and 2,866 of 2014. The Nootka line above took all of them as 2014. Right
+  numbers: we hold 387 of 2,866 = 14 % (83 % above M 3.5, 54 % at 3 to 3.5, 22 % at 2.5 to 3); for the same 55 events
+  our epicentres are 7.1 km [6.1, 8.6] from the array.
+- Correction: Merrill et al. 2022 and Littel et al. 2023 are not land catalogs. Both used the stations of the arrays
+  (checked for Littel in its pick file: 35 station names of 2014, arrival times agree), so they do not test the array
+  independently. Littel holds 53 % of the 2014 array events, Merrill 20 %.
+- Nootka literature (47 studies, nootka_1219/studies.csv; Table S8 of the page): newer seafloor surveys CLOCKS (2022
+  to 2023, 26 stations) and PACSAFE (three legs since October 2023) are after our period, no catalog released. No
+  third SeaJade survey and no machine-learning catalog of the SeaJade recordings found. 9 of the 10 WHOI stations of
+  2010 to 2011 are already in our data.
+- Code of the correction: 9a3c2fff. Pages: gh-pages a984902a (replaces bc53bedb). Entered 09:00 PST.

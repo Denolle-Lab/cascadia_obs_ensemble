@@ -83,6 +83,14 @@ def mfz_line(ax, lw=5):
     ax.plot(*m.T, color=AXC, lw=lw, zorder=9)
 
 
+def newlines(ax, lw=5):
+    """D-B225: the new boundary lines, read from the product plate_boundaries_v4B_1218."""
+    d = pd.read_csv("/wd1/mdenolle_data/paper_plan/plate_boundaries_v4B_1218/plate_boundaries_v4B_vertices.csv")
+    for _, q in d.groupby("line_id", sort=False):
+        ax.plot(q.lon, q.lat, color="k", lw=lw + 2.4, zorder=8, solid_capstyle="butt")
+        ax.plot(q.lon, q.lat, color=AXC, lw=lw, zorder=9, solid_capstyle="butt")
+
+
 def degfmt(ax):
     ax.xaxis.set_major_formatter(lambda x, p: f"{abs(x):g}°W")
     ax.yaxis.set_major_formatter(lambda y, p: f"{y:g}°N")
@@ -110,6 +118,7 @@ def fig1():
         q = e[e.seg.isin(s)]
         ax.scatter(q.lon, q.lat, s=2.2, color=c, lw=0, alpha=0.6, rasterized=True, zorder=3)
     G.pb2002(ax, bb, color=PBRED, lw=2.2, zorder=4)
+    newlines(ax, 4)
     sea = st.seafloor.astype(str) == "True"
     inb = st.lon.between(*bb[:2]) & st.lat.between(*bb[2:])
     ax.scatter(st.lon[inb & ~sea], st.lat[inb & ~sea], marker="^", s=34, fc="white", ec="k", lw=0.8, zorder=5)
@@ -121,7 +130,7 @@ def fig1():
     h = [Line2D([], [], marker="o", lw=0, ms=14, color=c, label=n) for n, _, c in T]
     h += [Line2D([], [], marker="o", lw=0, ms=10, mfc="k", mec="white", label=f"seafloor station ({int((inb & sea).sum())})"),
           Line2D([], [], marker="^", lw=0, ms=10, mfc="white", mec="k", label=f"land station ({int((inb & ~sea).sum())})"),
-          Line2D([], [], color=PBRED, lw=3, label="plate model PB2002")]
+          Line2D([], [], color=PBRED, lw=3, label="plate model PB2002"), Line2D([], [], color=AXC, lw=6, label="boundary from the earthquakes")]
     ax.legend(handles=h, loc="upper center", bbox_to_anchor=(0.5, -0.035), ncol=2, frameon=False, fontsize=FS + 1)
     degfmt(ax)
     ax.set_title("Earthquakes 2010-2016 by plate setting")

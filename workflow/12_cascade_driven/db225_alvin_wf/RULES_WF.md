@@ -1,0 +1,14 @@
+# Waveform modelling of the largest Alvin Canyon earthquakes: rules (written 2026-12-18 21:33 PST, before any long-period trace was looked at)
+- Events, all within 12 km of the fault-end cluster, the mapped trace or the northern cluster:
+  - calibration, published mechanism: 12 July 2004 M 4.9 (fault end), 19 August 2004 M 4.7 (north), 15 April 2017 M 3.9 (on the trace)
+  - target: 20 March 2012 09:28 M 3.7 (fault end)
+  - tried, probably too small (Trehu et al. 2018 give about M 3.2 as the limit): 20 March 2012 08:43, 12 March 2012, 25 January 2013 03:43, 10 November 2023, 11 July 2018
+- Data: open broadband land stations within 400 km (and seafloor vertical components if quiet), instrument response removed, displacement.
+- Bands: 12-20 s for events below M 4.5 (Trehu et al. 2018); 15-40 s for the two 2004 events, 12-20 s as a second band.
+- Green's functions: axitra (Cotton and Coutant 1997), 1-D models OR3 and its two variants, depths 4 to 44 km.
+- Search: double couples on a 10 degree grid, then 5 degrees; one time shift per station, at most 4 s; vertical, radial, transverse. Fit = variance reduction over all traces, each station weighted by distance.
+- Stations kept: signal at least 3 times the pre-event noise in the band on at least one component. Event used only with 5 stations or more.
+- Hypotheses: those of fm/RULES_FM.md (planes within 20 degrees of the published thrusts; of vertical strike-slip on 112 degrees, left or right). Best fit inside each family, any depth, any model; 500 station resamples.
+- Calibration first: the 2017 event must come back within 30 degrees of the published thrust in model OR3. If not, the method is not used on the target and that is reported.
+- "Decided" only if the 95 % interval of the difference in variance reduction does not contain zero.
+- Depth is not a result offshore (D-B211). The misfit against depth is shown only to show whether the mechanism depends on it.

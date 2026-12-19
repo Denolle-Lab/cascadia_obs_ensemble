@@ -1,0 +1,13 @@
+# S/P amplitude ratios of the Alvin Canyon earthquakes: rules (written 2026-12-18 21:33 PST, before any ratio was looked at)
+- PI, 2026-12-18 21:20:20 PST: "then show example of polarity and S/P amplitude ratios for these central oregon events. go ahead with waveform modeling of the largest events."
+- Question: does the S/P ratio separate thrust from strike-slip near the mapped fault, which first motions did not.
+- Events: the 12 of fm/RULES_FM.md, same groups (fault end 7, on the trace 4, north 1). Airgun shots are out.
+- Stations: those with a P and an S pick for the event, within 250 km, three components on the same sensor. Sign of the component is not needed.
+- Measure: ground velocity, causal 2-8 Hz band. P = largest three-component amplitude from 0.2 s before the P pick to the smaller of 2 s and 0.8 times S-P after it. S = the same from 0.2 s before to 3 s after the S pick. Kept if P is at least 3 times the noise before P and S at least 2 times the level just before S.
+- Station and path effect, two ways:
+  - A, same station: log ratio at the fault end minus log ratio on the trace. The groups are 13 km apart, so station and most of the path drop out. Free of any reference.
+  - B, with a reference: each station's median log ratio over other catalog earthquakes recorded there at 60-250 km from the same side (offshore Oregon and Blanco east end), at least 10 events; it stands for an average mechanism.
+- Predicted: far-field radiation of P and S at the takeoff angles of fm (three 1-D models, depths 5-20 km), Vp/Vs 1.75, amplitudes not allowed below 10 % of the maximum (scattering fills the nodes).
+- Hypotheses: exactly those of fm/RULES_FM.md (planes within 20 degrees of the published thrusts; of vertical strike-slip on 112 degrees).
+- Score: polarity misfit and mean absolute difference of log10 ratio, plane chosen on the sum (polarity misfit share + mean absolute log difference / 0.3). 1000 station resamples.
+- "Decided" only if the 95 % interval of the difference in that sum does not contain zero. Otherwise "not decided". Reported whichever way it falls.

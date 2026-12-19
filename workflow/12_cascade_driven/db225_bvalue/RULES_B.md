@@ -1,0 +1,11 @@
+# Magnitude distributions and b-values: rules (written 2026-12-18 21:42 PST, before any b-value of this catalog was computed)
+- PI, 2026-12-18: "rhe report should also discus the magnitudes distributions, any spatial variations in b value that could be interesting"; "Mc maps (over time) should be in supplements".
+- Events: this catalog (v4B), flagged non-earthquakes and the 72 airgun shots out. Magnitudes: the catalog's own (main) and our local magnitudes for the same events (check).
+- Mc: maximum curvature + 0.2, by segment and station period as already used (D-B206); on maps, by cell and year, at least 50 events. Supplement only.
+- b-value: two estimators.
+  - b-positive (van der Elst 2021): differences of consecutive magnitudes of at least 0.2; little affected by changes of completeness. Main value.
+  - Aki-Utsu above Mc. Check.
+  - 95 % intervals: 1000 resamples of events (of differences for b-positive). At least 50 differences.
+- Map: cells with the nearest 300 earthquakes within 40 km, consecutive in time; shown only where the 95 % interval is narrower than 0.5.
+- A spatial difference is called robust only if both magnitude scales and both estimators give the same order and the intervals do not overlap in the main value. D-B041: scale differences between regions are stated next to it, because a stretched magnitude scale changes b by itself.
+- Swarms against mainshock sequences: b-positive in both groups, per segment type. Descriptive.

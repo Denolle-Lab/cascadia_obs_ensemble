@@ -2721,3 +2721,20 @@ class map of Blanco) and adds two tasks (Lange against Niksejel; Nootka literatu
   third SeaJade survey and no machine-learning catalog of the SeaJade recordings found. 9 of the 10 WHOI stations of
   2010 to 2011 are already in our data.
 - Code of the correction: 9a3c2fff. Pages: gh-pages a984902a (replaces bc53bedb). Entered 09:00 PST.
+
+### D-B231 Events of our catalogs may be public; test of the velocity models and a pilot relocation of v4B (adopted 2026-12-19 09:11 PST, PI)
+PI, main session, 2026-12-19 09:11:25 PST (transcript d1fa366d line 16148), verbatim: "any chance we can evaluate the
+best tiled velocity model that explains the phase delay v0.5.3, any chance a relocation of v4B would actually work
+out? all events that belong to our catalogs will be public (it's okay if we withdraw them later)."
+- Events: answers the question of 09:0x PST about the 41 events of M 5 and above of v6.1 that are public on three
+  branches. They stay. From now on events of our own catalogs may be in git and on public pages; withdrawing them
+  later is accepted. This replaces the rule "per-event data never go in git or on public pages" (D-B163, D-B219 and
+  earlier).
+- Reading of the main session, to be corrected by the PI if wrong: this does not publish a Zenodo record or mint a
+  DOI, which cannot be withdrawn and still needs an explicit word; it does not cover private answers of McBrearty,
+  copyrighted papers or the tomoDD source.
+- Models and relocation: read as a request to test, not to make a new catalog. D-B211 (no offshore depth work) is
+  reopened for this test only. Rules written before any score: /wd1/mdenolle_data/paper_plan/v4b_reloc_1219/RULES.md.
+  Part A: ten models against S minus P times at independently published positions. Part B: pilot relocation of about
+  2,900 v4B events in the same models, scored on those positions.
+- Results follow in this entry. Entered 09:18 PST.

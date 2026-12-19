@@ -2752,3 +2752,14 @@ out? all events that belong to our catalogs will be public (it's okay if we with
   - Depth is not fixed. D-B211 stands again. No catalog made, nothing on the paper page. v4B stays the paper catalog.
   - Open for the PI: a regional map-view relocation of Axial, Nootka and Mendocino. Grids on /wd4/mdenolle_231 (490 GB)
     are kept until then.
+
+### D-B232 Regional relocation of v4B at Axial, Nootka and Mendocino for the supplement; relocated catalogs shown with their own best velocity models (adopted 2026-12-19 12:01 PST, PI)
+PI, main session, 2026-12-19 12:01:19 PST (transcript d1fa366d line 16877), verbatim: "yes, relocate Axial, Nootka and
+Mendocino for the supplement, all relocated catalogs with their own best vel models can be in supplements"
+- Answers the question left open in D-B231. v4B stays the catalog of the main text.
+- Reading of the main session, to be corrected by the PI if wrong:
+  - Each of the three regions is relocated in the model that did best there in D-B231.
+  - The supplement also lists the relocated catalogs that exist already (NonLinLoc line), each with its velocity model.
+  - Map view only offshore; depths are not a result (D-B211).
+- Rules before the first production location: /wd1/mdenolle_data/paper_plan/v4b_reloc_1219/production/RULES.md.
+- Entered 12:02 PST.

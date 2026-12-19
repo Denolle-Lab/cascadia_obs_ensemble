@@ -2480,3 +2480,28 @@ interesting alongstrike of these plate boundaries?" It answers the open points o
   the PI on 2026-12-18. Nothing goes to Overleaf without her go.
 - Not decided here: the paper title; whether the triple junction and forearc get a main figure; a public page for the
   relocation record; the release date of v4B.
+
+### D-B223 Gorda Ridge events leave the Mendocino segment, swarm shares rerun, Blanco step-overs perpendicular, paper draft as a shareable page (adopted 2026-12-18 15:53 PST, PI)
+PI, main session, 2026-12-18 15:53:05 PST (transcript d1fa366d line 8717), verbatim: "yes, move those 121 events and
+rerun the swarm shares, redraw the plate boundaries on the blanco, the step over are perpendicular to the main strands,
+make sure the figures have big fonts, write the proposed paper as an HTML file published so that I can share it with my
+colleague/"
+- Segment rule: the Mendocino transform (MFZ) is now events within 15 km of that transform's own trace, south of 41 N.
+  The earlier test used the nearest transform-type trace of any kind, including the short Gorda Ridge offset at 41.05 N,
+  and ran before the ridge test. Code b01d1f58 (analysis/v4b-downstream, local); PB_MFZ_RULE=any_otf gives the old segments.
+- 109 of the 121 events move to the Gorda Ridge. They are 47-56 km from the transform and hold all 40 (rule 1) and 24
+  (rule 2) misplaced swarm events. The other 12 are 9-12.5 km from the west end of the transform's trace, none is a swarm
+  event, and they stay. The count of 121 was measured to the v4B pick line, which stops short of that corner.
+- Shares, primary arm, rule 1: Mendocino 2.3 % [0, 6.5] (D-B210: 6.7), Gorda Ridge 31.9 % [19.3, 43.6] (32.4); rule 2:
+  Mendocino 0 (2.1), Gorda Ridge 11.2. Other segments unchanged. Blanco and Gorda Ridge stay above the Gorda plate,
+  Mendocino and the triple junction in 48 of 48 cases. The script on the old labels gives D-B210 exactly.
+- Side effect: the recording-gap table of the new segment has six more one-day gaps, one on 2014-03-10 (Gorda M 6.8).
+  With the earlier gap table the Mendocino share is 3.5 % [0, 8.4]. Both are in the draft.
+- Blanco: same fitted strands (D-B212), step-overs now perpendicular to them (88.6-89.2 degrees): 4.8 km at 45 km
+  (tentative), 12.3 km at 190 km (Cascadia Depression), 7.4 km at 260 km. The measured value of D-B212 (11.2 km
+  [10.5, 12.5], two eastern strands as one line) stands.
+- Ten figures redrawn at 21 pt on 14 in. Code 50541897 (local).
+- Paper draft, bullets only, noindex: https://denolle-lab.github.io/cascadia_obs_ensemble/shared/paper-draft/
+  Text and figures only, no per-event data.
+- Not decided here: the title; triple junction and forearc in the main text or the supplement; whether the new Blanco
+  lines replace the adopted axes file (plate_axes_v2_adopted.csv is unchanged).

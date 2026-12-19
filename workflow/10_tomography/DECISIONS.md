@@ -2597,3 +2597,43 @@ main text"
   open in D-B222 to D-B225.
 - The claims do not change: no new fault is claimed near the triple junction (4 candidates, none confirmed).
 - Draft page updated: gh-pages 98a5ac46, shared/paper-draft/; page source 0ed9a8ce (local).
+
+### D-B227 Station corrections against the tiled velocity models and the marine sediment, published surveys, and a record of every experiment (adopted 2026-12-19 05:42 PST, PI)
+PI, main session, 2026-12-19 05:42:16 PST (transcript d1fa366d line 12283), verbatim: "for the S-P corrections, we
+have tiled velocity models before, so I want you to compare these measurements understanding the sediment thickness
+offfshore. Also you should totally pull out reflection and refraction surveys that can constrain the thickness of
+sediments (check Cannales, Carbotte etc). Consider these two, write in the paper the tiled model we have tried and the
+ones that has best worked when we tried to fix the depth problem. For all failed xperiment, i want the paper and the
+report to point to specific codes and reports (track gh issues, version of the codes, reports from the AI logs) for
+full tracability (including the package we have played with growclust3D, hypoDD etc etc and their own versions)"
+- Tiled models in the paper: section 6, Figure S8, Table S4 (14 versions, v0.1.0 to v0.5.3). Best at Blanco: tiles
+  v0.4.2 (+1.1 km). Best at Nootka: v0.5.2 with ocean columns (+14.6 km). Moment tensors: the start model is the least
+  deep of the 3-D models (+13.4 km). None beats the v4B catalog (+0.5, -0.1, +5.9 km). Depth work stays closed
+  (D-B211).
+- Sediment: the tiles hold almost none. Rank correlation with the Ps-P delays of Rychert et al. 2018 (64 sites):
+  v0.4.2 0.10 [-0.17, 0.35], v0.5.2 0.04 [-0.25, 0.34], v0.5.3-B 0.55 [0.36, 0.70]. v0.5.3 was never used to relocate.
+- S minus P station corrections against v0.5.3-B: shelf and slope 0.57 [0.22, 0.82], slope 1.09 [0.53, 1.79], 32
+  sites; deep water -0.10 [-0.26, 0.06], 131 sites. A first shelf class held 9 Axial sites by mistake; its values are
+  not used.
+- Surveys (Table S5, Figure S9): 87 sources looked up, 546 points, 363 with a thickness (Han, Zhu and Canales,
+  Rathnayaka and Gao, Nedimovic, CASIE21 picks, drill holes). The USGS grid (OFR 2015-1118) has the same pattern (rank
+  0.94, 160 points) but is 23 % [18, 28] too thin. Only 10 stations with a delay and 19 with a correction lie within
+  10 km of a point: too few for a direct test.
+- Not obtained: CASIE21 top of crust (10.60521/331666), its velocity models (10.60521/333185), Ridge-to-Trench
+  velocity models (10.26022/IEDA/329887, 329891): the repository failed for every file on 2026-12-19. Canales et al.
+  2017 and about 20 more papers are not open to us.
+- Record of every experiment: traceability_1219/experiments.csv (174 rows: commit, pull request, code, report,
+  decision, log entry, package and version) and packages.csv (30). In the paper as Tables S6 and S7; in the technical
+  report as the inventory, one anchor per experiment. Checked by script: 0 broken commits, paths, decisions or log
+  ids. No GitHub issue exists for a relocation, depth or velocity test (only #10 and #19).
+- Correction to our notes: McBrearty's reference velocity model is known in kind from his private answers of
+  2026-12-08. Those details were on the public report page from 2026-12-17 to 2026-12-19 and are removed from the
+  page; they remain in the git history of gh-pages.
+- The report page now lists its older numbers that are replaced (Mendocino swarm share 6.7 % is 2.3 % [0, 6.5];
+  D-B223).
+- Files: paper_plan/sediment_models_1219/, paper_plan/traceability_1219/, /wd4/mdenolle_sediment_surveys/,
+  ADDENDUM_DB227_part1.md in the run folder 20261207-v4b-downstream. Code: 7f2b6d60 and 88c497af on
+  analysis/v4b-downstream (local, not pushed). Pages: gh-pages 908e446d and 9279ab90. Entered 06:22 PST.
+- Open for the PI: push the local branches that hold 38 cited commits (after a check for private rows), put the
+  scripts that sit only in run folders into git, open GitHub issues for the failed experiments, the papers and data
+  files to download.

@@ -14,7 +14,7 @@ fig = plt.figure(figsize=(16, 25.5))
 gs = fig.add_gridspec(3, 2, height_ratios=[1.12, 1, .92], hspace=.36, wspace=.12)
 GRP = [("S", "a  Fault-end cluster (7 events)", -124.478, 44.362), ("T", "b  On the mapped trace (4 events)", -124.640, 44.425)]
 for c, (z, ti, lo, la) in enumerate(GRP):
-    ax = fig.add_subplot(gs[0, c]); bb = (-125.75, -121.95, 43.0, 46.0); GMAP.basemap(ax, bb, step=3)
+    ax = fig.add_subplot(gs[0, c]); bb = (-125.75, -121.95, 43.0, 46.0); GMAP.pale(ax, bb, step=3)
     for a0, col in ((112, VERM), (292, VERM), (22, BLUE), (202, BLUE)):
         a = np.radians(np.linspace(a0, a0 + 90, 40)); r = 600
         ax.add_patch(Polygon(np.c_[np.r_[lo, lo + r * np.sin(a) / KX], np.r_[la, la + r * np.cos(a) / 111.19]], fc=col, alpha=.16, lw=0, zorder=2.5))

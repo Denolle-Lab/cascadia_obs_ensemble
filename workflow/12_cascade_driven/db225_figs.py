@@ -118,7 +118,7 @@ TC = dict(ridge=VERM, transform=BLUE, plate=GREEN, margin="#B8860B")
 
 def b1():
     g = pd.read_csv(BV + "b_map.csv"); s = pd.read_csv(BV + "b_by_segment.csv").set_index("seg"); bb = (-131.2, -122.6, 39.6, 50.2)
-    fig = plt.figure(figsize=(17, 25)); gs = fig.add_gridspec(2, 1, height_ratios=[1.5, 1], hspace=.27); sub = gs[0].subgridspec(1, 2, width_ratios=[1.25, 1], wspace=.72); ax = fig.add_subplot(sub[0]); G.basemap(ax, bb, step=4)
+    fig = plt.figure(figsize=(17, 25)); gs = fig.add_gridspec(2, 1, height_ratios=[1.5, 1], hspace=.27); sub = gs[0].subgridspec(1, 2, width_ratios=[1.25, 1], wspace=.72); ax = fig.add_subplot(sub[0]); G.pale(ax, bb, step=4)
     q = g[(g.cat_hi - g.cat_lo < .5)]; h = ax.scatter(q.lon, q.lat, c=q.cat_b, cmap="RdYlBu_r", vmin=.6, vmax=1.8, s=175, marker="s", lw=0, zorder=4); newlines(ax, 3); degfmt(ax); ax.set_xticks([-130, -127, -124]); ax.set_title("a  b-value map"); cb = fig.colorbar(h, ax=ax, orientation="horizontal", pad=.055, fraction=.04, extend="both"); cb.set_label("b-value")
     ax = fig.add_subplot(sub[1]); k = 0; last = None; yt, yl = [], []
     for c, n, t in SEGN:
@@ -142,7 +142,7 @@ def s6():
     cm, nm = plt.get_cmap("viridis"), mpl.colors.Normalize(.5, 3)
     for ax, y in zip(A.ravel(), range(2010, 2018)):
         if y == 2017: ax.axis("off"); continue
-        G.basemap(ax, bb, step=6); q = d[d.year == y]
+        G.pale(ax, bb, step=6); q = d[d.year == y]
         for r in q.itertuples(): ax.add_patch(Rectangle((r.lon, r.lat), .7, .5, fc=cm(nm(r.Mc)), ec="w", lw=.6, zorder=4))
         newlines(ax, 1.6); degfmt(ax); ax.set_xlim(*bb[:2]); ax.set_ylim(*bb[2:]); ax.set_xticks([-130, -126, -122]); ax.set_title(f"{y}")
         if y not in (2010, 2014): ax.set_yticklabels([])
@@ -155,7 +155,7 @@ def s7():
     import re
     c = pd.read_csv(SC + "corrections_table.csv"); c = c[(c.nP >= 50) & (c.nS >= 50) & c.lat.notna()].copy(); c["SP"] = c.S - c.P; bb = (-131.2, -120.8, 39.4, 50.6)
     T = open(SC + "code/a3_land.py").read(); B = eval(re.search(r"^B=(\{.*?\})$", T, re.S | re.M).group(1)); l = c[~c.obs]; rng = np.random.default_rng(3)
-    fig = plt.figure(figsize=(17, 24)); gs = fig.add_gridspec(2, 1, height_ratios=[1.75, 1], hspace=.16); ax = fig.add_subplot(gs[0]); G.basemap(ax, bb, step=4)
+    fig = plt.figure(figsize=(17, 24)); gs = fig.add_gridspec(2, 1, height_ratios=[1.75, 1], hspace=.16); ax = fig.add_subplot(gs[0]); G.pale(ax, bb, step=4)
     for o, mk in ((False, "^"), (True, "o")): q = c[c.obs == o]; h = ax.scatter(q.lon, q.lat, c=q.SP, cmap="PuOr_r", vmin=-1.5, vmax=2.4, s=150, marker=mk, ec="k", lw=.8, zorder=5)
     degfmt(ax); ax.set_xlim(*bb[:2]); ax.set_ylim(*bb[2:]); cb = fig.colorbar(h, ax=ax, fraction=.035, pad=.02, extend="both"); cb.set_label("S minus P correction (s); positive: S late"); ax.set_title("a  Station corrections, S minus P")
     ax.legend(handles=[Line2D([], [], marker="o", lw=0, ms=13, mfc="w", mec="k", label="seafloor"), Line2D([], [], marker="^", lw=0, ms=13, mfc="w", mec="k", label="land")], loc="lower left")

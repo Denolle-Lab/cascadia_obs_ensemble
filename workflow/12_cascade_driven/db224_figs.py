@@ -11,7 +11,7 @@ from db228_faults import faults, FC
 from db224_alvin_labels import R as AR, G as GEO, zone
 from db224_alvin_reloc import xy, KX
 C = NB.C
-CY = "#00D5E0"
+CY = "#007C80"                                      # as in Figure S10
 SHOT = "/wd1/mdenolle_data/paper_plan/airgun_1218/"
 
 
@@ -20,7 +20,7 @@ def n1():
     fig = plt.figure(figsize=(16, 18.5))
     gs = fig.add_gridspec(1, 2, width_ratios=[1.75, 1], wspace=0.1)
     ax = fig.add_subplot(gs[0])
-    G.basemap(ax, bb, step=3)
+    G.pale(ax, bb, step=3)
     e = epic()
     q = e[e.lon.between(*bb[:2]) & e.lat.between(*bb[2:]) & (e.spatial_sigma_km <= NB.P80)]
     ax.scatter(q.lon, q.lat, s=5, color="k", alpha=0.45, lw=0, rasterized=True, zorder=3)
@@ -28,8 +28,7 @@ def n1():
     for m in C.mapridges():
         p = np.array(m["xy"])
         if p[:, 1].max() > 44.45 and p[:, 1].min() < 50.5 and m["name"] != "Blanco A":
-            ax.plot(*p.T, color="k", lw=4.2, zorder=6)
-            ax.plot(*p.T, color=CY, lw=2.6, zorder=6.1)
+            ax.plot(*p.T, color=CY, lw=3.6, zorder=6)
     d = pd.read_csv(NB.OUT + "picks_north.csv")
     d = d[(d.catalog == "v4B p80") & (d.bin_km == 5) & d.used]
     for code in ("JRS", "JRN", "SOV"):
@@ -87,7 +86,7 @@ def a1():
     fig = plt.figure(figsize=(14, 27))
     gs = fig.add_gridspec(4, 1, height_ratios=[1.28, 1.0, 0.62, 0.34], hspace=0.3)
     ax = fig.add_subplot(gs[0])
-    G.basemap(ax, bb, step=1)
+    G.pale(ax, bb, step=1)
     z = q[q.lon.between(*bb[:2]) & q.lat.between(*bb[2:])]
     w = z[(z.lon < -124.9)]
     z = z[z.lon >= -124.9]
@@ -187,7 +186,7 @@ def s4():
     gs = fig.add_gridspec(2, 1, height_ratios=[1.55, 1], hspace=0.24)
     ax = fig.add_subplot(gs[0])
     bb = (-125.25, -123.95, 44.0, 44.78)
-    G.basemap(ax, bb, step=1)
+    G.pale(ax, bb, step=1)
     ax.plot(n.ship_longitude, n.ship_latitude, color="white", lw=5, zorder=3)
     ax.plot(n.ship_longitude, n.ship_latitude, color=BLUE, lw=2.8, zorder=4, label="ship track, 3-6 July 2012")
     g, p = f[f.shot == "airgun shot"], f[f.shot != "airgun shot"]

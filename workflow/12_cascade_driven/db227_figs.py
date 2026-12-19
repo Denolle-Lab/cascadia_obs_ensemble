@@ -15,7 +15,7 @@ TILES = [("Ridges, north", -131.0, -126.6, 44.4, 50.0, "0.45", "left out of the 
 
 def s8():
     d = pd.read_csv(SM + "code/t4_depth_by_model.csv"); bb = (-131.6, -120.4, 39.2, 50.6)
-    fig = plt.figure(figsize=(17, 23)); gs = fig.add_gridspec(2, 1, height_ratios=[1.7, 1], hspace=.14); ax = fig.add_subplot(gs[0]); G.basemap(ax, bb, step=4); newlines(ax, 4)
+    fig = plt.figure(figsize=(17, 23)); gs = fig.add_gridspec(2, 1, height_ratios=[1.7, 1], hspace=.14); ax = fig.add_subplot(gs[0]); G.pale(ax, bb, step=4); newlines(ax, 4)
     for n, x0, x1, y0, y1, c, s in TILES: ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fc="none", ec=c, lw=5, ls="--" if s else "-", zorder=7))
     for n, x, y, c, ha, va in (("Ridges, north\n(left out)", -130.85, 48.5, "0.25", "left", "top"), ("Washington", -121.15, 49.65, GREEN, "right", "top"), ("Oregon", -121.15, 45.65, "#9a6500", "right", "top"), ("Blanco", -130.45, 42.75, VERM, "left", "bottom"), ("Mendocino-Gorda", -122.65, 39.65, PURP, "right", "bottom")):
         ax.text(x, y, n, color=c, ha=ha, va=va, fontsize=FS + 1, weight="bold", bbox=BOX, zorder=9)
@@ -35,7 +35,7 @@ def s9():
     from matplotlib.colors import ListedColormap, BoundaryNorm
     sys.path.insert(0, SM + "code"); import t5_usgs_grid as U
     g = pd.read_csv(SM + "sites_regions_usgs.csv", index_col=0); h = pd.read_csv(SM + "sites_rychert_usgs.csv", index_col=0); bb = (-131.2, -123.4, 39.6, 48.6)
-    fig = plt.figure(figsize=(18, 21)); gs = fig.add_gridspec(2, 2, hspace=.2, wspace=.24, width_ratios=[1.06, 1]); ax = fig.add_subplot(gs[0, 0]); G.basemap(ax, bb, step=4)
+    fig = plt.figure(figsize=(18, 21)); gs = fig.add_gridspec(2, 2, hspace=.2, wspace=.24, width_ratios=[1.06, 1]); ax = fig.add_subplot(gs[0, 0]); G.pale(ax, bb, step=4)
     X, Y = np.meshgrid(np.linspace(*bb[:2], 620), np.linspace(*bb[2:], 900)); Z = U.grid(X.ravel(), Y.ravel()).reshape(X.shape); lev = [100, 250, 500, 1000, 1500, 2400]
     cm = ListedColormap(["#fff3c9", "#fdd27f", "#f29b4b", "#cf5a2b", "#7f2a12"]); q = ax.contourf(X, Y, Z, levels=lev, cmap=cm, norm=BoundaryNorm(lev, 5), alpha=.8, zorder=2); newlines(ax, 3)
     sv = "/wd4/mdenolle_sediment_surveys/survey_points.csv"

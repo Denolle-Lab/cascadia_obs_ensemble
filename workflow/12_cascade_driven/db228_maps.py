@@ -5,7 +5,6 @@ import sys
 WANT = sys.argv[1:] or ["F1"]
 sys.argv = sys.argv[:1]
 import numpy as np, pandas as pd, geopandas as gp
-from matplotlib.colors import LightSource
 from db228_faults import faults, FC, GC
 from matplotlib.patches import Rectangle
 import matplotlib.patheffects as pe
@@ -16,16 +15,7 @@ T = [("ridges", ["AX", "JR", "EN", "EXR", "GR"], "#E3440B"), ("transforms", ["BL
 SEA = "#007C80"                         # boundary mapped on the seafloor
 
 
-def relief(ax, bb, step, strength=0.16):
-    """Pale grey relief: the sharp hillshade stays, the colour goes."""
-    lon, lat, z = G.gebco(bb, step)
-    dx = 111e3 * np.cos(np.deg2rad(np.mean(bb[2:]))) * (lon[1] - lon[0]); dy = 111e3 * abs(lat[1] - lat[0])
-    h = LightSource(azdeg=315, altdeg=45).hillshade(np.nan_to_num(z), vert_exag=8, dx=dx, dy=dy); land = z >= 0
-    v = (0.955 - strength * (1 - h) - 0.05 * np.clip(-z / 4500, 0, 1))[..., None] * np.array([0.972, 0.988, 1.0])
-    v = np.where(land[..., None], (0.975 - 0.75 * strength * (1 - h))[..., None] * np.array([1.0, 0.985, 0.955]), v)
-    ax.imshow(np.clip(v, 0, 1), extent=[lon[0], lon[-1], lat[-1], lat[0]], origin="upper", aspect="auto", zorder=0, interpolation="none" if step == 1 else "antialiased")
-    ax.contour(lon, lat, z, levels=[0], colors="#7d8a94", linewidths=1.1, zorder=1)
-    ax.set_xlim(*bb[:2]); ax.set_ylim(*bb[2:]); ax.set_aspect(1 / np.cos(np.deg2rad(np.mean(bb[2:]))))
+relief = G.pale                           # pale grey relief, shared by all maps of the paper (D-B229)
 
 
 def events():

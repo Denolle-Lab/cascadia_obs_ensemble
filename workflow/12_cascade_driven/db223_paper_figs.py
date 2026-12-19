@@ -114,7 +114,7 @@ def fig1():
     st = st[(st.in_ver5.astype(str) == "True") | (st.in_v6.astype(str) == "True")].drop_duplicates(["network", "station"])
     bb = (-131.6, -120.8, 39.3, 51.0)
     fig, ax = plt.subplots(figsize=(14, 19.5))
-    G.basemap(ax, bb, step=4)
+    G.pale(ax, bb, step=4)
     for n, s, c in T[::-1]:
         q = e[e.seg.isin(s)]
         ax.scatter(q.lon, q.lat, s=2.2, color=c, lw=0, alpha=0.6, rasterized=True, zorder=3)
@@ -146,9 +146,9 @@ def fig2():
     fig = plt.figure(figsize=(14, 22))
     gs = fig.add_gridspec(2, 1, height_ratios=[2.15, 1], hspace=0.42)
     ax = fig.add_subplot(gs[0])
-    G.basemap(ax, bb, step=3)
+    G.pale(ax, bb, step=3)
     q = e[e.lon.between(*bb[:2]) & e.lat.between(*bb[2:]) & (e.spatial_sigma_km <= G.P80_KM)]
-    ax.scatter(q.lon, q.lat, s=1.6, color="k", alpha=0.25, lw=0, rasterized=True, zorder=2)
+    ax.scatter(q.lon, q.lat, s=2.4, color="k", alpha=0.4, lw=0, rasterized=True, zorder=2)
     faults(ax, bb, 1.3)                                                             # mapped faults
     G.pb2002(ax, bb, color=PBRED, lw=3.2, zorder=7)
     boundary(ax, "BL")
@@ -206,10 +206,10 @@ def fig3():
     fig = plt.figure(figsize=(14, 23))
     gs = fig.add_gridspec(3, 1, height_ratios=[1.75, 1.05, 1.0], hspace=0.27)
     ax = fig.add_subplot(gs[0])
-    G.basemap(ax, bb, step=1)
+    G.pale(ax, bb, step=1)
     e = epic()
     q = e[e.lon.between(*bb[:2]) & e.lat.between(*bb[2:]) & (e.spatial_sigma_km <= G.P80_KM)]
-    ax.scatter(q.lon, q.lat, s=2, color="k", alpha=0.3, lw=0, rasterized=True, zorder=2)
+    ax.scatter(q.lon, q.lat, s=3.6, color="k", alpha=0.4, lw=0, rasterized=True, zorder=2)
     G.pb2002(ax, bb, color=PBRED, lw=3.2, zorder=7)
     boundary(ax, "BL", lw=5)
     for t, xy, tx in [("Cascadia Depression", (steps[1]["p0"] + steps[1]["p1"]) / 2, (-127.75, 44.22)), ("western step-over", (steps[2]["p0"] + steps[2]["p1"]) / 2, (-128.85, 44.6)),
@@ -390,9 +390,9 @@ def fig7():
     bb = (-125.95, -123.72, 39.98, 41.25)
     e, L, t = epic(), labels(), G.traces()
     fig, ax = plt.subplots(figsize=(14, 14.5))
-    G.basemap(ax, bb, step=1)
+    G.pale(ax, bb, step=1)
     q = e[e.lon.between(*bb[:2]) & e.lat.between(*bb[2:]) & (e.spatial_sigma_km <= G.P80_KM)]
-    ax.scatter(q.lon, q.lat, s=2, color="k", alpha=0.25, lw=0, rasterized=True, zorder=2)
+    ax.scatter(q.lon, q.lat, s=3.4, color="k", alpha=0.4, lw=0, rasterized=True, zorder=2)
     col = {"mainshock-aftershock": (GOLD, "mainshock-aftershock"), "swarm": ("#B2182B", "swarm"), "persistent source": (PURP, "persistent source near Fortuna")}
     for k, (c, _) in col.items():
         z = L[(L.label == k) & L.lon.between(*bb[:2]) & L.lat.between(*bb[2:])]

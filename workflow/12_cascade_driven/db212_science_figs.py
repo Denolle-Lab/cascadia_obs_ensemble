@@ -95,6 +95,18 @@ def basemap(ax, bbox, step=2):
     ax.set_ylabel("latitude")
 
 
+def pale(ax, bb, step=2, strength=0.16):
+    """Pale grey relief: the sharp hillshade stays, the colour goes."""
+    lon, lat, z = gebco(bb, step)
+    dx = 111e3 * np.cos(np.deg2rad(np.mean(bb[2:]))) * (lon[1] - lon[0]); dy = 111e3 * abs(lat[1] - lat[0])
+    h = LightSource(azdeg=315, altdeg=45).hillshade(np.nan_to_num(z), vert_exag=8, dx=dx, dy=dy); land = z >= 0
+    v = (0.955 - strength * (1 - h) - 0.05 * np.clip(-z / 4500, 0, 1))[..., None] * np.array([0.972, 0.988, 1.0])
+    v = np.where(land[..., None], (0.975 - 0.75 * strength * (1 - h))[..., None] * np.array([1.0, 0.985, 0.955]), v)
+    ax.imshow(np.clip(v, 0, 1), extent=[lon[0], lon[-1], lat[-1], lat[0]], origin="upper", aspect="auto", zorder=0, interpolation="none" if step == 1 else "antialiased")
+    ax.contour(lon, lat, z, levels=[0], colors="#7d8a94", linewidths=1.1, zorder=1)
+    ax.set_xlim(*bb[:2]); ax.set_ylim(*bb[2:]); ax.set_aspect(1 / np.cos(np.deg2rad(np.mean(bb[2:]))))
+
+
 def pb2002(ax, bbox, **kw):
     g = json.load(open(PB2002))
     for f in g["features"]:

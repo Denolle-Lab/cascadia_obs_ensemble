@@ -2505,3 +2505,39 @@ colleague/"
   Text and figures only, no per-event data.
 - Not decided here: the title; triple junction and forearc in the main text or the supplement; whether the new Blanco
   lines replace the adopted axes file (plate_axes_v2_adopted.csv is unchanged).
+
+### D-B224 Positions of the northern boundaries, the cluster at the end of the Alvin Canyon fault, airgun shots out of the catalog, and first motions there (adopted 2026-12-18 16:23 PST, PI; first motions added 16:50 PST)
+PI, main session, 2026-12-18 16:23:42 PST (transcript d1fa366d line 9595), verbatim: "don't worry about the title .
+recompute the positions of the other plate boundaries (except subduction under cascadia). Also, explore this swarm of
+events at the end of the alvin canyon fault, this will deserve a subsection in the paper"
+PI, 16:49:28 PST (line 10429), verbatim: "don't write prose, just bullet points"
+PI, 16:50:00 PST (line 10446), verbatim: "i think we can question the subducted seamount vs transform faults. can we get
+these polarities since it's closer to shore?"
+- Title: closed, not asked again.
+- Northern boundaries (method of D-B212, v4B, 5 km bins; km from PB2002 | from the axis mapped on the seafloor): Juan de
+  Fuca Ridge south of Axial +7.3 [6.0, 7.4] | -0.9 [-1.1, -0.6]; Axial to 47.5 N +4.1 [2.4, 4.5] | -1.5 [-2.2, -1.0];
+  Endeavour south end -16.1 [-22.3, -15.1] | +3.6 [-1.9, 4.3]; Sovanco -13.8 [-15.4, -13.0] | -2.7 [-4.2, -0.1].
+  No position for Nootka or Explorer Ridge. Files: paper_plan/plate_boundaries_north_1218/.
+- Airgun shots: 72 v4B events of 3-6 July 2012 are shots of R/V Marcus G. Langseth (cruise MGL1211): 68 matched to the
+  ship's track, 4 probable. They are flagged as not earthquakes (paper_plan/airgun_1218/airgun_flags_v4B.csv); v4B now
+  counts 167,887 earthquakes. The v4.1 and v6.1 catalogs hold most of the same shots. Segment shares and boundary
+  positions do not use these events. As known sources they give the epicentre error on the shelf: median 2.9 km, 90 %
+  within 6.0 km.
+- Alvin Canyon cluster, shots removed: 144 earthquakes, M max 3.4; episodes of March-May 2012 (19 events) and
+  June-August 2015 (24), swarms by rule 1, not by rule 2. One patch, 1.2 x 0.5 km, trend 15 deg [-34, 55] against the
+  fault's 112; it lies 11 km beyond the mapped end.
+- First motions: 12 earthquakes, 155 readings kept, 37 stations, read by eye and blind (163 of 164 pairs agree). Station
+  signs from three deep distant earthquakes: B024, B031, MPO reversed; HBO, RER dropped.
+  - Verdict by the rule written before the readings: thrust against strike-slip near the fault is NOT decided. Misfit 12 %
+    against 13 % at the fault end (difference [0.00, 0.04]); 12 % against 22 % for 25 January 2013 ([-0.09, 0.17]).
+  - Descriptive, added after the scores: an exactly vertical left-lateral fault on 112 misfits 41 % at the fault end and
+    66 % on the trace; the fault end would need a strike of 134 [132, 140]. The two groups have opposite signs at 8 of 10
+    shared stations: a vertical fault near 112 would need opposite slip senses, thrusts only a change of dip.
+  - Reading for the paper (suggestive): thrust slip near the plate boundary, compression close to east-west. It agrees
+    with a subducted seamount and does not prove one.
+- Deviations: written in alvin_canyon_1218/RULES.md (two) and fm/RULES_FM.md (two; the airgun sign test and SKHASH were
+  not usable and were replaced).
+- Draft page updated (sections 1, 2, 5.1, methods, Table S2, Figures 3, 8, 9, S4): shared/paper-draft/.
+- Not decided here: section 5.2 in the main text or the supplement; whether the new lines replace
+  plate_axes_v2_adopted.csv; telling McBrearty about the 72 shots; any waveform or S/P amplitude work to separate thrust
+  from strike-slip.

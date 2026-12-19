@@ -38,4 +38,4 @@
 - v4B_regional_relocation/ and zip/: the product. On the private Zenodo draft 23084158 since 2026-12-19 (v4B_regional_relocation.zip, md5 e537b9f5f447853b797ed1092dbda063, checked).
 - figs/S16, S17; compare.csv; catalogs.csv and regional_common.csv (Table S9); summary.csv.
 - Code: code/, copy in git at workflow/12_cascade_driven/db232_v4b_regional.
-- Grids: /wd4/mdenolle_231 (kept until the PI says they can go).
+- Grids: /wd4/mdenolle_231, deleted 2026-12-19 13:13 PST with the PI's approval. To make them again: ../code/r2_grids.py, then run.sh.

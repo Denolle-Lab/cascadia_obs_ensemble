@@ -39,11 +39,12 @@ def s9():
     X, Y = np.meshgrid(np.linspace(*bb[:2], 620), np.linspace(*bb[2:], 900)); Z = U.grid(X.ravel(), Y.ravel()).reshape(X.shape); lev = [100, 250, 500, 1000, 1500, 2400]
     cm = ListedColormap(["#fff3c9", "#fdd27f", "#f29b4b", "#cf5a2b", "#7f2a12"]); q = ax.contourf(X, Y, Z, levels=lev, cmap=cm, norm=BoundaryNorm(lev, 5), alpha=.8, zorder=2); newlines(ax, 3)
     sv = "/wd4/mdenolle_sediment_surveys/survey_points.csv"
-    if os.path.exists(sv): p = pd.read_csv(sv); ax.plot(p.lon, p.lat, "D", ms=8, mfc=PURP, mec="w", mew=.8, zorder=7)
+    p = pd.read_csv(sv); v = p[p.thickness_m.notna() | p.thickness_km.notna()]; v = v[v.key != "p138bzra"]; m = v.thickness_km.fillna(v.thickness_m / 1000) * 1000; u = p[p.key == "nedimovic2008"]
+    ax.plot(u.lon, u.lat, ".", ms=5, c="0.15", zorder=6); ax.scatter(v.lon, v.lat, marker="D", s=95, c=np.clip(m, 101, 2399), cmap=cm, norm=BoundaryNorm(lev, 5), ec="k", lw=1, zorder=7)
     ax.plot(h.lon, h.lat, "o", ms=11, mfc="w", mec="k", mew=2, zorder=8); ax.set_xticks([-130, -127, -124]); degfmt(ax); ax.set_xlim(*bb[:2]); ax.set_ylim(*bb[2:]); ax.set_title("a  Sediment thickness")
-    c = fig.colorbar(q, ax=ax, orientation="horizontal", pad=.07, shrink=.95); c.set_label("thickness from reflection records (m)")
+    c = fig.colorbar(q, ax=ax, orientation="horizontal", pad=.07, shrink=.95); c.set_label("sediment thickness (m)")
     def fit(ax, x, y, col, mk="o", lab=None, ms=13): ax.plot(x, y, mk, ms=ms, mfc=col, mec="k", mew=1, alpha=.85, label=lab)
-    ax = fig.add_subplot(gs[0, 1]); fit(ax, h.usgs_m / 1000, h.lit_rychert_dT_s, BLUE); ax.set_xlabel("thickness from reflection records (km)"); ax.set_ylabel("measured S delay (s)"); ax.set_title("b  Delay and thickness"); ax.set_ylim(0, 1.7)
+    ax = fig.add_subplot(gs[0, 1]); fit(ax, h.usgs_m / 1000, h.lit_rychert_dT_s, BLUE, lab="stations, USGS grid"); z = pd.read_csv(SM + "zhu_delay_thickness.csv"); fit(ax, z.H, z.v, PURP, "D", "Zhu et al. 2020", 11); ax.legend(loc="lower right", frameon=False, handletextpad=.2); ax.set_xlabel("sediment thickness (km)"); ax.set_ylabel("measured S delay (s)"); ax.set_title("b  Delay and thickness"); ax.set_ylim(0, 2.75)
     ax = fig.add_subplot(gs[1, 0]); k = np.median((h.lit_rychert_dT_s - h["v0.5.3-B|SP5"]).dropna()); ax.plot([0, 3.4], [k, 3.4 + k], "--", c=".4", lw=2.5); fit(ax, h["v0.4.2|SP5"], h.lit_rychert_dT_s, VERM, "s", "tiles 3 (v0.4.2)"); fit(ax, h["v0.5.3-B|SP5"], h.lit_rychert_dT_s, GREEN, "o", "sediment added (v0.5.3)")
     ax.set_xlabel("S minus P time in the model (s)"); ax.set_ylabel("measured S delay (s)"); ax.set_title("c  Delay and velocity models"); ax.set_xlim(.5, 3.0); ax.set_ylim(0, 2.9); ax.legend(loc="upper left", frameon=False, handletextpad=.2)
     ax = fig.add_subplot(gs[1, 1]); sh = g.reg.str.startswith("shelf"); xa = g.reg == "Axial"; dw = ~sh & ~xa; t = g["v0.5.3-B|SP5"]; fit(ax, t[dw], g.C[dw], "0.72", "o", "deep water", 11); fit(ax, t[xa], g.C[xa], GOLD, "^", "Axial", 14); fit(ax, t[sh], g.C[sh], PURP, "D", "shelf and slope")

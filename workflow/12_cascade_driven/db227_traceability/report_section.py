@@ -20,5 +20,7 @@ assert h.count("</body></html>")==1 and "INVENTORY" not in h
 h=h.replace("</body></html>",sec+"</body></html>"); a='<a href="#comparison_table">Table 1 draft: other catalogs</a>'; assert h.count(a)==1
 h=h.replace(a,a+'<a href="#ADDENDUM_DB227">Velocity models and sediment (D-B227)</a><a href="#INVENTORY">All experiments, code and versions</a>')
 a="Posted at the PI&#x27;s request; updated 2026-12-17." if "Posted at the PI&#x27;s request; updated 2026-12-17." in h else "Posted at the PI's request; updated 2026-12-17."; assert h.count(a)==1
-h=h.replace(a,a.replace("updated 2026-12-17","updated 2026-12-19 (D-B227: velocity models, marine sediment, inventory of experiments and software)"))
+h=h.replace(a,a.replace("updated 2026-12-17","updated 2026-12-19 (D-B227: velocity models, marine sediment, inventory of experiments and software; some older numbers are replaced, see the start of that addendum)"))
+# private correspondence does not go on a public page
+h,n1=re.subn(r"the velocity model \(q[^)]*\)","the velocity model (details kept private)",h); h,n2=re.subn(r"(?:<code>)?[\w./-]*(?:"+PRIV+r")[\w./-]*(?:</code>)?","his answers of 2026-12-08, kept private",h); print("redacted",n1,n2); assert (n1,n2)==(1,3) and not re.search(PRIV,h)
 open(out,"w").write(h); t=re.sub(r'src="data[^"]+"',"",h); print(len(h),"rows",rows.count("<tr id"),"raw private words:",[w for w in (*PRIV.split("|"),"token","@uw.edu","share_link","/home/mdenolle","/wd1/") if w in sec])

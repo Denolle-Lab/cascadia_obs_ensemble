@@ -1,0 +1,6 @@
+"""Regional rows of Table S9: held-out distance to the anchor catalog on the pilot events that every catalog has. Writes regional_common.csv."""
+from p0 import *
+E=pd.read_parquet(O+"events.parquet"); E=E[E.reg.isin(REGS)]; E["id"]=E.v61_ID.map(lambda q: str(int(q)) if q==q else ""); ok=np.ones(len(E),bool)
+for v in ("NLL3D-i1","v5.1","v6.1"): d=pd.read_parquet(W+f"catalog_compare/{v}.parquet"); ok&=E.id.isin(set(d[d.located.astype(bool)&d.lat.notna()].v4_id.astype(int).astype(str))).values
+d=pd.read_parquet(W+"paper_plan/catalog_compare_1214/data/cache_v63.parquet"); ok&=E.id.isin(set(d[d.lat.notna()].ID.astype(int).astype(str))).values; E=E[ok]
+h=pd.concat([pd.read_parquet(PR+f"loc/fold{f}.parquet") for f in (0,1)]).rename(columns={"ID":"event_ID","grp":"reg","lat":"k_lat","lon":"k_lon"}); h=h[h.status=="LOCATED"][["reg","event_ID","k_lat","k_lon"]]; g=E.merge(h,on=["reg","event_ID"]); g["d"]=km(g.k_lat,g.k_lon,g.rlat.values,g.rlon.values); s=g.groupby("reg").d.agg(d="median",n="size").reset_index(); s["located"]=s.reg.map(pd.read_csv(PR+"summary.csv").set_index("reg").located); s["common"]=s.reg.map(E.groupby("reg").size()); s.to_csv(PR+"regional_common.csv",index=False); print(s)

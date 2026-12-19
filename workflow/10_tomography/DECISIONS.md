@@ -2541,3 +2541,51 @@ these polarities since it's closer to shore?"
 - Not decided here: section 5.2 in the main text or the supplement; whether the new lines replace
   plate_axes_v2_adopted.csv; telling McBrearty about the 72 shots; any waveform or S/P amplitude work to separate thrust
   from strike-slip.
+
+### D-B225 New boundary lines as a product, removed airgun events documented, S/P ratios and waveform modelling at Alvin Canyon, station corrections, b-values, completeness maps (adopted 2026-12-18 21:20 PST, PI; b-values and completeness maps added 21:24 PST)
+PI, main session, 2026-12-18 21:20:20 PST (transcript d1fa366d line 11097), verbatim: "I just addd the station
+corrections from Ian in the data folder, is there anything we can extract there with respect to near surface velocities?
+there are P and S wave travel time corrections. make the new boundary lines the new ones but as a new product of this
+work. test run for the alvin canyon fault, document which events have been discarded (these btw willl be the section about
+the subduction zone boundary), show examples of discarded events waveforms in supplements, then show example of polarity
+and S/P amplitude ratios for these central oregon events. go ahead with waveform modeling of the largest events."
+PI, 21:21:43 PST (line 11211), verbatim: "(your recent update already includes the waveforms of the airguns)"
+PI, 21:24:20 PST (line 11376), verbatim: "rhe report should also discus the magnitudes distributions, any spatial
+variations in b value that could be interesting"
+PI, 21:24:33 PST (line 11399), verbatim: "Mc maps (over time) should be in supplements"
+- Boundary lines: the v4B lines are now the working lines of the paper, as a separate product (20 lines):
+  paper_plan/plate_boundaries_v4B_1218/ (GeoJSON, two CSV, README). Nothing was refitted. The two ends of the Gorda Ridge
+  line are drawn to meet the Mendocino and Blanco lines, not measured. plate_axes_v2_adopted.csv is unchanged and stays as
+  the earlier version. Zip on private draft 23084158 (md5 f3b2d96d..., checked).
+- Removed events: 72 airgun events of 3-6 July 2012 (1, 34, 4, 33 per day; 68 matched, 4 probable), now in the subduction
+  margin section (5.1) and Table S3 by day; real records in Figure S5. The page before this one showed only the ship track
+  (Figure S4), not waveforms. The per-event list stays private.
+- S/P ratios (147 ratios, 12 earthquakes): larger at the fault end than on the mapped trace at 12 of 13 shared stations,
+  about 2 times. By the rule as written thrusts are preferred over slip on the mapped fault ([0.17, 0.64], log units). With
+  the common level left free this is not decided ([-0.03, 0.27]); the fault end alone is not decided. Used as suggestive.
+- Waveform modelling (own solver): the test on three earthquakes with published thrusts passes only in a crust model with a
+  thick lower crust and fails for 2017 in the published model, so by the rule written before the method is NOT accepted.
+  Exploratory result for 20 March 2012 (M 3.4 here, 3.7 ComCat): thrust 0.33 against fault slip 0.22, difference
+  [-0.02, 0.15], not decided; equal in the published model (0.19, 0.20). Smaller events are too weak.
+- Thrust against strike-slip at the Alvin Canyon cluster therefore stays open. Vertical slip on the mapped strike is still
+  disfavoured by first motions (41 % misfit, D-B224).
+- Station corrections (data/station_corrections.txt, PI's file, unchanged): only S minus P is read, because a shift common to
+  P and S trades off with origin time. On land pairs of stations within 1 km agree to 0.07 s and the values rank basins
+  against rock (Willapa Bay +0.91 s, Seattle and Tacoma +0.49, Willamette +0.48, Klamath -0.28). They are delays, not
+  velocities: a layer thickness is needed. On the seafloor the same site differs by 0.26 s between years; no reading there.
+- b-values (b-positive; catalog magnitude | our local magnitude): Gorda Ridge 1.62 | 1.50, Blanco 1.50 | 1.34, Juan de Fuca
+  Ridge 1.29 | 1.31, Axial 1.07 | 0.99, Mendocino transform 1.04 | 1.07, triple junction 1.02 | 1.01, Juan de Fuca slab
+  0.66 | 0.79. Blanco above Mendocino holds in both scales, both estimators and at M >= 2. The reason is not tested. Axial
+  has many swarms and an ordinary b-value. Interface zone (0.67 | 0.84): suggestive.
+- Completeness maps by year: supplement only (Figure S6).
+- Deviations and incidents:
+  - the headers of RULES_SP.md and RULES_WF.md say 21:33 PST; both files were written at 21:24 PST by the clock. The headers
+    were left as they are; the note is in both DEVIATIONS.md files.
+  - two commands were refused by the permission check: one that would have changed those header times and built the axitra
+    waveform code, then one that only built axitra. Neither was repeated; axitra was not built.
+  - extra S/P checks beyond the rules are listed in alvin_canyon_1218/sp/DEVIATIONS.md.
+- Files: paper_plan/{station_corrections_1218,bvalue_1218,alvin_canyon_1218,plate_boundaries_v4B_1218}/; code on
+  analysis/v4b-downstream 07091896, 92fddfab, 187ce28e (local, not pushed). Draft page updated: gh-pages a0bbcf76,
+  shared/paper-draft/.
+- Not decided here: section 5.2 in the main text or the supplement; telling McBrearty about the 72 shots; D-B216;
+  PQ_DB218_coverage.

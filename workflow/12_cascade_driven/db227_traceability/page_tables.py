@@ -16,6 +16,7 @@ G=[("Relocating the whole catalog",[
  (["LOC-14e"],(),"1-D models of the regional networks","closest to moment tensors (7.3 km), but fails on land; those references also use 1-D models"),
  (["LOC-19","TOM-10","TOM-model-v0.4.4"],(),"Ray-tracing step in tomoDD","10 km in our builds, too coarse; corrected to 1 km. The rebuilt tiles fail the comparison with published profiles. The error does not explain the deep offshore events"),
  (["TOM-model-v0.5.3","LOC-18"],(),"Wedge and shelf sediment added","matches measured S delays best (Figure S9); stopped before any relocation"),
+ (["TOM-12"],(),"Airgun shots as a test of the models","the model with shelf sediment (v0.5.3) halves the misfit, at three seafloor stations only (Figure S12)"),
  (["TOM-5a","TOM-5b"],(),"Ensemble of 100 models","spread of Vp and Vs too narrow, scaled by 1.50 and 1.35; spread of Vp/Vs is right"),
  (["TOM-7"],(),"2,387 shallow events added at Mendocino-Gorda","more rays, no better recovery"),
  (["LOC-16a","LOC-16b","LOC-16c"],(),"tomoDD started from this catalog, at Nootka and Blanco","events move deeper again; a 5 % slower model puts them 4.8 km deeper [4.3, 5.4]"),
@@ -36,6 +37,8 @@ G=[("Relocating the whole catalog",[
  (["DEP-18","DEP-19"],(),"Vertical and slant delays under seafloor stations","vertical: 10 of 14 tests pass, 12 needed; slant: worse than before at Blanco (3.0 to 3.3 km, against 1.1 km)"),
  (["DEP-20"],(),"Only the best recorded events","depth order agrees better with Lange et al. 2026 (0.50 against 0.24), not enough to pass"),
  (["DEP-21"],(),"Station delay and depth solved together","delays recovered, depth order worse than before"),
+ (["DEP-24","DEP-27"],(),"Crust or mantle at Blanco, 0-180 km, learned from two published catalogs","works near a seafloor station for mantle events (92 % right), less for crust (71 %); the two catalogs disagree on 27 % of events (Figures S13, S14)"),
+ (["DEP-25","DEP-26"],(),"Crust or mantle on the western Blanco strands, the Gorda plate, Explorer and Nootka","no skill; events there stay unclassified unless both published catalogs agree"),
  (["LOC-17a","LOC-17b","LOC-17c"],(),"Other locators: ADLoc and TomoATT","same deep depths in the same model, so the locator is not the cause")]),
 ("Relocating single swarms",[
  (["S-05","S-07","S-08","S-12"],(),"GrowClust3D on 12 swarms","one holds in map view (October 2012, Figure 8); no swarm depth is resolved"),

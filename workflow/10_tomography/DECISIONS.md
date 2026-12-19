@@ -2660,3 +2660,16 @@ maybe we wll still have a zoom in for each regions in the paper, I still think t
   fault". The four green lines also match nothing in the new fault file (limits 10 km and 20 degrees).
 - Code: 41c23b21 on analysis/v4b-downstream (local, not pushed). Page: gh-pages 5e79115d. Entered 07:15 PST.
 - Open for the PI: switch Figures 2, 3, 9, 13 and the northern map to the pale background or keep them blue.
+
+### D-B229 Pale background for all maps of the paper (adopted 2026-12-19 08:12 PST, PI)
+PI, main session, 2026-12-19 08:12:23 PST (transcript d1fa366d line 14592), verbatim: "yes, make the other regional maps
+pale too"
+- Regional maps: Figures 2, 3 (northern boundaries), 4 (Blanco), 9, 10, 13 and S4. The question to the PI had named
+  Figure 3 and the northern map as two figures; Figure 4 was the missing one.
+- For one style in the paper, the plate-wide maps too: Figures 7, S6, S7, S8, S9.
+- One shared function, db212_science_figs.pale(); Figures 1, S10 and S11 use it as well. basemap() (blue) stays for the
+  earlier reports.
+- Also changed: earthquake dots darker on Figures 2, 4 and 13; the seafloor axis of Figure 3 is teal, as in Figure S10.
+- Only the map panels changed; every other panel is identical to the version before (pixel comparison).
+- Earlier versions kept in paper_draft_1218/before_db228/ and before_db229/.
+- Code: 05b8779e on analysis/v4b-downstream (local, not pushed). Page: gh-pages 807df435. Entered 08:14 PST.

@@ -94,6 +94,10 @@ def degfmt(ax):
 def fig1():
     import s1_common as C
     e = C.load_events(R + "s1_v4b/input_v4BM/v4B_s1_input.csv")
+    shot = pd.read_csv("/wd1/mdenolle_data/paper_plan/airgun_1218/airgun_flags_v4B.csv")                  # D-B224: airgun shots are not earthquakes
+    isshot = pd.Series(list(zip(e.lat.round(4), e.lon.round(4))), index=e.index).isin(set(zip(shot.lat.round(4), shot.lon.round(4)))) & e.tday.between(914, 918)
+    print("airgun shots taken out", int(isshot.sum()))
+    e = e[~isshot]
     T = [("ridges", ["AX", "JR", "EN", "EXR", "GR"], VERM), ("transforms", ["BL", "MFZ", "SOV"], BLUE),
          ("plate interiors", ["GP", "JP", "EXP"], GREEN), ("triple junction", ["MTJ"], PURP),
          ("subducting slab and forearc", ["GS", "IS", "SIF", "FA"], "#B8860B"), ("arc and inland crust", ["CAS", "MSH", "PU", "OC", "NAPA"], "#6b6b6b")]

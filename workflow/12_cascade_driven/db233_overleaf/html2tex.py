@@ -153,7 +153,7 @@ def figure(num):
     f = FIGS[num]; src = M.FILE[f.img["alt"]]
     name = f"Fig{num}_{src.split('_', 1)[1]}.png"
     JOBS.append((figdir / f"{src}.png", out / "figures" / name))
-    h = 0.76 if len(f.figcaption.get_text()) < 420 else 0.70 if len(f.figcaption.get_text()) < 750 else 0.64
+    h = 0.76 if len(f.figcaption.get_text()) < 420 else 0.70
     title = prose(re.sub(r"^Figure S?\d+\. ", "", f.figcaption.b.get_text()), False)
     return (f"\\begin{{figure}}[!htbp]\n\\centering\n\\includegraphics[width=\\textwidth,height={h}\\textheight,keepaspectratio]{{figures/{name}}}\n"
             f"\\caption{{\\textbf{{{title}.}}}}\\label{{fig:{num}}}\n\\footnotesize\n{ul(f.figcaption.ul)}\\end{{figure}}\n\n")

@@ -2799,3 +2799,14 @@ copy paste the bullet points and figures to the overleaf"
 - Code: analysis/v4b-downstream 16b9dfa6, folder db233_overleaf (html2tex.py, build.sh), db233_build_page.py,
   db233_supplement_text.py. The page stays the source; the Overleaf copy is made from it.
 - Entered 14:29 PST.
+
+### D-B234 The 15 tall figures of the paper redrawn at print size with larger text (adopted 2026-12-19 16:34 PST, PI)
+PI, main session, 2026-12-19 16:34:40 PST (transcript d1fa366d line 18415), verbatim: "redraw the tall figures at print size with bigger
+fonts"
+- Figures 1 to 4, 6, 7, 9 and S4, S5, S7, S8, S9, S18, S19, S20: 7.2 in wide, 4.3 to 6.8 in tall, 300 dpi, smallest text 9 pt.
+  On the LaTeX page the body text is 9.4 pt; before it was 5.7 to 7.8 pt (9.4 in Figure S4).
+- Panels rearranged side by side; same data, numbers and panel letters. Two captions changed (Figures 1 and 7).
+- Not redrawn, because they are not tall: Figures S10, S11, S12, S14, S15 still print at about 6 to 7 pt.
+- Code: analysis/v4b-downstream f5f69524, db234_print_figs.py. Page gh-pages 9fd53042. Overleaf repository ef1be41
+  (nobody had edited it since 20e79e2). Old images kept in paper_draft_1218/before_db234.
+- Entered 16:51 PST.
